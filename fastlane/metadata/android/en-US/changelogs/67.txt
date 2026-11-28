@@ -1,0 +1,5 @@
+The local AI now runs on your device
+
+In the Sanctuary you write, and the model answers - everything stays on your phone: nothing is uploaded, no account, no server. You import the model yourself (the app downloads nothing), llama.cpp runs right on the device.
+
+The crisis notice has become more thorough: it checks not only your text but also the model's answer. Emergency number 112, Telefonseelsorge, Telefonseelsorge Austria and Nummer gegen Kummer are listed there.

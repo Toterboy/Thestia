@@ -1,0 +1,5 @@
+Die lokale KI läuft jetzt auf deinem Gerät
+
+Im Sanctuary schreibst du, und das Modell antwortet - alles bleibt auf dem Handy: nichts wird übertragen, kein Konto, kein Server. Du importierst das Modell selbst (die App lädt nichts herunter), llama.cpp läuft direkt auf dem Gerät.
+
+Der Krisenhinweis ist gründlicher geworden: Er prüft nicht nur deinen Text, sondern auch die Antwort des Modells. Notruf 112, Telefonseelsorge, Telefonseelsorge Österreich und Nummer gegen Kummer stehen dabei.
