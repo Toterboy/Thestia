@@ -1,0 +1,11 @@
+Der Sanctuary: der stille Raum für dich allein
+
+Unter Einstellungen zu Datenschutz und Konto findest du den Sanctuary: einen Raum, in dem niemand mitliest. Oben steht der Hinweis, dass KIs Fehler machen und keine Therapie ersetzen. Was du schreibst, bleibt auf deinem Gerät.
+
+Die Empfehlungen stehen drin
+
+Die App lädt kein KI-Modell selbst herunter - das bist du. Der Screen nennt fünf Empfehlungen (Name, Herkunft, Größe, RAM-Bedarf, Lizenz), und du wählst die GGUF-Datei selbst aus, die du heruntergeladen hast. Die App prüft sie (echte GGUF-Datei, Größe zwischen 50 MB und 20 GB) und legt sie in ihr eigenes Verzeichnis.
+
+Ein Krisenhinweis, der nicht erschreckt
+
+Wenn du beim Schreiben etwas schreibst, das nach einer Krise klingt, blendet die App einen Hinweis ein: ruhig, ohne Urteil, und mit den Nummern, die sofort erreichbar sind - Notruf 112, Telefonseelsorge, Telefonseelsorge Österreich und Nummer gegen Kummer. Du kannst den Hinweis wegtippen; der Knopf in der Kopfzeile zeigt die Nummern trotzdem immer wieder. Die Erkennung läuft auf dem Gerät, speichert nichts und meldet niemandem, was du schreibst.

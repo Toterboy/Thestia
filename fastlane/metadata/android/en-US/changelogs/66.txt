@@ -1,0 +1,11 @@
+The Sanctuary: the quiet room just for you
+
+Under Settings you will find the Sanctuary: a room where nobody reads along. At the top there is the notice that AIs make mistakes and do not replace therapy. What you write stays on your device.
+
+The recommendations are in there
+
+The app does not download any AI model on its own - that is up to you. The screen names five recommendations (name, source, size, RAM need, license), and you pick the GGUF file you downloaded yourself. The app checks it (a real GGUF file, between 50 MB and 20 GB) and stores it in its own directory.
+
+A crisis notice that does not startle
+
+If what you write sounds like a crisis, the app shows a notice: calm, without judgement, and with the numbers that are reachable right away - emergency number 112, Telefonseelsorge, Telefonseelsorge Austria and Nummer gegen Kummer. You can dismiss the notice; the button in the header shows the numbers again at any time. The detection runs on your device, stores nothing and tells nobody what you wrote.
