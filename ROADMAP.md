@@ -189,10 +189,24 @@ drum herum steht, ist noch nicht entschieden. Die Hintergründe stehen im
   sich. Ein selbst importiertes Modell wird als „Fremdmodell" markiert.
 - *Umsetzung:* `lib/models/sanctuary/sanctuary_empfehlung.dart`,
   `lib/services/sanctuary/sanctuary_modell_service.dart`.
-- **Offen:** die Oberfläche (die Liste der Empfehlungen, der
-  Import-Knopf), die Krisen-Erkennung (mit dem offenen Punkt der
-  Rechtsberatung) und die Inferenz selbst (llama.cpp über FFI - die
-  native Abhängigkeit).
+- **Die Oberfläche steht** (28.11.2026): der Screen *Sanctuary* (Einstellungen
+  → Datenschutz & Konto → Sanctuary) mit dem Pflichtbanner, dem
+  Reflexionsfeld, den importierten Modellen, dem Import-Knopf (die
+  Datei-Auswahl des Geräts) und dem Katalog der Empfehlungen.
+- **Die Krisen-Erkennung steht** (28.11.2026): zwei Stufen (nach
+  Hoffnungslosigkeit, nach einem konkreten Plan), der Hinweis erscheint
+  beim Schreiben und nennt Notruf 112, Telefonseelsorge, Telefonseelsorge
+  Österreich und Nummer gegen Kummer. Das Wegtippen ist definiert (der
+  Hinweis bleibt weg, eine stärkere Formulierung bringt ihn wieder, der
+  Knopf in der Kopfzeile bleibt). Eine dokumentierte Testmenge (fünfzehn
+  Positivfälle, zehn Negativfälle) hält den Recall fest.
+- *Umsetzung:* `lib/screens/sanctuary/sanctuary_screen.dart`,
+  `lib/widgets/sanctuary/sanctuary_krise_banner.dart`,
+  `lib/services/sanctuary/sanctuary_krise.dart`,
+  `lib/providers/sanctuary/sanctuary_provider.dart`.
+- **Offen:** die Inferenz selbst (llama.cpp über FFI - die native
+  Abhängigkeit), die Rechtsberatung zur Haftungsformulierung und die
+  Einordnung als Nicht-Medizinprodukt.
 
 ### 0.11.0 – Die Sync-Dates („Begegnung statt Bildschirm")
 

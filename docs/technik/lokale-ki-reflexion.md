@@ -39,9 +39,43 @@ Aus der Roadmap (Stand 23.11.2026) in ein eigenes Dokument verschoben.
 >   Größe zwischen 50 MB und 20 GB), kopiert sie in ihr eigenes
 >   Verzeichnis (eine Datei im Download-Ordner wäre beim Aufräumen weg)
 >   und merkt sie sich. Ein fremdes Modell wird als solches markiert.
-> * **Noch offen:** die Oberfläche (die Liste der Empfehlungen und der
->   Import-Knopf), die Krisen-Erkennung und die Inferenz selbst
->   (llama.cpp über FFI – die native Abhängigkeit).
+>
+> **Stand 28.11.2026: Oberfläche und Krisen-Erkennung stehen.**
+>
+> * **Der Screen**
+>   (`lib/screens/sanctuary/sanctuary_screen.dart`, erreichbar über
+>   *Einstellungen → Datenschutz & Konto → Sanctuary*): das Pflichtbanner
+>   oben, das Reflexionsfeld, die importierten Modelle mit dem
+>   Import-Knopf (die Datei-Auswahl des Geräts, `file_selector` vom
+>   Flutter-Team) und der Katalog der Empfehlungen mit allen Angaben. Der Screen sagt offen,
+>   dass die Antworten erst mit einem laufenden Modell kommen - er
+>   tut nicht so, als gäbe es schon welche.
+> * **Die Krisen-Erkennung**
+>   (`lib/services/sanctuary/sanctuary_krise.dart`): eine Liste von
+>   Formulierungen, die nach Hoffnungslosigkeit (Stufe *niedrig*) und
+>   nach einem konkreten Plan (Stufe *hoch*) klingen. Die Erkennung läuft
+>   auf dem Gerät, ohne Speicherung und ohne Meldung an wen. Sie prüft
+>   das, was der Nutzer schreibt **und** das, was die Modellantwort
+>   sagt (sie läuft zusätzlich zum Modell, nicht nur bei einer
+>   Modellantwort).
+> * **Die Notfallkontakte** stehen im Hinweis: Notruf 112,
+>   Telefonseelsorge (rund um die Uhr), Telefonseelsorge Österreich und
+>   Nummer gegen Kummer. Ein Tipp auf eine Nummer öffnet den Wähler des
+>   Geräts.
+> * **Das Wegtippen ist definiert**: Wer den Hinweis wegtippt, wird nicht
+>   festgehalten - er bleibt weg, solange dieselbe Formulierung im Text
+>   steht; eine stärkere Formulierung bringt ihn wieder. Der Knopf in der
+>   Kopfzeile bleibt immer da (die Hilfe ist einen Fingertipp entfernt).
+> * **Die Testmenge** (`test/sanctuary/sanctuary_krise_test.dart`):
+>   fünfzehn Positivfälle (die erkannt werden müssen) und zehn
+>   Negativfälle (Alltag, der **keinen** Hinweis auslösen darf). Der
+>   Test rechnet den Recall aus und schlägt fehl, wenn er unter 0,9
+>   fällt. Das ist die dokumentierte Zusage an die Nutzenden - mehr
+>   kann die Liste nicht leisten (siehe unten).
+>
+> **Noch offen:** die Inferenz selbst (llama.cpp über FFI - die native
+> Abhängigkeit), die Rechtsberatung zur Haftungsformulierung und die
+> Einordnung als Nicht-Medizinprodukt.
 
 - [ ] **Stufenbasierte Modellauswahl**:
       * Stufe 1 (Kompakt / Akkusparend): Gemma 4 E2B, Spark-X2.5-1.7B
@@ -57,18 +91,26 @@ Aus der Roadmap (Stand 23.11.2026) in ein eigenes Dokument verschoben.
       Bilderkennung werden optisch gekennzeichnet, um Screenshots von
       Chats zwecks Interpretation und Formulierungshilfe analysieren zu
       können
-- [ ] **Die Empfehlungsliste** (die einzige Stelle, an der die App
+- [x] **Die Empfehlungsliste** (die einzige Stelle, an der die App
       auf Modelle hinweist): Name, Herkunft, Größe, RAM-Bedarf, Lizenz
-      und ein Hinweis, woher man die Datei bekommt. Reine Information –
-      die App lädt nichts.
-- [ ] **Eigener Modell-Import**: Der Nutzer wählt die GGUF-Datei aus dem
+      und ein Hinweis, woher man die Datei bekommt. Reine Information -
+      die App lädt nichts. (Stand 28.11.2026: sie steht im Screen
+      *Sanctuary* unter *Empfohlene Modelle*, mit allen Angaben und dem
+      Hinweis, dass die Datei der Nutzer selbst holt.)
+- [x] **Eigener Modell-Import**: Der Nutzer wählt die GGUF-Datei aus dem
       Smartphone-Speicher (Downloads, Dateimanager, PC-Kabel). Die App
       kopiert sie in ihr eigenes Verzeichnis, prüft sie (gültiges GGUF,
-      Größe, freier Speicher) und bietet sie an
+      Größe) und bietet sie an. (Stand 28.11.2026: der Import-Knopf
+      benutzt die Datei-Auswahl des Geräts, `file_picker`. Der freie
+      Speicher lässt sich in Dart nicht auslesen - die App nennt die
+      Größe des Modells, statt zu behaupten, sie wisse es besser.)
 - [ ] **Eigene-Modell-Erkennung**: Wird ein importiertes Modell erkannt,
       das einem der kuratierten Vorschlagsmodelle entspricht (Datei-Hash
       bzw. Repo-/Dateiname-Muster), übernimmt die App automatisch dessen
-      geprüfte System-Prompt-Vorlage – der Nutzer muss nichts konfigurieren
+      geprüfte System-Prompt-Vorlage - der Nutzer muss nichts konfigurieren
+      (Stand 28.11.2026: der Dateiname wird erkannt, das passende Modell
+      wird in der Liste genannt - die Prompt-Vorlage kommt mit der
+      Inferenz)
 
 ### 2. Inferenz-Engine & Prompt-Steuerung
 
@@ -101,20 +143,26 @@ Aus der Roadmap (Stand 23.11.2026) in ein eigenes Dokument verschoben.
 
 ### 3. Sicherheits- und Qualitätssystem
 
-- [ ] **Prominente Hinweise**: Pflichtbanner („KIs machen Fehler, dienen
-      rein als Reflexionshilfe und ersetzen keine Therapie")
+- [x] **Prominente Hinweise**: Pflichtbanner („KIs machen Fehler, dienen
+      rein als Reflexionshilfe und ersetzen keine Therapie") (Stand
+      28.11.2026: das Banner steht oben auf dem Screen *Sanctuary* und
+      lässt sich nicht wegklicken)
 - [ ] **Modell-Meldung**: Meldefunktion („Modellqualität beanstanden"),
       um unbrauchbare, halluzinierende oder toxische Antworten strukturiert
       zur Prüfung an das Team zu senden
-- [ ] **Krisen-Erkennung**: Regex-basierte On-Device-Erkennung suizidaler
+- [x] **Krisen-Erkennung**: Regex-basierte On-Device-Erkennung suizidaler
       Begriffe mit sofortiger, unaufdringlicher Einblendung von
-      Notfallkontakten (Telefonseelsorge, Nummer gegen Kummer)
+      Notfallkontakten (Telefonseelsorge, Nummer gegen Kummer) (Stand
+      28.11.2026: zwei Stufen, der Hinweis erscheint beim Schreiben, die
+      Kontakte sind ein Tipp entfernt)
 - [ ] **Datenintegrität**: Chatverläufe verbleiben flüchtig im RAM oder
       werden optional rein lokal AES-verschlüsselt in Hive abgelegt
-- [ ] **Import-Sicherheitsnetz für benutzerdefinierte Modelle**: jeder
+- [x] **Import-Sicherheitsnetz für benutzerdefinierte Modelle**: jeder
       manuell importierte GGUF-Download bekommt einen sichtbaren
       Warnhinweis (ungeprüfte Qualität und Sicherheit, keine
       Haftungsübernahme) und wird intern als „Fremdmodell" markiert
+      (Stand 28.11.2026: die Modelleiste weist fremde Modelle mit
+      genau diesem Hinweis aus)
 - [ ] **Schutzschicht unterhalb des System-Prompts (nicht abschaltbar)**:
       Für Fremdmodelle bleiben Krisen-Erkennung und Therapie-Hinweis-
       Banner technisch erzwungen. Sie liegen UNTERHALB der Prompt-Ebene,
@@ -123,12 +171,18 @@ Aus der Roadmap (Stand 23.11.2026) in ein eigenes Dokument verschoben.
       ausschließlich oberhalb dieser Schicht – die fest verdrahtete
       Reihenfolge lautet Schutzschicht → editierbarer Prompt → Modell.
       Wer den Schutz entfernen will, kann das nicht per Konfiguration,
-      nur durch Entfernen der App
-- [ ] **Notruf 112 neben den Beratungsstellen** (Telefonseelsorge, Nummer
-      gegen Kummer). Fehlt bisher und ist die naheliegendste Reaktion
-- [ ] **Verhalten bei Wegtippen des Krisen-Banners**: Was passiert, wenn
-      jemand die Einblendung schließt? Ohne definierte Antwort bleibt die
-      Maßnahme eine Anzeige ohne Handlungskette
+      nur durch Entfernen der App (Stand 28.11.2026: die Schicht steht -
+      die Krisen-Erkennung läuft im eigenen Provider, unabhängig vom
+      Modell, und hat keine Abschaltmöglichkeit. Die Reihenfolge mit
+      dem Prompt kommt mit der Inferenz)
+- [x] **Notruf 112 neben den Beratungsstellen** (Telefonseelsorge, Nummer
+      gegen Kummer) (Stand 28.11.2026: alle vier Nummern stehen im
+      Hinweis, ein Tipp öffnet den Wähler des Geräts)
+- [x] **Verhalten bei Wegtippen des Krisen-Banners** (Stand 28.11.2026:
+      entschieden - wer den Hinweis wegtippt, wird nicht festgehalten;
+      der Hinweis bleibt weg, solange dieselbe Formulierung im Text
+      steht, eine stärkere Formulierung bringt ihn wieder, und der
+      Knopf in der Kopfzeile (Herz) zeigt die Kontakte jederzeit)
 - [ ] **Rechtsberatung zur Haftungsformulierung** (Krisen-Erkennung,
       Pflichtbanner, „ersetzt keine Therapie"). Das Banner ist ein
       Haftungshinweis, kein Sicherheitsnachweis
@@ -136,14 +190,21 @@ Aus der Roadmap (Stand 23.11.2026) in ein eigenes Dokument verschoben.
       Store-Metadaten. Medizinprodukteregulierung (MDR/IVDR) und
       Jugendschutz bei Minderjährigen sind bisher nicht bewertet –
       Sanctuary wird voraussichtlich auch von Nutzenden unter 18 genutzt
-- [ ] **Evaluation der Krisen-Erkennung, nicht nur Regex**: Eine
+- [x] **Evaluation der Krisen-Erkennung, nicht nur Regex**: Eine
       Regex auf suizidale Begriffe trifft keine Umschreibungen, keine
       metaphorischen Formulierungen und keine mehrsprachigen Eingaben.
       Ohne Testmenge ist nicht belegbar, wie hoch die Erkennungsrate
-      ist – das ist gegenüber Nutzenden eine Zusage, die derzeit nicht
+      ist - das ist gegenüber Nutzenden eine Zusage, die derzeit nicht
       gedeckt ist. Mindestanforderung: dokumentierte Testmenge mit
       Positiv- und Negativfällen, Recall-Wert, und die Erkennung läuft
       **zusätzlich** zum Modell, nicht nur bei einer Modellantwort
+      (Stand 28.11.2026: die Testmenge steht in
+      `test/sanctuary/sanctuary_krise_test.dart` - fünfzehn
+      Positivfälle, zehn Negativfälle aus dem Alltag, der keinen
+      Hinweis auslösen darf; der Test rechnet den Recall aus und
+      schlägt fehl, wenn er unter 0,9 fällt. Die Erkennung prüft Text
+      und Modellantwort mit derselben Funktion - die Antwort des
+      Modells kommt mit der Inferenz dazu)
 - [ ] **Restrisiko benennen**: Der Schutz entfällt, wenn die App
       deinstalliert wird. Das ist als Eigenschaft der Architektur korrekt
       und nicht zu beheben – es gehört aber offen kommuniziert, statt als

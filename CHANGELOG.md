@@ -191,6 +191,44 @@ können sich Schnittstellen und Verhalten jederzeit ändern.
 - **Die Tastatur fährt beim Öffnen von unten ein** – wie die des
   Systems.
 
+### Neu (28.11.2026) – Der Sanctuary bekommt seine Oberfläche und den Krisenhinweis
+
+- **Der Screen *Sanctuary* steht** (Einstellungen → Datenschutz & Konto →
+  Sanctuary): oben das Pflichtbanner („KIs machen Fehler, dienen rein als
+  Reflexionshilfe und ersetzen keine Therapie"), darunter das
+  Reflexionsfeld, die importierten Modelle mit dem Import-Knopf und der
+  Katalog der empfohlenen Modelle mit allen Angaben (Name, Herkunft,
+  Größe, RAM-Bedarf, Lizenz, Quantisierungen). Der Screen sagt offen,
+  dass die Antworten erst mit einem laufenden Modell kommen – er tut
+  nicht so, als gäbe es schon welche.
+- **Die Datei wählt der Nutzer selbst** (die Datei-Auswahl des Geräts,
+  `file_selector` vom Flutter-Team): die App lädt nichts herunter. Die
+  Empfehlung im Screen sagt das auch – die Datei holt der Nutzer selbst.
+- **Die Krisen-Erkennung läuft auf dem Gerät** und meldet niemandem,
+  was jemand schreibt. Sie kennt zwei Stufen: eine Formulierung, die
+  nach Hoffnungslosigkeit klingt, und eine, die nach einem konkreten
+  Plan klingt. Der Hinweis erscheint beim Schreiben, ist ruhig, bewertet
+  niemanden und nennt die Notfallkontakte: Notruf 112, Telefonseelsorge,
+  Telefonseelsorge Österreich und Nummer gegen Kummer. Ein Tipp auf eine
+  Nummer öffnet den Wähler des Geräts.
+- **Das Wegtippen ist definiert:** Wer den Hinweis wegtippt, wird nicht
+  festgehalten – er bleibt weg, solange dieselbe Formulierung im Text
+  steht; eine stärkere Formulierung bringt ihn wieder. Der Knopf in der
+  Kopfzeile (Herz) zeigt die Kontakte jederzeit.
+- **Die Erkennung ist bewusst eng gefasst** – eine Meldung über den
+  Alltag löst keinen Hinweis aus. Das hält eine dokumentierte
+  Testmenge fest (fünfzehn Positivfälle, zehn Negativfälle aus dem
+  Alltag): der Test rechnet den Recall aus und schlägt fehl, wenn er
+  unter 0,9 fällt.
+- *Umsetzung:* `lib/screens/sanctuary/sanctuary_screen.dart`,
+  `lib/widgets/sanctuary/sanctuary_krise_banner.dart`,
+  `lib/services/sanctuary/sanctuary_krise.dart`,
+  `lib/providers/sanctuary/sanctuary_provider.dart`,
+  `lib/l10n/strings/sanctuary.dart`.
+- **Noch offen:** die Inferenz selbst (llama.cpp über FFI – die native
+  Abhängigkeit), die Rechtsberatung zur Haftungsformulierung und die
+  Einordnung als Nicht-Medizinprodukt.
+
 ## [0.10.2] – Fehlerbehebungen aus dem Alltag und mehr Tests
 (Build 56, 57, 58 und 59, 2026-11-14, 2026-11-22, 2026-11-24 und 2026-11-25)
 

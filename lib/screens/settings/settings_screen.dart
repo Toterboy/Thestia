@@ -492,6 +492,18 @@ class SettingsScreen extends ConsumerWidget {
                     contentPadding: EdgeInsets.zero,
                     onTap: () => context.push(AppRoutes.privacy),
                   ),
+                  const Divider(),
+                  // Der Sanctuary (v0.11.0): der stille Raum für
+                  // Reflexion. Er läuft vollständig auf dem Gerät - kein
+                  // Server, kein Konto, keine Übertragung.
+                  ListTile(
+                    leading: const Icon(Icons.spa_outlined),
+                    title: Text(L10n.t(context, 'sanctuary.eintrag')),
+                    subtitle: Text(L10n.t(context, 'sanctuary.eintragSub')),
+                    trailing: const Icon(Icons.chevron_right),
+                    contentPadding: EdgeInsets.zero,
+                    onTap: () => context.push(AppRoutes.sanctuary),
+                  ),
                 ],
               ),
             ),

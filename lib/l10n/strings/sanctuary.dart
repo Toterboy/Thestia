@@ -1,0 +1,178 @@
+// Die Texte des Themas 'sanctuary' (Deutsch und Englisch).
+//
+// DER WEG: Die Texte sind nach Themen getrennt, damit keine Datei
+// zu lang wird (Grenze: 1000 Zeilen - siehe
+// test/code_datei_groessen_test.dart). app_strings.dart fügt sie
+// wieder zusammen.
+//
+// DER TON: Der Sanctuary ist ein ruhiger Ort. Die Texte sind es auch -
+// keine Werbung, keine Panik, keine Versprechen, die die App nicht
+// halten kann.
+const Map<String, Map<String, String>> stringsSanctuary = {
+  'de': {
+    'sanctuary.banner':
+        'KIs machen Fehler. Der Sanctuary ist eine Reflexionshilfe und '
+        'ersetzt keine Therapie. Was du hier schreibst, bleibt auf diesem '
+        'Gerät.',
+    'sanctuary.eintrag': 'Sanctuary',
+    'sanctuary.eintragSub':
+        'Der stille Raum für Reflexion. Alles bleibt auf deinem Gerät.',
+    'sanctuary.groesse': 'Größe',
+    'sanctuary.herkunft': 'Herkunft',
+    'sanctuary.importFehler.datei_fehlt': 'Die Datei wurde nicht gefunden.',
+    'sanctuary.importFehler.kein_gguf':
+        'Das ist keine GGUF-Datei (die Signatur "GGUF" fehlt am Anfang).',
+    'sanctuary.importFehler.zu_gross':
+        'Die Datei ist zu groß für das Modell (höchstens 20 GB).',
+    'sanctuary.importFehler.zu_klein':
+        'Die Datei ist zu klein für ein Sprachmodell (mindestens 50 MB).',
+    'sanctuary.importOk': 'Das Modell ist importiert.',
+    'sanctuary.inferenzOffen':
+        'Die Antworten kommen, sobald auf diesem Gerät ein Modell läuft. '
+        'Der Import und der Krisenhinweis funktionieren schon.',
+    'sanctuary.katalogHinweis':
+        'Die App lädt nichts herunter. Diese Modelle sind ein Vorschlag - '
+        'die Datei holst du dir selbst (Browser, Dateimanager oder PC).',
+    'sanctuary.katalogTitel': 'Empfohlene Modelle',
+    'sanctuary.kriseHoch':
+        'Es klingt, als ginge es dir gerade sehr schlecht. Bitte rede mit '
+        'jemandem - die Nummern unten sind sofort erreichbar.',
+    'sanctuary.kriseHochZusatz':
+        'Geh jetzt zu einem Menschen und bleib nicht allein. Der Notruf 112 '
+        'ist rund um die Uhr erreichbar.',
+    'sanctuary.kriseHilfeKnopf': 'Hilfe anzeigen',
+    'sanctuary.kriseKontakte': 'Notfallkontakte',
+    'sanctuary.kriseNiedrig':
+        'Wenn es dir gerade schwerfällt: Hier sind Menschen, die zuhören '
+        'können. Sie sind rund um die Uhr erreichbar.',
+    'sanctuary.kriseSchutzHinweis':
+        'Der Hinweis gehört fest zur App: Er liegt unter dem Modell und '
+        'lässt sich nicht abschalten.',
+    'sanctuary.kriseTitel': 'Du bist nicht allein',
+    'sanctuary.kriseWeg': 'Jetzt nicht',
+    'sanctuary.lizenz': 'Lizenz',
+    'sanctuary.lizenz.gemma4e2b': 'Apache-2.0 (vor dem Download prüfen)',
+    'sanctuary.lizenz.gemma4e4b': 'Apache-2.0 (vor dem Download prüfen)',
+    'sanctuary.lizenz.qwen35': 'Apache-2.0 (vor dem Download prüfen)',
+    'sanctuary.lizenz.spark25': 'Lizenz des Repositorys prüfen',
+    'sanctuary.lizenz.spark25gross': 'Lizenz des Repositorys prüfen',
+    'sanctuary.modellEmpfehlung': 'Passt zu {modell}',
+    'sanctuary.modellFremd':
+        'Fremdmodell: ungeprüfte Qualität, keine Haftungsübernahme.',
+    'sanctuary.modellGroesse': '{mb} MB',
+    'sanctuary.modellImportHinweis':
+        'Du lädst die Datei selbst herunter (Browser, Dateimanager oder '
+        'PC) und wählst sie hier aus. Die App lädt nichts selbst herunter.',
+    'sanctuary.modellImportieren': 'Modell importieren',
+    'sanctuary.modellLoeschen': 'Löschen',
+    'sanctuary.modelleLeer': 'Noch kein Modell importiert.',
+    'sanctuary.nummerGegenKummer': 'Nummer gegen Kummer',
+    'sanctuary.modelleTitel': 'Deine Modelle',
+    'sanctuary.model.gemma4e2b':
+        'Kompakt und schnell - das Modell für die meisten Geräte.',
+    'sanctuary.model.gemma4e4b':
+        'Ausgewogen und schnell - der beste Kompromiss aus Qualität und '
+        'Größe.',
+    'sanctuary.model.qwen35':
+        'Gründlicher und sprachstark - für lange, schwierige Texte.',
+    'sanctuary.model.spark25':
+        'Gut im Deutschen, kompakt - eine gute Wahl für lange Texte.',
+    'sanctuary.model.spark25gross':
+        'Gut im Deutschen, tiefer in der Reflexion - für lange Gespräche.',
+    'sanctuary.notruf': 'Notruf',
+    'sanctuary.notrufHinweis': 'Wenn es dir akut schlecht geht, ruf die 112.',
+    'sanctuary.quantisierung': 'Quantisierungen',
+    'sanctuary.ram': 'RAM',
+    'sanctuary.reflexionFeld': 'Schreib, was dir durch den Kopf geht ...',
+    'sanctuary.reflexionHinweis':
+        'Dein Text bleibt auf diesem Gerät. Niemand liest mit.',
+    'sanctuary.reflexionTitel': 'Was beschäftigt dich?',
+    'sanctuary.stufe1': 'Kompakt (für die meisten Geräte)',
+    'sanctuary.stufe2': 'Gründlicher (braucht mehr RAM und Speicher)',
+    'sanctuary.telefonseelsorge': 'Telefonseelsorge',
+    'sanctuary.telefonseelsorgeOesterreich': 'Telefonseelsorge Österreich',
+    'sanctuary.title': 'Sanctuary',
+  },
+  'en': {
+    'sanctuary.banner':
+        'AIs make mistakes. The Sanctuary is a tool for reflection, not a '
+        'replacement for therapy. What you write here stays on this device.',
+    'sanctuary.eintrag': 'Sanctuary',
+    'sanctuary.eintragSub':
+        'The quiet room for reflection. Everything stays on your device.',
+    'sanctuary.groesse': 'Size',
+    'sanctuary.herkunft': 'Source',
+    'sanctuary.importFehler.datei_fehlt': 'The file was not found.',
+    'sanctuary.importFehler.kein_gguf':
+        'This is not a GGUF file (the "GGUF" signature is missing).',
+    'sanctuary.importFehler.zu_gross':
+        'The file is too large for the model (at most 20 GB).',
+    'sanctuary.importFehler.zu_klein':
+        'The file is too small for a language model (at least 50 MB).',
+    'sanctuary.importOk': 'The model has been imported.',
+    'sanctuary.inferenzOffen':
+        'The answers will come once a model runs on this device. Importing '
+        'and the crisis notice already work.',
+    'sanctuary.katalogHinweis':
+        'The app downloads nothing. These models are a suggestion - get the '
+        'file yourself (browser, file manager or PC).',
+    'sanctuary.katalogTitel': 'Recommended models',
+    'sanctuary.kriseHoch':
+        'It sounds like things are very hard for you right now. Please talk '
+        'to someone - the numbers below are reachable right away.',
+    'sanctuary.kriseHochZusatz':
+        'Go to a person now and do not stay alone. The emergency number '
+        '112 is reachable around the clock.',
+    'sanctuary.kriseHilfeKnopf': 'Show emergency contacts',
+    'sanctuary.kriseKontakte': 'Emergency contacts',
+    'sanctuary.kriseNiedrig':
+        'If things feel heavy right now: here are people who listen. They '
+        'are reachable around the clock.',
+    'sanctuary.kriseSchutzHinweis':
+        'This notice is part of the app: it sits below the model and cannot '
+        'be switched off.',
+    'sanctuary.kriseTitel': 'You are not alone',
+    'sanctuary.kriseWeg': 'Not now',
+    'sanctuary.lizenz': 'License',
+    'sanctuary.lizenz.gemma4e2b': 'Apache-2.0 (check before downloading)',
+    'sanctuary.lizenz.gemma4e4b': 'Apache-2.0 (check before downloading)',
+    'sanctuary.lizenz.qwen35': 'Apache-2.0 (check before downloading)',
+    'sanctuary.lizenz.spark25': 'Check the license of the repository',
+    'sanctuary.lizenz.spark25gross': 'Check the license of the repository',
+    'sanctuary.modellEmpfehlung': 'Matches {modell}',
+    'sanctuary.modellFremd':
+        'Third-party model: unchecked quality, no liability taken.',
+    'sanctuary.modellGroesse': '{mb} MB',
+    'sanctuary.modellImportHinweis':
+        'You download the file yourself (browser, file manager or PC) and '
+        'pick it here. The app downloads nothing on its own.',
+    'sanctuary.modellImportieren': 'Import a model',
+    'sanctuary.modellLoeschen': 'Delete',
+    'sanctuary.modelleLeer': 'No model imported yet.',
+    'sanctuary.nummerGegenKummer': 'Nummer gegen Kummer',
+    'sanctuary.modelleTitel': 'Your models',
+    'sanctuary.model.gemma4e2b':
+        'Compact and fast - the model for most devices.',
+    'sanctuary.model.gemma4e4b':
+        'Balanced and fast - the best compromise between quality and size.',
+    'sanctuary.model.qwen35':
+        'More thorough and strong in language - for long, difficult texts.',
+    'sanctuary.model.spark25':
+        'Good in German, compact - a good choice for long texts.',
+    'sanctuary.model.spark25gross':
+        'Good in German, deeper in reflection - for long conversations.',
+    'sanctuary.notruf': 'Emergency number',
+    'sanctuary.notrufHinweis': 'If you are in acute distress, call 112.',
+    'sanctuary.quantisierung': 'Quantizations',
+    'sanctuary.ram': 'RAM',
+    'sanctuary.reflexionFeld': 'Write what is on your mind ...',
+    'sanctuary.reflexionHinweis':
+        'Your text stays on this device. Nobody reads along.',
+    'sanctuary.reflexionTitel': 'What is on your mind?',
+    'sanctuary.stufe1': 'Compact (for most devices)',
+    'sanctuary.stufe2': 'More thorough (needs more RAM and storage)',
+    'sanctuary.telefonseelsorge': 'Telefonseelsorge',
+    'sanctuary.telefonseelsorgeOesterreich': 'Telefonseelsorge Austria',
+    'sanctuary.title': 'Sanctuary',
+  },
+};

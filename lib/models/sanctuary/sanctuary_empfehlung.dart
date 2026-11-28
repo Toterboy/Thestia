@@ -58,6 +58,12 @@ class SanctuaryEmpfehlung {
 
   /// Der Text für die Oberfläche (der Schlüssel im l10n).
   String get textKey => 'sanctuary.model.$id';
+
+  /// Der Text für die Lizenz (der Schlüssel im l10n).
+  ///
+  /// DER WEG: Die Lizenz ist ein Hinweis, kein Download - deshalb steht
+  /// sie in den Texten und nicht im Code.
+  String get lizenzTextKey => 'sanctuary.lizenz.$id';
 }
 
 /// Der Katalog: die Modelle, die die App empfiehlt.

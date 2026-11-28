@@ -23,6 +23,7 @@ import 'package:thestia/l10n/strings/verwaltung.dart';
 import 'package:thestia/l10n/strings/transit.dart';
 import 'package:thestia/l10n/strings/dating.dart';
 import 'package:thestia/l10n/strings/zufall.dart';
+import 'package:thestia/l10n/strings/sanctuary.dart';
 
 /// App-Sprache (Deutsch/Englisch). Default: Deutsch. Der Startwert wird
 /// in main() aus SharedPreferences als Override gesetzt; [saveLocale]
@@ -152,6 +153,7 @@ const List<Map<String, Map<String, String>>> _gruppen = [
   stringsTransit,
   stringsDating,
   stringsZufall,
+  stringsSanctuary,
 ];
 
 /// Alle Texte: zuerst die deutsche, dann die englische Fassung.

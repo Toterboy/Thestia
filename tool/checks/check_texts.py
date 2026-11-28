@@ -34,6 +34,10 @@ skip_dirs = {os.path.join("lib", "l10n", "strings")}
 #   2. Fehlercodes aus dem Backend ("moderation_disabled"): das sind
 #      Schlüssel, keine Wört für die Anzeige.
 #   3. Aufzählungszeichen ("•"): das ist ein Glyph, kein Text.
+#
+#   4. Dateiformate ("GGUF"): auch das ist ein Name, kein Satz - die
+#      Dateiauswahl des Geräts filtert danach ("GGUF-Dateien" wäre
+#      eine Übersetzung, "GGUF" nicht).
 ALLOWED = {
     "Supabase Inc.",
     "Google LLC (Firebase)",
@@ -43,6 +47,7 @@ ALLOWED = {
     "Apple Inc.",
     "moderation_disabled",
     "moderation_unavailable",
+    "GGUF",
 }
 
 findings = []

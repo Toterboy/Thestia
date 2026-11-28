@@ -51,6 +51,20 @@ dependencies:
   # Bildauswahl für Bug-Reports
   image_picker: ^1.1.2
 
+  # Dateiauswahl für den Import der KI-Modelle (Sanctuary, v0.11.0).
+  #
+  # DER WEG: Der Nutzer lädt die GGUF-Datei selbst herunter (Browser,
+  # Dateimanager, PC) und wählt sie hier aus. Die App lädt NICHTS selbst
+  # herunter - deshalb ist die Dateiauswahl die einzige Stelle, an der
+  # eine Datei von außen in die App kommt.
+  #
+  # WARUM file_selector (28.11.2026): Das Paket kommt vom Flutter-Team
+  # selbst und baut mit dem AGP 9 der App ohne Zusatz (der Konkurrent
+  # file_picker bringt ein eigenes Gradle mit und bricht den Build der
+  # App ab). Auf Android legt die Auswahl die gewählte Datei in den
+  # Cache der App - der Import liest sie von dort.
+  file_selector: 1.1.0
+
   # Firebase für Server-Zeit & Cloud-Functions
   # ENTFERNT: Wird nicht mehr benötigt, ersetzt durch Supabase.
 

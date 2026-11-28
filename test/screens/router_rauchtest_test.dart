@@ -73,6 +73,7 @@ const Map<String, String> _routen = <String, String>{
   '/profile/edit': '/profile/edit',
   '/profile/:userId': '/profile/partner-1',
   '/settings': '/settings',
+  '/sanctuary': '/sanctuary',
   '/personality-test': '/personality-test',
   '/settings-privacy-once': '/settings-privacy-once',
   '/dating-safety-education': '/dating-safety-education',
