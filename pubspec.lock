@@ -1204,6 +1204,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "6.1.0"
+  llama_flutter_android:
+    dependency: "direct main"
+    description:
+      path: "third_party/llama_flutter_android"
+      relative: true
+    source: path
+    version: "0.2.6+1"
   logger:
     dependency: transitive
     description:

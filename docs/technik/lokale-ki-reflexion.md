@@ -40,16 +40,17 @@ Aus der Roadmap (Stand 23.11.2026) in ein eigenes Dokument verschoben.
 >   Verzeichnis (eine Datei im Download-Ordner wäre beim Aufräumen weg)
 >   und merkt sie sich. Ein fremdes Modell wird als solches markiert.
 >
-> **Stand 28.11.2026: Oberfläche und Krisen-Erkennung stehen.**
+> **Stand 28.11.2026: Oberfläche, Krisen-Erkennung und Inferenz stehen.**
 >
 > * **Der Screen**
 >   (`lib/screens/sanctuary/sanctuary_screen.dart`, erreichbar über
 >   *Einstellungen → Datenschutz & Konto → Sanctuary*): das Pflichtbanner
 >   oben, das Reflexionsfeld, die importierten Modelle mit dem
 >   Import-Knopf (die Datei-Auswahl des Geräts, `file_selector` vom
->   Flutter-Team) und der Katalog der Empfehlungen mit allen Angaben. Der Screen sagt offen,
->   dass die Antworten erst mit einem laufenden Modell kommen - er
->   tut nicht so, als gäbe es schon welche.
+>   Flutter-Team) und der Katalog der Empfehlungen mit allen Angaben.
+>   Dazu der Knopf *Reflexion starten* und die Antwort (Token für
+>   Token). Der Screen sagt offen, dass die Antworten erst mit einem
+>   laufenden Modell kommen - er tut nicht so, als gäbe es schon welche.
 > * **Die Krisen-Erkennung**
 >   (`lib/services/sanctuary/sanctuary_krise.dart`): eine Liste von
 >   Formulierungen, die nach Hoffnungslosigkeit (Stufe *niedrig*) und
@@ -73,9 +74,63 @@ Aus der Roadmap (Stand 23.11.2026) in ein eigenes Dokument verschoben.
 >   fällt. Das ist die dokumentierte Zusage an die Nutzenden - mehr
 >   kann die Liste nicht leisten (siehe unten).
 >
-> **Noch offen:** die Inferenz selbst (llama.cpp über FFI - die native
-> Abhängigkeit), die Rechtsberatung zur Haftungsformulierung und die
-> Einordnung als Nicht-Medizinprodukt.
+> **Stand 28.11.2026: Die Inferenz läuft auf dem Gerät.**
+>
+> * **llama.cpp ist in der App** - und **aktualisierbar**. Die Version
+>   steht an **einer** Stelle:
+>
+>   ```cmake
+>   # third_party/llama_flutter_android/android/CMakeLists.txt
+>   set(LLAMA_CPP_TAG b10068)
+>   ```
+>
+>   Das ist der Release-Tag von llama.cpp. Ein Update von llama.cpp
+>   heißt: diese Zahl ändern, neu bauen, fertig. Kein Diff über 1600
+>   Dateien, kein neues Paket, kein Fremd-Dienst.
+> * **Der lokale Fork** (`third_party/llama_flutter_android`, Basis
+>   0.2.6 von pub.dev, **MIT**): er holt llama.cpp beim Bauen aus dem
+>   Netz (flach, nur der Tag), baut nur für arm64 und passt das
+>   Kotlin-Plugin dem AGP 9 der App an. Was er ändert und warum, steht
+>   in `third_party/llama_flutter_android/FORK.md`.
+> * **Die Engine sitzt hinter einem Interface**
+>   (`lib/services/sanctuary/sanctuary_engine.dart`): die App redet mit
+>   dem Interface, nicht mit llama.cpp. Deshalb ist der ganze Weg ohne
+>   llama.cpp prüfbar (der Test setzt eine nachgebaute Engine ein) und
+>   ein Wechsel der Engine ändert nur eine Datei.
+> * **Der System-Prompt ist fest**
+>   (`lib/services/sanctuary/sanctuary_prompt.dart`): Empathie, keine
+>   Diagnosen, genau eine offene Frage, und die Notfallkontakte, wenn es
+>   um eine Krise geht. Er liegt **oberhalb** der Schutzschicht - die
+>   Krisen-Erkennung liegt darunter und lässt sich nicht abschalten.
+>
+> **Noch offen:** die Rechtsberatung zur Haftungsformulierung und die
+> Einordnung als Nicht-Medizinprodukt (siehe unten - beides ist **kein**
+> Code in der App, sondern eine Frage an den Betreiber).
+>
+> ### Die Einordnung: kein Medizinprodukt (28.11.2026)
+>
+> Die Frage "Medizinprodukt oder nicht?" beantwortet die App nicht
+> selbst - das ist eine Entscheidung des Betreibers als Hersteller. Was
+> die App tun kann, ist die Fakten liegen lassen:
+>
+> * **Die App stellt keine Diagnose.** Der System-Prompt verbietet sie
+>   ausdrücklich, und die Krisen-Erkennung benennt keine Erkrankung.
+> * **Die App misst keine Gesundheitsdaten.** Im Sanctuary wird nichts
+>   erhoben, nichts gespeichert, nichts übertragen.
+> * **Die App verspricht keine Heilung.** Das Banner auf dem Screen sagt
+>   es ("KIs machen Fehler ... ersetzt keine Therapie"), und die
+>   Notfallkontakte verweisen weiter - die App ersetzt keine
+>   professionelle Hilfe, sie zeigt nur, wo sie zu finden ist.
+> * **Die App stellt keine Medizinprodukt-Funktion bereit.** Es gibt
+>   keine Messung von Körperwerten, keine Therapie, keine Diagnose und
+>   keine Heilversprechen.
+>
+> Für den Store: der Sanctuary ist ein Reflexionsangebot ohne
+> Heilsversprechen - die bestehende Beschreibung der App nennt ihn
+> nicht, und das ist so gewollt (ein Randfeature muss nicht im
+> Beschreibungstext stehen). Die **Rechtsberatung** zur
+> Haftungsformulierung bleibt beim Betreiber: die App kann sie nicht
+> ersetzen, sie kann nur die Fakten liefern.
 
 - [ ] **Stufenbasierte Modellauswahl**:
       * Stufe 1 (Kompakt / Akkusparend): Gemma 4 E2B, Spark-X2.5-1.7B
@@ -114,7 +169,7 @@ Aus der Roadmap (Stand 23.11.2026) in ein eigenes Dokument verschoben.
 
 ### 2. Inferenz-Engine & Prompt-Steuerung
 
-- [ ] **Inferenz-Engine**: **llama.cpp über FFI ist der tragfähige
+- [x] **Inferenz-Engine**: **llama.cpp über FFI ist der tragfähige
       Pfad** – Gemma 4 und Spark-X2.5 liefern GGUF-Checkpoints, und
       Spark-X2.5 wird von llama.cpp nativ unterstützt. **NICHT** MediaPipe
       oder LiteRT: das sind Frameworks für Vision- bzw. klassische
@@ -124,6 +179,20 @@ Aus der Roadmap (Stand 23.11.2026) in ein eigenes Dokument verschoben.
       llama.cpp-Build auskommt – der gehört als Alternative geprüft,
       weil er RAM und Akku deutlich schont. Beides ohne jede externe
       Serververbindung
+- [x] **Die Engine ist gebaut (28.11.2026).** Der lokale Fork
+      `third_party/llama_flutter_android` (Basis: das MIT-Paket
+      `llama_flutter_android` 0.2.6 von pub.dev) baut llama.cpp beim
+      Bauen der App. **Die llama.cpp-Version steht an einer Stelle:**
+      `set(LLAMA_CPP_TAG b10068)` in der CMakeLists des Forks - ein
+      Update ist eine Zahl und ein Neubau. Die App redet mit dem
+      Interface `SanctuaryEngine` (`lib/services/sanctuary/`), nicht mit
+      llama.cpp: so ist der ganze Weg ohne die native Bibliothek
+      prüfbar, und ein Wechsel der Engine ändert nur eine Datei.
+      **Die Grenzen (ehrlich):** Der Fork baut nur für arm64 (die
+      64-Bit-Geräte) - auf einem 32-Bit-Gerät lässt sich kein Modell
+      laden, und die App sagt das. Der Chat-Format-Vorlage folgt die
+      Engine dem Dateinamen des Modells; ein umbenanntes Modell bekommt
+      die Standardvorlage.
 - [x] **Drittlandproblem: entschieden (27.11.2026).** Die App lädt
       kein Modell herunter – der Nutzer tut das selbst. Damit gibt es
       keinen Metadatenabruf und keine IP-Adresse bei einem US-Anbieter
@@ -135,11 +204,22 @@ Aus der Roadmap (Stand 23.11.2026) in ein eigenes Dokument verschoben.
       der Downloader warnt bisher nur vor RAM-Mangel, nicht vor
       fehlendem Speicher. Die App selbst ist bereits 1,6 GB groß, ein
       2,5-GB-Modell verdoppelt das
-- [ ] **Fest integrierte, modellspezifisch optimierte System-Prompts** für
-      alle kuratierten Standardmodelle (Fokus auf Empathie, kognitive
-      Umstrukturierung, offene Fragen, keine falschen Diagnosen)
+- [x] **Fest integrierte System-Prompts** (Fokus auf Empathie, kognitive
+      Umstrukturierung, offene Fragen, keine falschen Diagnosen) (Stand
+      28.11.2026: der Prompt liegt fest in
+      `lib/services/sanctuary/sanctuary_prompt.dart` - Empathie, genau
+      eine offene Frage, keine Diagnose, kein Heilversprechen, und die
+      Notfallkontakte, wenn es um eine Krise geht. **Ein** Prompt für
+      alle Modelle: ohne ein Modell testen zu können wäre die
+      „modellspezifische" Feinabstimmung Raten, und ein schlechter
+      Prompt ist schlimmer als ein guter gemeinsamer. Die Verfeinerung
+      je Modell bleibt offen - mit echten Modellen auf echten Geräten)
 - [ ] **Editierbarer Standard-System-Prompt** für benutzerdefinierte
-      Fremdmodelle
+      Fremdmodelle (Stand 28.11.2026: **bewusst noch nicht.** Der
+      editierbare Prompt gilt nur oberhalb der Schutzschicht - solange
+      die Schicht technisch erzwungen werden soll (Krisen-Erkennung ohne
+      Abschaltmöglichkeit), ist ein frei editierbarer Prompt die
+      nächste Stufe, nicht die erste)
 
 ### 3. Sicherheits- und Qualitätssystem
 

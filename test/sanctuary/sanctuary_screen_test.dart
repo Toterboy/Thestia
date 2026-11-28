@@ -18,9 +18,51 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:thestia/widgets/common/buttons.dart';
+
+import 'package:thestia/providers/sanctuary/sanctuary_inferenz_provider.dart';
 import 'package:thestia/providers/sanctuary/sanctuary_provider.dart';
 import 'package:thestia/screens/sanctuary/sanctuary_screen.dart';
+import 'package:thestia/services/sanctuary/sanctuary_engine.dart';
 import 'package:thestia/services/sanctuary/sanctuary_modell_service.dart';
+
+/// Die nachgebaute Engine (ohne llama.cpp).
+class _FakeEngine implements SanctuaryEngine {
+  _FakeEngine({this.stuecke = const <String>[]});
+
+  /// Die Token, die die Engine liefert.
+  final List<String> stuecke;
+
+  /// Wurde ein Modell geladen?
+  bool geladen = false;
+
+  @override
+  bool get verfuegbar => true;
+
+  @override
+  Future<void> laden(
+    String pfad, {
+    required int threads,
+    required int kontext,
+  }) async {
+    geladen = true;
+  }
+
+  @override
+  Stream<String> erzeuge(
+    String systemPrompt,
+    String nutzertext, {
+    int maxTokens = 384,
+    double temperatur = 0.7,
+  }) async* {
+    for (final stueck in stuecke) {
+      yield stueck;
+    }
+  }
+
+  @override
+  Future<void> aufraeumen() async {}
+}
 
 /// Der Dienst-Ersatz (ohne echte Dateiarbeit).
 class _FakeDienst extends SanctuaryModellService {
@@ -70,11 +112,13 @@ void main() {
   Future<void> baueScreen(
     WidgetTester tester, {
     Future<String?> Function()? waehler,
+    _FakeEngine? engine,
   }) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: <Override>[
           sanctuaryModellServiceProvider.overrideWithValue(dienst),
+          sanctuaryEngineProvider.overrideWithValue(engine ?? _FakeEngine()),
         ],
         child: MaterialApp(home: SanctuaryScreen(dateiWaehler: waehler)),
       ),
@@ -234,5 +278,55 @@ void main() {
 
     expect(find.text('Notfallkontakte'), findsOneWidget);
     expect(find.text('0800 111 0 111'), findsOneWidget);
+  });
+
+  group('Die Reflexion', () {
+    testWidgets('ohne Modell gibt es keine Reflexion', (tester) async {
+      await baueScreen(tester);
+
+      await tester.enterText(find.byType(TextField), 'Mir geht es schlecht.');
+      await tester.pump();
+
+      await scrolleZu(
+        tester,
+        find.textContaining('Für eine Reflexion brauchst du ein Modell'),
+      );
+      expect(
+        find.textContaining('Für eine Reflexion brauchst du ein Modell'),
+        findsOneWidget,
+      );
+      final knopf = tester.widget<PrimaryButton>(
+        find.widgetWithText(PrimaryButton, 'Reflexion starten'),
+      );
+      expect(knopf.onPressed, isNull, reason: 'Ohne Modell startet nichts.');
+    });
+
+    testWidgets('die Antwort kommt Token für Token', (tester) async {
+      dienst.ergebnis = SanctuaryImportErgebnis.erfolg(
+        _modell('gemma4e2b-q4.gguf'),
+      );
+      final engine = _FakeEngine(stuecke: <String>['Das klingt ', 'schwer.']);
+
+      await baueScreen(
+        tester,
+        waehler: () async => '/geraet/Downloads/gemma4e2b-q4.gguf',
+        engine: engine,
+      );
+      await tester.tap(find.text('Modell importieren'));
+      await tester.pump();
+      await tester.pump();
+
+      await tester.enterText(find.byType(TextField), 'Mir geht es schlecht.');
+      await tester.pump();
+
+      await tester.ensureVisible(find.text('Reflexion starten'));
+      await tester.pump();
+      await tester.tap(find.text('Reflexion starten'));
+      await tester.pumpAndSettle();
+
+      expect(engine.geladen, isTrue, reason: 'Das Modell wurde geladen.');
+      expect(find.text('Das klingt schwer.'), findsOneWidget);
+      await meldungWeg(tester);
+    });
   });
 }

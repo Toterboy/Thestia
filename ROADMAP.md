@@ -200,13 +200,35 @@ drum herum steht, ist noch nicht entschieden. Die Hintergründe stehen im
   Hinweis bleibt weg, eine stärkere Formulierung bringt ihn wieder, der
   Knopf in der Kopfzeile bleibt). Eine dokumentierte Testmenge (fünfzehn
   Positivfälle, zehn Negativfälle) hält den Recall fest.
+- **Die Inferenz steht** (28.11.2026): llama.cpp läuft auf dem Gerät –
+  und die **llama.cpp-Version steht an einer Stelle**
+  (`set(LLAMA_CPP_TAG b10068)` in der CMakeLists des lokalen Forks
+  `third_party/llama_flutter_android`). Ein Update von llama.cpp ist eine
+  Zahl und ein Neubau – kein Diff über 1600 Dateien. Die App redet mit
+  dem Interface `SanctuaryEngine`, nicht mit llama.cpp (so ist der Weg
+  ohne die native Bibliothek prüfbar). Der System-Prompt ist fest:
+  Empathie, genau eine offene Frage, keine Diagnose, kein Heilversprechen,
+  und die Notfallkontakte, wenn es um eine Krise geht.
 - *Umsetzung:* `lib/screens/sanctuary/sanctuary_screen.dart`,
   `lib/widgets/sanctuary/sanctuary_krise_banner.dart`,
   `lib/services/sanctuary/sanctuary_krise.dart`,
-  `lib/providers/sanctuary/sanctuary_provider.dart`.
-- **Offen:** die Inferenz selbst (llama.cpp über FFI - die native
-  Abhängigkeit), die Rechtsberatung zur Haftungsformulierung und die
-  Einordnung als Nicht-Medizinprodukt.
+  `lib/services/sanctuary/sanctuary_engine.dart`,
+  `lib/services/sanctuary/sanctuary_llama_engine.dart`,
+  `lib/services/sanctuary/sanctuary_prompt.dart`,
+  `lib/providers/sanctuary/sanctuary_provider.dart`,
+  `lib/providers/sanctuary/sanctuary_inferenz_provider.dart`,
+  `third_party/llama_flutter_android/`.
+- **Kein Medizinprodukt – und die Rechtsberatung bleibt beim Betreiber**
+  (28.11.2026): Die App stellt keine Diagnose, misst keine
+  Gesundheitsdaten und verspricht keine Heilung (das Banner sagt es, der
+  System-Prompt verbietet es). Das ist die Facts-Lage, aus der der
+  Betreiber die Einordnung als Hersteller trifft – **in die App gehört
+  dafür nichts**, und im Store wird der Sanctuary nicht als
+  Heilsversprechen beworben. Details in
+  [docs/technik/lokale-ki-reflexion.md](docs/technik/lokale-ki-reflexion.md).
+- **Offen:** die Rechtsberatung zur Haftungsformulierung (eine Frage an
+  den Betreiber, kein Code) und die Verfeinerung der System-Prompts je
+  Modell (mit echten Modellen auf echten Geräten).
 
 ### 0.11.0 – Die Sync-Dates („Begegnung statt Bildschirm")
 

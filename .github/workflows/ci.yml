@@ -434,6 +434,25 @@ jobs:
       # Programmierfehler dreimal so lange dauern und danach immer noch
       # als "Timeout" dastehen). Der Test bleibt streng: der Build muss
       # am Ende erfolgreich sein.
+      # DER NATIVE TEIL (28.11.2026): Der Sanctuary baut llama.cpp beim
+      # Bauen der App (der lokale Fork in third_party/). Das braucht den
+      # NDK und CMake - auf dem Runner sind sie nicht in der Version, die
+      # der Build braucht. Beide Versionen werden aus dem Projekt
+      # gelesen, damit der Schritt nicht auseinanderlaeuft, wenn Flutter
+      # oder der Fork aktualisiert werden:
+      #   * der NDK aus dem Flutter-SDK (android/app/build.gradle.kts sagt
+      #     "flutter.ndkVersion"),
+      #   * die CMake-Version aus dem Fork (build.gradle.kts).
+      - name: NDK und CMake (fuer die lokale Inferenz)
+        run: |
+          FLUTTER_BIN=$(command -v flutter)
+          FLUTTER_ROOT=$(dirname "$(dirname "$(readlink -f "$FLUTTER_BIN")")")
+          NDK_VERSION=$(grep -oP 'val ndkVersion: String = "\K[^"]+' "$FLUTTER_ROOT/packages/flutter_tools/gradle/src/main/kotlin/FlutterExtension.kt")
+          CMAKE_VERSION=$(grep -oP 'version = "\K[^"]+' third_party/llama_flutter_android/android/build.gradle.kts)
+          echo "NDK $NDK_VERSION, CMake $CMAKE_VERSION"
+          yes | sdkmanager --licenses > /dev/null
+          sdkmanager "ndk;$NDK_VERSION" "cmake;$CMAKE_VERSION"
+
       - name: F-Droid Debug-Build (ohne Firebase)
         run: |
           for versuch in 1 2 3; do
@@ -489,6 +508,25 @@ jobs:
       # Downloadfehler beim Kotlin-Compiler sah aus wie ein
       # Kompilierfehler und hat den Job gekillt. Nur Netzwerkfehler
       # werden wiederholt, ein echter Compilerfehler bricht sofort ab.
+      # DER NATIVE TEIL (28.11.2026): Der Sanctuary baut llama.cpp beim
+      # Bauen der App (der lokale Fork in third_party/). Das braucht den
+      # NDK und CMake - auf dem Runner sind sie nicht in der Version, die
+      # der Build braucht. Beide Versionen werden aus dem Projekt
+      # gelesen, damit der Schritt nicht auseinanderlaeuft, wenn Flutter
+      # oder der Fork aktualisiert werden:
+      #   * der NDK aus dem Flutter-SDK (android/app/build.gradle.kts sagt
+      #     "flutter.ndkVersion"),
+      #   * die CMake-Version aus dem Fork (build.gradle.kts).
+      - name: NDK und CMake (fuer die lokale Inferenz)
+        run: |
+          FLUTTER_BIN=$(command -v flutter)
+          FLUTTER_ROOT=$(dirname "$(dirname "$(readlink -f "$FLUTTER_BIN")")")
+          NDK_VERSION=$(grep -oP 'val ndkVersion: String = "\K[^"]+' "$FLUTTER_ROOT/packages/flutter_tools/gradle/src/main/kotlin/FlutterExtension.kt")
+          CMAKE_VERSION=$(grep -oP 'version = "\K[^"]+' third_party/llama_flutter_android/android/build.gradle.kts)
+          echo "NDK $NDK_VERSION, CMake $CMAKE_VERSION"
+          yes | sdkmanager --licenses > /dev/null
+          sdkmanager "ndk;$NDK_VERSION" "cmake;$CMAKE_VERSION"
+
       - name: Play Debug-Build (mit Firebase-Plugin)
         run: |
           for versuch in 1 2 3; do

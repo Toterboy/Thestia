@@ -256,3 +256,9 @@ releases/
 
 # Lokale P2P-Test-Sessions (enthalten Tokens - niemals committen).
 .p2p_sessions.json
+
+# Der native Build-Ordner des lokalen llama.cpp-Forks (28.11.2026):
+# dort landet beim Bauen der Klon von llama.cpp (25 MB, ueber 1600
+# Dateien) und das Ergebnis des CMake-Baus. Beides entsteht beim Bauen
+# und gehoert nicht ins Repository - der Fork selbst (der Code) schon.
+third_party/llama_flutter_android/android/.cxx/

@@ -10,6 +10,8 @@
 // halten kann.
 const Map<String, Map<String, String>> stringsSanctuary = {
   'de': {
+    'sanctuary.abbrechen': 'Abbrechen',
+    'sanctuary.antwort': 'Die Antwort',
     'sanctuary.banner':
         'KIs machen Fehler. Der Sanctuary ist eine Reflexionshilfe und '
         'ersetzt keine Therapie. Was du hier schreibst, bleibt auf diesem '
@@ -50,6 +52,9 @@ const Map<String, Map<String, String>> stringsSanctuary = {
         'lässt sich nicht abschalten.',
     'sanctuary.kriseTitel': 'Du bist nicht allein',
     'sanctuary.kriseWeg': 'Jetzt nicht',
+    'sanctuary.keinModell':
+        'Für eine Reflexion brauchst du ein Modell - importiere eines '
+        '(die App lädt keines herunter).',
     'sanctuary.lizenz': 'Lizenz',
     'sanctuary.lizenz.gemma4e2b': 'Apache-2.0 (vor dem Download prüfen)',
     'sanctuary.lizenz.gemma4e4b': 'Apache-2.0 (vor dem Download prüfen)',
@@ -59,6 +64,7 @@ const Map<String, Map<String, String>> stringsSanctuary = {
     'sanctuary.modellEmpfehlung': 'Passt zu {modell}',
     'sanctuary.modellFremd':
         'Fremdmodell: ungeprüfte Qualität, keine Haftungsübernahme.',
+    'sanctuary.modellGewaehlt': 'Für diese Reflexion: {modell}',
     'sanctuary.modellGroesse': '{mb} MB',
     'sanctuary.modellImportHinweis':
         'Du lädst die Datei selbst herunter (Browser, Dateimanager oder '
@@ -89,11 +95,15 @@ const Map<String, Map<String, String>> stringsSanctuary = {
     'sanctuary.reflexionTitel': 'Was beschäftigt dich?',
     'sanctuary.stufe1': 'Kompakt (für die meisten Geräte)',
     'sanctuary.stufe2': 'Gründlicher (braucht mehr RAM und Speicher)',
+    'sanctuary.starten': 'Reflexion starten',
     'sanctuary.telefonseelsorge': 'Telefonseelsorge',
     'sanctuary.telefonseelsorgeOesterreich': 'Telefonseelsorge Österreich',
+    'sanctuary.verwerfen': 'Antwort verwerfen',
     'sanctuary.title': 'Sanctuary',
   },
   'en': {
+    'sanctuary.abbrechen': 'Stop',
+    'sanctuary.antwort': 'The answer',
     'sanctuary.banner':
         'AIs make mistakes. The Sanctuary is a tool for reflection, not a '
         'replacement for therapy. What you write here stays on this device.',
@@ -133,6 +143,9 @@ const Map<String, Map<String, String>> stringsSanctuary = {
         'be switched off.',
     'sanctuary.kriseTitel': 'You are not alone',
     'sanctuary.kriseWeg': 'Not now',
+    'sanctuary.keinModell':
+        'For a reflection you need a model - import one (the app does not '
+        'download any).',
     'sanctuary.lizenz': 'License',
     'sanctuary.lizenz.gemma4e2b': 'Apache-2.0 (check before downloading)',
     'sanctuary.lizenz.gemma4e4b': 'Apache-2.0 (check before downloading)',
@@ -142,6 +155,7 @@ const Map<String, Map<String, String>> stringsSanctuary = {
     'sanctuary.modellEmpfehlung': 'Matches {modell}',
     'sanctuary.modellFremd':
         'Third-party model: unchecked quality, no liability taken.',
+    'sanctuary.modellGewaehlt': 'For this reflection: {modell}',
     'sanctuary.modellGroesse': '{mb} MB',
     'sanctuary.modellImportHinweis':
         'You download the file yourself (browser, file manager or PC) and '
@@ -171,8 +185,10 @@ const Map<String, Map<String, String>> stringsSanctuary = {
     'sanctuary.reflexionTitel': 'What is on your mind?',
     'sanctuary.stufe1': 'Compact (for most devices)',
     'sanctuary.stufe2': 'More thorough (needs more RAM and storage)',
+    'sanctuary.starten': 'Start the reflection',
     'sanctuary.telefonseelsorge': 'Telefonseelsorge',
     'sanctuary.telefonseelsorgeOesterreich': 'Telefonseelsorge Austria',
+    'sanctuary.verwerfen': 'Discard the answer',
     'sanctuary.title': 'Sanctuary',
   },
 };

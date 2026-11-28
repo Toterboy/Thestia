@@ -51,6 +51,19 @@ dependencies:
   # Bildauswahl für Bug-Reports
   image_picker: ^1.1.2
 
+  # Die lokale Inferenz (llama.cpp) für den Sanctuary (v0.11.0).
+  #
+  # DER WEG (28.11.2026): Der lokale Fork in third_party/. Die
+  # llama.cpp-Version steht dort in EINER Zeile (der Release-Tag von
+  # llama.cpp) - ein Update von llama.cpp ist also eine Zeile und ein
+  # Neubau. Das Original von pub.dev (MIT) bringt llama.cpp als 25-MB-
+  # Quellbaum im Paket mit; ein Update wäre ein Diff über 1600 Dateien.
+  #
+  # Es baut nur für arm64 (die 64-Bit-Geräte). Auf einem 32-Bit-Gerät
+  # lässt sich kein Modell laden - die App sagt das dann.
+  llama_flutter_android:
+    path: third_party/llama_flutter_android
+
   # Dateiauswahl für den Import der KI-Modelle (Sanctuary, v0.11.0).
   #
   # DER WEG: Der Nutzer lädt die GGUF-Datei selbst herunter (Browser,

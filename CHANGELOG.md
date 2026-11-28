@@ -229,6 +229,35 @@ können sich Schnittstellen und Verhalten jederzeit ändern.
   Abhängigkeit), die Rechtsberatung zur Haftungsformulierung und die
   Einordnung als Nicht-Medizinprodukt.
 
+### Neu (28.11.2026) – Die lokale KI läuft auf dem Gerät (llama.cpp)
+
+- **Der Sanctuary reflektiert jetzt wirklich.** Nach dem Import eines
+  Modells und einem Text im Reflexionsfeld antwortet das Modell – auf
+  dem Gerät, ohne Server, ohne Konto, ohne dass irgendetwas übertragen
+  wird. Die Antwort kommt Token für Token.
+- **llama.cpp ist aktualisierbar – mit einer Zeile.** Die Version steht
+  in `third_party/llama_flutter_android/android/CMakeLists.txt`
+  (`set(LLAMA_CPP_TAG b10068)`). Das ist der Release-Tag von
+  llama.cpp: ein Update heißt „Zahl ändern, neu bauen". Kein
+  Fremd-Dienst, kein Diff über 1600 Dateien, kein neues Paket.
+- **Der lokale Fork** (`third_party/llama_flutter_android`, Basis: das
+  MIT-Paket `llama_flutter_android` 0.2.6) holt llama.cpp beim Bauen
+  aus dem Netz, baut nur für die 64-Bit-Geräte und passt das
+  Kotlin-Plugin dem AGP 9 der App an. Was er ändert und warum, steht in
+  `third_party/llama_flutter_android/FORK.md`.
+- **Die App redet mit einem Interface, nicht mit llama.cpp**
+  (`SanctuaryEngine`). Deshalb ist der ganze Weg ohne die native
+  Bibliothek prüfbar – die Tests setzen eine nachgebaute Engine ein.
+- **Der System-Prompt ist fest:** Empathie, genau eine offene Frage,
+  keine Diagnose, kein Heilversprechen – und die Notfallkontakte, wenn
+  es um eine Krise geht. Die Krisen-Erkennung liegt darunter und
+  prüft jetzt **auch** die Antwort des Modells (nicht nur den Text des
+  Menschen).
+- **Die Grenzen (offen gesagt):** Der Fork baut nur für arm64 – auf
+  einem 32-Bit-Gerät lässt sich kein Modell laden, und die App sagt
+  das. Der Chat-Format-Vorlage folgt die Engine dem Dateinamen des
+  Modells; ein umbenanntes Modell bekommt die Standardvorlage.
+
 ## [0.10.2] – Fehlerbehebungen aus dem Alltag und mehr Tests
 (Build 56, 57, 58 und 59, 2026-11-14, 2026-11-22, 2026-11-24 und 2026-11-25)
 
