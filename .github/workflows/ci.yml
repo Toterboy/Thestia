@@ -450,8 +450,17 @@ jobs:
           NDK_VERSION=$(grep -oP 'val ndkVersion: String = "\K[^"]+' "$FLUTTER_ROOT/packages/flutter_tools/gradle/src/main/kotlin/FlutterExtension.kt")
           CMAKE_VERSION=$(grep -oP 'version = "\K[^"]+' third_party/llama_flutter_android/android/build.gradle.kts)
           echo "NDK $NDK_VERSION, CMake $CMAKE_VERSION"
-          yes | sdkmanager --licenses > /dev/null
-          sdkmanager "ndk;$NDK_VERSION" "cmake;$CMAKE_VERSION"
+          # DER SDKMANAGER LIEGT NICHT IM PFAD (28.11.2026): Auf dem
+          # Runner liegt er unter den cmdline-tools - der erste Versuch
+          # mit einem blossen "sdkmanager" endete mit "command not
+          # found" (Exitcode 127).
+          SDKMANAGER=$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/cmdline-tools" -name sdkmanager -type f 2>/dev/null | sort | tail -1)
+          if [ -z "$SDKMANAGER" ]; then
+            echo "::error::Der sdkmanager wurde nicht gefunden - NDK und CMake koennen nicht installiert werden."
+            exit 1
+          fi
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "ndk;$NDK_VERSION" "cmake;$CMAKE_VERSION"
 
       - name: F-Droid Debug-Build (ohne Firebase)
         run: |
@@ -524,8 +533,17 @@ jobs:
           NDK_VERSION=$(grep -oP 'val ndkVersion: String = "\K[^"]+' "$FLUTTER_ROOT/packages/flutter_tools/gradle/src/main/kotlin/FlutterExtension.kt")
           CMAKE_VERSION=$(grep -oP 'version = "\K[^"]+' third_party/llama_flutter_android/android/build.gradle.kts)
           echo "NDK $NDK_VERSION, CMake $CMAKE_VERSION"
-          yes | sdkmanager --licenses > /dev/null
-          sdkmanager "ndk;$NDK_VERSION" "cmake;$CMAKE_VERSION"
+          # DER SDKMANAGER LIEGT NICHT IM PFAD (28.11.2026): Auf dem
+          # Runner liegt er unter den cmdline-tools - der erste Versuch
+          # mit einem blossen "sdkmanager" endete mit "command not
+          # found" (Exitcode 127).
+          SDKMANAGER=$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/cmdline-tools" -name sdkmanager -type f 2>/dev/null | sort | tail -1)
+          if [ -z "$SDKMANAGER" ]; then
+            echo "::error::Der sdkmanager wurde nicht gefunden - NDK und CMake koennen nicht installiert werden."
+            exit 1
+          fi
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "ndk;$NDK_VERSION" "cmake;$CMAKE_VERSION"
 
       - name: Play Debug-Build (mit Firebase-Plugin)
         run: |
