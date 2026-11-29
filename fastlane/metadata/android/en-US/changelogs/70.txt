@@ -1,0 +1,7 @@
+The scanner crashed without a server
+
+When the server was missing, "who is logged in" crashed instead of answering "nobody" - and the QR scanner never got as far as remembering the scanned contact locally (five at most). Now it remembers it.
+
+And: 16 new tests
+
+Newly covered: the QR scanner without a server (including the list of saved contacts and the deletion), the migration of the Signal metadata (an existing installation does not lose its registration ID) and the passkey error mapping (every known error has its own message).

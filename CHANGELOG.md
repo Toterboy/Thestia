@@ -7,7 +7,7 @@ und folgt der [Semantic Versioning Specification (SemVer)](https://semver.org/la
 Solange die Versionsnummer mit `0.` beginnt (Initial Development Phase nach SemVer §4),
 können sich Schnittstellen und Verhalten jederzeit ändern.
 
-## [0.11.0] – Die Nachricht überdenken (Build 69, 2026-11-29)
+## [0.11.0] – Die Nachricht überdenken (Build 70, 2026-11-29)
 
 > **Warum eine neue Nummer?** Die Roadmap-Regel sagt: „Neue
 > Nutzerfunktion = **MINOR** (0.x.0)". Die „Nachricht überdenken" ist eine
@@ -311,6 +311,37 @@ können sich Schnittstellen und Verhalten jederzeit ändern.
 - **Die Passkey-Fehler-Zuordnung** ist jetzt als Tabelle geprüft: jeder
   bekannte Fehler landet in seiner eigenen Meldung (nicht in der
   generischen), und die Meldung nennt die Ursache.
+
+### Behoben (29.11.2026) – Der Scanner stürzte ohne Server ab
+
+- **`SupabaseService.currentUser` warf, statt null zu liefern.** Alle 29
+  Aufrufstellen erwarten „null = nicht eingeloggt" (so sagt es auch der
+  Kommentar) - aber der Getter warf, wenn der Client fehlt. Der
+  QR-Scanner stürzte daran ab, **bevor** er seinen Offline-Weg gehen
+  konnte: der gescannte Kontakt sollte lokal gemerkt werden (max. fünf),
+  und gerade das ging nicht. Jetzt liefert der Getter null, wenn es
+  keinen Client gibt.
+- **Der Passkey-Serverfehler nennt jetzt seinen Grund.** GoTrue antwortet
+  mit JSON (`{"message":"aal2 required"}`) - gesucht wurde nach der
+  schlichten Form. Der Nutzer sah die generische Meldung ohne jede
+  Ursache.
+- **Die genauere Meldung für die fehlende Domain-Verknüpfung ist wieder
+  erreichbar** (Androids Fehlertext enthält „verification failed" - die
+  Prüfung stand dahinter).
+
+### Tests (29.11.2026) – Der Testausbau geht weiter (16 neue Tests)
+
+- **Der QR-Scanner ohne Server** (der Weg, der vorher unerreichbar war):
+  der Kontakt wird lokal gemerkt, der eigene Code wird abgewiesen, und
+  beim sechsten kommt der Limit-Dialog mit der Liste der gespeicherten
+  Kontakte - daraus lässt sich einer löschen.
+- **Die Migration der Signal-Metadaten:** eine bestehende Installation
+  verliert ihre Registrierungs-ID nicht (der eigene Schlüssel wäre
+  sonst unbrauchbar), und der eigene Identitätsschlüssel überlebt den
+  Neustart.
+- **Die Passkey-Fehler-Zuordnung** als Tabelle: jeder bekannte Fehler
+  landet in seiner eigenen Meldung (nicht in der generischen), und die
+  Meldung nennt die Ursache.
 
 ## [0.10.2] – Fehlerbehebungen aus dem Alltag und mehr Tests
 (Build 56, 57, 58 und 59, 2026-11-14, 2026-11-22, 2026-11-24 und 2026-11-25)

@@ -14,7 +14,21 @@ class SupabaseService {
   static SupabaseClient get client => Supabase.instance.client;
 
   /// Aktueller Benutzer (null = nicht eingeloggt).
-  static User? get currentUser => Supabase.instance.client.auth.currentUser;
+  ///
+  /// DER WEG (29.11.2026, gefunden vom Test): Ohne initialisierten
+  /// Clientwarf dieser Getter - aber alle 29 Aufrufstellen erwarten
+  /// "null = nicht eingeloggt" (so sagt es auch dieser Kommentar).
+  /// Der QR-Scanner stürzte daran ab, bevor er seinen Offline-Weg gehen
+  /// konnte (der Kontakt sollte lokal gemerkt werden - gerade das ging
+  /// nicht).
+  static User? get currentUser {
+    try {
+      return Supabase.instance.client.auth.currentUser;
+    } catch (_) {
+      // Ohne Client ist niemand eingeloggt - das ist kein Fehler.
+      return null;
+    }
+  }
 
   /// Aktive Session (null = keine gültige Session).
   static Session? get currentSession =>

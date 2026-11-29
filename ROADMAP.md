@@ -86,7 +86,7 @@ drum herum steht, ist noch nicht entschieden. Die Hintergründe stehen im
   keinen Inhalt), Transit Spark: mehrere mit derselben Beschreibung
   anschreiben, ungefährer Ort als Selbstauskunft statt als Standort,
   serverseitiger Nachrichtenzähler, Kategorie-Sicht ohne Sackgasse
-- **0.11.0** (Build 69) – **Die Nachricht überdenken** und **die
+- **0.11.0** (Build 70) – **Die Nachricht überdenken** und **die
   eigene Tastatur wird einstellbar**. Vor dem Senden fragt die App, wie
   der Nutzer die Nachricht selbst versteht – und ob sie wirklich so
   bleiben soll. Einstellbar im Drei-Punkte-Menü des Chats: bei jeder
@@ -243,6 +243,13 @@ drum herum steht, ist noch nicht entschieden. Die Hintergründe stehen im
   die schlichte Form), und die genauere Meldung für die fehlende
   Domain-Verknüpfung war unerreichbar (Android liefert „verification
   failed" – die Prüfung stand dahinter).
+- **Der zweite Teil des Testausbaus** (29.11.2026): 16 neue Tests. Der
+  QR-Scanner ohne Server (der Weg, der vorher unerreichbar war), die
+  Migration der Signal-Metadaten und die Passkey-Fehler-Zuordnung als
+  Tabelle.
+- **Dabei ein Absturz gefunden und behoben:** `SupabaseService.currentUser`
+  warf, statt null zu liefern - der QR-Scanner stürzte daran ab, bevor
+  er den Kontakt lokal merken konnte.
 - **Offen:** die Rechtsberatung zur Haftungsformulierung (eine Frage an
   den Betreiber, kein Code) und die Verfeinerung der System-Prompts je
   Modell (mit echten Modellen auf echten Geräten).

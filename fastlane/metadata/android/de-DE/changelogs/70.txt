@@ -1,0 +1,7 @@
+Der Scanner stürzte ohne Server ab
+
+Wenn der Server fehlt, lieferte "wer ist angemeldet" einen Absturz statt "niemand" - und der QR-Scanner kam gar nicht erst dazu, den gescannten Kontakt lokal zu merken (maximal fünf). Jetzt merkt er ihn.
+
+Und: 16 neue Tests
+
+Neu geprüft: der QR-Scanner ohne Server (inklusive der Liste der gespeicherten Kontakte und dem Löschen), die Migration der Signal-Metadaten (eine bestehende Installation verliert ihre Registrierungs-ID nicht) und die Passkey-Fehler-Zuordnung (jeder bekannte Fehler hat seine eigene Meldung).
