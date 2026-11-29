@@ -47,9 +47,26 @@ class SanctuaryLlamaEngine implements SanctuaryEngine {
     String pfad, {
     required int threads,
     required int kontext,
+    int? groesseBytes,
   }) async {
     if (!verfuegbar) throw SanctuaryEngineFehler.keineBibliothek;
     if (_laeuft) return;
+    // DER ARBEITSSPEICHER (28.11.2026): Bevor das Modell geladen wird,
+    // prüft die Engine den freien RAM. Ein Modell passt nicht in einen
+    // RAM, der schon voll ist - der Fehler käme sonst erst mitten im
+    // Laden und ohne klare Ursache.
+    final ram = await _freierRam();
+    if (groesseBytes != null &&
+        ram > 0 &&
+        groesseBytes > (ram * 0.75).round()) {
+      throw SanctuaryEngineFehler(
+        'kein_arbeitsspeicher',
+        'Der freie Arbeitsspeicher reicht für dieses Modell nicht '
+            '(das Modell braucht rund ${_inMb(groesseBytes)} MB, frei sind '
+            'rund ${_inMb(ram)} MB). Schließe andere Apps und versuche es '
+            'noch einmal.',
+      );
+    }
     try {
       await _controller.loadModel(
         modelPath: pfad,
@@ -61,10 +78,35 @@ class SanctuaryLlamaEngine implements SanctuaryEngine {
       // DER FALL: Die Bibliothek fehlt (ein 32-Bit-Gerät oder ein
       // Build ohne den nativen Teil).
       throw SanctuaryEngineFehler.keineBibliothek;
-    } on Exception {
+    } catch (fehler) {
+      // DER WEG: "catch (Object)" und nicht "catch (Exception)" - auf
+      // einem 32-Bit-Gerät fehlt die .so, und das wirft einen Error
+      // (UnsatisfiedLinkError), keine Exception. Der Error wäre sonst
+      // ungehandelt durchgerutscht.
+      if (fehler is MissingPluginException) {
+        throw SanctuaryEngineFehler.keineBibliothek;
+      }
       throw SanctuaryEngineFehler.ladenFehlgeschlagen;
     }
   }
+
+  /// Der freie Arbeitsspeicher in Bytes (0, wenn er sich nicht lesen
+  /// lässt).
+  ///
+  /// DER WEG: Der native Teil liest ihn aus dem Android-System
+  /// (ActivityManager). Schlägt das fehl, ist das kein Grund für einen
+  /// Abbruch - dann lädt das Modell eben und meldet seinen Fehler.
+  Future<int> _freierRam() async {
+    try {
+      final info = await _controller.detectGpu();
+      return info.freeRamBytes > 0 ? info.freeRamBytes : 0;
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  /// Die Bytes als MB (für die Meldung).
+  static String _inMb(int bytes) => '${(bytes / (1024 * 1024)).round()}';
 
   @override
   Stream<String> erzeuge(

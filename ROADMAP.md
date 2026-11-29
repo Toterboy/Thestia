@@ -86,7 +86,7 @@ drum herum steht, ist noch nicht entschieden. Die Hintergründe stehen im
   keinen Inhalt), Transit Spark: mehrere mit derselben Beschreibung
   anschreiben, ungefährer Ort als Selbstauskunft statt als Standort,
   serverseitiger Nachrichtenzähler, Kategorie-Sicht ohne Sackgasse
-- **0.11.0** (Build 66) – **Die Nachricht überdenken** und **die
+- **0.11.0** (Build 68) – **Die Nachricht überdenken** und **die
   eigene Tastatur wird einstellbar**. Vor dem Senden fragt die App, wie
   der Nutzer die Nachricht selbst versteht – und ob sie wirklich so
   bleiben soll. Einstellbar im Drei-Punkte-Menü des Chats: bei jeder
@@ -226,6 +226,12 @@ drum herum steht, ist noch nicht entschieden. Die Hintergründe stehen im
   dafür nichts**, und im Store wird der Sanctuary nicht als
   Heilsversprechen beworben. Details in
   [docs/technik/lokale-ki-reflexion.md](docs/technik/lokale-ki-reflexion.md).
+- **Drei Risse in der Kette zum Modell sind behoben** (29.11.2026): der
+  Import meldet beim gescheiterten Kopieren den richtigen Grund (der
+  Speicher, nicht die fehlende Datei), die Engine fängt auch den Error
+  (keine Exception), den ein 32-Bit-Gerät ohne llama.cpp-Bibliothek
+  wirft, und sie prüft vor dem Laden den freien Arbeitsspeicher. Der
+  Katalog nennt die Größe je Quantisierung.
 - **Offen:** die Rechtsberatung zur Haftungsformulierung (eine Frage an
   den Betreiber, kein Code) und die Verfeinerung der System-Prompts je
   Modell (mit echten Modellen auf echten Geräten).

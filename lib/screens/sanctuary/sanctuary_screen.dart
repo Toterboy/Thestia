@@ -60,6 +60,8 @@ String _fehlerKey(SanctuaryImportFehler? fehler) {
       return 'sanctuary.importFehler.zu_klein';
     case 'zu_gross':
       return 'sanctuary.importFehler.zu_gross';
+    case 'kopieren_fehlt':
+      return 'sanctuary.importFehler.kopieren_fehlt';
     default:
       return 'sanctuary.importFehler.datei_fehlt';
   }
@@ -150,7 +152,11 @@ class _SanctuaryScreenState extends ConsumerState<SanctuaryScreen> {
     final modell = _modellFuer(ref.read(sanctuaryModelleProvider));
     if (modell == null) return;
     final notifier = ref.read(sanctuaryInferenzProvider.notifier);
-    await notifier.starte(_feld.text, modellPfad: modell.pfad);
+    await notifier.starte(
+      _feld.text,
+      modellPfad: modell.pfad,
+      modellGroesse: modell.groesseBytes,
+    );
     // DIE ZWEITE PRÜFUNG: Die Antwort des Modells wird genauso
     // geprüft wie der Text des Menschen - die Erkennung liegt unter
     // dem Modell (Plan 0.11.0).
@@ -549,7 +555,12 @@ class _Empfehlungskarte extends StatelessWidget {
             ),
             _Zeile(
               label: L10n.t(context, 'sanctuary.quantisierung'),
-              wert: empfehlung.quantisierungen.join(', '),
+              wert: empfehlung.quantisierungenGroessen.entries
+                  .map(
+                    (e) =>
+                        '${e.key} (${L10n.tf(context, 'sanctuary.modellGroesse', {'mb': '${e.value}'})})',
+                  )
+                  .join(', '),
             ),
           ],
         ),

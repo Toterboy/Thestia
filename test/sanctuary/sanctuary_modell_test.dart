@@ -17,9 +17,11 @@
 //     werden.
 import 'dart:io';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:thestia/models/sanctuary/sanctuary_empfehlung.dart';
+import 'package:thestia/providers/sanctuary/sanctuary_provider.dart';
 import 'package:thestia/services/sanctuary/sanctuary_modell_service.dart';
 
 void main() {
@@ -90,6 +92,28 @@ void main() {
       final erstes = SanctuaryKatalog.alle.first;
       expect(SanctuaryKatalog.nachId(erstes.id)?.name, erstes.name);
       expect(SanctuaryKatalog.nachId('gibtesnicht'), isNull);
+    });
+
+    test('nennt die Größe je Quantisierung', () {
+      final empfehlung = SanctuaryKatalog.alle.first;
+      final groessen = empfehlung.quantisierungenGroessen;
+
+      expect(groessen.keys.toSet(), empfehlung.quantisierungen.toSet());
+      expect(
+        groessen['Q4_K_M'],
+        empfehlung.groesseMb,
+        reason: 'Die Basis ist die übliche Variante Q4_K_M.',
+      );
+      expect(
+        groessen['Q3_K_S']!,
+        lessThan(groessen['Q4_K_M']!),
+        reason: 'Q3_K_S ist kleiner als Q4_K_M.',
+      );
+      expect(
+        groessen['Q5_K_M']!,
+        greaterThan(groessen['Q4_K_M']!),
+        reason: 'Q5_K_M ist größer als Q4_K_M.',
+      );
     });
   });
 
@@ -173,4 +197,34 @@ void main() {
       );
     });
   });
+
+  group('Der Import über den Provider', () {
+    test('ein Fehler beim Kopieren wird als Fehler gemeldet', () async {
+      // DER WEG: Der Dienst kann beim Kopieren scheitern (der Speicher
+      // ist voll). Der Provider fängt das ab und nennt den Grund -
+      // vorher stand dort "Die Datei wurde nicht gefunden", und das war
+      // die falsche Antwort: Die Datei war da, der Speicher nicht.
+      final container = ProviderContainer(
+        overrides: <Override>[
+          sanctuaryModellServiceProvider.overrideWithValue(_KaputterDienst()),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final ergebnis = await container
+          .read(sanctuaryModelleProvider.notifier)
+          .importieren('/gibtesnicht.gguf');
+
+      expect(ergebnis.ok, isFalse);
+      expect(ergebnis.fehler?.code, 'kopieren_fehlt');
+    });
+  });
+}
+
+/// Ein Dienst, dessen Import immer scheitert.
+class _KaputterDienst extends SanctuaryModellService {
+  @override
+  Future<SanctuaryImportErgebnis> importieren(String pfad) async {
+    throw StateError('Der Speicher ist voll.');
+  }
 }

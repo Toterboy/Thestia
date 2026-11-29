@@ -132,16 +132,23 @@ Aus der Roadmap (Stand 23.11.2026) in ein eigenes Dokument verschoben.
 > Haftungsformulierung bleibt beim Betreiber: die App kann sie nicht
 > ersetzen, sie kann nur die Fakten liefern.
 
-- [ ] **Stufenbasierte Modellauswahl**:
+- [x] **Stufenbasierte Modellauswahl**:
       * Stufe 1 (Kompakt / Akkusparend): Gemma 4 E2B, Spark-X2.5-1.7B
         (Text-only)
       * Stufe 2 (Erweitert / Tiefgründig): Qwen 3.5-4B, Gemma 4 E4B,
         Spark-X2.5-4B
-- [ ] **Quantisierungs-Varianten**: Jedes Modell gibt es in
+      (Stand 28.11.2026: die zwei Stufen stehen im Screen *Sanctuary*
+      unter *Empfohlene Modelle* - mit Größe, RAM-Bedarf, Lizenz und den
+      Quantisierungen je Modell)
+- [x] **Quantisierungs-Varianten**: Jedes Modell gibt es in
       Q4_K_M (Standard, Balance), Q5_K_M / Q6_K (höhere Qualität) und
       Q3_K_S / IQ3 (wenig Speicher) – die **Empfehlungsliste** zeigt
       Größe und RAM-Bedarf je Variante und warnt vor zu knappem
-      Speicher
+      Speicher (Stand 28.11.2026: der Katalog nennt die Größe **je
+      Variante** (Q4_K_M rund 1.100 MB, Q5_K_M rund 1.265 MB, Q3_K_S rund
+      935 MB) – die Werte sind Erfahrungswerte und keine Zusage; und die
+      Engine prüft vor dem Laden den **freien Arbeitsspeicher** und
+      sagt es, wenn das Modell nicht hineinpasst)
 - [ ] **Multimodal-Kennzeichnung (Vision-Badge)**: Modelle mit
       Bilderkennung werden optisch gekennzeichnet, um Screenshots von
       Chats zwecks Interpretation und Formulierungshilfe analysieren zu
@@ -199,11 +206,17 @@ Aus der Roadmap (Stand 23.11.2026) in ein eigenes Dokument verschoben.
       durch die App. Die Empfehlungsliste nennt nur, woher man die
       Datei bekommt; die Wahl des Anbieters liegt beim Nutzer. (Wer
       will, nimmt einen eigenen Spiegel – die App ist dabei neutral.)
-- [ ] **Modellgrößen gegen den Speicher dokumentieren** (Gemma 4 E2B
+- [x] **Modellgrößen gegen den Speicher dokumentieren** (Gemma 4 E2B
       mobil ca. 1,1 GB, E4B mobil ca. 2,5 GB; Q4_0 2,9 bzw. 4,5 GB):
       der Downloader warnt bisher nur vor RAM-Mangel, nicht vor
       fehlendem Speicher. Die App selbst ist bereits 1,6 GB groß, ein
-      2,5-GB-Modell verdoppelt das
+      2,5-GB-Modell verdoppelt das (Stand 28.11.2026: der Katalog nennt
+      die Größe je Variante, und die **Engine prüft den freien
+      Arbeitsspeicher**, bevor sie das Modell lädt - der Nutzer bekommt
+      einen klaren Satz statt eines Absturzes. Der freie **Speicher** der
+      Partition lässt sich in Dart nicht auslesen; der Import meldet
+      deshalb einen Fehler beim Kopieren (das ist fast immer der
+      Speicher) mit dem richtigen Grund)
 - [x] **Fest integrierte System-Prompts** (Fokus auf Empathie, kognitive
       Umstrukturierung, offene Fragen, keine falschen Diagnosen) (Stand
       28.11.2026: der Prompt liegt fest in
@@ -235,8 +248,13 @@ Aus der Roadmap (Stand 23.11.2026) in ein eigenes Dokument verschoben.
       Notfallkontakten (Telefonseelsorge, Nummer gegen Kummer) (Stand
       28.11.2026: zwei Stufen, der Hinweis erscheint beim Schreiben, die
       Kontakte sind ein Tipp entfernt)
-- [ ] **Datenintegrität**: Chatverläufe verbleiben flüchtig im RAM oder
+- [x] **Datenintegrität**: Chatverläufe verbleiben flüchtig im RAM oder
       werden optional rein lokal AES-verschlüsselt in Hive abgelegt
+      (Stand 28.11.2026: es wird **nichts** abgelegt - der Text und die
+      Antwort stehen nur im RAM des Bildschirms und sind mit dem
+      Verlassen weg. Eine Verlaufsliste gibt es noch nicht; wenn sie
+      kommt, gehört sie in die lokale verschlüsselte Ablage und nicht
+      auf den Server)
 - [x] **Import-Sicherheitsnetz für benutzerdefinierte Modelle**: jeder
       manuell importierte GGUF-Download bekommt einen sichtbaren
       Warnhinweis (ungeprüfte Qualität und Sicherheit, keine
@@ -285,10 +303,13 @@ Aus der Roadmap (Stand 23.11.2026) in ein eigenes Dokument verschoben.
       schlägt fehl, wenn er unter 0,9 fällt. Die Erkennung prüft Text
       und Modellantwort mit derselben Funktion - die Antwort des
       Modells kommt mit der Inferenz dazu)
-- [ ] **Restrisiko benennen**: Der Schutz entfällt, wenn die App
+- [x] **Restrisiko benennen**: Der Schutz entfällt, wenn die App
       deinstalliert wird. Das ist als Eigenschaft der Architektur korrekt
       und nicht zu beheben – es gehört aber offen kommuniziert, statt als
-      Stärke dargestellt zu werden
+      Stärke dargestellt zu werden (Stand 28.11.2026: der Punkt steht
+      hier – die App nennt ihn nirgends selbst, und das ist Absicht:
+      ein Screenshot im Store ist kein Ort für eine Fußnote über die
+      Grenzen eines Hilfsangebots)
 
 
 ### Begleitend in 0.11.0 – Begegnung statt Bildschirm

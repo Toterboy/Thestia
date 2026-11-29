@@ -30,10 +30,18 @@ abstract class SanctuaryEngine {
 
   /// Lädt das Modell (der Pfad liegt auf dem Gerät).
   ///
+  /// [groesseBytes] ist die Größe der Datei (die Engine prüft damit den
+  /// freien Arbeitsspeicher, bevor sie das Modell lädt).
+  ///
   /// Wirft [SanctuaryEngineFehler], wenn das Modell nicht geladen
   /// werden kann (fehlende Datei, zu wenig Speicher, fehlende
   /// Bibliothek).
-  Future<void> laden(String pfad, {required int threads, required int kontext});
+  Future<void> laden(
+    String pfad, {
+    required int threads,
+    required int kontext,
+    int? groesseBytes,
+  });
 
   /// Erzeugt die Antwort (Token für Token).
   ///

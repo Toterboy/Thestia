@@ -1,0 +1,7 @@
+Der Import nennt jetzt den richtigen Grund
+
+Kam das Kopieren des Modells nicht durch (fast immer: der Speicher ist voll), stand bisher "Die Datei wurde nicht gefunden" - die Datei war da, der Speicher nicht. Jetzt steht da, was es wirklich ist.
+
+Und: der Katalog nennt die Größe je Variante
+
+Vor dem Download will man wissen, was einen wartet: Das Modell "Gemma 4 E2B" wiegt in Q4_K_M rund 1.100 MB, in Q5_K_M rund 1.265 MB und in Q3_K_S rund 935 MB. Und passt das Modell nicht in den freien Arbeitsspeicher, sagt die App es vorher - mit den Zahlen, statt mit einem Absturz irgendwo im Laden.

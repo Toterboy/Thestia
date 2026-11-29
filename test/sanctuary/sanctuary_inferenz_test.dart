@@ -42,6 +42,9 @@ class _FakeEngine implements SanctuaryEngine {
   /// Der Text des Nutzers, den die Engine bekommen hat.
   String? nutzertext;
 
+  /// Die Größe, die die Engine bekommen hat.
+  int? groesse;
+
   @override
   bool get verfuegbar => true;
 
@@ -50,11 +53,13 @@ class _FakeEngine implements SanctuaryEngine {
     String pfad, {
     required int threads,
     required int kontext,
+    int? groesseBytes,
   }) async {
     final fehler = this.fehler;
     if (fehler != null) throw fehler;
     geladen = true;
     this.pfad = pfad;
+    groesse = groesseBytes;
   }
 
   @override
@@ -128,6 +133,25 @@ void main() {
 
       expect(engine.systemPrompt, sanctuarySystemPrompt);
       expect(engine.nutzertext, 'Mein Text');
+    });
+
+    test('gibt der Engine die Größe des Modells', () async {
+      final engine = _FakeEngine(stuecke: <String>['ok']);
+      final notifier = SanctuaryInferenzNotifier(engine);
+
+      await notifier.starte(
+        'Mein Text',
+        modellPfad: '/m.gguf',
+        modellGroesse: 2048 * 1024 * 1024,
+      );
+
+      expect(
+        engine.groesse,
+        2048 * 1024 * 1024,
+        reason:
+            'Die Engine prüft damit den freien Arbeitsspeicher, bevor sie '
+            'das Modell lädt.',
+      );
     });
 
     test('ein leerer Text startet nichts', () async {

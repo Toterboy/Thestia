@@ -44,6 +44,7 @@ class _FakeEngine implements SanctuaryEngine {
     String pfad, {
     required int threads,
     required int kontext,
+    int? groesseBytes,
   }) async {
     geladen = true;
   }

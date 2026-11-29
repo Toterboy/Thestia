@@ -43,7 +43,13 @@ class SanctuaryModelleNotifier extends StateNotifier<List<SanctuaryModell>> {
   /// Importiert eine GGUF-Datei (das Ergebnis wird zurückgegeben, damit
   /// die Oberfläche den Grund eines Fehlers zeigen kann).
   Future<SanctuaryImportErgebnis> importieren(String pfad) async {
-    final ergebnis = await _service.importieren(pfad);
+    final ergebnis = await bestEffortOr<SanctuaryImportErgebnis>(
+      'sanctuary.import',
+      () => _service.importieren(pfad),
+      const SanctuaryImportErgebnis.fehler(
+        SanctuaryImportFehler.kopierenFehlgeschlagen,
+      ),
+    );
     if (ergebnis.ok) await laden();
     return ergebnis;
   }

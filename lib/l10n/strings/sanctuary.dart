@@ -24,6 +24,8 @@ const Map<String, Map<String, String>> stringsSanctuary = {
     'sanctuary.importFehler.datei_fehlt': 'Die Datei wurde nicht gefunden.',
     'sanctuary.importFehler.kein_gguf':
         'Das ist keine GGUF-Datei (die Signatur "GGUF" fehlt am Anfang).',
+    'sanctuary.importFehler.kopieren_fehlt':
+        'Die Datei konnte nicht kopiert werden. Ist der Speicher voll?',
     'sanctuary.importFehler.zu_gross':
         'Die Datei ist zu groß für das Modell (höchstens 20 GB).',
     'sanctuary.importFehler.zu_klein':
@@ -115,6 +117,8 @@ const Map<String, Map<String, String>> stringsSanctuary = {
     'sanctuary.importFehler.datei_fehlt': 'The file was not found.',
     'sanctuary.importFehler.kein_gguf':
         'This is not a GGUF file (the "GGUF" signature is missing).',
+    'sanctuary.importFehler.kopieren_fehlt':
+        'The file could not be copied. Is the storage full?',
     'sanctuary.importFehler.zu_gross':
         'The file is too large for the model (at most 20 GB).',
     'sanctuary.importFehler.zu_klein':

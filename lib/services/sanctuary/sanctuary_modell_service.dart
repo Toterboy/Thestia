@@ -94,6 +94,17 @@ class SanctuaryImportFehler {
     'zu_gross',
     'Die Datei ist zu groß für das Modell (höchstens 20 GB).',
   );
+
+  /// Das Kopieren ist gescheitert (meist: der Speicher ist voll).
+  ///
+  /// DER WEG: Der Fehler ist eigens benannt - vorher landete jeder
+  /// Fehler beim Kopieren bei "Die Datei wurde nicht gefunden", und das
+  /// war die falsche Antwort: Die Datei war da, der Speicher nicht.
+  static const SanctuaryImportFehler kopierenFehlgeschlagen =
+      SanctuaryImportFehler(
+        'kopieren_fehlt',
+        'Die Datei konnte nicht kopiert werden. Ist der Speicher voll?',
+      );
 }
 
 /// Das Ergebnis eines Imports.
@@ -194,7 +205,7 @@ class SanctuaryModellService {
     );
     if (!kopiert) {
       return const SanctuaryImportErgebnis.fehler(
-        SanctuaryImportFehler.dateiFehlt,
+        SanctuaryImportFehler.kopierenFehlgeschlagen,
       );
     }
     final stat = await ziel.stat();

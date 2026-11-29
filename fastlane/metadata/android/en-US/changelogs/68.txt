@@ -1,0 +1,7 @@
+The import now names the right reason
+
+If copying the model did not work (almost always: the storage is full), it used to say "the file was not found" - the file was there, the storage was not. Now it says what it really is.
+
+And: the catalogue names the size per variant
+
+Before the download you want to know what is waiting for you: the model "Gemma 4 E2B" weighs around 1,100 MB in Q4_K_M, around 1,265 MB in Q5_K_M and around 935 MB in Q3_K_S. And if the model does not fit into the free memory, the app says so beforehand - with the numbers, instead of with a crash somewhere in the loading.

@@ -7,7 +7,7 @@ und folgt der [Semantic Versioning Specification (SemVer)](https://semver.org/la
 Solange die Versionsnummer mit `0.` beginnt (Initial Development Phase nach SemVer §4),
 können sich Schnittstellen und Verhalten jederzeit ändern.
 
-## [0.11.0] – Die Nachricht überdenken (Build 67, 2026-11-28)
+## [0.11.0] – Die Nachricht überdenken (Build 68, 2026-11-29)
 
 > **Warum eine neue Nummer?** Die Roadmap-Regel sagt: „Neue
 > Nutzerfunktion = **MINOR** (0.x.0)". Die „Nachricht überdenken" ist eine
@@ -257,6 +257,28 @@ können sich Schnittstellen und Verhalten jederzeit ändern.
   einem 32-Bit-Gerät lässt sich kein Modell laden, und die App sagt
   das. Der Chat-Format-Vorlage folgt die Engine dem Dateinamen des
   Modells; ein umbenanntes Modell bekommt die Standardvorlage.
+
+### Behoben (29.11.2026) – Drei Risse in der Kette zum Modell
+
+- **Der Import nennt jetzt den richtigen Grund.** Kam das Kopieren der
+  Datei nicht durch (fast immer: der Speicher ist voll), stand dort
+  „Die Datei wurde nicht gefunden" – die Datei war da, der Speicher
+  nicht. Jetzt steht da, was es wirklich ist.
+- **Die Engine fängt auch die Fehler, die keine Exception sind.** Auf
+  einem 32-Bit-Gerät fehlt die llama.cpp-Bibliothek, und das wirft einen
+  Error – der wäre ungehandelt durchgerutscht. Jetzt sagt die App
+  sauber, dass dort kein Modell laufen kann.
+- **Vor dem Laden kommt die Speicherfrage.** Die Engine prüft den freien
+  Arbeitsspeicher und sagt, wenn das Modell nicht hineinpasst – mit den
+  Zahlen („das Modell braucht rund 2.500 MB, frei sind rund 1.200 MB"),
+  statt mit einem Absturz irgendwo im Laden.
+
+### Neu (29.11.2026) – Der Katalog nennt die Größe je Variante
+
+- **Der Katalog zeigt jetzt, was ein Modell in jeder Quantisierung
+  wiegt** (Q4_K_M rund 1.100 MB, Q5_K_M rund 1.265 MB, Q3_K_S rund
+  935 MB). Die Werte sind Erfahrungswerte und keine Zusage – sie helfen
+  beim Planen („passt das noch auf meinen Speicher?").
 
 ## [0.10.2] – Fehlerbehebungen aus dem Alltag und mehr Tests
 (Build 56, 57, 58 und 59, 2026-11-14, 2026-11-22, 2026-11-24 und 2026-11-25)

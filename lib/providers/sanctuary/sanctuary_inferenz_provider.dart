@@ -82,13 +82,24 @@ class SanctuaryInferenzNotifier extends StateNotifier<SanctuaryInferenz> {
   ///
   /// DER WEG: Das Modell wird nur einmal geladen - danach merkt sich die
   /// Engine, dass es geladen ist, und die zweite Frage läuft sofort.
-  Future<void> starte(String nutzertext, {required String modellPfad}) async {
+  /// [modellGroesse] ist die Größe der Datei (die Engine prüft damit
+  /// den freien Arbeitsspeicher).
+  Future<void> starte(
+    String nutzertext, {
+    required String modellPfad,
+    int? modellGroesse,
+  }) async {
     if (state.laeuft) return;
     if (nutzertext.trim().isEmpty) return;
     _abgebrochen = false;
     state = const SanctuaryInferenz(phase: InferenzPhase.laedt);
     try {
-      await _engine.laden(modellPfad, threads: 4, kontext: 2048);
+      await _engine.laden(
+        modellPfad,
+        threads: 4,
+        kontext: 2048,
+        groesseBytes: modellGroesse,
+      );
       if (_abgebrochen) return;
       state = const SanctuaryInferenz(phase: InferenzPhase.laeuft);
       final antwort = StringBuffer();

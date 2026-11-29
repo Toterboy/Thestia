@@ -64,6 +64,27 @@ class SanctuaryEmpfehlung {
   /// DER WEG: Die Lizenz ist ein Hinweis, kein Download - deshalb steht
   /// sie in den Texten und nicht im Code.
   String get lizenzTextKey => 'sanctuary.lizenz.$id';
+
+  /// Die Größe je Quantisierung (in MB).
+  ///
+  /// DER WEG: Die Werte sind Erfahrungswerte - das genaue Gewicht hängt
+  /// vom Aufbau des Modells ab (die Zahl der Schichten, die
+  /// Architektur). Sie helfen beim Planen ("passt das noch auf meinen
+  /// Speicher?"), sie sind keine Zusage. Die Basis ist [groesseMb] (die
+  /// übliche Variante Q4_K_M).
+  Map<String, int> get quantisierungenGroessen {
+    final ergebnis = <String, int>{};
+    for (final q in quantisierungen) {
+      ergebnis[q] = switch (q) {
+        'Q3_K_S' => (groesseMb * 0.85).round(),
+        'IQ3' => (groesseMb * 0.70).round(),
+        'Q5_K_M' => (groesseMb * 1.15).round(),
+        'Q6_K' => (groesseMb * 1.30).round(),
+        _ => groesseMb,
+      };
+    }
+    return ergebnis;
+  }
 }
 
 /// Der Katalog: die Modelle, die die App empfiehlt.
