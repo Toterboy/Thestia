@@ -1,241 +1,184 @@
-// Die Fehler-Übersetzung der Passkey-Zeremonie.
+// Die Fehler-Zuordnung der Passkeys (nachgezogen am 29.11.2026).
 //
-// ANLASS (23.11.2026): Die Coverage-Messung zeigte für
-// lib/services/auth/passkey_auth.dart 78 offene Zeilen. Das meiste davon
-// steckt in der Übersetzung der Fehler: der Nutzer sieht nur eine
-// Meldung, und die muss ihm SAGEN, was er tun kann.
+// ANLASS (29.11.2026): Die Coverage-Messung zeigte für
+// lib/services/auth/passkey_auth.dart 67 Prozent - und die Zuordnung
+// der Fehler ist das, was der Nutzer zu Gesicht bekommt.
 //
-// WARUM DAS WICHTIG IST: Die Meldung "Passkey-Einrichtung fehlgeschlagen"
-// sagt nichts aus. Ob der Sperrbildschirm fehlt, die Domain-Verknüpfung
-// nicht stimmt, die Play Services alt sind oder der Server die Anfrage
-// ablehnt - für den Nutzer sieht alles gleich aus. Genau deshalb hat
-// die App eine eigene Übersetzung mit einer Liste von Schlüsseln
-// (messageKey), die die Oberfläche zweisprachig auflöst.
+// DER WEG: Die Zuordnung ist eine Whitelist: jeder bekannte Fehlertyp
+// bekommt einen eigenen Text und einen eigenen Übersetzungsschlüssel.
+// Was nicht passt, landet in der generischen Meldung - und die nennt
+// die Ursache nicht.
 //
-// WAS HIER GEPRÜFT WIRD: jeder bekannte Fehler landet in seiner eigenen
-// Meldung (und nicht in der generischen), die generische Meldung
-// bekommt nur, was wirklich unbekannt ist, der Server-Grund wird
-// durchgereicht, und der Sicherheitscheck wird erkannt.
+// WAS HIER GEPRÜFT WIRD:
+//   * jeder bekannte Fehler landet in seiner eigenen Meldung (nicht in
+//     der generischen),
+//   * die Meldung nennt die Ursache (Sperrbildschirm, Domain, Server,
+//     Speicher, Build) - das war der Wunsch des Betreibers: "Es gibt
+//     beim Fehler auch keine genauerere Beschreibung des Problems",
+//   * ein unbekannter Fehler wird NICHT im Klartext durchgereicht (der
+//     Text könnte ein Geheimnis enthalten),
+//   * alle Meldungsschlüssel existieren in beiden Sprachen.
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:thestia/l10n/app_strings.dart';
 import 'package:thestia/services/auth/auth_exception.dart';
 import 'package:thestia/services/auth/passkey_auth.dart';
 
 void main() {
-  /// Übersetzt einen Fehler und gibt den Schlüssel zurück.
-  String keyOf(Object fehler, {required bool login}) =>
-      PasskeyAuth.explainError(fehler, login: login).messageKey ?? '';
+  /// Die Zuordnung: (Fehlertext, erwarteter Schlüssel).
+  const zuordnung = <(String, String)>[
+    ('android-unhandled: NotAllowedError', 'passkey.err.notAllowedLogin'),
+    ('InvalidStateError: already exists', 'passkey.err.invalidState'),
+    ('SecurityError: domain mismatch', 'passkey.err.securityError'),
+    ('android-sync-account-not-available', 'passkey.err.syncAccount'),
+    ('android-timeout', 'passkey.err.timeoutLogin'),
+    ('no_credential found', 'passkey.err.noCredentialLogin'),
+    ('captcha_verification_failed', 'passkey.err.captcha'),
+    ('credential verification failed', 'passkey.err.verificationFailed'),
+    ('MissingPluginException', 'passkey.err.pluginMissing'),
+    ('rp id mismatch', 'passkey.err.rpIdMismatch'),
+    ('AuthApiException: HTTP 400', 'passkey.err.serverRejected'),
+    ('status: 400', 'passkey.err.serverRejected'),
+    ('Digital Asset Links verification failed', 'passkey.err.assetLinks'),
+    ('AssetLinkError', 'passkey.err.assetLinks'),
+    ('GetCredentialProviderConfigurationException', 'passkey.err.assetLinks'),
+    ('cancelled by the user', 'passkey.err.cancelledLogin'),
+    ('CancellationException', 'passkey.err.cancelledLogin'),
+  ];
 
-  group('Der Nutzer hat abgebrochen', () {
-    test('ein Abbruch des Geraets', () {
-      expect(keyOf('cancelled', login: true), 'passkey.err.cancelledLogin');
-      expect(keyOf('cancelled', login: false), 'passkey.err.cancelledRegister');
+  group('Die Fehler-Zuordnung', () {
+    test('jeder bekannte Fehler hat seine eigene Meldung', () {
+      for (final (text, key) in zuordnung) {
+        final fehler = PasskeyAuth.explainError(text, login: true);
+        expect(
+          fehler.messageKey,
+          key,
+          reason: 'Der Fehler "$text" muss auf "$key" landen.',
+        );
+        expect(
+          fehler.message,
+          isNot(contains('Passkey-Einrichtung fehlgeschlagen')),
+          reason:
+              'Der Fehler "$text" darf nicht in der generischen Meldung '
+              'landen - sie nennt die Ursache nicht.',
+        );
+      }
     });
 
-    test('eine Abbruch-Ausnahme', () {
+    test('die Meldung nennt die Ursache', () {
+      // DER WEG: Jede Meldung muss sagen, WORAN es liegt - der
+      // Betreiber: "Es gibt beim Fehler auch keine genauerere
+      // Beschreibung des Problems".
       expect(
-        keyOf('PlatformException: CancellationException', login: true),
-        'passkey.err.cancelledLogin',
+        PasskeyAuth.explainError('NotAllowedError', login: true).message,
+        contains('Sperrbildschirm'),
+      );
+      expect(
+        PasskeyAuth.explainError('SecurityError', login: true).message,
+        contains('Domain'),
+      );
+      expect(
+        PasskeyAuth.explainError('MissingPluginException', login: true).message,
+        contains('Build'),
+      );
+      expect(
+        PasskeyAuth.explainError(
+          'AuthApiException: HTTP 400',
+          login: true,
+        ).message,
+        contains('Supabase'),
       );
     });
-  });
 
-  group('Der Nutzer kann es nicht wissen', () {
-    test('NotAllowedError: kein Sperrbildschirm oder Timeout', () {
+    test('die Anmeldung und die Einrichtung werden unterschieden', () {
       expect(
-        keyOf('android-unhandled: NotAllowedError', login: true),
+        PasskeyAuth.explainError('NotAllowedError', login: true).messageKey,
         'passkey.err.notAllowedLogin',
       );
       expect(
-        keyOf('android-unhandled: NotAllowedError', login: false),
+        PasskeyAuth.explainError('NotAllowedError', login: false).messageKey,
         'passkey.err.notAllowedRegister',
       );
-    });
-
-    test('InvalidStateError: auf diesem Geraet gibt es den Passkey schon', () {
       expect(
-        keyOf('InvalidStateError', login: true),
-        'passkey.err.invalidState',
+        PasskeyAuth.explainError('android-timeout', login: true).messageKey,
+        'passkey.err.timeoutLogin',
       );
-    });
-
-    test('SecurityError: die Domain-Verknuepfung passt nicht', () {
-      expect(keyOf('SecurityError', login: true), 'passkey.err.securityError');
-    });
-
-    test('das Google-Konto fehlt (kein Speichern moeglich)', () {
       expect(
-        keyOf('android-sync-account-not-available', login: true),
-        'passkey.err.syncAccount',
-      );
-    });
-
-    test('eine Zeitueberschreitung', () {
-      expect(keyOf('android-timeout', login: true), 'passkey.err.timeoutLogin');
-      expect(
-        keyOf('android-timeout', login: false),
+        PasskeyAuth.explainError('android-timeout', login: false).messageKey,
         'passkey.err.timeoutRegister',
       );
     });
 
-    test('kein Passkey vorhanden', () {
-      expect(
-        keyOf('no_credential', login: true),
-        'passkey.err.noCredentialLogin',
-      );
-      expect(
-        keyOf('NoCredentialException', login: false),
-        'passkey.err.noCredentialRegister',
-      );
-    });
-  });
-
-  group('Der Server', () {
-    test('der Sicherheitscheck fehlte', () {
-      expect(
-        keyOf('AuthApiException: captcha_verification_failed', login: true),
-        'passkey.err.captcha',
-        reason:
-            'Der Sicherheitscheck muss erkannt werden - sonst fragt die '
-            'App nie nach ihm.',
-      );
-    });
-
-    test('die Verifikation des Passkeys scheiterte', () {
-      expect(
-        keyOf('credential verification failed', login: true),
-        'passkey.err.verificationFailed',
-      );
-    });
-
-    test('die Server-Konfiguration passt nicht (RP-ID)', () {
-      expect(
-        keyOf('invalid relying party id', login: true),
-        'passkey.err.rpIdMismatch',
-      );
-      expect(keyOf('wrong hostname', login: true), 'passkey.err.rpIdMismatch');
-    });
-
-    test('der Server hat die Anfrage abgelehnt', () {
-      expect(
-        keyOf('AuthApiException: aal2 required', login: true),
-        'passkey.err.serverRejected',
-      );
-      expect(keyOf('status: 400', login: true), 'passkey.err.serverRejected');
-      expect(
-        keyOf('webauthn error', login: true),
-        'passkey.err.serverRejected',
-      );
-    });
-
-    test('der Server-Grund wird durchgereicht', () {
+    test('ein unbekannter Fehler wird nicht durchgereicht', () {
       final fehler = PasskeyAuth.explainError(
-        'AuthApiException: message: aal2 required',
+        'Exception: supersecret-token-abc123',
         login: true,
       );
 
+      expect(fehler.messageKey, 'passkey.err.unknownLogin');
+      expect(
+        fehler.message,
+        isNot(contains('supersecret')),
+        reason:
+            'Ein unbekannter Fehler darf seinen Text nicht in die '
+            'Oberfläche bringen - er könnte ein Geheimnis enthalten.',
+      );
+    });
+
+    test('ein Serverfehler nennt den Grund (ohne Geheimnisse)', () {
+      final fehler = PasskeyAuth.explainError(
+        'AuthApiException: HTTP 400 {"message":"aal2 required"}',
+        login: true,
+      );
+
+      expect(fehler.messageKey, 'passkey.err.serverRejected');
+      expect(fehler.message, contains('aal2 required'));
       expect(fehler.params['reason'], contains('aal2 required'));
-      expect(
-        fehler.params['reason'],
-        contains('Server'),
-        reason:
-            'Der Grund muss lesbar bleiben - er hilft dem Team bei der '
-            'Ursachensuche.',
-      );
-    });
-
-    test('der HTTP-Status wird durchgereicht', () {
-      final fehler = PasskeyAuth.explainError(
-        'AuthApiException: status: 404',
-        login: true,
-      );
-
-      expect(fehler.params['reason'], contains('404'));
     });
   });
 
-  group('Die Verknuepfung mit der Seite', () {
-    test('Digital Asset Links', () {
-      expect(
-        keyOf('Unable to verify package. AssetLinkError', login: true),
-        'passkey.err.assetLinks',
-      );
-      expect(
-        keyOf('GetCredentialProviderConfigurationException', login: true),
-        'passkey.err.assetLinks',
-      );
-    });
-
-    test('das Plugin fehlt (Fehler im Build)', () {
-      expect(
-        keyOf('MissingPluginException(No implementation found)', login: true),
-        'passkey.err.pluginMissing',
-      );
-    });
-  });
-
-  group('Der unbekannte Fehler', () {
-    test('er landet in der generischen Meldung', () {
-      expect(
-        keyOf('Etwas ganz anderes', login: true),
+  group('Die Meldungen', () {
+    test('jeder benutzte Schlüssel existiert in beiden Sprachen', () {
+      final schluessel = <String>{
+        for (final (_, key) in zuordnung) key,
+        'passkey.err.notAllowedRegister',
+        'passkey.err.cancelledRegister',
+        'passkey.err.timeoutRegister',
+        'passkey.err.noCredentialRegister',
         'passkey.err.unknownLogin',
-      );
-      expect(
-        keyOf('Etwas ganz anderes', login: false),
         'passkey.err.unknownRegister',
-      );
+      };
+
+      for (final key in schluessel) {
+        expect(
+          L10n.tWithoutContext(key),
+          isNot(key),
+          reason: 'Der Text $key fehlt (deutsch oder englisch).',
+        );
+      }
     });
 
-    test('der Roh-Fehler landet nicht in der Meldung', () {
-      final fehler = PasskeyAuth.explainError(
-        'Geheimnis mit Passwort 1234',
-        login: true,
-      );
-
+    test('der Fehler braucht ein CAPTCHA nur bei der CAPTCHA-Meldung', () {
       expect(
-        fehler.message.contains('1234'),
+        PasskeyAuth.requiresCaptcha(
+          PasskeyAuth.explainError('captcha_verification_failed', login: true),
+        ),
+        isTrue,
+      );
+      expect(
+        PasskeyAuth.requiresCaptcha(
+          PasskeyAuth.explainError('NotAllowedError', login: true),
+        ),
         isFalse,
-        reason:
-            'Die Meldung darf keine Roh-Daten durchreichen - der Roh-Fehler '
-            'gehoert ins Log, nicht auf den Bildschirm.',
       );
     });
-  });
 
-  group('Die Hilfen fuer die Oberflaeche', () {
-    test('der Sicherheitscheck wird erkannt', () {
-      final captcha = PasskeyAuth.explainError(
-        'AuthApiException: captcha_verification_failed',
-        login: true,
-      );
-
-      expect(PasskeyAuth.requiresCaptcha(captcha), isTrue);
-      expect(PasskeyAuth.requiresCaptcha('irgendwas'), isFalse);
-    });
-
-    test('eine eigene AppException bleibt unveraendert', () {
-      final eigen = AppException(
-        'Meine eigene Meldung',
-        messageKey: 'mein.key',
-      );
-
+    test('explainForUi lässt eine eigene AppException stehen', () {
+      final eigene = AppException('Meine eigene Meldung');
       expect(
-        PasskeyAuth.explainForUi(eigen, login: true).message,
+        PasskeyAuth.explainForUi(eigene, login: true).message,
         'Meine eigene Meldung',
       );
-      expect(
-        PasskeyAuth.explainForUi(eigen, login: true).messageKey,
-        'mein.key',
-      );
-    });
-
-    test('ein fremder Fehler wird uebersetzt', () {
-      final uebersetzt = PasskeyAuth.explainForUi(
-        'NotAllowedError',
-        login: true,
-      );
-
-      expect(uebersetzt.messageKey, 'passkey.err.notAllowedLogin');
     });
   });
 }

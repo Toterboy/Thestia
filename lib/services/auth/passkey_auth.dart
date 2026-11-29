@@ -459,6 +459,43 @@ class PasskeyAuth {
         messageKey: '${k}captcha',
       );
     }
+    // Digital Asset Links: Androids eigene Fehlerklasse für genau den
+    // Fall, in dem die Zeremonie gar nicht erst beginnt.
+    //
+    // WICHTIG - das ist NICHT dasselbe wie "SecurityError" weiter oben.
+    // "SecurityError" ist die WebAuthn-Fehlermeldung, wenn der Browser
+    // eine nicht verknüpfte Domain sieht. Android Credential Manager
+    // lässt die Zeremonie aber schon vorher scheitern und wirft dann
+    // aus dem StatementService:
+    //
+    //     Unable to verify package. Digital Asset Links verification failed.
+    //     GetCredentialProviderConfigurationException
+    //     AssetLinkError
+    //
+    // Dieser Text enthielt vorher keines der Muster und landete
+    // deshalb im "unbekannt"-Zweig mit der Meldung "Passkey-Einrichtung
+    // fehlgeschlagen" - ohne jeden Hinweis darauf, dass die Ursache an
+    // der assetlinks.json liegt. Genau das war der Fall: die Datei war
+    // erreichbar und korrekt, aber die Verknüpfung schlug fehl, und
+    // die Meldung sagte nichts darüber.
+    final dalText = text.toLowerCase();
+    if (dalText.contains('asset link') ||
+        dalText.contains('assetlink') ||
+        dalText.contains('digital asset') ||
+        dalText.contains('verify package') ||
+        dalText.contains('getcredentialproviderconfiguration')) {
+      debugPrint('[PasskeyAuth] Digital Asset Links: $e');
+      return AppException(
+        'Die App konnte sich nicht mit auth.thestia.de verknuepfen '
+        '(Digital Asset Links). Die Verknuepfung prueft den '
+        'Fingerabdruck des Signaturzertifikats der installierten App. '
+        'Bei einer Neuinstallation aus dem Play Store ist das ein '
+        'anderes Zertifikat als bei einem lokalen Build - dann passt '
+        'der Fingerabdruck in der Datei noch nicht.',
+        messageKey: '${k}assetLinks',
+      );
+    }
+
     // GoTrue lehnt ab, NACHDEM die native Zeremonie lief: Die WebAuthn-
     // Verifikation des Credentials scheitert ("credential verification
     // failed"). Häufigste Ursache (Diagnose, siehe
@@ -528,43 +565,6 @@ class PasskeyAuth {
       );
     }
 
-    // Digital Asset Links: Androids eigene Fehlerklasse für genau den
-    // Fall, in dem die Zeremonie gar nicht erst beginnt.
-    //
-    // WICHTIG - das ist NICHT dasselbe wie "SecurityError" weiter oben.
-    // "SecurityError" ist die WebAuthn-Fehlermeldung, wenn der Browser
-    // eine nicht verknüpfte Domain sieht. Android Credential Manager
-    // lässt die Zeremonie aber schon vorher scheitern und wirft dann
-    // aus dem StatementService:
-    //
-    //     Unable to verify package. Digital Asset Links verification failed.
-    //     GetCredentialProviderConfigurationException
-    //     AssetLinkError
-    //
-    // Dieser Text enthielt vorher keines der Muster und landete
-    // deshalb im "unbekannt"-Zweig mit der Meldung "Passkey-Einrichtung
-    // fehlgeschlagen" - ohne jeden Hinweis darauf, dass die Ursache an
-    // der assetlinks.json liegt. Genau das war der Fall: die Datei war
-    // erreichbar und korrekt, aber die Verknüpfung schlug fehl, und
-    // die Meldung sagte nichts darüber.
-    final dalText = text.toLowerCase();
-    if (dalText.contains('asset link') ||
-        dalText.contains('assetlink') ||
-        dalText.contains('digital asset') ||
-        dalText.contains('verify package') ||
-        dalText.contains('getcredentialproviderconfiguration')) {
-      debugPrint('[PasskeyAuth] Digital Asset Links: $e');
-      return AppException(
-        'Die App konnte sich nicht mit auth.thestia.de verknuepfen '
-        '(Digital Asset Links). Die Verknuepfung prueft den '
-        'Fingerabdruck des Signaturzertifikats der installierten App. '
-        'Bei einer Neuinstallation aus dem Play Store ist das ein '
-        'anderes Zertifikat als bei einem lokalen Build - dann passt '
-        'der Fingerabdruck in der Datei noch nicht.',
-        messageKey: '${k}assetLinks',
-      );
-    }
-
     // Unbekannter Fehler: Details NIE durchreichen (auch nicht im Debug -
     // Profile-Builds haben kReleaseMode == false und würden sonst leaken).
     // Die vollständige Meldung landet nur im Log.
@@ -577,12 +577,33 @@ class PasskeyAuth {
 
   /// Extrahiert den kurzen Server-Grund aus einer GoTrue-Fehlermeldung
   /// (ohne Secrets): "message: ..." bzw. den HTTP-Status.
+  ///
+  /// DER WEG: GoTrue antwortet mit JSON - `{"message":"aal2 required"}`.
+  /// Die erste Fassung suchte nur nach `message: ...` (ohne Anführungs-
+  /// zeichen) und fand dort nichts: Der Grund stand damit **nie** in der
+  /// Meldung, obwohl der Server ihn schickt. Der Nutzer sah die
+  /// generische Servermeldung und keine Ursache - genau das, was er
+  /// nicht wollte ("Es gibt beim Fehler auch keine genauerere
+  /// Beschreibung des Problems"). Darum wird zuerst die JSON-Form
+  /// gesucht und danach die schlichte.
   static String _serverReason(String text) {
+    // Die JSON-Form: {"message":"aal2 required"}
+    final jsonMatch = RegExp(r'"message"\s*:\s*"([^"]*)"').firstMatch(text);
+    if (jsonMatch != null) {
+      final raw = jsonMatch.group(1)!.trim();
+      if (raw.isNotEmpty) {
+        return ' (Server: ${raw.substring(0, raw.length.clamp(0, 120))})';
+      }
+    }
+    // Die schlichte Form: "message: aal2 required"
     final msgMatch = RegExp(r'message:\s*([^,}]+)').firstMatch(text);
     if (msgMatch != null) {
       final raw = msgMatch.group(1)!.trim();
       return ' (Server: ${raw.substring(0, raw.length.clamp(0, 120))})';
     }
+    // Der HTTP-Status - in beiden Formen.
+    final jsonStatus = RegExp(r'"status"\s*:\s*(\d{3})').firstMatch(text);
+    if (jsonStatus != null) return ' (HTTP ${jsonStatus.group(1)})';
     final statusMatch = RegExp(r'\bstatus: (\d{3})').firstMatch(text);
     if (statusMatch != null) return ' (HTTP ${statusMatch.group(1)})';
     return '';

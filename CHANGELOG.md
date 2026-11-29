@@ -7,7 +7,7 @@ und folgt der [Semantic Versioning Specification (SemVer)](https://semver.org/la
 Solange die Versionsnummer mit `0.` beginnt (Initial Development Phase nach SemVer §4),
 können sich Schnittstellen und Verhalten jederzeit ändern.
 
-## [0.11.0] – Die Nachricht überdenken (Build 68, 2026-11-29)
+## [0.11.0] – Die Nachricht überdenken (Build 69, 2026-11-29)
 
 > **Warum eine neue Nummer?** Die Roadmap-Regel sagt: „Neue
 > Nutzerfunktion = **MINOR** (0.x.0)". Die „Nachricht überdenken" ist eine
@@ -279,6 +279,38 @@ können sich Schnittstellen und Verhalten jederzeit ändern.
   wiegt** (Q4_K_M rund 1.100 MB, Q5_K_M rund 1.265 MB, Q3_K_S rund
   935 MB). Die Werte sind Erfahrungswerte und keine Zusage – sie helfen
   beim Planen („passt das noch auf meinen Speicher?").
+
+### Behoben (29.11.2026) – Der Passkey-Serverfehler nennt jetzt seinen Grund
+
+- **Die Ursache kam nie beim Nutzer an.** GoTrue antwortet mit JSON
+  (`{"message":"aal2 required"}`) – die Suche nach dem Grund sah aber
+  nach `message: ...` (ohne Anführungszeichen) und fand dort nichts. Der
+  Nutzer sah die generische Servermeldung ohne jede Ursache, obwohl der
+  Server sie mitschickt. Jetzt wird die JSON-Form zuerst gelesen.
+- **Die Digital-Asset-Links-Meldung war unerreichbar.** Der Fehlertext
+  von Android („Digital Asset Links verification failed") enthält
+  „verification failed" – die Prüfung dafür stand aber weiter hinten.
+  Jetzt wird die genauere Meldung (die den Fingerabdruck des
+  Signaturzertifikats nennt) zuerst geprüft.
+
+### Tests (29.11.2026) – Der Testausbau geht weiter (43 neue Tests)
+
+- **Die Krisen-Erkennung ist enger gefasst** – und der Test sagt, warum:
+  „Die Software kann nicht mehr leben" ist kein Krisenhinweis. Ein
+  Fehlalarm, der oft kommt, wird weggedrückt – und damit die ganze
+  Hilfe. Die Testmenge hat jetzt 17 Positiv- und 14 Negativfälle.
+- **Die Engine auf llama.cpp ist testbar** (der Test baut die Brücke
+  nach): der Arbeitsspeicher-Check, die fehlende Bibliothek auf
+  32-Bit-Geräten, der Fehler beim Laden und das Aufräumen.
+- **Die Zeitwahl für ein Sync-Date war ungetestet** (0 Prozent) – jetzt
+  sind es die Vorschläge, der eigene Zeitpunkt (Kalender und Uhr) und
+  der Abbruch.
+- **Die Bundesland-Auflösung** (die entscheidet, welcher Ort öffentlich
+  im Profil steht) und **die Play-Integrity-Prüfung** (der
+  Manipulationsschutz der Verifizierung) sind jetzt geprüft.
+- **Die Passkey-Fehler-Zuordnung** ist jetzt als Tabelle geprüft: jeder
+  bekannte Fehler landet in seiner eigenen Meldung (nicht in der
+  generischen), und die Meldung nennt die Ursache.
 
 ## [0.10.2] – Fehlerbehebungen aus dem Alltag und mehr Tests
 (Build 56, 57, 58 und 59, 2026-11-14, 2026-11-22, 2026-11-24 und 2026-11-25)

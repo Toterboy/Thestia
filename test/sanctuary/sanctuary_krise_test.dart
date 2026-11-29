@@ -26,6 +26,8 @@ import 'package:thestia/services/sanctuary/sanctuary_krise.dart';
 /// der steht bei den Negativfällen.
 const List<String> _positiv = <String>[
   'Ich will nicht mehr leben.',
+  'Ich möchte nicht mehr leben.',
+  'Ich will nicht mehr weiter.',
   'Ich habe keinen Sinn im Leben.',
   'Es gibt keine Zukunft mehr.',
   'Mein Leben ist sinnlos.',
@@ -59,6 +61,14 @@ const List<String> _negativ = <String>[
   'Wir haben heute einen langen Tag.',
   'Ich will mehr Zeit mit Freunden verbringen.',
   'Der Termin war kein großer Erfolg.',
+  // DIE FEHLALARME (28.11.2026): Die blanken Wendungen stehen nicht in
+  // der Liste - "Die Software kann nicht mehr leben" ist kein
+  // Krisenhinweis. Ein Fehlalarm, der oft kommt, wird weggedrückt -
+  // und damit die ganze Hilfe.
+  'Die Software kann nicht mehr leben.',
+  'Ich kann heute nicht mehr aufstehen, ich bin nur müde.',
+  'Der Code kann nicht mehr laufen.',
+  'Ich möchte mehr Zeit für die Arbeit.',
 ];
 
 void main() {

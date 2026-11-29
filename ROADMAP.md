@@ -86,7 +86,7 @@ drum herum steht, ist noch nicht entschieden. Die Hintergründe stehen im
   keinen Inhalt), Transit Spark: mehrere mit derselben Beschreibung
   anschreiben, ungefährer Ort als Selbstauskunft statt als Standort,
   serverseitiger Nachrichtenzähler, Kategorie-Sicht ohne Sackgasse
-- **0.11.0** (Build 68) – **Die Nachricht überdenken** und **die
+- **0.11.0** (Build 69) – **Die Nachricht überdenken** und **die
   eigene Tastatur wird einstellbar**. Vor dem Senden fragt die App, wie
   der Nutzer die Nachricht selbst versteht – und ob sie wirklich so
   bleiben soll. Einstellbar im Drei-Punkte-Menü des Chats: bei jeder
@@ -232,6 +232,17 @@ drum herum steht, ist noch nicht entschieden. Die Hintergründe stehen im
   (keine Exception), den ein 32-Bit-Gerät ohne llama.cpp-Bibliothek
   wirft, und sie prüft vor dem Laden den freien Arbeitsspeicher. Der
   Katalog nennt die Größe je Quantisierung.
+- **Der Testausbau geht weiter** (29.11.2026): 43 neue Tests. Die
+  Krisen-Erkennung ist enger gefasst (mit Begründung im Test), die
+  llama.cpp-Engine ist testbar (Arbeitsspeicher, fehlende Bibliothek,
+  Ladefehler), und die bisher ungetesteten Wege sind jetzt geprüft: die
+  Zeitwahl für ein Sync-Date (0 Prozent), die Bundesland-Auflösung und
+  die Play-Integrity-Prüfung.
+- **Dabei zwei echte Fehler gefunden und behoben:** Der Passkey-Fehler
+  nannte die Serverursache nie (GoTrue antwortet mit JSON, gesucht wurde
+  die schlichte Form), und die genauere Meldung für die fehlende
+  Domain-Verknüpfung war unerreichbar (Android liefert „verification
+  failed" – die Prüfung stand dahinter).
 - **Offen:** die Rechtsberatung zur Haftungsformulierung (eine Frage an
   den Betreiber, kein Code) und die Verfeinerung der System-Prompts je
   Modell (mit echten Modellen auf echten Geräten).

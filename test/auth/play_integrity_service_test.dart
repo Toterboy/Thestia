@@ -1,18 +1,15 @@
-// Die Play-Integrity-Attestierung.
+// Die Play-Integrity-Attestierung (v0.9.0, nachgezogen am 29.11.2026).
 //
-// ANLASS (25.11.2026): Die Coverage-Messung zeigte für
-// lib/services/auth/play_integrity_service.dart nur 37,5 % Abdeckung.
-//
-// DER WEG: Der Aufruf geht über einen MethodChannel
-// ('thestia/integrity') - der Test beantwortet ihn selbst.
+// ANLASS (29.11.2026): Die Coverage-Messung zeigte für
+// lib/services/auth/play_integrity_service.dart 38 Prozent - und die
+// Datei hängt an der Video-Verifizierung (manipulationsschutz).
 //
 // WAS HIER GEPRÜFT WIRD:
-//   * der Aufruf liefert das Token des Geräts,
-//   * die Nonce kommt beim Gerät an (sie bindet das Token an diesen
-//     einen Aufruf - sonst kännte ein Token wiederverwendet werden),
-//   * ein Fehler des Kanals ergibt null (der Aufrufer fällt dann auf
-//     die manuelle Prüfung zurück - ein harter Fehler würde die
-//     Verifizierung blockieren).
+//   * der Channel liefert das Token (mit der Nonce im Aufruf),
+//   * ein PlatformException ergibt null (kein harter Fehler),
+//   * jeder andere Fehler ergibt ebenfalls null,
+//   * ohne Android gibt es gar kein Token (der Aufrufer nutzt dann die
+//     manuelle Queue) - und KEINEN Absturz.
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -21,77 +18,138 @@ import 'package:thestia/services/auth/play_integrity_service.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  /// Der Kanal des Geräts.
   const kanal = MethodChannel('thestia/integrity');
+  final nachrichten = <MethodCall>[];
+
+  /// Setzt den Ersatz für den nativen Aufruf.
+  void setzeAntwort(Future<Object?> Function(MethodCall) antwort) {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(kanal, (anruf) async {
+          nachrichten.add(anruf);
+          return antwort(anruf);
+        });
+  }
 
   tearDown(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(kanal, null);
+    nachrichten.clear();
   });
 
-  /// Beantwortet den Kanal mit [antwort].
-  void mockKanal(Object? antwort, {Object? fehler}) {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(kanal, (anfrage) async {
-          if (fehler != null) throw fehler;
-          return antwort;
-        });
-  }
+  group('fetchViaChannel', () {
+    test('liefert das Token des Kanals', () async {
+      setzeAntwort((_) async => 'das-token');
 
-  group('Das Token', () {
-    test('kommt vom Geraet', () async {
-      mockKanal('das-token');
+      final token = await PlayIntegrityService.fetchViaChannel('nonce-123');
 
+      expect(token, 'das-token');
+      expect(nachrichten, hasLength(1));
+      expect(nachrichten.first.method, 'requestToken');
       expect(
-        await PlayIntegrityService.fetchViaChannel('die-nonce'),
-        'das-token',
-        reason: 'Das Token ist die Grundlage der Attestierung.',
-      );
-    });
-
-    test('die Nonce kommt beim Geraet an', () async {
-      String? gesendeteNonce;
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(kanal, (anfrage) async {
-            gesendeteNonce = (anfrage.arguments as Map)['nonce'] as String?;
-            return 'das-token';
-          });
-
-      await PlayIntegrityService.fetchViaChannel('die-nonce');
-
-      expect(
-        gesendeteNonce,
-        'die-nonce',
+        (nachrichten.first.arguments as Map<Object?, Object?>)['nonce'],
+        'nonce-123',
         reason:
-            'Die Nonce bindet das Token an diesen Aufruf - ohne sie '
-            'koennte ein altes Token erneut eingeschickt werden.',
+            'Die Nonce muss mitgegeben werden - sonst ist das Token nutzlos.',
       );
     });
 
-    test('ohne Token gibt es null', () async {
-      mockKanal(null);
+    test('ein PlatformException ergibt null', () async {
+      setzeAntwort(
+        (_) async => throw PlatformException(
+          code: 'nicht_verfuegbar',
+          message: 'kein Play Integrity',
+        ),
+      );
 
-      expect(await PlayIntegrityService.fetchViaChannel('die-nonce'), isNull);
+      expect(await PlayIntegrityService.fetchViaChannel('n'), isNull);
     });
 
-    test('ein Fehler des Kanals gibt null', () async {
-      // DER FEHLER: Das Gerät hat die Play-Bibliothek nicht (der
-      // F-Droid-Build zum Beispiel).
-      mockKanal(null, fehler: PlatformException(code: 'nicht_verfuegbar'));
+    test('jeder andere Fehler ergibt ebenfalls null', () async {
+      setzeAntwort((_) async => throw StateError('kaputt'));
+
+      expect(await PlayIntegrityService.fetchViaChannel('n'), isNull);
+    });
+
+    test(
+      'ein leeres Token bleibt leer (requestToken macht daraus null)',
+      () async {
+        setzeAntwort((_) async => '');
+
+        expect(await PlayIntegrityService.fetchViaChannel('n'), '');
+      },
+    );
+  });
+
+  group('requestToken', () {
+    test('ohne Android gibt es kein Token (aber auch keinen Fehler)', () async {
+      // DER WEG: Der Test läuft nicht auf Android - das ist der Weg,
+      // den F-Droid-Build und die Web-Variante gehen.
+      var aufgerufen = false;
+      setzeAntwort((_) async {
+        aufgerufen = true;
+        return 'token';
+      });
+
+      final ergebnis = await PlayIntegrityService.requestToken();
+
+      expect(ergebnis, isNull);
+      expect(
+        aufgerufen,
+        isFalse,
+        reason: 'Ohne Android wird der native Teil gar nicht gefragt.',
+      );
+    });
+
+    test('mit erlaubter Plattform kommen Token und Nonce', () async {
+      setzeAntwort((_) async => 'das-token');
+
+      final ergebnis = await PlayIntegrityService.requestToken(
+        plattformErlaubt: true,
+      );
+
+      expect(ergebnis, isNotNull);
+      expect(ergebnis!.token, 'das-token');
+      expect(
+        ergebnis.nonce.length,
+        44,
+        reason: 'Die Nonce sind 32 Zufalls-Bytes in base64url.',
+      );
+      expect(
+        (nachrichten.first.arguments as Map<Object?, Object?>)['nonce'],
+        ergebnis.nonce,
+        reason: 'Die Nonce im Aufruf ist die Nonce im Ergebnis.',
+      );
+    });
+
+    test('zwei Aufrufe haben zwei verschiedene Nonces', () async {
+      setzeAntwort((_) async => 'das-token');
+
+      final erster = await PlayIntegrityService.requestToken(
+        plattformErlaubt: true,
+      );
+      final zweiter = await PlayIntegrityService.requestToken(
+        plattformErlaubt: true,
+      );
+
+      expect(erster!.nonce, isNot(zweiter!.nonce));
+    });
+
+    test('ein leeres Token ergibt null', () async {
+      setzeAntwort((_) async => '');
 
       expect(
-        await PlayIntegrityService.fetchViaChannel('die-nonce'),
+        await PlayIntegrityService.requestToken(plattformErlaubt: true),
         isNull,
-        reason:
-            'Ein fehlender Kanal darf die Verifizierung nicht blockieren - '
-            'der Aufrufer faellt auf die manuelle Pruefung zurueck.',
       );
     });
 
-    test('ein unerwarteter Fehler gibt null', () async {
-      mockKanal(null, fehler: StateError('kaputt'));
+    test('ein Fehler ergibt null (kein harter Fehler)', () async {
+      setzeAntwort((_) async => throw PlatformException(code: 'kaputt'));
 
-      expect(await PlayIntegrityService.fetchViaChannel('die-nonce'), isNull);
+      expect(
+        await PlayIntegrityService.requestToken(plattformErlaubt: true),
+        isNull,
+      );
     });
   });
 }

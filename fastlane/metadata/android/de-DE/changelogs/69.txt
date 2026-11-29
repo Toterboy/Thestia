@@ -1,0 +1,7 @@
+Der Passkey-Fehler nennt jetzt seinen Grund
+
+Bisher kam die Ursache nie beim Nutzer an: Der Server antwortet mit JSON, gesucht wurde aber nach der schlichten Form - der Nutzer sah eine Meldung ohne jede Ursache. Jetzt steht sie drin (zum Beispiel "der Server verlangt eine biometrische Anmeldung").
+
+Und: der Testausbau geht weiter
+
+43 neue Tests. Geprüft sind jetzt unter anderem die Zeitwahl für ein Date, die Bundesland-Auflösung (sie entscheidet, welcher Ort öffentlich im Profil steht), der Manipulationsschutz der Verifizierung und die Krisen-Erkennung - die ist enger gefasst: "Die Software kann nicht mehr leben" ist kein Krisenhinweis.

@@ -26,9 +26,19 @@ class PlayIntegrityService {
 
   /// Fordert Token + Nonce an. Null = nicht verfügbar (kein harter
   /// Fehler, Aufrufer nutzt die manuelle Queue).
-  static Future<({String token, String nonce})?> requestToken() async {
+  ///
+  /// [plattformErlaubt] überschreibt die Plattformfrage - der Test
+  /// braucht den ganzen Weg (Nonce, Token, leere Antwort), läuft aber
+  /// nicht auf Android. Ohne die Überschreibung gilt: nur Play-Builds
+  /// auf Android fragen an (F-Droid, Web und Fehler nicht).
+  static Future<({String token, String nonce})?> requestToken({
+    bool? plattformErlaubt,
+  }) async {
     try {
-      if (kIsWeb || !Platform.isAndroid || AppConstants.fdroidBuild) {
+      final erlaubt =
+          plattformErlaubt ??
+          (!kIsWeb && Platform.isAndroid && !AppConstants.fdroidBuild);
+      if (!erlaubt) {
         return null;
       }
       final nonce = _newNonce();

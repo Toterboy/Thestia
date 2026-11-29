@@ -1,0 +1,7 @@
+The passkey error now names its reason
+
+Until now the reason never reached the user: the server answers with JSON, but the search looked for the plain form - so the user saw a message without any cause. Now it is included (for example "the server requires a biometric sign-in").
+
+And: the test build-out continues
+
+43 new tests. Now covered are, among others, the time selection for a date, the state resolution (it decides which place is publicly visible in the profile), the manipulation protection of the verification and the crisis detection - which is now narrower: "the software can no longer live" is not a crisis sign.

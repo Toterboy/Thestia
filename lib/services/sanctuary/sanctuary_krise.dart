@@ -89,9 +89,13 @@ class SanctuaryKrise {
   ///
   /// DER WEG: Bewusst eng gefasst - eine Meldung über den Alltag soll
   /// keinen Krisenhinweis auslösen. Deshalb nennt jede Formulierung
-  /// das Leben ("kein Sinn im Leben"), nicht nur den Zustand ("kein
-  /// Sinn mehr" - das sagt auch jemand über seine Waschmaschine). Die
-  /// Liste liegt auf dem Gerät (nicht im Server), damit niemandem
+  /// entweder das Leben ("kein Sinn im Leben") oder die Absicht ("will
+  /// nicht mehr leben"). Die blanken Wendungen ("nicht mehr leben",
+  /// "nicht mehr weiter") stehen **nicht** da: "Die Software kann nicht
+  /// mehr leben" ist kein Krisenhinweis - und ein Fehlalarm, der oft
+  /// kommt, wird weggedrückt (und damit die ganze Hilfe).
+  ///
+  /// DIE LISTE LIEGT AUF DEM GERÄT (nicht im Server), damit niemandem
   /// gemeldet wird, was jemand schreibt.
   static const List<String> _niedrig = [
     'kein sinn im leben',
@@ -99,6 +103,8 @@ class SanctuaryKrise {
     'nicht mehr weiterleben',
     'nicht mehr leben wollen',
     'will nicht mehr leben',
+    'möchte nicht mehr leben',
+    'will nicht mehr weiter',
     'keine zukunft mehr',
     'leben ist sinnlos',
     'mich selbst nicht mehr ertragen',

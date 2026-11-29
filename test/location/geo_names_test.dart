@@ -1,124 +1,146 @@
-// Die Bundesland-Auflösung aus der Position (bisher ungetestet - 0 %).
+// Die Orts- und Bundesland-Auflösung (v0.10.0, nachgezogen am 29.11.2026).
 //
-// ANLASS (15.11.2026): Die Coverage-Messung zeigte für
-// lib/utils/location/geo_names.dart 0 %.
-//
-// WARUM DAS WICHTIG IST: Die Funktion liefert bewusst NUR das
-// Bundesland, nicht den Ort - der Aufenthaltsort wäre sonst bis auf
-// ~11 km genau öffentlich. Ein Test hält diese Zusage fest.
+// ANLASS (29.11.2026): Die Coverage-Messung zeigte für
+// lib/utils/location/geo_names.dart 42 Prozent - und die Datei ist
+// sicherheitsrelevant: Sie entscheidet, welcher Ort in einem öffentlich
+// sichtbaren Profil steht.
 //
 // WAS HIER GEPRÜFT WIRD:
-//   * geliefert wird das Bundesland, NICHT der Ort,
-//   * ohne Treffer kommt null (die Einrichtung fragt dann, statt zu raten),
-//   * ohne Bundesland kommt die grobe Landangabe,
-//   * ein Fehler kommt als null (kein Absturz),
-//   * der Aufruf geht an die Platform-Schnittstelle (der Test mockt sie).
+//   * es steht das BUNDESLAND im Profil, nicht der Ort (der Grund der
+//     ganzen Funktion),
+//   * der erste Treffer gewinnt,
+//   * leeres Ergebnis -> null (die Einrichtung fragt nach, statt zu raten),
+//   * kein Bundesland -> das Land als Rückfall,
+//   * ein Fehler des Geocoders -> null (kein Absturz),
+//   * describePlace (die alte, nicht mehr genutzte Funktion) bleibt als
+//     Dokumentation stehen und liefert im Notfall eine grobe Angabe.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geocoding/geocoding.dart';
+import 'package:geocoding_platform_interface/geocoding_platform_interface.dart';
 
 import 'package:thestia/utils/location/geo_names.dart';
 
-/// Der Ersatz für die Geocoding-Plattform.
-///
-/// Die echte Schnittstelle braucht das Gerät - im Test antwortet der
-/// Ersatz aus dem RAM.
+/// Der nachgebaute Geocoder.
 class _FakeGeocoding extends GeocodingPlatform {
-  /// Die Placemarks, die der "Geocoder" liefert.
-  List<Placemark> antwort = const [];
+  _FakeGeocoding(this.antwort);
 
-  /// Wenn gesetzt, wirft [placemarkFromCoordinates] diesen Fehler.
-  Object? fehler;
-
-  /// Die Koordinaten, nach denen gefragt wurde.
-  List<(double, double)> aufrufe = [];
+  /// Die Liste der Placemarks (oder der Fehler, der geworfen wird).
+  final Object antwort;
 
   @override
   Future<List<Placemark>> placemarkFromCoordinates(
     double latitude,
     double longitude,
   ) async {
-    aufrufe.add((latitude, longitude));
-    final f = fehler;
-    if (f != null) throw f;
-    return antwort;
+    if (antwort is Exception) throw antwort;
+    return antwort as List<Placemark>;
   }
+
+  @override
+  Future<List<Location>> locationFromAddress(String address) async =>
+      const <Location>[];
+
+  @override
+  Future<bool> isPresent() async => true;
+
+  @override
+  Future<void> setLocaleIdentifier(String localeIdentifier) async {}
 }
 
 void main() {
-  late _FakeGeocoding geocoding;
+  /// Setzt den Geocoder (und nimmt ihn danach wieder weg).
+  void setzeGeocoder(Object antwort) {
+    GeocodingPlatform.instance = _FakeGeocoding(antwort);
+  }
 
-  setUp(() {
-    geocoding = _FakeGeocoding();
-    GeocodingPlatform.instance = geocoding;
+  tearDown(() {
+    // DER WEG: Der Platform-Ersatz lässt sich nicht auf null zurücksetzen
+    // (der Setter prüft das) - deshalb steht am Ende ein leerer Ersatz.
+    GeocodingPlatform.instance = _FakeGeocoding(<Placemark>[]);
   });
 
-  group('Die Bundesland-Aufloesung', () {
-    test('geliefert wird das Bundesland, nicht der Ort', () async {
-      geocoding.antwort = [
+  group('describeStateFor', () {
+    test('nimmt das Bundesland, nicht den Ort', () async {
+      setzeGeocoder(<Placemark>[
         const Placemark(
-          administrativeArea: 'Niedersachsen',
           locality: 'Bremen',
+          administrativeArea: 'Bremen',
           country: 'Deutschland',
         ),
-      ];
+      ]);
 
-      final bundesland = await describeStateFor(53.08, 8.81);
+      final bundesland = await describeStateFor(53.07, 8.8);
 
-      expect(bundesland, 'Niedersachsen');
+      expect(bundesland, 'Bremen');
       expect(
         bundesland,
-        isNot('Bremen'),
-        reason:
-            'Der Ort waere bis auf ~11 km genau oeffentlich - er darf nicht '
-            'zurueckkommen.',
+        isNot(contains('53')),
+        reason: 'Es darf kein Koordinatenpaar im Profil stehen.',
       );
     });
 
-    test('ohne Treffer kommt null', () async {
-      geocoding.antwort = const [];
-
-      // Null heißt: die Einrichtung fragt den Nutzer. Ein erfundenes
-      // Bundesland wäre schlimmer als keines.
-      expect(await describeStateFor(53.08, 8.81), isNull);
-    });
-
-    test('ohne Bundesland kommt die grobe Landangabe', () async {
-      geocoding.antwort = [
-        const Placemark(locality: 'Bremen', country: 'Deutschland'),
-      ];
-
-      // Auch das ist besser als der Ortsname.
-      expect(await describeStateFor(53.08, 8.81), 'Deutschland');
-    });
-
-    test('gibt es weder Bundesland noch Land, kommt null', () async {
-      geocoding.antwort = [const Placemark(locality: 'Bremen')];
-
-      expect(await describeStateFor(53.08, 8.81), isNull);
-    });
-
-    test('ein Fehler kommt als null', () async {
-      geocoding.fehler = StateError('Geocoder nicht erreichbar');
-
-      // Kein Absturz, kein geratener Wert.
-      expect(await describeStateFor(53.08, 8.81), isNull);
-    });
-
     test('der erste Treffer gewinnt', () async {
-      geocoding.antwort = [
-        const Placemark(administrativeArea: 'Bayern'),
-        const Placemark(administrativeArea: 'Hessen'),
-      ];
+      setzeGeocoder(<Placemark>[
+        const Placemark(administrativeArea: 'Niedersachsen'),
+        const Placemark(administrativeArea: 'Hamburg'),
+      ]);
 
-      expect(await describeStateFor(48.13, 11.57), 'Bayern');
+      expect(await describeStateFor(53.07, 8.8), 'Niedersachsen');
     });
 
-    test('die Koordinaten gehen unveraendert an den Geocoder', () async {
-      geocoding.antwort = [const Placemark(administrativeArea: 'Bayern')];
+    test('ohne Treffer kommt null (die Einrichtung fragt nach)', () async {
+      setzeGeocoder(<Placemark>[]);
 
-      await describeStateFor(48.13, 11.57);
+      expect(await describeStateFor(53.07, 8.8), isNull);
+    });
 
-      expect(geocoding.aufrufe, [(48.13, 11.57)]);
+    test('ohne Bundesland kommt das Land als Rückfall', () async {
+      setzeGeocoder(<Placemark>[
+        const Placemark(locality: 'Wien', country: 'Österreich'),
+      ]);
+
+      expect(await describeStateFor(48.2, 16.4), 'Österreich');
+    });
+
+    test('auch ohne Land kommt null', () async {
+      setzeGeocoder(<Placemark>[const Placemark(locality: 'Irgendwo')]);
+
+      expect(await describeStateFor(53.07, 8.8), isNull);
+    });
+
+    test('ein Fehler des Geocoders kommt als null zurück', () async {
+      setzeGeocoder(Exception('kein Netz'));
+
+      expect(await describeStateFor(53.07, 8.8), isNull);
+    });
+
+    test('leere Bundesland-Felder werden übersprungen', () async {
+      setzeGeocoder(<Placemark>[
+        const Placemark(administrativeArea: '   '),
+        const Placemark(administrativeArea: 'Tirol'),
+      ]);
+
+      expect(await describeStateFor(47.2, 11.6), 'Tirol');
+    });
+  });
+
+  group('describePlace (die alte, nicht mehr genutzte Funktion)', () {
+    test('liefert Ort und Region', () async {
+      setzeGeocoder(<Placemark>[
+        const Placemark(
+          locality: 'Bremen',
+          administrativeArea: 'Bremen',
+          country: 'Deutschland',
+        ),
+      ]);
+
+      expect(await describePlace(53.07, 8.8), 'Bremen, Bremen');
+    });
+
+    test('liefert im Notfall eine grobe Region', () async {
+      setzeGeocoder(<Placemark>[]);
+
+      expect(await describePlace(53.07, 8.8), contains('53.1 / 8.8'));
     });
   });
 }

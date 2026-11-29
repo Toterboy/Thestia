@@ -23,23 +23,31 @@ import 'package:thestia/services/sanctuary/sanctuary_engine.dart';
 
 /// Die Engine auf llama.cpp.
 class SanctuaryLlamaEngine implements SanctuaryEngine {
-  SanctuaryLlamaEngine({LlamaController? controller})
-    : _controller = controller ?? LlamaController();
+  SanctuaryLlamaEngine({LlamaController? controller, bool? verfuegbar})
+    : _controller = controller ?? LlamaController(),
+      _verfuegbar = verfuegbar;
 
   /// Die Brücke zum nativen Teil.
   final LlamaController _controller;
+
+  /// Die Antwort auf "läuft das hier?" (null = die Plattform prüfen).
+  ///
+  /// DER WEG: Der Test kann die Frage beantworten - auf dem Testrechner
+  /// gibt es keine llama.cpp-Bibliothek, und ohne diese Möglichkeit
+  /// wären die Fehlerwege (Speicher, fehlende Bibliothek) nicht prüfbar.
+  final bool? _verfuegbar;
 
   /// Läuft die Engine gerade? (dann darf kein zweites Modell laden)
   bool _laeuft = false;
 
   @override
   bool get verfuegbar {
-    if (kIsWeb) return false;
     // DER WEG: Der Fork baut nur für arm64. Auf allen anderen
     // Plattformen gibt es die Bibliothek nicht - das muss die App
     // wissen, bevor sie es versucht.
-    if (Platform.isAndroid) return true;
-    return false;
+    if (_verfuegbar != null) return _verfuegbar;
+    if (kIsWeb) return false;
+    return Platform.isAndroid;
   }
 
   @override

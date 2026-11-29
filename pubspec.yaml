@@ -1,7 +1,7 @@
 name: thestia
 description: Eine moderne, datenschutzfreundliche Dating-App mit Blind Mode (Persönlichkeit zuerst).
 publish_to: 'none'
-version: 0.11.0+68
+version: 0.11.0+69
 
 environment:
   sdk: ^3.10.0
@@ -226,6 +226,14 @@ dev_dependencies:
   # `unifiedpush_platform_interface` oben. Es kommt kein neues Paket dazu,
   # es wird nur das vorhandene direkt importierbar.
   flutter_blue_plus_platform_interface: 7.0.0
+
+  # Nur fuer die Tests: der Geocoder laesst sich nur ueber seine
+  # Plattform-Schnittstelle nachbauen (test/location/geo_names_test.dart).
+  # Das Paket ist bereits als Transitivum von "geocoding" vorhanden - hier
+  # wird es nur direkt importierbar gemacht (wie camera_platform_interface
+  # und unifiedpush_platform_interface oben). Es kommt kein neues Paket
+  # dazu, es wird nur das vorhandene direkt importierbar.
+  geocoding_platform_interface: 3.2.0
 
   # Lint-Regeln für sauberen, modernen Code
   flutter_lints: ^6.0.0
