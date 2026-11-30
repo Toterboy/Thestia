@@ -86,7 +86,7 @@ drum herum steht, ist noch nicht entschieden. Die Hintergründe stehen im
   keinen Inhalt), Transit Spark: mehrere mit derselben Beschreibung
   anschreiben, ungefährer Ort als Selbstauskunft statt als Standort,
   serverseitiger Nachrichtenzähler, Kategorie-Sicht ohne Sackgasse
-- **0.11.0** (Build 72) – **Die Nachricht überdenken** und **die
+- **0.11.0** (Build 73) – **Die Nachricht überdenken** und **die
   eigene Tastatur wird einstellbar**. Vor dem Senden fragt die App, wie
   der Nutzer die Nachricht selbst versteht – und ob sie wirklich so
   bleiben soll. Einstellbar im Drei-Punkte-Menü des Chats: bei jeder
@@ -250,6 +250,10 @@ drum herum steht, ist noch nicht entschieden. Die Hintergründe stehen im
 - **Dabei ein Absturz gefunden und behoben:** `SupabaseService.currentUser`
   warf, statt null zu liefern - der QR-Scanner stürzte daran ab, bevor
   er den Kontakt lokal merken konnte.
+- **Der vierte Teil des Testausbaus** (30.11.2026): 8 neue Tests für
+  den Identitäts-Backup-Weg (Verschlüsselungs-Dienst). Dabei gefunden:
+  die Wiederherstellung scheiterte an einem `LateInitializationError` -
+  der Restore-Knopf in den Einstellungen konnte nie funktionieren.
 - **Der dritte Teil des Testausbaus** (30.11.2026): 6 neue Tests für
   das eigene Chat-Hintergrundbild – und dabei gefunden: ein kaputtes
   Bild ließ den Decoder werfen, der Nutzer sah eine Fehlermeldung statt

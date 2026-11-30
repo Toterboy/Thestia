@@ -7,7 +7,7 @@ und folgt der [Semantic Versioning Specification (SemVer)](https://semver.org/la
 Solange die Versionsnummer mit `0.` beginnt (Initial Development Phase nach SemVer §4),
 können sich Schnittstellen und Verhalten jederzeit ändern.
 
-## [0.11.0] – Die Nachricht überdenken (Build 72, 2026-11-30)
+## [0.11.0] – Die Nachricht überdenken (Build 73, 2026-11-30)
 
 > **Warum eine neue Nummer?** Die Roadmap-Regel sagt: „Neue
 > Nutzerfunktion = **MINOR** (0.x.0)". Die „Nachricht überdenken" ist eine
@@ -365,6 +365,29 @@ können sich Schnittstellen und Verhalten jederzeit ändern.
   ihn wäre die Meldung für den Support wertlos. Außerdem sind die
   beiden Knöpfe im Treffer-Dialog geprüft: „Funken öffnen" führt
   wirklich in die Funkenliste, „Später" schließt nur den Dialog.
+
+### Behoben (30.11.2026) – Das Backup ließ sich nicht wiederherstellen
+
+- **Der Restore scheiterte an einem `LateInitializationError`.** Der
+  Dienst rief nach dem Schreiben der Identität erneut `initialize()` auf.
+  Die Hive-Boxen sind aber schon offen - die zweite Zuweisung der
+  `late`-Felder warf. In der App passiert das immer: der
+  Verschlüsselungs-Dienst ist beim Start initialisiert, der
+  Restore-Knopf in den Einstellungen benutzt genau diese Instanz. Der
+  Nutzer sah „Wiederherstellung fehlgeschlagen", obwohl das Backup
+  gültig war. Jetzt werden nur Speicher und Store neu geladen.
+- **Ein Backup mit falschen Feldtypen warf einen undurchsichtigen
+  `TypeError`.** Die Daten kommen aus der Zwischenablage bzw. aus einer
+  Datei. Sie werden jetzt mit den defensiven JSON-Lesern geprüft und
+  als verständlicher Formatfehler abgelehnt - bevor die Identität
+  überschrieben wird.
+
+### Tests (30.11.2026) – Der Testausbau geht weiter (8 neue Tests)
+
+- **Der ganze Weg vom Identitäts-Key zum verschlüsselten Backup und
+  zurück** war ungetestet: der Inhalt des Backups, die Wiederherstellung
+  auf derselben und auf einer frischen Installation, ein falsches
+  Passwort, kaputte Feldtypen und ein ungültiger Backup-Code.
 
 ## [0.10.2] – Fehlerbehebungen aus dem Alltag und mehr Tests
 (Build 56, 57, 58 und 59, 2026-11-14, 2026-11-22, 2026-11-24 und 2026-11-25)

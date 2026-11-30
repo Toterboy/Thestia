@@ -12,6 +12,7 @@ import 'package:thestia/services/storage/backup_crypto.dart';
 import 'package:thestia/services/chat/hive_signal_store.dart';
 import 'package:thestia/services/storage/secure_hive.dart';
 import 'package:thestia/utils/common/best_effort.dart';
+import 'package:thestia/utils/common/json_leser.dart';
 
 /// Zentrale Service-Klasse für Ende-zu-Ende-Verschlüsselung mit dem Signal Protocol.
 ///
@@ -158,6 +159,22 @@ class EncryptionService {
         .openBox<SignalIdentityKeyStoreAdapter>(_boxNameIdentityTrust);
     _metaBox = await SecureHive.instance.openBox<String>(_boxNameMeta);
 
+    await _initializeNachBoxen();
+  }
+
+  /// Alles, was NACH dem Öffnen der Boxen folgt.
+  ///
+  /// BEFUND (30.11.2026, gefunden von einem Test): `restoreFromBackup`
+  /// rief `initialize()` auf einem *bereits initialisierten* Dienst auf.
+  /// Die `late`-Boxen wurden ein zweites Mal zugewiesen ->
+  /// `LateInitializationError`. In der App passiert das IMMER: der
+  /// `encryptionServiceProvider` ist beim Start bereits initialisiert,
+  /// der Restore-Knopf in den Einstellungen benutzt genau diese Instanz.
+  /// Das Backup ließ sich also gar nicht wiederherstellen.
+  ///
+  /// Der Teil wird deshalb herausgezogen und kann ohne erneutes Öffnen
+  /// der Boxen wiederholt werden.
+  Future<void> _initializeNachBoxen() async {
     await _migrateLegacyMeta();
     await _loadOrCreateIdentity();
     _store = await HiveSignalProtocolStore.open(
@@ -829,23 +846,62 @@ class EncryptionService {
   }
 
   /// Entschlüsselt und stellt ein Backup wieder her.
+  ///
+  /// BEFUND (30.11.2026, gefunden von einem Test): Der alte Stand rief
+  /// am Ende `initialize()` auf. Auf dem bereits initialisierten Dienst
+  /// aus den Einstellungen warf das `LateInitializationError` - die
+  /// Wiederherstellung ist in der App also nie erfolgreich gewesen.
+  /// Jetzt wird der Inhalt erst geprüft und danach nur der Speicher
+  /// neu geladen (siehe [_initializeNachBoxen]).
   Future<void> restoreFromBackup(String backupBase64, String password) async {
     final backupJson = BackupCrypto.decrypt(backupBase64, password);
-    final backup = jsonDecode(backupJson) as Map<String, dynamic>;
+    final Object? dekodiert = jsonDecode(backupJson);
+    if (dekodiert is! Map) {
+      throw const FormatException('Backup enthält kein Objekt.');
+    }
+    final backup = Map<String, dynamic>.from(dekodiert);
 
-    if (backup['identity'] != null) {
-      await _identityBox.put(
-        _identityKey,
-        SignalIdentityKeyPairAdapter(
-          identityKeyPairJson: backup['identity'] as String,
-        ),
+    // Das Backup kommt aus einer Datei bzw. aus der Zwischenablage -
+    // fremde Daten. Rohe Casts (`as String`, `as int`) würfen hier einen
+    // TypeError und könnten die Identität halb überschreiben. Erst
+    // vollständig prüfen, dann schreiben.
+    final identitaet = textOf(backup, const <String>['identity']);
+    if (identitaet == null || identitaet.isEmpty) {
+      throw const FormatException('Backup enthält keine Identität.');
+    }
+    try {
+      // Nicht nur Base64 prüfen: der Schlüssel muss auch ein gültiges
+      // Signal-Schlüsselpaar sein. Sonst wäre er zwar gespeichert, aber
+      // beim nächsten Senden würde der Store - der Nutzer wüsste nicht,
+      // warum.
+      IdentityKeyPair.fromSerialized(base64Decode(identitaet));
+    } on Object catch (e) {
+      throw FormatException('Backup-Identität ist ungültig: $e');
+    }
+    final registrierung = intOf(backup, const <String>['registrationId']);
+    if (registrierung == null && backup.containsKey('registrationId')) {
+      throw const FormatException(
+        'Registrierungsnummer im Backup ist ungültig.',
       );
     }
-    if (backup['registrationId'] != null) {
-      _registrationId = backup['registrationId'] as int;
-      await _metaBox.put(_registrationIdKey, _registrationId.toString());
+
+    if (_store == null) {
+      // Noch nie initialisiert: erst die Boxen öffnen, sonst geht der
+      // Schreibzugriff unten ins Leere (LateInitializationError).
+      await initialize();
     }
-    await initialize(); // Neu laden
+
+    await _identityBox.put(
+      _identityKey,
+      SignalIdentityKeyPairAdapter(identityKeyPairJson: identitaet),
+    );
+    if (registrierung != null) {
+      _registrationId = registrierung;
+      await _metaBox.put(_registrationIdKey, registrierung.toString());
+    }
+    // Boxen bleiben offen - nur Speicher/Store neu laden. Ein zweites
+    // initialize() würde die late-Felder ein weiteres Mal zuweisen.
+    await _initializeNachBoxen();
   }
 
   Future<void> dispose() async {
