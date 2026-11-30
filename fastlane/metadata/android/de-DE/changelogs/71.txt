@@ -1,0 +1,7 @@
+Ein kaputtes Bild zeigte eine Fehlermeldung statt eines Satzes
+
+Wollte man im Chat ein eigenes Hintergrundbild wählen und die Datei war kaputt, sah man technischen Kleinkram ("ImageException: Start Of Image marker not found"). Jetzt steht dort "Diese Datei ist kein unterstütztes Bild".
+
+Und: 6 neue Tests
+
+Neu geprüft: das eigene Chat-Hintergrundbild - die Grenze (ein Bild über 8 MB wird abgewiesen, sonst würde eine winzige Datei mit riesigem Bild den Speicher sprengen), ein kaputtes Bild, das Speichern und das Löschen.

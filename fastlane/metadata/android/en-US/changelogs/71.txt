@@ -1,0 +1,7 @@
+A broken image showed an error message instead of a sentence
+
+If you wanted to choose your own background image in the chat and the file was broken, you saw technical noise ("ImageException: Start Of Image marker not found"). Now it says "This file is not a supported image".
+
+And: 6 new tests
+
+Newly covered: your own chat background image - the limit (an image over 8 MB is rejected, otherwise a tiny file with a huge image would blow up the memory), a broken image, saving and deleting.
