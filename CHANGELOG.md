@@ -357,6 +357,15 @@ können sich Schnittstellen und Verhalten jederzeit ändern.
   eine winzige Datei mit riesigem Bild den Speicher sprengen), ein
   kaputtes Bild, das Speichern des Bildes und das Löschen.
 
+### Tests (30.11.2026) – Der Testausbau geht weiter (7 neue Tests)
+
+- **Der Transit-Funke**: ein zu alter Server bekommt jetzt eine eigene,
+  verständliche Meldung (statt „Senden fehlgeschlagen"), und ein
+  **neuer, unbekannter Fehlercode** wird im Hinweis mitgeliefert - ohne
+  ihn wäre die Meldung für den Support wertlos. Außerdem sind die
+  beiden Knöpfe im Treffer-Dialog geprüft: „Funken öffnen" führt
+  wirklich in die Funkenliste, „Später" schließt nur den Dialog.
+
 ## [0.10.2] – Fehlerbehebungen aus dem Alltag und mehr Tests
 (Build 56, 57, 58 und 59, 2026-11-14, 2026-11-22, 2026-11-24 und 2026-11-25)
 
