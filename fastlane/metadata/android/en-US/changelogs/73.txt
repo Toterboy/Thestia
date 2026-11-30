@@ -1,0 +1,9 @@
+Backup restore never worked
+
+Restoring the encrypted backup always failed: the service called a method meant only for first start when writing the identity - the user saw "Restore failed" even though the backup was valid. Now only the storage is reloaded.
+
+Also: a backup with wrong field types is now rejected with a clear format error instead of an obscure TypeError.
+
+And: 8 new tests
+
+The entire path from identity key to encrypted backup and back was untested: the backup contents, restoring on the same and on a fresh installation, a wrong password, broken field types and an invalid backup code.

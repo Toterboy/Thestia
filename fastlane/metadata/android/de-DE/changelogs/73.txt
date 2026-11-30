@@ -1,0 +1,9 @@
+Das Backup war nie wiederherstellbar
+
+Die Wiederherstellung des verschlüsselten Backups scheiterte immer: der Dienst rief beim Schreiben der Identität eine Methode auf, die nur beim ersten Start laufen darf - der Nutzer sah "Wiederherstellung fehlgeschlagen", obwohl das Backup gültig war. Jetzt wird nur der Speicher neu geladen.
+
+Außerdem: ein Backup mit falschen Feldtypen wird jetzt als verständlicher Formatfehler abgelehnt, statt mit einem undurchsichtigen TypeError zu scheitern.
+
+Und: 8 neue Tests
+
+Der ganze Weg vom Identitäts-Key zum verschlüsselten Backup und zurück war ungetestet: der Inhalt des Backups, die Wiederherstellung auf derselben und auf einer frischen Installation, ein falsches Passwort, kaputte Feldtypen und ein ungültiger Backup-Code.
