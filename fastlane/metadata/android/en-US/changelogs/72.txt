@@ -1,0 +1,7 @@
+An outdated server now says what is wrong
+
+With the transit spark, the message used to be just "sending failed" - even when the server was too old or sent a new error code. Now the concrete reason is shown and unknown error codes are not lost.
+
+And: 7 new tests
+
+Newly covered: the transit spark error messages and the buttons in the match dialog ("Open sparks" really leads to the sparks list, "Later" only closes the dialog). Also the remaining paths of the profile picture: an accepted image with the confirmation dialog, the additional image and the error case when selecting.

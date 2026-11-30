@@ -1,0 +1,7 @@
+Ein zu alter Server sagt jetzt, was fehlt
+
+Beim Transit-Funken hieß es bisher nur "Senden fehlgeschlagen" - auch wenn der Server zu alt war oder einen neuen Fehlercode schickte. Jetzt steht die konkrete Ursache im Hinweis, und unbekannte Fehlercodes gehen nicht verloren.
+
+Und: 7 neue Tests
+
+Neu geprüft: die Fehlermeldungen des Transit-Funkens und die Knöpfe im Treffer-Dialog ("Funken öffnen" führt wirklich in die Funkenliste, "Später" schließt nur den Dialog). Außerdem die restlichen Wege im Profilbild: ein bestandenes Bild mit OK-Dialog, das zusätzliche Bild und der Fehlerfall bei der Auswahl.
