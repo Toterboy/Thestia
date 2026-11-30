@@ -389,6 +389,16 @@ können sich Schnittstellen und Verhalten jederzeit ändern.
   auf derselben und auf einer frischen Installation, ein falsches
   Passwort, kaputte Feldtypen und ein ungültiger Backup-Code.
 
+### Tests (30.11.2026) – Die Wächter des Passkey-Wegs (13 neue Tests)
+
+- **Die Abweiswege ohne Server:** jede Methode sagt ihren eigenen
+  Fehler statt abzustürzen, `hasRegisteredPasskey` meldet „unbekannt"
+  statt „nein", `countRegistered` liefert null bei Fehlern.
+- **Die CAPTCHA-Erkennung** unterscheidet echte CAPTCHA-Fehler von
+  allen anderen – nur dann darf die App den Sicherheitscheck zeigen.
+- **Die Fehlerübersetzung** gibt für bekannte und unbekannte Fehler
+  einen Schlüssel und einen Text.
+
 ## [0.10.2] – Fehlerbehebungen aus dem Alltag und mehr Tests
 (Build 56, 57, 58 und 59, 2026-11-14, 2026-11-22, 2026-11-24 und 2026-11-25)
 
