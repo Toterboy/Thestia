@@ -7,7 +7,7 @@ und folgt der [Semantic Versioning Specification (SemVer)](https://semver.org/la
 Solange die Versionsnummer mit `0.` beginnt (Initial Development Phase nach SemVer §4),
 können sich Schnittstellen und Verhalten jederzeit ändern.
 
-## [0.11.0] – Die Nachricht überdenken (Build 70, 2026-11-29)
+## [0.11.0] – Die Nachricht überdenken (Build 70, 2026-11-30)
 
 > **Warum eine neue Nummer?** Die Roadmap-Regel sagt: „Neue
 > Nutzerfunktion = **MINOR** (0.x.0)". Die „Nachricht überdenken" ist eine
@@ -342,6 +342,20 @@ können sich Schnittstellen und Verhalten jederzeit ändern.
 - **Die Passkey-Fehler-Zuordnung** als Tabelle: jeder bekannte Fehler
   landet in seiner eigenen Meldung (nicht in der generischen), und die
   Meldung nennt die Ursache.
+
+### Behoben (30.11.2026) – Ein kaputtes Bild zeigte eine Fehlermeldung statt eines Satzes
+
+- **Der Bild-Decoder durfte werfen.** Beim eigenen Chat-Hintergrund
+  ließ eine kaputte Datei den Decoder werfen – der Nutzer sah
+  „ImageException: Start Of Image marker not found" statt „Diese Datei
+  ist kein unterstütztes Bild". Der Decoder wird jetzt abgefangen.
+
+### Tests (30.11.2026) – Der Testausbau geht weiter (6 neue Tests)
+
+- **Das eigene Chat-Hintergrundbild** war komplett ungetestet: jetzt
+  sind es die Grenze (ein Bild über 8 MB wird abgewiesen – sonst würde
+  eine winzige Datei mit riesigem Bild den Speicher sprengen), ein
+  kaputtes Bild, das Speichern des Bildes und das Löschen.
 
 ## [0.10.2] – Fehlerbehebungen aus dem Alltag und mehr Tests
 (Build 56, 57, 58 und 59, 2026-11-14, 2026-11-22, 2026-11-24 und 2026-11-25)

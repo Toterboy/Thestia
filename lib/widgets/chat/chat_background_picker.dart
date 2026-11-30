@@ -57,7 +57,17 @@ class ChatBackgroundPicker extends ConsumerWidget {
   ///
   /// Gibt null zurück, wenn das Bild nicht lesbar war.
   static Uint8List? _bildAufbereiten(Uint8List bytes) {
-    final decoded = img.decodePng(bytes) ?? img.decodeJpg(bytes);
+    img.Image? decoded;
+    try {
+      decoded = img.decodePng(bytes) ?? img.decodeJpg(bytes);
+    } catch (_) {
+      // DER FALL (30.11.2026, gefunden vom Test): Eine kaputte Datei
+      // lässt den Decoder WERFEN (ImageException) - der Aufrufer
+      // bekam dann die technische Fehlermeldung ("ImageException: Start
+      // Of Image marker not found") statt der freundlichen Meldung
+      // "Diese Datei ist kein unterstütztes Bild".
+      return null;
+    }
     if (decoded == null) return null;
 
     // Auf Zielgröße bringen (Aspect-Ratio bleibt erhalten) und als

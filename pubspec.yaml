@@ -235,6 +235,14 @@ dev_dependencies:
   # dazu, es wird nur das vorhandene direkt importierbar.
   geocoding_platform_interface: 3.2.0
 
+  # Nur fuer die Tests: der Bildauswaehler laesst sich nur ueber seine
+  # Plattform-Schnittstelle nachbauen (test/chat/chat_background_bild_test.dart
+  # und der Bug-Report-Test). Das Paket ist bereits als Transitivum von
+  # "image_picker" vorhanden - hier wird es nur direkt importierbar
+  # gemacht (wie camera_platform_interface oben). Es kommt kein neues
+  # Paket dazu, es wird nur das vorhandene direkt importierbar.
+  image_picker_platform_interface: 2.11.1
+
   # Lint-Regeln für sauberen, modernen Code
   flutter_lints: ^6.0.0
 

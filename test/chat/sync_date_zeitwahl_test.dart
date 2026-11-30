@@ -63,6 +63,10 @@ void main() {
   });
 
   testWidgets('"Heute" liefert heute um 20:00', (tester) async {
+    // DER WEG: Die Referenz kommt VOR dem Tipp - läuft der Test über
+    // Mitternacht, wäre "jetzt" danach ein anderer Tag (und der Test
+    // schlüge ohne jeden Grund fehl).
+    final referenz = DateTime.now();
     final lesen = await baue(tester);
 
     await tester.tap(find.text('Zeit wählen'));
@@ -70,17 +74,19 @@ void main() {
     await tester.tap(find.text('Heute'));
     await tester.pumpAndSettle();
 
-    final jetzt = DateTime.now();
     final ergebnis = lesen();
     expect(ergebnis, isNotNull);
-    expect(ergebnis?.year, jetzt.year);
-    expect(ergebnis?.month, jetzt.month);
-    expect(ergebnis?.day, jetzt.day);
+    expect(ergebnis?.year, referenz.year);
+    expect(ergebnis?.month, referenz.month);
+    expect(ergebnis?.day, referenz.day);
     expect(ergebnis?.hour, 20);
     expect(ergebnis?.minute, 0);
   });
 
   testWidgets('"Morgen" liefert morgen um 18:00', (tester) async {
+    // DER WEG: Die Referenz kommt VOR dem Tipp (siehe oben).
+    final referenz = DateTime.now();
+    final morgen = referenz.add(const Duration(days: 1));
     final lesen = await baue(tester);
 
     await tester.tap(find.text('Zeit wählen'));
@@ -88,10 +94,11 @@ void main() {
     await tester.tap(find.text('Morgen'));
     await tester.pumpAndSettle();
 
-    final jetzt = DateTime.now();
     final ergebnis = lesen();
     expect(ergebnis, isNotNull);
-    expect(ergebnis?.day, jetzt.day + 1);
+    expect(ergebnis?.year, morgen.year);
+    expect(ergebnis?.month, morgen.month);
+    expect(ergebnis?.day, morgen.day);
     expect(ergebnis?.hour, 18);
     expect(ergebnis?.minute, 0);
   });
