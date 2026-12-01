@@ -7,7 +7,7 @@ und folgt der [Semantic Versioning Specification (SemVer)](https://semver.org/la
 Solange die Versionsnummer mit `0.` beginnt (Initial Development Phase nach SemVer §4),
 können sich Schnittstellen und Verhalten jederzeit ändern.
 
-## [0.11.0] – Die Nachricht überdenken (Build 74, 2026-12-01)
+## [0.11.0] – Die Nachricht überdenken (Build 75, 2026-12-01)
 
 > **Warum eine neue Nummer?** Die Roadmap-Regel sagt: „Neue
 > Nutzerfunktion = **MINOR** (0.x.0)". Die „Nachricht überdenken" ist eine
@@ -417,6 +417,13 @@ können sich Schnittstellen und Verhalten jederzeit ändern.
   der Einfüge-Knopf und der Sonderweg „Code stimmt, Status fehlt".
 - **Die Benachrichtigung im Relay-Eingang**: sie nennt den Partner,
   der Server-Funke wird wiederhergestellt und gecacht.
+
+### Tests (01.12.2026) – Dating-Hour-Chat: Entscheidung und Relay (3 neue Tests)
+
+- **Die Entscheidung nach den fünf Minuten**: ein Fehler beim Server
+  wird dem Nutzer gemeldet, eine gültige Entscheidung geht durch.
+- **Der Handshake-Retry** ist gedrosselt – er läuft nicht bei jedem
+  Timer-Takt.
 
 ## [0.10.2] – Fehlerbehebungen aus dem Alltag und mehr Tests
 (Build 56, 57, 58 und 59, 2026-11-14, 2026-11-22, 2026-11-24 und 2026-11-25)
