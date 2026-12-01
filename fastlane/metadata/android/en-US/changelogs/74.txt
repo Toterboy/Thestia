@@ -1,0 +1,5 @@
+Fuzzing now covers all models
+
+The fuzzer now checks every data source that comes from outside: meeting intent, sync date, youth protection status, transit spark, dating hour planning and the relay message. No parser throws on corrupted input.
+
+Plus 89 new tests: key exchange (PreKeys), image encryption, certificate pins, demo login, 2FA challenge and relay inbox notifications.

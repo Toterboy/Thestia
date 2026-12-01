@@ -1,0 +1,5 @@
+Das Fuzzing deckt jetzt alle Modelle ab
+
+Der Fuzzer prüft nun jede Datenquelle, die aus fremder Hand kommt: Treffen-Wunsch, Sync-Date, Jugendschutz-Status, Transit-Funken, Dating-Hour-Planung und die Relay-Zeile. Kein Parser wirft bei kaputten Eingaben.
+
+Dazu 89 neue Tests: der Schlüsselaustausch (PreKeys), die Bildverschlüsselung, die Zertifikat-Pins, der Demo-Login, die 2FA-Herausforderung und die Benachrichtigung im Relay-Eingang.
