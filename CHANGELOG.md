@@ -95,18 +95,25 @@ können sich Schnittstellen und Verhalten jederzeit ändern.
   Minderjähriger konnte `consent_state = 'granted'` oder
   `supervised = false` selbst setzen – die App und Admin-Ansichten
   wurden belogen (die echte Freigaben-Tabelle blieb sicher).
-  Migration 225 zieht die Grenze: Clients bekommen beim Schreiben
-  dieser sechs Spalten eine Berechtigungsmeldung, die Server-RPCs
-  arbeiten unverändert. Bewusst per Rechten statt per Trigger – ein
-  Trigger hätte die legale Server-Seite mitgeblockt.
+  Migration 225 zieht die Grenze mit einem Trigger wie bei den
+  Verifikationsfeldern (156) – nur mit `current_user` statt JWT-Claim,
+  weil die Freigabe-RPCs selbst als SECURITY DEFINER mit dem JWT des
+  Aufrufers arbeiten: direkte Client-Updates werden abgelehnt, die
+  Server-RPCs, service_role und der Cron arbeiten unverändert. Der
+  erste Anlauf (spaltenweises REVOKE) war am Live-Server am eigenen
+  Fail-Fast gescheitert – ein Spalten-REVOKE wirkt nicht gegen den
+  tabellenweiten Grant von profiles. Der zweite Anlauf (Trigger) ist
+  mit einem Live-Selbsttest nachgewiesen: vorher lief das
+  clientseitige Update durch, danach wurde es geblockt, der
+  Eigentümer-Pfad lief weiter.
 - **Zwei Prüfer liefen in keinem Gate** (`check_function_grants`,
   `check_function_returns`) – an genau dieser Lücke kam eine
   REVOKE-Lücke der Sync-Date-RPCs (`get_sync_date`/`set_sync_date`
   waren für `anon` aufrufbar) unbemerkt ins Repository. Beide Prüfer
   sind jetzt verdrahtet (CI, Spiegel, Live-Tests), die REVOKE-Lücke
-  ist mit Migration 226 behoben. **Die Migrationen 225/226 müssen noch
-  eingespielt werden** (`supabase db push`) – bis dahin melden die
-  Live-Prüfer das ehrlich.
+  ist mit Migration 226 behoben. **Beide Migrationen sind am
+  01.12.2026 eingespielt** – die Live-Prüfer melden grün
+  (`check_migration_history`, `check_function_grants`).
 - Zwei kleinere Dinge an `report-image` (UUID-Muster, `atob` mit
   `data:`-Präfix) sind gleich mitbehoben. Der vollständige Bericht mit
   allen geprüften Punkten (auch den grünen) liegt in
