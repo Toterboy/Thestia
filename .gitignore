@@ -262,3 +262,40 @@ releases/
 # Dateien) und das Ergebnis des CMake-Baus. Beides entsteht beim Bauen
 # und gehoert nicht ins Repository - der Fork selbst (der Code) schon.
 third_party/llama_flutter_android/android/.cxx/
+
+
+# =============================================================================
+# Stand 01.12.2026: Vollaendigkeits-Pruefung der Ignore-Liste
+# =============================================================================
+# Geprueft gegen die Realitaet: was existiert heute oder entsteht beim
+# naechsten Build/naechsten Checkout, und ist es sicher? Die Plattform-
+# Ordner (android/, ios/, macos/, linux/, windows/) bringen eigene
+# .gitignore mit (z. B. android/local.properties) - diese Datei prueft
+# die Luecken DAVON und ergaenzt generische Ziele.
+#check_gitignore selbst ist gruen (inkl. Selbsttest) - diese Zeilen
+# sind die Soll-Liste fuer Dateien, die es heute noch nicht gibt, aber
+# bei der naechsten falschen Gelegenheit entstehen wuerden.
+
+# Python-Cache-Ordner der Pruefskripte: *.pyc (oben) deckt die Dateien,
+# nicht aber den Ordner mit weiteren Nebenprodukten.
+__pycache__/
+
+# Android-Speicher-Dumps (Heap): enthalten einen Prozess-Abzug mit
+# Nutzerdaten (Chats, IDs, Token) - wie die Logcat-Dateien unten
+# gehoeren sie nicht ins Repo, auch als *.hprof nur einmal verwechselt.
+*.hprof
+
+# Xcode-Benutzerzustand (Breakpoints, Scheme-Einstellungen, teils
+# Team-ID): wird immer lokal erzeugt, nie geteilt.
+**/xcuserdata/
+
+# Legacy-Plugin-Liste (vor Flutter 3): die Gegenwart schreibt
+# .flutter-plugins-dependencies (oben), die Alt-Datei entsteht noch
+# in alten Checkouts und lokalen Bauten.
+.flutter-plugins
+
+# Lokaler Arbeitsstand von KI-Assistenten (Zustaende, Locks, lokale
+# Einstellungen) - Werkzeug-Lokalstand wie .idea, kein Quelltext.
+.opencode/
+.claude/
+.cursor/
