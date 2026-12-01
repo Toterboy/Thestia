@@ -645,7 +645,7 @@ _check = 'supabase/functions/notify-new-login/index.ts'
 
 check('trg_auth_devices_new_login' in all_sql,
       'DB: Der Trigger fuer die Neugeraete-Meldung sitzt auf auth_devices',
-      'ohne Trigger haengt die Warnung am Aufruf der App - und faellt der '
+      'ohne Trigger haengt die Warnung am Aufruf der App - und fällt der '
       'aus, geht keine Mail raus')
 
 check('consume_rate_limit' in
@@ -656,7 +656,7 @@ check('consume_rate_limit' in
 
 check("'new_login_mail:'" in
       _neueste_definition(all_sql, 'notify_new_login_device'),
-      'DB: Die Bremse nutzt einen eigenen Schluessel',
+      'DB: Die Bremse nutzt einen eigenen Schlüssel',
       'sonst teilt sie sich die Sperre mit anderen Funktionen')
 
 check('x-thestia-internal' in read(ROOT / _check),
@@ -741,7 +741,7 @@ for m in uploads:
 # Und: der Schlüssel muss mitgeschickt werden, sonst kann die
 # Edge Function ihn nicht ablegen.
 check(verifikation.count("'videoKey': encrypted.keyB64") >= 2,
-      'APP: der Video-Schluessel wird in BEIDEN Pfaden mitgeschickt',
+      'APP: der Video-Schlüssel wird in BEIDEN Pfaden mitgeschickt',
       'sonst kann die Admin-Sichtung das Video nicht entschluesseln')
 
 # =====================================================================
@@ -989,7 +989,7 @@ check('.eq("identifier"' not in delete_user_data_code,
       '(die Spalte "identifier" gibt es nicht)')
 check('"rate_limit_hits"' in delete_user_data
       and 'bucket_key' in delete_user_data,
-      'EDGE: delete-user-data greift auf die Schluessel-Spalte zu')
+      'EDGE: delete-user-data greift auf die Schlüssel-Spalte zu')
 
 # (3) Das Rate-Limit in request-unban war fail-OPEN.
 #
@@ -999,7 +999,7 @@ check('"rate_limit_hits"' in delete_user_data
 request_unban = read(FN / 'request-unban' / 'index.ts')
 check('limitError' in request_unban,
       'EDGE: request-unban wertet den Fehler des Rate-Limits aus '
-      '(fail-closed - sonst faellt die Bremse bei jedem Stoerfall weg)')
+      '(fail-closed - sonst fällt die Bremse bei jedem Stoerfall weg)')
 
 # (4) Die Client-IP kam aus einem Header, den der Client setzen kann.
 #
@@ -1678,6 +1678,65 @@ check(has('lib/screens/privacy/privacy_screen.dart',
       'APP: Die Nutzungsbedingungen sind in den '
       'Datenschutz-Einstellungen verlinkt (Play verlangt eine erreichbare '
       'Adresse) - und die Webfassung oeffnet den Browser, nicht die App')
+
+# =====================================================================
+# S5 (Sicherheitsprüfung 01.12.2026, Migration 227): Die elterliche
+# Nutzungszeit gilt jetzt auch AUSERHALB der Dating Hour - Transit-
+# Spark, Likes und Relay sind begrenzt. WER die Bremse später still
+# rausnimmt (eine neue Definition ohne das Gate), fällt hier. Und die
+# Schutzhandlungen dürfen NICHT begrenzt werden: Radar ausschalten,
+# blockieren und Empfang müssen immer gehen.
+# =====================================================================
+for _name in ('match_proximity_spark', 'send_soft_ping',
+              'transit_presence_heartbeat', 'accept_soft_ping',
+              'create_match_if_mutual', 'relay_store'):
+    _body = _neueste_definition(all_sql, _name)
+    check('guardian_usage_time_allows' in _body,
+          'DB: %s ist mit der elterlichen Nutzungszeit begrenzt'
+          % _name)
+
+for _name in ('transit_presence_leave', 'block_user', 'unblock_user',
+              'relay_fetch'):
+    _body = _neueste_definition(all_sql, _name)
+    check('guardian_usage_time_allows' not in _body,
+          'DB: %s bleibt unbegrenzt (Schutz- oder Lesehandlung)' % _name)
+
+# =====================================================================
+# S6 (Sicherheitsprüfung 01.12.2026, Migration 228): Postfach-Aliasse
+# werden abgewiesen, und das Audit trägt beide Domains plus den
+# Bestätigungs-Abstand - die Spur, an der man Selbst-Bestaetigungen
+# erkennt.
+# =====================================================================
+_req = _neueste_definition(all_sql, 'request_guardian_consent')
+check('same_mailbox_alias' in _req,
+      'DB: request_guardian_consent weist gleiche Postfach-Aliasse ab '
+      '(gleicher lokaler Teil)')
+check("'account_domain'" in _req.replace('"', "'"),
+      'DB: request_guardian_consent schreibt Konto- und Eltern-Domain '
+      'ins Audit')
+
+_con = _neueste_definition(all_sql, 'confirm_guardian_consent')
+check('seconds_since_request' in _con and 'guardian_domain' in _con,
+      'DB: confirm_guardian_consent dokumentiert Domains und '
+      'Bestätigungs-Abstand im Audit')
+check('same_mailbox_alias' in _con,
+      'DB: confirm_guardian_consent notiert den Alias-Fall im Audit')
+
+# =====================================================================
+# S5-Nachtrag (01.12.2026, Migration 229): `RAISE EXCEPTION 'm' USING
+# ... MESSAGE = 'm2'` ist unzulässig - die Bremse warf dann einen
+# internen Fehler statt 'usage_time_exceeded' (Migration 176, von 227
+# übernommen). Die DEFINITIVEN Körper der Begrenzten dürfen das
+# Muster nie wieder enthalten.
+# =====================================================================
+for _name in ('match_proximity_spark', 'send_soft_ping',
+              'transit_presence_heartbeat', 'accept_soft_ping',
+              'create_match_if_mutual', 'relay_store',
+              'join_dating_hour'):
+    _body = _neueste_definition(all_sql, _name)
+    check("MESSAGE = 'Die erlaubte Nutzungszeit" not in _body,
+          'DB: %s hebt die Nutzungszeit-Meldung nicht doppelt an '
+          '(fehlerhafter RAISE)' % _name)
 
 # =====================================================================
 # Ausgabe

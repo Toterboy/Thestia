@@ -91,7 +91,9 @@ class GuardianService {
   /// Fordert die Freigabe eines Elternteils an.
   ///
   /// Die Adresse muss eine andere sein als die eigene Kontoadresse - das
-  /// prüft der Server (`same_email`). Die Altersgrenze (16/17) prüft
+  /// prüft der Server (`same_email`), ebenso gleiche Postfach-Aliasse
+  /// (`same_mailbox_alias` - derselbe lokale Teil, z. B. ein Alias des
+  /// eigenen Kontos). Die Altersgrenze (16/17) prüft
   /// der Server ebenfalls (`not_eligible`).
   Future<GuardianResult> requestConsent(String guardianEmail) async {
     try {
@@ -201,6 +203,7 @@ class GuardianService {
     final text = e.toString().toLowerCase();
     if (text.contains('not_authenticated')) return 'not_authenticated';
     if (text.contains('not_eligible')) return 'not_eligible';
+    if (text.contains('same_mailbox_alias')) return 'same_mailbox_alias';
     if (text.contains('same_email')) return 'same_email';
     if (text.contains('invalid_email')) return 'invalid_email';
     if (text.contains('rate_limited')) return 'rate_limited';

@@ -145,6 +145,46 @@ können sich Schnittstellen und Verhalten jederzeit ändern.
 - Nach dem Fix fand der Marathon nichts mehr: alle Parser überleben
   jede Eingabe.
 
+### Jugendschutz (01.12.2026) – Die beiden offenen Reste sind gefixt
+
+- **Nutzungszeit außerhalb der Dating Hour (S5):** Das elterliche
+  Zeitfenster wird jetzt auch in Transit Spark (Funke, Soft-Ping,
+  Radar an), bei Likes (`create_match_if_mutual`) und beim
+  Relay-Senden (`relay_store`) serverseitig erzwungen – mit
+  derselben `guardian_usage_time_allows`-Bremse wie seit
+  Migration 176. Bewusst **unbegrenzt**: Radar ausschalten,
+  Blockieren/Entsperren und der Empfang sind Schutz- und
+  Lesehandlungen – ein Fail-Fast-Block prüft genau das (die Bremse
+  darf in ihnen NICHT stehen).
+- **Zweiter Fund dabei:** Die Bremse aus Migration 176 selbst war
+  fehlerhaft – `RAISE EXCEPTION 'm' USING ... MESSAGE = 'm2'` ist in
+  PostgreSQL unzulässig. Die Dating-Hour-Bremse warf einen internen
+  Fehler statt `usage_time_exceeded` (sie blockierte, aber mit
+  falscher Meldung und ohne ERRCODE); Migration 227 hatte das Muster
+  übernommen. Migration 229 korrigiert alle sieben Stellen über die
+  jeweils letzten Definitionen – angewandte Dateien wurden nicht
+  umgeschrieben.
+- **Elternfreigabe (S6):** Gleiche Postfach-Aliasse werden
+  abgewiesen – gleicher lokaler Teil (`kind@web.de` neben
+  `kind+eltern@web.de`, `kind@gmail` neben `kind@yahoo`) ist
+  derselbe Mensch; ein eigener Alias reicht nicht (neuer Fehlercode
+  `same_mailbox_alias` mit eigenen Texten in beiden Sprachen).
+  Gleiche Provider-Domain mit getrennten Namen bleibt erlaubt (der
+  übliche Familien-Fall). Dazu Forensik: das Audit trägt beim
+  Anfordern beide Domains plus `same_domain` und beim Bestätigen
+  zusätzlich Guardian-Domain, `same_mailbox_alias` und die Sekunden
+  zwischen Anfrage und Bestätigung – die Spur, an der man
+  Selbst-Bestätigungen erkennt. Das Grundlimit (ein E-Mail-Kanal
+  beweist keine Identität) bleibt rechtlich offen und steht in
+  `offene-entscheidungen.md`.
+- **Live nachgewiesen**, alles in Rollback-Transaktionen: ohne
+  Fenster läuft die Funktion, mit Fenster wird `usage_time_exceeded`
+  gemeldet; Alias und eigene Adresse werden abgewiesen; der
+  Erfolgspfad trägt die Forensik; die Bestätigung schreibt ihr
+  Audit. Dazu **258/258 Sicherheits-Invarianten** (15 neue Wächter,
+  die ein stilles Herausnehmen dieser Bremsen künftig melden) und
+  ein neuer Test für den Fehlercode (`consent_alias_pruefung_test`).
+
 ### Fund aus der Nachschuss-Welle (01.12.2026) – Direkt-Nachrichten kamen nie an
 
 - **`RTCDataChannelMessage` (webrtc_interface) hält Text und Bytes in

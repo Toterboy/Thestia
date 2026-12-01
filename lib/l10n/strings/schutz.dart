@@ -49,6 +49,10 @@ const Map<String, Map<String, String>> stringsSchutz = {
     'guardian.errorSameEmail':
         'Das ist deine eigene E-Mail-Adresse. Bitte die eines Elternteils '
         'eintragen.',
+    'guardian.errorSameMailbox':
+        'Diese Adresse gehört zu einem Postfach, das schon zu diesem Konto '
+        'gehört (z. B. ein Alias deines eigenen Kontos). Bitte die Adresse '
+        'der sorgeberechtigten Person eintragen.',
     'guardian.graceLabel': 'Nachfrist: {months} Monat(e)',
     'guardian.gracePicker': 'Monate',
     'guardian.loadErrorText':
@@ -304,6 +308,10 @@ const Map<String, Map<String, String>> stringsSchutz = {
     'guardian.errorSameEmail':
         'That is your own email address. Please enter the address of a '
         'parent.',
+    'guardian.errorSameMailbox':
+        'This address belongs to a mailbox that already belongs to this '
+        'account (for example an alias of your own). Please enter the '
+        'address of a parent.',
     'guardian.graceLabel': 'Grace period: {months} month(s)',
     'guardian.gracePicker': 'Months',
     'guardian.loadErrorText':

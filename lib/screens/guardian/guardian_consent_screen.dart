@@ -71,6 +71,8 @@ class _GuardianConsentScreenState extends ConsumerState<GuardianConsentScreen> {
     switch (code) {
       case 'same_email':
         return L10n.t(context, 'guardian.errorSameEmail');
+      case 'same_mailbox_alias':
+        return L10n.t(context, 'guardian.errorSameMailbox');
       case 'not_eligible':
         return L10n.t(context, 'guardian.errorNotEligible');
       case 'invalid_email':
