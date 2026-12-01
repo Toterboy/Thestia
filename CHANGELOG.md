@@ -7,7 +7,7 @@ und folgt der [Semantic Versioning Specification (SemVer)](https://semver.org/la
 Solange die Versionsnummer mit `0.` beginnt (Initial Development Phase nach SemVer §4),
 können sich Schnittstellen und Verhalten jederzeit ändern.
 
-## [0.11.0] – Die Nachricht überdenken (Build 73, 2026-11-30)
+## [0.11.0] – Die Nachricht überdenken (Build 74, 2026-12-01)
 
 > **Warum eine neue Nummer?** Die Roadmap-Regel sagt: „Neue
 > Nutzerfunktion = **MINOR** (0.x.0)". Die „Nachricht überdenken" ist eine
@@ -398,6 +398,25 @@ können sich Schnittstellen und Verhalten jederzeit ändern.
   allen anderen – nur dann darf die App den Sicherheitscheck zeigen.
 - **Die Fehlerübersetzung** gibt für bekannte und unbekannte Fehler
   einen Schlüssel und einen Text.
+
+### Tests (01.12.2026) – Fuzzing, PreKeys, MFA und Relay (89 neue Tests)
+
+- **Das Fuzzing deckt jetzt alle Modelle ab**, die Daten aus fremder
+  Hand lesen: Treffen-Wunsch, Sync-Date, Jugendschutz-Status,
+  Transit-Funken, Dating-Hour-Planung und die Relay-Zeile. Kein
+  Parser wirft bei kaputten Eingaben.
+- **Der PreKey-Dienst** (E2E-Schlüsselaustausch): der Erfolg (Bundle
+  wird zur Session), der Cache, das Hochladen des eigenen Bundles,
+  die Drosselung auf ein Bundle pro Minute und der Reset.
+- **Die Bildverschlüsselung**: Roundtrip, Manipulationserkennung,
+  der photos-Eintrag (`pfad|schluessel|iv`) und kaputte Einträge.
+- **Die Pin-Logik**: Pin-Listen je Host, Rotationsfenster.
+- **Der Demo-Anmelde-Dienst**: Registrierung speichert nur einen
+  salzigen Hash, Login prüft dagegen, ohne Konto schlägt er fehl.
+- **Die 2FA-Herausforderung**: Code-Prüfung, Fehlermeldungen,
+  der Einfüge-Knopf und der Sonderweg „Code stimmt, Status fehlt".
+- **Die Benachrichtigung im Relay-Eingang**: sie nennt den Partner,
+  der Server-Funke wird wiederhergestellt und gecacht.
 
 ## [0.10.2] – Fehlerbehebungen aus dem Alltag und mehr Tests
 (Build 56, 57, 58 und 59, 2026-11-14, 2026-11-22, 2026-11-24 und 2026-11-25)
