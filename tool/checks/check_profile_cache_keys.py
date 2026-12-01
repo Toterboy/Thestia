@@ -63,13 +63,28 @@ MODELL = ROOT / "lib" / "models" / "profile" / "user_profile.dart"
 SERVICE = ROOT / "lib" / "services" / "server" / "supabase_database_service.dart"
 
 
+def _service_quelltext() -> str:
+    """Der Dienst MIT seinen Teilen (parts/).
+
+    DER WEG: Der Dienst ist nach Themen geteilt - die Zuordnung
+    (fetchOwnProfile) steht in einem Teil. Wer den Quelltext liest,
+    muss deshalb alle Teile mitlesen (wie test/support/quelltext.dart).
+    """
+    puffer = SERVICE.read_text(encoding="utf-8", errors="replace")
+    teile = SERVICE.parent / "parts"
+    if teile.is_dir():
+        for teil in sorted(teile.glob("*.dart")):
+            puffer += "\n" + teil.read_text(encoding="utf-8", errors="replace")
+    return puffer
+
+
 def _lade_alle(text: str, muster: str) -> list[str]:
     return re.findall(muster, text)
 
 
 def main() -> int:
     modell = MODELL.read_text(encoding="utf-8")
-    service = SERVICE.read_text(encoding="utf-8", errors="replace")
+    service = _service_quelltext()
 
     # 1) Was schreibt toJson() (der Cache-Autor)?
     to_json = re.search(
@@ -97,12 +112,14 @@ def main() -> int:
     gelesen = _lade_alle(
         from_json.group(1), r"json\[['\"]([A-Za-z_][A-Za-z0-9_]*)['\"]\]"
     )
-    # Die Lese-Helfer: _leseText(json, ['intro_text', 'introText']) usw.
-    # Sie lesen ein Feld unter MEHREREN Schreibweisen - genau die
+    # Die Lese-Helfer: textOf(json, ['intro_text', 'introText']) usw.
+    # (früher _leseText - beides wird hier verstanden). Sie lesen ein
+    # Feld unter MEHREREN Schreibweisen - genau die
     # Lösung für den gemischten Betrieb.
     for gruppe in _lade_alle(
         from_json.group(1),
-        r"_lese(?:Text|Bool|Zahl|Liste|Datum)\(\s*json\s*,\s*\[([^\]]*)\]",
+        r"(?:_lese(?:Text|Bool|Zahl|Liste|Datum)|textOf|intOf|numOf|boolOf|"
+        r"textListOf|dateOf)\(\s*json\s*,\s*\[([^\]]*)\]",
     ):
         gelesen += re.findall(
             r"['\"]([A-Za-z_][A-Za-z0-9_]*)['\"]", gruppe
@@ -110,7 +127,7 @@ def main() -> int:
 
     # 3) Die Server-Zuordnung: welche Schreibweise nutzt sie?
     mapped_block = re.search(
-        r"final mapped = <String, dynamic>\{(.*?)\n\s{4}\};",
+        r"final mapped = <String, dynamic>\{(.*?)\n\s+\};",
         service,
         re.S,
     )
@@ -233,7 +250,8 @@ def main() -> int:
         )
         for gruppe in _lade_alle(
             public_view.group(1),
-            r"_lese(?:Text|Bool|Zahl|Liste|Datum)\(\s*json\s*,\s*\[([^\]]*)\]",
+            r"(?:_lese(?:Text|Bool|Zahl|Liste|Datum)|textOf|intOf|numOf|boolOf|"
+            r"textListOf|dateOf)\(\s*json\s*,\s*\[([^\]]*)\]",
         ):
             gelesen2 += re.findall(
                 r"['\"]([A-Za-z_][A-Za-z0-9_]*)['\"]", gruppe

@@ -1,0 +1,261 @@
+// Der Teil des WebRTC-Dienstes.
+//
+// DER WEG (01.12.2026): webrtc_service.dart war über der Grenze
+// von 1000 Zeilen (test/code_datei_groessen_test.dart). Die Teile
+// sind Mixins über [WebRtcBasis] - die Methoden bleiben Methoden
+// (Test-Attrappen können sie weiterhin überschreiben), und die
+// privaten Namen bleiben im selben Bibliotheksraum.
+//
+// Der Test `code_datei_groessen_test` verhindert, dass die Hauptdatei
+// wieder zu lang wird.
+part of '../webrtc_service.dart';
+
+/// Der Datenkanal: verschlüsselt senden, empfangen, trennen.
+mixin WebRtcDatenkanal on WebRtcBasis {
+  /// Sendet eine verschlüsselte Nachricht über den DataChannel.
+  Future<void> sendMessage(String plaintext) async {
+    if (_dataChannel == null ||
+        _dataChannel!.state != RTCDataChannelState.RTCDataChannelOpen) {
+      throw StateError('DataChannel nicht verbunden');
+    }
+
+    final encrypted = await _encryptionService.encryptMessage(
+      _currentPeerId!,
+      plaintext,
+    );
+    final messageJson = jsonEncode({
+      'type': 'signal_message',
+      'ciphertext': base64Encode(encrypted.serialize()),
+      'messageType': encrypted.getType(),
+    });
+
+    _dataChannel!.send(RTCDataChannelMessage(messageJson));
+  }
+
+  /// Sendet eine verschlüsselte Kontroll-Nachricht (Anruf-Signaling).
+  /// Wird beim Empfänger in den Kontroll-Stream statt in den Chat geroutet.
+  Future<void> sendControl(Map<String, dynamic> payload) {
+    return sendMessage('${WebRTCService.controlPrefix}${jsonEncode(payload)}');
+  }
+
+  /// Sendet ein verschlüsseltes Sprachpaket eines Anrufs.
+  Future<void> sendCallAudio(Uint8List data, {Map<String, dynamic>? metadata}) {
+    return sendBinary(
+      data,
+      contentType: WebRTCService.callAudioContentType,
+      metadata: metadata,
+    );
+  }
+
+  /// Sendet Binärdaten (Bild, Audio) verschlüsselt.
+  Future<void> sendBinary(
+    Uint8List data, {
+    String contentType = 'application/octet-stream',
+    Map<String, dynamic>? metadata,
+  }) async {
+    if (_dataChannel == null ||
+        _dataChannel!.state != RTCDataChannelState.RTCDataChannelOpen) {
+      throw StateError('DataChannel nicht verbunden');
+    }
+
+    final encrypted = await _encryptionService.encryptBinary(
+      _currentPeerId!,
+      data,
+    );
+    final envelope = <String, dynamic>{
+      'type': 'signal_binary',
+      'ciphertext': base64Encode(encrypted.serialize()),
+      'messageType': encrypted.getType(),
+      'contentType': contentType,
+    };
+    if (metadata != null) {
+      envelope['metadata'] = metadata;
+    }
+    final messageJson = jsonEncode(envelope);
+
+    _dataChannel!.send(RTCDataChannelMessage(messageJson));
+  }
+
+  /// Erstellt die PeerConnection mit dynamischer ICE-Konfiguration
+  /// (ice-config Edge Function, Fallback: statische EU-STUN-Liste).
+  @override
+  Future<void> _createPeerConnection() async {
+    final config = <String, dynamic>{
+      'iceServers': await resolveIceServers(),
+      'iceTransportPolicy': 'all',
+      'bundlePolicy': 'max-bundle',
+      'rtcpMuxPolicy': 'require',
+    };
+
+    _peerConnection = WebRTCService.peerConnectionFactory != null
+        ? await WebRTCService.peerConnectionFactory!(config)
+        : await createPeerConnection(config);
+
+    _peerConnection!.onIceCandidate = (candidate) {
+      if (_currentPeerId != null) {
+        _sendSignaling({
+          'kind': 'ice',
+          'from': _myUserId ?? _currentPeerId,
+          'candidate': candidate.candidate,
+          'sdpMid': candidate.sdpMid,
+          'sdpMLineIndex': candidate.sdpMLineIndex,
+        });
+      }
+    };
+
+    _peerConnection!.onIceConnectionState = (state) {
+      _lastIceState = state;
+      _iceConnectionStateController.add(state);
+      if (state == RTCIceConnectionState.RTCIceConnectionStateConnected ||
+          state == RTCIceConnectionState.RTCIceConnectionStateCompleted) {
+        _isConnected = true;
+      } else if (state ==
+              RTCIceConnectionState.RTCIceConnectionStateDisconnected ||
+          state == RTCIceConnectionState.RTCIceConnectionStateFailed ||
+          state == RTCIceConnectionState.RTCIceConnectionStateClosed) {
+        _isConnected = false;
+      }
+    };
+  }
+
+  /// Erstellt den DataChannel (nur Initiator).
+  @override
+  Future<void> _createDataChannel() async {
+    final channel = await _peerConnection!.createDataChannel(
+      WebRTCService._dataChannelLabel,
+      RTCDataChannelInit(),
+    );
+    _setupDataChannel(channel);
+  }
+
+  /// Konfiguriert den DataChannel-Handler.
+  @override
+  void _setupDataChannel(RTCDataChannel channel) {
+    _dataChannel = channel;
+
+    channel.onDataChannelState = (state) {
+      _connectionStateController.add(state);
+      if (kDebugMode) debugPrint('[WebRTC] DataChannel state: $state');
+    };
+
+    channel.onMessage = (message) {
+      _handleIncomingMessage(message);
+    };
+  }
+
+  /// Verarbeitet eingehende verschlüsselte Nachrichten.
+  Future<void> _handleIncomingMessage(RTCDataChannelMessage message) async {
+    try {
+      if (message.text.length > WebRTCService._maxEnvelopeBytes ||
+          message.binary.lengthInBytes > WebRTCService._maxEnvelopeBytes) {
+        _melde('Eine Nachricht war zu groß und wurde verworfen.');
+        return;
+      }
+      final envelope = SignalEnvelope.parse(message.text);
+      if (envelope == null) {
+        // BEFUND (22.11.2026, Fuzzing): Die Hülle kommt von der
+        // GEGENSEITE. Vorher standen hier Casts (`as Map`, `as String`,
+        // `as int`) und ein `base64Decode` - jeder davon wirft bei
+        // einer falschen Eingabe. Eine bösartige Nachricht hat damit
+        // den Kanal abbrechen lassen. Jetzt: weg damit, weiter gehts.
+        _melde('Eine Nachricht war nicht lesbar und wurde verworfen.');
+        return;
+      }
+      final type = envelope.typ == SignalEnvelopeType.binary
+          ? 'signal_binary'
+          : 'signal_message';
+      final ciphertext = base64Decode(envelope.ciphertext);
+      final messageType = envelope.messageType;
+
+      if (type == 'signal_message') {
+        final CiphertextMessage signalMessage =
+            messageType == CiphertextMessage.prekeyType
+            ? PreKeySignalMessage(ciphertext)
+            : SignalMessage.fromSerialized(ciphertext);
+
+        final plaintext = await _encryptionService.decryptMessage(
+          _currentPeerId!,
+          signalMessage,
+        );
+        // Kontroll-Nachrichten (Anruf-Signaling) vom Chat-Verlauf trennen.
+        // Fällt der JSON-Parse fehl (z. B. Nutzer-Text mit CALL:-Präfix),
+        // landet die Nachricht als normaler Chat-Text statt zu
+        // verschwinden (Fix: "Nachricht kommt nicht an").
+        if (plaintext.startsWith(WebRTCService.controlPrefix)) {
+          final payload = bestEffortOrSync<Map<String, dynamic>?>(
+            'jsonDecode',
+            () {
+              final dekodiert = jsonDecode(
+                plaintext.substring(WebRTCService.controlPrefix.length),
+              );
+              return dekodiert is Map<String, dynamic> ? dekodiert : null;
+            },
+            null,
+          );
+          if (payload != null) {
+            _controlController.add(payload);
+            return;
+          }
+        }
+        _incomingMessageController.add(plaintext);
+      } else {
+        // Binärdaten müssen mit decryptBinary entschlüsselt werden,
+        // da decryptMessage einen UTF-8-Text-Decoder anwendet.
+        final CiphertextMessage signalMessage =
+            messageType == CiphertextMessage.prekeyType
+            ? PreKeySignalMessage(ciphertext)
+            : SignalMessage.fromSerialized(ciphertext);
+
+        final plaintext = await _encryptionService.decryptBinary(
+          _currentPeerId!,
+          signalMessage,
+        );
+        final contentType = envelope.contentType;
+        // Die Metadaten sind im Leser schon begrenzt (Audit S3).
+        final record = (
+          data: plaintext,
+          contentType: contentType,
+          metadata: envelope.metadata,
+        );
+        // Anruf-Sprachpakete in den Kontroll-Stream, sonst normaler
+        // Binärkanal (Bilder, Sprachnachrichten).
+        if (contentType == WebRTCService.callAudioContentType) {
+          _controlAudioController.add(record);
+        } else {
+          _incomingBinaryController.add(record);
+        }
+      }
+    } catch (e) {
+      _melde('Eine Nachricht konnte nicht entschlüsselt werden.', e);
+    }
+  }
+
+  /// Schließt die Verbindung.
+  Future<void> close() async {
+    _dataChannel?.close();
+    await _peerConnection?.close();
+    _peerConnection = null;
+    _dataChannel = null;
+    _currentPeerId = null;
+    _myUserId = null;
+    _isConnected = false;
+    _remoteDescriptionSet = false;
+    _lastOfferSdp = null;
+    _pendingSignals.clear();
+    _candidateBacklog.clear();
+  }
+
+  /// Trennt den Realtime-Kanal und gibt Ressourcen frei.
+  Future<void> dispose() async {
+    await close();
+    await _signalingChannel?.unsubscribe();
+    _signalingChannel = null;
+    _incomingMessageController.close();
+    _incomingBinaryController.close();
+    _controlController.close();
+    _controlAudioController.close();
+    _connectionStateController.close();
+    _iceConnectionStateController.close();
+    _relayPingController.close();
+  }
+}

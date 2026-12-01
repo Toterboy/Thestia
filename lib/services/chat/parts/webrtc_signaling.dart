@@ -1,0 +1,484 @@
+// Der Teil des WebRTC-Dienstes.
+//
+// DER WEG (01.12.2026): webrtc_service.dart war über der Grenze
+// von 1000 Zeilen (test/code_datei_groessen_test.dart). Die Teile
+// sind Mixins über [WebRtcBasis] - die Methoden bleiben Methoden
+// (Test-Attrappen können sie weiterhin überschreiben), und die
+// privaten Namen bleiben im selben Bibliotheksraum.
+//
+// Der Test `code_datei_groessen_test` verhindert, dass die Hauptdatei
+// wieder zu lang wird.
+part of '../webrtc_service.dart';
+
+/// Die Signalisierung über den Realtime-Kanal: Kanal, Offer, Answer,
+/// ICE-Kandidaten und der Handshake-Retry.
+mixin WebRtcSignaling on WebRtcBasis {
+  /// Aktiviert die Signaling-Schicht via Supabase Realtime für [myUserId]
+  /// und [peerId]. Wird von [P2PChatService.connect] aufgerufen.
+  ///
+  /// Sicherheits-Regeln (Audit H8):
+  /// - [_currentPeerId] wird HIER fest verdrahtet und ändert sich danach
+  ///   nicht mehr durch eingehende Nachrichten (kein TOCTOU/Hijacking).
+  /// - Ausgehende Nachrichten tragen als `from` die EIGENE User-ID, nicht
+  ///   die des Peers.
+  ///
+  /// Audit M-10/W-3: Der Kanal ist jetzt ein REALTIME PRIVATE CHANNEL
+  /// (`private: true`). Realtime autorisiert Join UND Broadcast per RLS
+  /// (Migration 062): nur die beiden im Topic genannten Nutzer dürfen den
+  /// Kanal nutzen - Dritt-Injektion mit gefälschtem Absender ist
+  /// serverseitig unmöglich.
+  Future<void> connect({
+    required String myUserId,
+    required String peerId,
+  }) async {
+    // Vorherigen Versuch sauber abräumen (Retry-sicher): sonst sammeln
+    // sich pro connect() ein toter Realtime-Kanal (Socket-Leak) und eine
+    // alte PeerConnection (stale ICE) an - beides verhinderte zuvor, dass
+    // ein späterer Handshake je durchkam.
+    await bestEffort('close', () async {
+      await _peerConnection?.close();
+    });
+    _peerConnection = null;
+    _dataChannel = null;
+    _isConnected = false;
+    _remoteDescriptionSet = false;
+    _lastOfferSdp = null;
+    // Neue Verbindung: alte Signaling-Warteschlangen/Backlogs sind stale.
+    _pendingSignals.clear();
+    _candidateBacklog.clear();
+    await _signalingChannel?.unsubscribe();
+    _signalingChannel = null;
+
+    _myUserId = myUserId;
+    _currentPeerId = peerId;
+    // Safety-Numbers benötigen die eigene User-ID (Signal-Fingerprint).
+    _encryptionService.localUserId ??= myUserId;
+
+    // Realtime-Authorization (Private Channels): Der Socket braucht das
+    // AKTUELLE User-JWT im Join-Payload. supabase_flutter setzt es zwar
+    // bei Auth-Events - bleibt dabei aber ein Zeitfenster/Fehlerpfad
+    // (z. B. abgelaufenes Token beim App-Start: FormatException wird
+    // verschluckt), in dem der Socket den ANON-Key behält. Der Join
+    // wird dann mit der anon-Rolle gegen die 'to authenticated'-Policy
+    // geprüft und verweigert -> "Signaling-Kanal nicht verfügbar".
+    // Fix (Supabase-Doku): setAuth mit dem aktuellen Session-Token
+    // unmittelbar vor dem Subscribe erzwingen.
+    final accessToken =
+        Supabase.instance.client.auth.currentSession?.accessToken;
+    if (accessToken != null) {
+      try {
+        await Supabase.instance.client.realtime.setAuth(accessToken);
+      } catch (e) {
+        if (kDebugMode) {
+          _melde(
+            'Die Anmeldung für das Signaling ist fehlgeschlagen '
+            '(der Kanal bleibt zu).',
+            e,
+          );
+        }
+      }
+    }
+
+    // Deterministischer Kanal-Name (lexikografisch sortiert).
+    //
+    // WICHTIG (Verbindungs-Fix): Der Client-Name darf KEIN 'realtime:'-
+    // Präfix enthalten - Supabase präfixiert intern selbst mit 'realtime:'
+    // (realtime_client: RealtimeChannel('realtime:$topic')). Mit dem alten
+    // Wert 'realtime:signaling:...' lautete der Server-Topic
+    // 'realtime:realtime:signaling:...', die RLS-Policy (Migration 062,
+    // Regex '^realtime:signaling:...$') matchte nie und der Join des
+    // Private Channels wurde verweigert -> "Verbindung fehlgeschlagen".
+    final ids = [myUserId, peerId]..sort();
+    _signalingTopic = 'signaling:${ids[0]}:${ids[1]}';
+    final channelName = _signalingTopic!;
+
+    _signalingChannel = Supabase.instance.client.channel(
+      channelName,
+      opts: const RealtimeChannelConfig(
+        private: true,
+        // self: true (06.11.2026): Der Absender bekommt seine eigene
+        // Broadcast-Nachricht zurück. Die Vorgabe ist 'self: false' -
+        // damit konnte die Gegenseite NIE das Offer empfangen, wenn
+        // beide Konten auf DEMSELBEN Gerät laufen (der häufigste
+        // Testfall: ein Telefon, zwei Konten). Das Offer blieb im
+        // eigenen Socket stecken, der Handshake kam nie zu Ende.
+        //
+        // Schaden: keine. Die eigene Nachricht wird zwar zugestellt,
+        // aber das Peer-Pinning verwirft sie (from == eigene ID !=
+        // Partner-ID).
+        self: true,
+      ),
+    );
+
+    final subscribed = Completer<void>();
+    _signalingChannel!.onBroadcast(
+      event: 'signal',
+      callback: (payload) {
+        try {
+          // Die Nutzlast kommt flach an - aber das Feld 'type' hat
+          // der Realtime-Client auf 'broadcast' gesetzt. Deshalb
+          // benutzt die App 'kind' für ihre Nachrichtenart (siehe
+          // _handleSignal).
+          final msg = Map<String, dynamic>.from(payload as Map);
+          unawaited(_routeSignaling(msg));
+        } catch (e) {
+          if (kDebugMode) {
+            debugPrint('[WebRTC] Fehler beim Signaling-Routing: $e');
+          }
+        }
+      },
+    );
+
+    _signalingChannel!.subscribe((status, error) {
+      if (subscribed.isCompleted) return;
+      if (kDebugMode) {
+        debugPrint(
+          '[WebRTC] Signaling-Subscribe-Status: ${status.name}'
+          '${error != null ? ' ($error)' : ''}',
+        );
+      }
+      if (status == RealtimeSubscribeStatus.subscribed) {
+        subscribed.complete();
+      } else if (status == RealtimeSubscribeStatus.channelError ||
+          status == RealtimeSubscribeStatus.timedOut ||
+          status == RealtimeSubscribeStatus.closed) {
+        subscribed.completeError(
+          StateError('Signaling-Kanal nicht verfügbar (${status.name}).'),
+        );
+      }
+    });
+
+    try {
+      // 15 s statt 10 s: Der erste Join (Socket-Aufbau + Authorization)
+      // kann auf Mobilfunk länger dauern, ohne dass er gescheitert ist.
+      await subscribed.future.timeout(const Duration(seconds: 15));
+    } catch (_) {
+      await _signalingChannel?.unsubscribe();
+      _signalingChannel = null;
+      rethrow;
+    }
+  }
+
+  /// Sendet eine Signaling-Nachricht an den Peer über den autorisierten
+  /// Broadcast des Private Channels (Audit M-10/W-3). Die REST-Broadcast-
+  /// API wurde entfernt: Sie hätte Dritten mit gültigem JWT weiterhin
+  /// erlaubt, beliebige Topics zu beschreiben.
+  @override
+  Future<void> _sendSignaling(Map<String, dynamic> message) async {
+    final channel = _signalingChannel;
+    if (channel == null) return;
+    try {
+      await channel.sendBroadcastMessage(event: 'signal', payload: message);
+    } catch (e) {
+      _melde('Das Senden der Signaling-Nachricht ist fehlgeschlagen.', e);
+    }
+  }
+
+  /// Leitet eingehende Signaling-Nachrichten SERIELL an die passenden
+  /// WebRTC-Handler (Offer/Answer/ICE in fester Reihenfolge).
+  ///
+  /// Härtung gegen Signaling-Missbrauch:
+  /// - Nur Nachrichten des erwarteten Peers werden akzeptiert ([_currentPeerId]).
+  /// - Offers/Answers werden verworfen, sobald die Verbindung steht bzw. eine
+  ///   Remote-Description vorhanden ist - so kann eine bereits etablierte
+  ///   Session nicht durch injizierte Offers gekapert werden (keine
+  ///   Renegotiation in dieser Architektur).
+  /// - SDP wird größenbegrenzt (DoS-Schutz).
+  /// - ICE-Kandidaten vor der Remote-Description werden gepuffert, nicht
+  ///   verworfen ([_candidateBacklog]).
+  Future<void> _routeSignaling(Map<String, dynamic> msg) async {
+    try {
+      final from = msg['from'] as String?;
+      if (from == null || from != _currentPeerId) {
+        if (kDebugMode) {
+          _melde('Eine fremde Signaling-Nachricht wurde verworfen.');
+        }
+        return;
+      }
+      _pendingSignals.add(msg);
+      if (_pendingSignals.length > 200) _pendingSignals.removeAt(0);
+      if (_drainingSignals) return; // Ein Drain läuft bereits.
+      _drainingSignals = true;
+      try {
+        while (_pendingSignals.isNotEmpty) {
+          final next = _pendingSignals.removeAt(0);
+          await _handleSignal(next);
+        }
+      } finally {
+        _drainingSignals = false;
+      }
+    } catch (e) {
+      if (kDebugMode) debugPrint('[WebRTC] Fehler bei Signaling-Routing: $e');
+    }
+  }
+
+  /// Verarbeitet EINE Signaling-Nachricht (nur im seriellen Drain rufen).
+  Future<void> _handleSignal(Map<String, dynamic> msg) async {
+    // WICHTIG (06.11.2026): Das Feld heißt 'kind', NICHT 'type'.
+    //
+    // Das realtime_client setzt in send() (realtime_channel.dart:792)
+    //   payload['type'] = 'broadcast';
+    // und überschreibt damit das eigene Feld der App. Der Empfänger
+    // sah darum IMMER type == 'broadcast' statt 'offer'/'answer'/'ice'
+    // - und der Schalter hier fiel bei jedem Fall in 'default'.
+    // Jede Signaling-Nachricht wurde stillschweigend verworfen und der
+    // DataChannel öffnete nie.
+    //
+    // 'kind' fasst der Client nicht an.
+    final type = msg['kind'] as String?;
+    switch (type) {
+      case 'offer':
+        final sdp = msg['sdp'] as String?;
+        if (sdp == null || _isConnected) break;
+        if (WebRTCService.utf8Length(sdp) > WebRTCService._maxSdpBytes) {
+          _melde('Das Angebot war zu groß und wurde verworfen.');
+          break;
+        }
+        // Identische Offer-Wiederholung: kein Neustart.
+        if (sdp == _lastOfferSdp && _peerConnection != null) break;
+        _lastOfferSdp = sdp;
+        await handleOffer(_currentPeerId!, sdp, generation: msg['gen'] as int?);
+        break;
+      case 'answer':
+        final sdp = msg['sdp'] as String?;
+        if (sdp == null || _isConnected || _remoteDescriptionSet) break;
+        // Eine Answer zu einem ALTEN Offer gehört zu einer
+        // hinweggelegten PeerConnection. Sie darf die aktuelle nicht
+        // setzen - sonst würde die echte Answer verworfen.
+        if (WebRTCService.isStaleAnswer(msg, _offerGeneration)) {
+          if (kDebugMode) {
+            debugPrint(
+              '[WebRTC] Answer zu einem alten Offer verworfen '
+              "(gen ${msg['gen']}, aktuell $_offerGeneration).",
+            );
+          }
+          break;
+        }
+        if (_peerConnection == null ||
+            WebRTCService.utf8Length(sdp) > WebRTCService._maxSdpBytes) {
+          if (kDebugMode) {
+            _melde(
+              'Die Antwort des Partners wurde verworfen (keine Verbindung '
+              'oder zu groß).',
+            );
+          }
+          break;
+        }
+        await handleAnswer(_currentPeerId!, sdp);
+        break;
+      case 'ice':
+        // Kein PC-Null-Check hier: Kandidaten vor der PeerConnection
+        // werden in handleIceCandidate gepuffert (Reihenfolge-Sicherheit).
+        if (_isConnected) break;
+        final candidate = msg['candidate'] as String?;
+        final sdpMid = msg['sdpMid'] as String?;
+        final sdpMLineIndexRaw = msg['sdpMLineIndex'];
+        if (candidate == null || sdpMid == null || sdpMLineIndexRaw == null) {
+          break;
+        }
+        // num-Cast: Auf Web liefert jsonDecode ggf. double statt int.
+        final sdpMLineIndex = (sdpMLineIndexRaw as num).toInt();
+        await handleIceCandidate(
+          _currentPeerId!,
+          RTCIceCandidate(candidate, sdpMid, sdpMLineIndex),
+        );
+        break;
+      case 'relay-ping':
+        // Kein WebRTC-Material: Relay-Wake-up für den Fallback-Modus.
+        _relayPingController.add(null);
+        break;
+      default:
+        break; // Unbekannte Typen ignorieren.
+    }
+  }
+
+  /// Test-Hook: Peer-Pinning-Logik ([_routeSignaling]) ohne echte
+  /// Verbindung prüfen.
+  @visibleForTesting
+  Future<void> routeSignalingForTesting(Map<String, dynamic> msg) =>
+      _routeSignaling(msg);
+
+  /// Test-Hook: erwarteten Peer setzen, ohne einen Anruf aufzubauen.
+  @visibleForTesting
+  set currentPeerIdForTesting(String id) => _currentPeerId = id;
+
+  /// Generations-Nummer des aktuellen Offers.
+  ///
+  /// WARUM (06.11.2026): Nach einem Retry schließt [retryHandshake]
+  /// die alte PeerConnection und erzeugt ein neues Offer. Eine noch
+  /// fliegende ALTE Answer traf danach auf die NEUE PeerConnection,
+  /// setzte dort die Remote-Description - und die ECHTE neue Answer
+  /// wurde verworfen, weil die Remote-Description schon gesetzt war.
+  /// Die Verbindung war danach unreparierbar ("es ging einmal, jetzt
+  /// nicht mehr").
+  ///
+  /// Die Nummer reist mit dem Offer und wird von der Gegenseite in
+  /// der Answer wiederholt. Eine Answer mit falscher Nummer gehört zu
+  /// einem alten Offer und wird verworfen.
+  ///
+  /// TOLERANZ: Eine Answer OHNE Nummer kommt von einer älteren
+  /// App-Version und wird angenommen (sonst wären Alt- und Neu-
+  /// Version nicht miteinander sprechbar).
+  int _offerGeneration = 0;
+
+  /// Sendet das Offer erneut über den BESTEHENDEN Signaling-Kanal
+  /// (Retry, ohne neuen Kanal und ohne neue E2E-Session). Nur der
+  /// Initiator (kleinere User-ID, vgl. P2PChatService.connect) sendet;
+  /// die Gegenseite antwortet per handleOffer. Harmlos, wenn bereits
+  /// verbunden (dann No-op).
+  Future<void> retryHandshake() async {
+    if (_isConnected) return;
+    final peerId = _currentPeerId;
+    final myId = _myUserId;
+    if (peerId == null || myId == null || _signalingChannel == null) return;
+    if (myId.compareTo(peerId) >= 0) return; // Kein Initiator: warten.
+    await bestEffort('close', () async {
+      await _peerConnection?.close();
+    });
+    _peerConnection = null;
+    _dataChannel = null;
+    _remoteDescriptionSet = false;
+    // Neues Offer = neue Session: alte Antworten/ICE sind stale.
+    _pendingSignals.clear();
+    _candidateBacklog.clear();
+    await createOffer(peerId);
+  }
+
+  /// Initialisiert eine neue Peer-Verbindung als Initiator.
+  Future<void> createOffer(String peerId) async {
+    _currentPeerId ??= peerId;
+    await _createPeerConnection();
+    await _createDataChannel();
+
+    final offer = await _peerConnection!.createOffer();
+    await _peerConnection!.setLocalDescription(offer);
+
+    // Jedes Offer bekommt eine neue Generation: damit kann die
+    // Gegenseite eine Answer zuordnen, und eine alte Answer kann die
+    // neue PeerConnection nicht mehr verseuchen.
+    _offerGeneration++;
+
+    _sendSignaling({
+      'kind': 'offer',
+      'from': _myUserId ?? _currentPeerId,
+      'sdp': offer.sdp,
+      'gen': _offerGeneration,
+    });
+  }
+
+  /// Erstellt eine Peer-Verbindung als Empfänger.
+  ///
+  /// Der Peer ist seit [connect] fixiert (_currentPeerId) und wird hier
+  /// NICHT mehr aus der Nachricht übernommen (Audit H8: ein Angreifer
+  /// konnte sich per gefälschtem `from` als Peer etablieren).
+  Future<void> handleOffer(
+    String peerId,
+    String offerSdp, {
+    int? generation,
+  }) async {
+    _currentPeerId ??= peerId;
+    // Stale Verbindungsversuche verwerfen, damit ein Re-Offer des
+    // Initiators (Retry) übernommen wird statt zu verhallen.
+    if (!_isConnected) {
+      await bestEffort('close', () async {
+        await _peerConnection?.close();
+      });
+      _peerConnection = null;
+      _dataChannel = null;
+      _remoteDescriptionSet = false;
+    }
+    await _createPeerConnection();
+
+    _peerConnection!.onDataChannel = (channel) {
+      _setupDataChannel(channel);
+    };
+
+    await _peerConnection!.setRemoteDescription(
+      RTCSessionDescription(offerSdp, 'offer'),
+    );
+    _remoteDescriptionSet = true;
+    // Pufferierte ICE-Kandidaten (vor der Remote-Description eingetroffen)
+    // jetzt nachreichen - sie sind nicht verloren.
+    await _flushCandidateBacklog();
+    final answer = await _peerConnection!.createAnswer();
+    await _peerConnection!.setLocalDescription(answer);
+
+    _sendSignaling({
+      'kind': 'answer',
+      'from': _myUserId ?? _currentPeerId,
+      'sdp': answer.sdp,
+      // Die Generation des Offers durchreichen: so erkennt der
+      // Initiator, dass die Answer zu seinem aktuellen Offer gehört.
+      'gen': ?generation,
+    });
+  }
+
+  /// Verarbeitet eine Answer vom Initiator (nur mit existierender
+  /// PeerConnection - sonst wird die Answer verworfen statt zu crashen).
+  Future<void> handleAnswer(String peerId, String answerSdp) async {
+    final pc = _peerConnection;
+    if (pc == null) {
+      if (kDebugMode) {
+        _melde(
+          'Die Antwort des Partners kam ohne Verbindung an und wurde '
+          'verworfen.',
+        );
+      }
+      return;
+    }
+    await pc.setRemoteDescription(RTCSessionDescription(answerSdp, 'answer'));
+    _remoteDescriptionSet = true;
+    await _flushCandidateBacklog();
+  }
+
+  /// Verarbeitet einen ICE-Kandidaten. Kandidaten, die VOR der
+  /// Remote-Description (oder gar vor der PeerConnection) eintreffen,
+  /// werden gepuffert statt verworfen (Fix: Kandidatenverlust beim
+  /// Offer-Handling). Die Flush-Punkte (handleOffer/handleAnswer)
+  /// reichen sie nach setRemoteDescription nach.
+  Future<void> handleIceCandidate(
+    String peerId,
+    RTCIceCandidate candidate,
+  ) async {
+    if (!_remoteDescriptionSet) {
+      _candidateBacklog.add(candidate);
+      if (_candidateBacklog.length > 100) _candidateBacklog.removeAt(0);
+      return;
+    }
+    final pc = _peerConnection;
+    if (pc == null) return;
+    await pc.addCandidate(candidate);
+  }
+
+  /// Reicht gepufferte ICE-Kandidaten nach (nach setRemoteDescription).
+  Future<void> _flushCandidateBacklog() async {
+    final pc = _peerConnection;
+    if (pc == null || _candidateBacklog.isEmpty) return;
+    for (final candidate in _candidateBacklog) {
+      try {
+        await pc.addCandidate(candidate);
+      } catch (e) {
+        if (kDebugMode) {
+          debugPrint('[WebRTC] Backlog-Kandidat fehlgeschlagen: $e');
+        }
+      }
+    }
+    _candidateBacklog.clear();
+  }
+
+  /// Sendet ein Relay-Wake-up-Signal an den Peer (nur wenn ein Signaling-
+  /// Kanal referenziert ist). Bewusst ohne Payload - der Empfänger holt
+  /// selbst via relay_fetch ab; der Server sieht nur das Ping-Signal.
+  Future<void> sendRelayPing() async {
+    final channel = _signalingChannel;
+    if (channel == null) return;
+    try {
+      await channel.sendBroadcastMessage(
+        event: 'signal',
+        payload: {'kind': 'relay-ping', 'from': _myUserId ?? _currentPeerId},
+      );
+    } catch (e) {
+      _melde('Die Relay-Weckmeldung ist fehlgeschlagen.', e);
+    }
+  }
+}

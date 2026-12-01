@@ -36,22 +36,11 @@ const Map<String, String> ausnahmen = <String, String>{
   // der Rest der Datei (Felder, Methoden, Hilfs-Widgets) in der
   // Hauptdatei. So bleibt keine Datei über der Grenze.
   //
-  // Die zwei Dienste: Sie sind eine ÖFFENTLICHE API (die App ruft die
-  // Methoden von außen auf). Eine Erweiterung ist von außen nur
-  // sichtbar, wenn sie dort im Sichtbereich ist - die Aufrufer kennen
-  // sie nicht. Eine Aufteilung in mehrere Klassen wäre ein großer
-  // Umbau der Schnittstelle.
-  'lib/services/server/supabase_database_service.dart':
-      'Oeffentliche API mit 35 Methoden (Profil, Einrichtung, Verwaltung, '
-      'Geraete, Likes, Funken, Transit) - eine Aufteilung in mehrere '
-      'Klassen waere ein grosser Umbau der Schnittstelle.',
-  'lib/services/chat/webrtc_service.dart':
-      'Oeffentliche API des WebRTC-Dienstes (Verbindung, Datenkanal, '
-      'Signalisierung) - eine Aufteilung in mehrere Klassen waere ein '
-      'grosser Umbau der Schnittstelle.',
-  // Die Testdateien sind alle geteilt: Jede geteilte Suite liegt in
-  // einem eigenen Unterordner (test/<name>/) mit den Teilen und
-  // hilfen.dart. Deshalb braucht hier keine Testdatei eine Ausnahme.
+  // (01.12.2026): Auch die zwei Dienste sind jetzt geteilt - jeder Teil
+  // ist ein Mixin in parts/ über eine kleine Grundlage. Die Methoden
+  // bleiben Methoden (Test-Attrappen können sie überschreiben), die
+  // Schnittstelle ist unverändert. Deshalb steht hier keine Ausnahme
+  // mehr.
 };
 
 /// Die relativen Pfade aller Dart-Dateien unter [wurzel].
@@ -89,7 +78,7 @@ void main() {
         reason:
             'Diese Dateien sind zu lang (Grenze: $maxZeilen Zeilen). Bitte '
             'teile sie nach Themen auf - eine Datei, die man nicht mehr '
-            'ueberblickt, wird zur Fehlerquelle. Ein Grund fuer eine '
+            'ueberblickt, wird zur Fehlerquelle. Ein Grund für eine '
             'Ausnahme steht in der Liste "ausnahmen" (test/'
             'code_datei_groessen_test.dart).',
       );
@@ -126,7 +115,7 @@ void main() {
         final zeilen = datei.readAsLinesSync().length;
         if (zeilen <= maxZeilen) {
           ueberfluessig.add(
-            '$pfad ($zeilen Zeilen - laesst sich nicht mehr '
+            '$pfad ($zeilen Zeilen - lässt sich nicht mehr '
             'als zu lang bezeichnen)',
           );
         }
