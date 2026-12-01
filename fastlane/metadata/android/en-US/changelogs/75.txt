@@ -1,0 +1,5 @@
+Small improvements in the Dating Hour chat
+
+The chat after five minutes: a server error is now reported clearly, and the automatic reconnection is throttled – saving battery and preventing duplicate attempts.
+
+Plus 3 new tests for the decision and connection path.

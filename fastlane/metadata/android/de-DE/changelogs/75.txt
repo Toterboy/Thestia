@@ -1,0 +1,5 @@
+Kleine Verbesserungen im Dating-Hour-Chat
+
+Der Chat nach den fünf Minuten: ein Fehler beim Server wird jetzt verständlich gemeldet, und der automatische Verbindungsaufbau ist gedrosselt – das spart Akku und verhindert Doppelversuche.
+
+Dazu 3 neue Tests für den Entscheidungs- und Verbindungsweg.
