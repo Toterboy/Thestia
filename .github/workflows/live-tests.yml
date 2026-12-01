@@ -126,6 +126,16 @@ jobs:
         if: env.HAS_SECRETS == 'true'
         run: python3 tool/checks/check_live_api_fuzz.py
 
+      # BEFUND (01.12.2026): Die Funktions-Rechte werden gegen die
+      # LIVE-Datenbank geprueft (has_function_privilege) - eine RPC,
+      # die fuer 'anon' aufrufbar ist, faellt hier auf. Der Pruefer lag
+      # im Repository, war aber in keinem Gate verdrahtet; die
+      # REVOKE-Luecke der Sync-Date-RPCs (Migration 226 behoben) blieb
+      # deshalb unsichtbar.
+      - name: Funktions-Rechte gegen die echte Datenbank
+        if: env.HAS_SECRETS == 'true'
+        run: python3 tool/checks/check_function_grants.py
+
       # Die Testdaten wegraeumen. Der Schritt ist best effort: fehlt die
       # DB-Verbindung, bleibt der Match zwischen den Testkonten stehen -
       # das Skript dafuer liegt im Repository.

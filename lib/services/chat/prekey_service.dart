@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:thestia/services/chat/encryption_service.dart';
 import 'package:thestia/utils/chat/peer_id.dart';
+import 'package:thestia/utils/common/json_leser.dart';
 
 /// Vermittelt den Aufbau einer Ende-zu-Ende-Session zum Kommunikationspartner.
 ///
@@ -125,15 +126,52 @@ class PreKeyService {
       }
 
       if (status == 200 && bundle != null) {
+        // SICHERHEITSPRÜFUNG (01.12.2026): Das Bundle kommt von FREMDER
+        // Hand - der Server liefert es, und veröffentlicht hat es im
+        // Zweifel der Peer selbst. Die Felder standen hier als Casts
+        // (`as String`, `as int`): ein kaputter oder absichtlich
+        // falscher Wert ließ den Aufbau mit einem TypeError sterben.
+        // Genau das hat das Projekt für Fremddaten überall verboten
+        // (json_leser.dart: "Ein Cast auf einen fremden Wert ist immer
+        // ein Fehler"). Jetzt wird gelesen wie überall bei Fremddaten
+        // und GEPRÜFT: ein unvollständiges Bundle ist eine klare
+        // Meldung, kein Absturz.
+        final identityKeyPublic = textOf(bundle, ['identityKeyPublic']);
+        final preKeyPublic = textOf(bundle, ['preKeyPublic']);
+        final preKeyId = intOf(bundle, ['preKeyId']);
+        final signedPreKeyPublic = textOf(bundle, ['signedPreKeyPublic']);
+        final signedPreKeyId = intOf(bundle, ['signedPreKeyId']);
+        final signedPreKeySignature = textOf(bundle, ['signedPreKeySignature']);
+        final registrationId = intOf(bundle, ['registrationId']);
+        final unvollstaendig =
+            identityKeyPublic == null ||
+            identityKeyPublic.isEmpty ||
+            preKeyPublic == null ||
+            preKeyPublic.isEmpty ||
+            preKeyId == null ||
+            preKeyId < 0 ||
+            signedPreKeyPublic == null ||
+            signedPreKeyPublic.isEmpty ||
+            signedPreKeyId == null ||
+            signedPreKeyId < 0 ||
+            signedPreKeySignature == null ||
+            signedPreKeySignature.isEmpty ||
+            registrationId == null;
+        if (unvollstaendig) {
+          throw StateError(
+            'Das PreKey-Bundle des Partners ist unvollständig - die '
+            'E2E-Session kann nicht aufgebaut werden.',
+          );
+        }
         await _encryption.buildSession(
           peerId,
-          bundle['identityKeyPublic'] as String,
-          bundle['preKeyPublic'] as String,
-          bundle['preKeyId'] as int,
-          bundle['signedPreKeyPublic'] as String,
-          bundle['signedPreKeyId'] as int,
-          bundle['signedPreKeySignature'] as String,
-          bundle['registrationId'] as int,
+          identityKeyPublic,
+          preKeyPublic,
+          preKeyId,
+          signedPreKeyPublic,
+          signedPreKeyId,
+          signedPreKeySignature,
+          registrationId,
         );
         return;
       }

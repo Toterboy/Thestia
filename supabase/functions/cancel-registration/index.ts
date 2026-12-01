@@ -50,7 +50,7 @@ const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 // PostgREST-DELETE 204). Legacy-JWTs sind entfernt. Reihenfolge:
 // SUPABASE_SECRET_KEY ('default') zuerst, Reserve SUPABASE_SECRET_KEYS.
 // Publishable analog (sb_publishable_/anon).
-function _pickApiKey(autoDict: string, custom: string): string {
+
 /**
  * Maskiert die LIKE-Wildcards in einem Wert.
  *
@@ -61,12 +61,17 @@ function _pickApiKey(autoDict: string, custom: string): string {
  * Rate-Limit-Zaehler inklusive.
  *
  * Der Escape-Character im LIKE-Muster von Postgres ist der Backslash.
+ *
+ * SICHERHEITSPRUEFUNG 01.12.2026: Diese Funktion stand BISHER
+ * INNERHALB von _pickApiKey und war von der Loesche-Routine aus nicht
+ * erreichbar (ReferenceError) - die Bereinigung der Rate-Limit-Zaehler
+ * scheiterte still. Deshalb steht sie jetzt auf Modulebene.
  */
 function escapeLike(value: string): string {
   return value.replace(/[\\%_]/g, (m) => `\\${m}`);
 }
 
-
+function _pickApiKey(autoDict: string, custom: string): string {
   const single = Deno.env.get(custom) ?? "";
   if (single.length > 0) return single;
   try {

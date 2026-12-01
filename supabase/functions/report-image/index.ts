@@ -21,7 +21,7 @@
 // Mail-Adresse des Betreibers: MODERATION_EMAIL (Default s.u.).
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { endungFuer, pruefeAufBild } from "../_shared/image_guard.ts";
+import { decodeBase64, endungFuer, pruefeAufBild } from "../_shared/image_guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.44.0";
 
 const MODERATION_EMAIL = Deno.env.get("MODERATION_EMAIL") ?? "moderation@thestia.de";
@@ -223,7 +223,13 @@ serve(async (req) => {
         { status: 400, headers: { "Content-Type": "application/json" } },
       );
     }
-    if (!/^[0-9a-f-]{36}$/i.test(reportedUserId)) {
+    // SICHERHEITSPRUEFUNG 01.12.2026: strikte UUID (wie in match-media).
+    // Das alte Muster [0-9a-f-]{36} liess auch 36 Bindestriche durch -
+    // kein Filter-Loch (die Zeichenklasse schliesst Komma und Punkt aus),
+    // aber eine abweichende Formel fuer dieselbe Pruefung.
+    const UUID_REGEX =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (!UUID_REGEX.test(reportedUserId)) {
       return new Response(JSON.stringify({ error: "Ungültige reportedUserId." }), {
         status: 400, headers: { "Content-Type": "application/json" },
       });
@@ -247,7 +253,15 @@ serve(async (req) => {
     // Hash über die ROHEN Bildbytes (konsistent zur Client-Registrierung:
     // Der Sender registriert SHA-256 der Bytes beim Versand - Migration
     // 068, Tabelle chat_image_hashes).
-    const imageBytes = Uint8Array.from(atob(imageBase64), (c) => c.charCodeAt(0));
+    // SICHERHEITSPRUEFUNG 01.12.2026: decodeBase64 statt atob - der
+    // Bild-Check oben toleriert ein data:-Praefix, atob dagegen wirft
+    // davor (500 statt 400). Der gemeinsame Leser kann beides.
+    const imageBytes = decodeBase64(imageBase64);
+    if (imageBytes === null) {
+      return new Response(JSON.stringify({ error: "Bild nicht lesbar." }), {
+        status: 400, headers: { "Content-Type": "application/json" },
+      });
+    }
     const photoHashHex = Array.from(
       new Uint8Array(await crypto.subtle.digest("SHA-256", imageBytes)),
     )

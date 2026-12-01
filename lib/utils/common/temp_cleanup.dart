@@ -10,6 +10,18 @@ import 'package:path_provider/path_provider.dart';
 /// E2E-Versprechen ("Inhalte existieren nur im Speicher") wurde damit am
 /// Ruhe-Zustand untergraben.
 ///
+/// SICHERHEITSPRÜFUNG (01.12.2026): Dieselbe Lücke galt für die
+/// ÜBERLEBENSRESTE zweier weiterer Pfade - nach einem Absturz/Abbruch
+/// blieben sie liegen:
+///   * `thestia_call_*.m4a`   die empfangenen Sprachpakete eines Anrufs
+///     (entschlüsselt, zur Wiedergabe ins Temp geschrieben),
+///   * `thestia_ptt_*.m4a`    das "Sprechen"-Mikrofon des Anrufs,
+///   * `thestia_voice_*.m4a`  die eigene Sprachnachricht vor dem
+///     Versand.
+/// Die regulären Pfade löschen ihre Dateien sofort (call_screen,
+/// chatsprache) - hier geht es um den garantierten Aufräum-Lauf für
+/// den Fall, dass DAS nicht mehr dazu kam.
+///
 /// Diese Utility löscht alle entschlüsselten Temp-Audio-Reste. Sie wird
 /// aufgerufen:
 /// - bei der Account-Löschung ([AuthNotifier.deleteAccount]),
@@ -26,7 +38,10 @@ Future<void> cleanupDecryptedTempFiles() async {
       if (entity is! File) continue;
       final name = entity.uri.pathSegments.last;
       if ((name.startsWith('thestia_incoming_') ||
-              name.startsWith('wisp_incoming_')) &&
+              name.startsWith('wisp_incoming_') ||
+              name.startsWith('thestia_call_') ||
+              name.startsWith('thestia_ptt_') ||
+              name.startsWith('thestia_voice_')) &&
           name.endsWith('.m4a')) {
         // Einzelne Datei gesperrt -> überspringen, Rest weiter aufräumen.
         await bestEffort('delete', () async {

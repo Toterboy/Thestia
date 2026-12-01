@@ -263,6 +263,7 @@ if (Soll 'static-checks') {
         (G 'Uebrige statische Pruefer (Schluessel)' @($py, 'tool/checks/check_keys.py'))
         (G 'Uebrige statische Pruefer (CI-Spiegel)' @($py, 'tool/checks/check_local_ci_sync.py'))
         (G 'Uebrige statische Pruefer (Edge-Syntax)' @($py, 'tool/checks/check_edge_syntax.py'))
+        (G 'Uebrige statische Pruefer (Funktions-Rueckgaben)' @($py, 'tool/checks/check_function_returns.py'))
         (G 'Publish-Ordner vorbereit' @($py, 'tool/checks/check_publish_folder.py'))
         (G 'Nutzungsbedingungen belegt' @($py, 'tool/checks/check_terms_claims.py'))
         (G 'Website-Seiten pruefen' @($py, 'tool/checks/check_web_pages.py'))

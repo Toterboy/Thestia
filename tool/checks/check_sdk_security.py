@@ -29,6 +29,7 @@ Aufruf:
 import os
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
 
@@ -101,8 +102,14 @@ def lokale_sdk_version():
     aus_umgebung = os.environ.get("FLUTTER_BIN", "").strip()
     if aus_umgebung:
         kandidaten.append([aus_umgebung, "--version"])
-    kandidaten.append(["flutter", "--version"])
-    kandidaten.append(["dart", "--version"])
+    # DER WEG (01.12.2026): Auf Windows sind `flutter` und `dart`
+    # .bat-Shims. subprocess findet sie OHNE Nachsicht nicht (WinError
+    # 2) - das Werkzeug meldete dann "lokale Version nicht auslesbar",
+    # obwohl die Installation da war. shutil.which löst auch die Shims
+    # auf; wird nichts gefunden, bleibt der nackte Name als Kandidat.
+    for programm in ("flutter", "dart"):
+        pfad = shutil.which(programm) or shutil.which(programm + ".bat")
+        kandidaten.append([pfad if pfad else programm, "--version"])
     for befehl in kandidaten:
         try:
             ergebnis = subprocess.run(

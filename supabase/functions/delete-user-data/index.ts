@@ -51,7 +51,6 @@ const USER_SCOPED_BUCKETS = ["avatars", "verification-videos"];
 
 type _KeyCand = { key: string; source: string };
 
-function _keyCandidates(): _KeyCand[] {
 /**
  * Maskiert die LIKE-Wildcards in einem Wert.
  *
@@ -62,12 +61,17 @@ function _keyCandidates(): _KeyCand[] {
  * fremde Rate-Limit-Zaehler inklusive.
  *
  * Der Escape-Character im LIKE-Muster von Postgres ist der Backslash.
+ *
+ * SICHERHEITSPRUEFUNG 01.12.2026: Diese Funktion stand BISHER
+ * INNERHALB von _keyCandidates und war von loesche() aus nicht
+ * erreichbar (ReferenceError) - die Bereinigung der Rate-Limit-Zaehler
+ * scheiterte still. Deshalb steht sie jetzt auf Modulebene.
  */
 function escapeLike(value: string): string {
   return value.replace(/[\\%_]/g, (m) => `\\${m}`);
 }
 
-
+function _keyCandidates(): _KeyCand[] {
   const out: _KeyCand[] = [];
   try {
     const dict = JSON.parse(

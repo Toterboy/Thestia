@@ -129,6 +129,49 @@ def pruefe_strukturell() -> list[str]:
     return fehler
 
 
+def pruefe_verschachtelte_funktionen() -> list[str]:
+    """Findet Funktions-Deklarationen, die INNERHALB einer anderen
+    Funktion stehen.
+
+    WARUM (01.12.2026, Sicherheitspruefung): In drei Edge Functions
+    (delete-account, delete-user-data, cancel-registration) war die
+    Helper-Funktion `escapeLike` versehentlich in den Koerper einer
+    anderen Funktion gerutscht. Sie war von den Stellen, die sie
+    riefen, nicht erreichbar (ReferenceError) - die Kontolöschung
+    endete damit IMMER mit 500, also mit einem DSGVO-Verstoss. Der
+    Syntax-Parser (esbuild) sieht so etwas NICHT: verschachtelte
+    Deklarationen sind gueltiges JavaScript.
+
+    DIE REGEL: In diesen Dateien deklariert niemand eine benannte
+    Funktion in einer anderen. Wer eine verschachtelte Deklaration
+    sieht, hat mit hoher Wahrscheinlichkeit einen Block an der
+    falschen Stelle ausgeschnitten - genau das Unfallbild der
+    Einfuehrung dieser Prüfung.
+    """
+    fehler: list[str] = []
+    muster = re.compile(r"\b(?:async\s+)?function\s+[A-Za-z_$][\w$]*\s*\(")
+    for f in dateien():
+        text = f.read_text(encoding="utf-8")
+        # Kommentare und Strings entfernen (Klammern darin zählen nicht).
+        text = re.sub(r"/\*.*?\*/", " ", text, flags=re.S)
+        text = re.sub(r"//[^\n]*", " ", text)
+        text = re.sub(r'"(?:[^"\\\n]|\\.)*"', '""', text)
+        text = re.sub(r"'(?:[^'\\\n]|\\.)*'", "''", text)
+        text = re.sub(r"`(?:[^`\\]|\\.)*`", "``", text)
+        tiefe = 0
+        for zeile in text.split("\n"):
+            if tiefe >= 1 and muster.search(zeile):
+                name = muster.search(zeile).group(0)
+                fehler.append(
+                    "%s: %s steht INNERHALB einer anderen Funktion - "
+                    "von ausserhalb nicht erreichbar (ReferenceError). "
+                    "Bitte auf Modulebene verschieben."
+                    % (f.relative_to(ROOT), name.strip())
+                )
+            tiefe += zeile.count("{") - zeile.count("}")
+    return fehler
+
+
 def main() -> int:
     print("EDGE-FUNCTION-SYNTAX")
     print("=" * 72)
@@ -152,10 +195,16 @@ def main() -> int:
         fehler = pruefe_strukturell()
         modus = "strukturell"
         print("  Modus: STRUKTURELL (esbuild nicht gefunden)")
-        print("  ACHTUNG: Das ist die schwache Pruefung - sie meldet nur")
+        print("  ACHTUNG: Das ist die schwache Prüfung - sie meldet nur")
         print("  unausbalancierte Klammern, nicht jeden Syntaxfehler.")
 
     print()
+    # Die Scope-Prüfung läuft IMMER - auch mit esbuild. Der Syntax-
+    # Parser sieht verschachtelte Deklarationen nicht (sie sind
+    # gültig), und genau daran ist am 01.12.2026 die Kontolöschung
+    # gescheitert (siehe pruefe_verschachtelte_funktionen).
+    fehler += pruefe_verschachtelte_funktionen()
+
     if fehler:
         print("FEHLER:")
         for f in fehler:
@@ -164,7 +213,7 @@ def main() -> int:
         print("PROBLEME VORHANDEN")
         return 1
 
-    print("  OK: alle Dateien syntaktisch gueltig (%s)." % modus)
+    print("  OK: alle Dateien syntaktisch gültig (%s)." % modus)
     return 0
 
 

@@ -7,6 +7,7 @@ import 'dart:developer' as developer;
 
 import 'package:flutter/foundation.dart';
 import 'package:http/io_client.dart' show IOClient;
+import 'package:http/http.dart' show Client, Response;
 import 'package:passkeys_platform_interface/types/types.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -30,6 +31,17 @@ import 'package:thestia/utils/common/constants.dart';
 ///    Services (Credential Manager).
 class PasskeyAuth {
   PasskeyAuth._();
+
+  /// Test-Naht: der HTTP-Client für die Challenge-Anfrage mit CAPTCHA.
+  ///
+  /// DER GRUND (01.12.2026): [_registerMitCaptcha] baut seinen Client
+  /// fest als strikt gepinnten `IOClient` - im Test gibt es weder Netz
+  /// noch Zertifikat. Ohne diese Naht wäre der CAPTCHA-Weg der
+  /// Passkey-Registrierung nicht zu testen (genau die Naht
+  /// `peerConnectionFactory` des WebRTC-Dienstes). In der App bleibt
+  /// der Wert `null` - dann wird der gepinnte Client gebaut.
+  @visibleForTesting
+  static Client Function()? challengeClientFactory;
 
   static final ThestiaPasskeyAuthenticator _authenticator =
       ThestiaPasskeyAuthenticator();
@@ -141,18 +153,27 @@ class PasskeyAuth {
     // Root-Store) lässt den Callback IMMER laufen und lehnt ohne
     // passenden Pin ab (fail-closed).
     // Advisory: GHSA-frr6-h895-5pxp (eMudhra, High).
-    final client = IOClient(CertPinning.pinnedHttpClient());
-    final antwort = await client.post(
-      Uri.parse(url),
-      headers: {
-        'apikey': AppConstants.supabasePublishableKey,
-        'Authorization': 'Bearer ${session.accessToken}',
-        'Content-Type': 'application/json',
-      },
-      body: jsonEncode({
-        'gotrue_meta_security': {'captcha_token': captchaToken},
-      }),
-    );
+    final client =
+        challengeClientFactory?.call() ??
+        IOClient(CertPinning.pinnedHttpClient());
+    final Response antwort;
+    try {
+      antwort = await client.post(
+        Uri.parse(url),
+        headers: {
+          'apikey': AppConstants.supabasePublishableKey,
+          'Authorization': 'Bearer ${session.accessToken}',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({
+          'gotrue_meta_security': {'captcha_token': captchaToken},
+        }),
+      );
+    } finally {
+      // Der Client ist einmalig (strikt gepinnt) - nach dem einen Aufruf
+      // gehört er geschlossen, sonst bleibt sein Socket offen.
+      client.close();
+    }
 
     if (antwort.statusCode != 200) {
       throw _explain(
@@ -355,6 +376,16 @@ class PasskeyAuth {
   /// mit - Services haben keinen BuildContext, die Anzeige-Stellen lokalisieren
   /// deshalb über [L10n.exc] (Fallschlüssel: die deutsche Message).
   static AppException _explain(Object e, {required bool login}) {
+    // BEREITS ÜBERSETZT: nicht ein zweites Mal übersetzen.
+    //
+    // DER WEG (01.12.2026, gefunden vom Test): [_registerMitCaptcha]
+    // wirft die Übersetzung selbst, und [register] übersetzt sie im
+    // Catch ein zweites Mal. Der erneute Durchlauf verschlechtert die
+    // Meldung: der Text "Der Sicherheitscheck fehlte ..." enthält das
+    // Muster 'captcha' nicht mehr und fällt auf die allgemeine
+    // Meldung zurück. Wer eine AppException bekommt, hat die
+    // Übersetzung schon hinter sich.
+    if (e is AppException) return e;
     final action = login ? 'Anmeldung' : 'Einrichtung';
     final k = 'passkey.err.';
     // Plugin-Fehler kommen teils als PlatformException, teils als generisches

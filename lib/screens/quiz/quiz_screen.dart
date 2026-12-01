@@ -552,18 +552,14 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
           style: Theme.of(context).textTheme.bodyMedium,
           textAlign: TextAlign.center,
         ),
-        const SizedBox(height: 16),
-        if (_cooldownLeft <= 0)
-          FilledButton.icon(
-            onPressed: () async {
-              await _load();
-              if (_cooldownLeft <= 0) {
-                _loadQuestion();
-              }
-            },
-            icon: const Icon(Icons.refresh),
-            label: Text(L10n.t(context, 'quiz.cooldownReady')),
-          ),
+        // TESTS/SICHERHEIT (01.12.2026): Hier stand ein
+        // "Jetzt bereit"-Knopf, der NIE erscheinen konnte - er war
+        // hinter `if (_cooldownLeft <= 0)` versteckt, der Aufruf aber
+        // hinter `if (_cooldownLeft > 0)`. Nach Ablauf des Cooldowns
+        // baut der Bildschirm ohnehin `_buildStart` (mit dem
+        // Versuchs-Knopf), der denselben Weg geht. Der tote Zweig ist
+        // entfernt; der Schlüssel `quiz.cooldownReady` bleibt in den
+        // Texten erhalten.
       ],
     );
   }

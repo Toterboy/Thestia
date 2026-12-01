@@ -19,7 +19,6 @@ const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 // _pickApiKey in den übrigen Functions).
 type _KeyCand = { key: string; source: string };
 
-function _keyCandidates(): _KeyCand[] {
 /**
  * Maskiert die LIKE-Wildcards in einem Wert.
  *
@@ -30,12 +29,17 @@ function _keyCandidates(): _KeyCand[] {
  * Rate-Limit-Zaehler inklusive.
  *
  * Der Escape-Character im LIKE-Muster von Postgres ist der Backslash.
+ *
+ * SICHERHEITSPRUEFUNG 01.12.2026: Diese Funktion stand BISHER
+ * INNERHALB von _keyCandidates und war von purgeUserRows aus nicht
+ * erreichbar (ReferenceError) - jede Kontoloeschung endete mit 500.
+ * Deshalb steht sie jetzt auf Modulebene, wo alle Aufrufer sie sehen.
  */
 function escapeLike(value: string): string {
   return value.replace(/[\\%_]/g, (m) => `\\${m}`);
 }
 
-
+function _keyCandidates(): _KeyCand[] {
   const out: _KeyCand[] = [];
   try {
     const dict = JSON.parse(

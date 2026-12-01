@@ -383,88 +383,112 @@ class AppSettings {
   factory AppSettings.defaults() => const AppSettings();
 
   /// Erzeugt Einstellungen aus einem JSON-Map.
+  ///
+  /// FUZZING-BEFUND (01.12.2026): Der Parser war voller Casts
+  /// (`json['x'] as bool?`) - ein typfremder Wert (eine Map statt
+  /// eines Textes) ließ ihn werfen. Der Satz kam aus dem
+  /// Einstellungs-Cache, aus dem Server-Spiegel `ui_prefs` und aus
+  /// Backups - je nach Pfad konnte ein einziger kaputter Wert die
+  /// Wiederherstellung ALLER Einstellungen verhindern. Jetzt lesen die
+  /// sicheren Leser aus json_leser.dart (sie werfen nie): was nicht
+  /// passt, bekommt seinen Vorgabewert.
   factory AppSettings.fromJson(Map<String, dynamic> json) {
     return AppSettings(
       // Blind Mode ist fest AN (NUTZERWUNSCH 01.11.2026) - der
       // gespeicherte Wert wird bewusst ignoriert. Sonst könnte ein
       // alter Stand (Blind Mode aus) die App weiter ausblenden.
       blindModeEnabled: true,
-      revealPhotosAfterMatch: json['revealPhotosAfterMatch'] as bool? ?? true,
+      revealPhotosAfterMatch: boolOf(json, ['revealPhotosAfterMatch']) ?? true,
       profileVisibility: ProfileVisibility.fromValue(
-        json['profileVisibility'] as String?,
+        _nurText(json, 'profileVisibility'),
       ),
-      useDarkMode: json['useDarkMode'] as bool?,
-      onboardingCompleted: json['onboardingCompleted'] as bool? ?? true,
+      useDarkMode: boolOf(json, ['useDarkMode']),
+      onboardingCompleted: boolOf(json, ['onboardingCompleted']) ?? true,
       maxDistanceKm:
-          json['maxDistanceKm'] as int? ?? AppConstants.defaultDistanceKm,
+          intOf(json, ['maxDistanceKm']) ?? AppConstants.defaultDistanceKm,
       // v0.10.0: 18-65 wie im Konstruktor. Vorher stand hier 16-99 -
       // der ausJson-Pfad hat damit die Server-Vorgabe wieder
       // überschrieben, sobald der lokale Stand fehlte.
-      ageRangeMin: json['ageRangeMin'] as int? ?? 18,
-      ageRangeMax: json['ageRangeMax'] as int? ?? 65,
+      ageRangeMin: intOf(json, ['ageRangeMin']) ?? 18,
+      ageRangeMax: intOf(json, ['ageRangeMax']) ?? 65,
       personalityTestCompleted:
-          json['personalityTestCompleted'] as bool? ?? false,
+          boolOf(json, ['personalityTestCompleted']) ?? false,
       oneTimeSettingsCompleted:
-          json['oneTimeSettingsCompleted'] as bool? ?? false,
+          boolOf(json, ['oneTimeSettingsCompleted']) ?? false,
       communityGuidelinesAccepted:
-          json['communityGuidelinesAccepted'] as bool? ?? false,
-      onboardingDone: json['onboardingDone'] as bool? ?? false,
-      introSeen: json['introSeen'] as bool? ?? false,
-      notificationsEnabled: json['notificationsEnabled'] as bool? ?? true,
-      notifyMatches: json['notifyMatches'] as bool? ?? true,
-      notifyLikes: json['notifyLikes'] as bool? ?? true,
-      notifyMessages: json['notifyMessages'] as bool? ?? true,
-      notifyDatingHour: json['notifyDatingHour'] as bool? ?? true,
-      datingHourIntroSeen: json['datingHourIntroSeen'] as bool? ?? false,
-      datingHourAutoJoin: json['datingHourAutoJoin'] as bool? ?? false,
-      mfaSetupDismissed: json['mfaSetupDismissed'] as bool? ?? false,
-      blurChatImages: json['blurChatImages'] as bool? ?? true,
-      micDisclosureAccepted: json['micDisclosureAccepted'] as bool? ?? false,
+          boolOf(json, ['communityGuidelinesAccepted']) ?? false,
+      onboardingDone: boolOf(json, ['onboardingDone']) ?? false,
+      introSeen: boolOf(json, ['introSeen']) ?? false,
+      notificationsEnabled: boolOf(json, ['notificationsEnabled']) ?? true,
+      notifyMatches: boolOf(json, ['notifyMatches']) ?? true,
+      notifyLikes: boolOf(json, ['notifyLikes']) ?? true,
+      notifyMessages: boolOf(json, ['notifyMessages']) ?? true,
+      notifyDatingHour: boolOf(json, ['notifyDatingHour']) ?? true,
+      datingHourIntroSeen: boolOf(json, ['datingHourIntroSeen']) ?? false,
+      datingHourAutoJoin: boolOf(json, ['datingHourAutoJoin']) ?? false,
+      mfaSetupDismissed: boolOf(json, ['mfaSetupDismissed']) ?? false,
+      blurChatImages: boolOf(json, ['blurChatImages']) ?? true,
+      micDisclosureAccepted: boolOf(json, ['micDisclosureAccepted']) ?? false,
       cameraDisclosureAccepted:
-          json['cameraDisclosureAccepted'] as bool? ?? false,
+          boolOf(json, ['cameraDisclosureAccepted']) ?? false,
       locationDisclosureAccepted:
-          json['locationDisclosureAccepted'] as bool? ?? false,
-      themeName: json['themeName'] as String? ?? 'classic',
-      paused: json['paused'] as bool? ?? false,
-      habitsDealbreaker: json['habitsDealbreaker'] as bool? ?? false,
+          boolOf(json, ['locationDisclosureAccepted']) ?? false,
+      themeName: _nurText(json, 'themeName') ?? 'classic',
+      paused: boolOf(json, ['paused']) ?? false,
+      habitsDealbreaker: boolOf(json, ['habitsDealbreaker']) ?? false,
       contextIcebreakerEnabled:
-          json['contextIcebreakerEnabled'] as bool? ?? true,
-      chatBackground: json['chatBackground'] as String? ?? 'none',
-      chatBackgroundPath: json['chatBackgroundPath'] as String?,
-      signupWelcomeSeen: json['signupWelcomeSeen'] as bool? ?? false,
+          boolOf(json, ['contextIcebreakerEnabled']) ?? true,
+      chatBackground: _nurText(json, 'chatBackground') ?? 'none',
+      chatBackgroundPath: _nurText(json, 'chatBackgroundPath'),
+      signupWelcomeSeen: boolOf(json, ['signupWelcomeSeen']) ?? false,
       datingSafetyEducationCompleted:
-          json['datingSafetyEducationCompleted'] as bool? ?? false,
-      chatBackgroundSeen: json['chatBackgroundSeen'] as bool? ?? false,
+          boolOf(json, ['datingSafetyEducationCompleted']) ?? false,
+      chatBackgroundSeen: boolOf(json, ['chatBackgroundSeen']) ?? false,
       ruhemodusBis: dateOf(json, ['ruhemodusBis']),
       // Fehlende Schlüssel (alte Installation) gelten als "aus" -
       // das ist die datenschutzfreundliche Richtung.
-      showDistance: json['showDistance'] as bool? ?? false,
-      transitShowName: json['transitShowName'] as bool? ?? true,
-      transitShowNameSet: json['transitShowNameSet'] as bool? ?? false,
+      showDistance: boolOf(json, ['showDistance']) ?? false,
+      transitShowName: boolOf(json, ['transitShowName']) ?? true,
+      transitShowNameSet: boolOf(json, ['transitShowNameSet']) ?? false,
       // NUTZERWUNSCH (22.11.2026): Fehlende Schlüssel (alte
       // Installation) gelten als "an" - das war das bisherige Verhalten.
-      showMusicLiked: json['showMusicLiked'] as bool? ?? true,
-      showMusicDisliked: json['showMusicDisliked'] as bool? ?? true,
-      showFavoriteSong: json['showFavoriteSong'] as bool? ?? true,
-      showFavoriteBand: json['showFavoriteBand'] as bool? ?? true,
-      showHabitsSmoking: json['showHabitsSmoking'] as bool? ?? true,
-      showHabitsAlcohol: json['showHabitsAlcohol'] as bool? ?? true,
-      showHabitsDrugs: json['showHabitsDrugs'] as bool? ?? true,
+      showMusicLiked: boolOf(json, ['showMusicLiked']) ?? true,
+      showMusicDisliked: boolOf(json, ['showMusicDisliked']) ?? true,
+      showFavoriteSong: boolOf(json, ['showFavoriteSong']) ?? true,
+      showFavoriteBand: boolOf(json, ['showFavoriteBand']) ?? true,
+      showHabitsSmoking: boolOf(json, ['showHabitsSmoking']) ?? true,
+      showHabitsAlcohol: boolOf(json, ['showHabitsAlcohol']) ?? true,
+      showHabitsDrugs: boolOf(json, ['showHabitsDrugs']) ?? true,
       // "Nachricht überdenken" (26.11.2026): Fehlt der Schlüssel (alte
       // Installation), wird nicht nachgefragt.
-      nachrichtPruefModus: json['nachrichtPruefModus'] as String? ?? 'aus',
-      nachrichtPruefSchwelle:
-          (json['nachrichtPruefSchwelle'] as num?)?.toInt() ?? 250,
-      nachrichtPruefAusnahmen:
-          (json['nachrichtPruefAusnahmen'] as Map?)?.map(
-            (k, v) => MapEntry('$k', '$v'),
-          ) ??
-          const <String, String>{},
+      nachrichtPruefModus: _nurText(json, 'nachrichtPruefModus') ?? 'aus',
+      nachrichtPruefSchwelle: intOf(json, ['nachrichtPruefSchwelle']) ?? 250,
+      nachrichtPruefAusnahmen: _leseAusnahmen(json['nachrichtPruefAusnahmen']),
       // Die Tastatur (0.11.0): fehlende Schlüssel bedeuten "wie App".
-      tastaturBelegung: json['tastaturBelegung'] as String? ?? 'wieApp',
-      tastaturStil: json['tastaturStil'] as String? ?? 'wieApp',
-      tastaturFarbe: (json['tastaturFarbe'] as num?)?.toInt(),
+      tastaturBelegung: _nurText(json, 'tastaturBelegung') ?? 'wieApp',
+      tastaturStil: _nurText(json, 'tastaturStil') ?? 'wieApp',
+      tastaturFarbe: intOf(json, ['tastaturFarbe']),
     );
+  }
+
+  /// Die Ausnahmen der Nachrichten-Prüfung ("nie bei diesem Kontakt").
+  ///
+  /// Nicht-Texte werden verworfen statt gecastet (Fuzzing-Befund
+  /// 01.12.2026): ein `as Map?` wirft, sobald dort ein Text steht.
+  static Map<String, String> _leseAusnahmen(Object? roh) {
+    if (roh is! Map) return const <String, String>{};
+    return roh.map((k, v) => MapEntry('$k', '$v'));
+  }
+
+  /// Liest einen Wert, der NUR als Text Sinn ergibt (Theme-Name, Modus).
+  ///
+  /// Im Gegensatz zu [textOf] wird eine Zahl NICHT zu Text gemacht
+  /// (Fuzzing-Befund 01.12.2026): eine 42 ist kein Theme-Name - der
+  /// Vorgabewert ist besser als eine erfundene Ziffer, die beim
+  /// Nächsten Schreiben noch mitgeschrieben würde.
+  static String? _nurText(Map<String, dynamic> json, String name) {
+    final wert = json[name];
+    return wert is String ? wert : null;
   }
 
   /// Wandelt die Einstellungen in ein JSON-Map um.
