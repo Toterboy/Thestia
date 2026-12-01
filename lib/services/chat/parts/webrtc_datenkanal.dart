@@ -146,8 +146,31 @@ mixin WebRtcDatenkanal on WebRtcBasis {
   /// Verarbeitet eingehende verschlüsselte Nachrichten.
   Future<void> _handleIncomingMessage(RTCDataChannelMessage message) async {
     try {
-      if (message.text.length > WebRTCService._maxEnvelopeBytes ||
-          message.binary.lengthInBytes > WebRTCService._maxEnvelopeBytes) {
+      // BEFUND (01.12.2026, gefunden in der Coverage-Nachschuss-Welle):
+      // Diese Prüfung las VORHER beide Getter - und
+      // RTCDataChannelMessage (webrtc_interface) hält Text und Bytes in
+      // EINEM Feld und wirft beim fremden Getter: `binary` bei einer
+      // Textnachricht, `text` bei Bytes. Für JEDE normale Nachricht
+      // (Text unter 512 KB) fiel damit der rechte Zweig des || an, der
+      // TypeError landete im Catch ("nicht entschlüsselt") und die
+      // Nachricht wurde verworfen - der Direktkanal konnte so nie eine
+      // Nachricht ankommen lassen. Die Alt-Tests prüften nur, dass der
+      // Kanal überlebt, nicht, dass etwas ankommt; deshalb war der
+      // Fehler unsichtbar. Jetzt liest jeder Zweig nur seinen eigenen
+      // Getter.
+      if (message.isBinary) {
+        if (message.binary.lengthInBytes > WebRTCService._maxEnvelopeBytes) {
+          _melde('Eine Nachricht war zu groß und wurde verworfen.');
+          return;
+        }
+        // Der eigene Versand packt Bytes in die Text-Hülle (base64
+        // darin) - reine Bytes auf dem Draht gehören damit nicht zum
+        // Format. Verworfen mit Meldung, statt dass der Text-Getter
+        // darauf einen TypeError wirft.
+        _melde('Eine Nachricht war nicht lesbar und wurde verworfen.');
+        return;
+      }
+      if (message.text.length > WebRTCService._maxEnvelopeBytes) {
         _melde('Eine Nachricht war zu groß und wurde verworfen.');
         return;
       }

@@ -145,6 +145,22 @@ können sich Schnittstellen und Verhalten jederzeit ändern.
 - Nach dem Fix fand der Marathon nichts mehr: alle Parser überleben
   jede Eingabe.
 
+### Fund aus der Nachschuss-Welle (01.12.2026) – Direkt-Nachrichten kamen nie an
+
+- **`RTCDataChannelMessage` (webrtc_interface) hält Text und Bytes in
+  EINEM Feld und wirft beim fremden Getter.** Die Größenprüfung im
+  Datenkanal las beide Zweige des `||` – für jede normale Textnachricht
+  (unter 512 KB) schlug der rechte Zweig an, der TypeError landete im
+  Catch („nicht entschlüsselt") und die Nachricht wurde **verworfen:
+  über den Direktkanal kam so nie eine Nachricht an**. Die Alt-Tests
+  prüften nur, dass der Kanal überlebt – nicht, dass etwas ankommt; das
+  kaschierte den Fehler.
+- **Behoben:** Die Prüfung liest jetzt pro Nachrichtentyp nur ihren
+  eigenen Getter, reine Bytes werden verworfen und gemeldet, statt dass
+  der Text-Getter darauf einen Cast-Fehler wirft. Zwei neue Tests:
+  eine *echte* Plattform-Meldung kommt an (Regressionsprobe) und
+  Rohbytes werden verworfen und gemeldet. Alle 779 Chat-Tests grün.
+
 ### Tests (01.12.2026) – Abdeckung von 86,9 % auf 96,0 %
 
 - **923 neue Tests, insgesamt 4217 grün** (vorher 3294). Die
