@@ -40,22 +40,6 @@ nicht vollständig funktional. Beiträge und Feedback sind willkommen.
 > nachprüfbar, jede Entscheidung im [Roadmap](ROADMAP.md) begründet.
 > *Made with love – and with some help by AI.*
 
-> **Umbenannt:** Aus **WispDating** wurde **Thestia** (ab v0.9.1, Build 29).
-> Neuer Name, neues Logo, neue App-ID (`com.thestia.app`) – **bitte neu
-> installieren**, die alte App aktualisiert sich nicht von selbst. Konto und
-> Daten bleiben erhalten (Login genügt), nur Passkeys müssen einmal neu
-> registriert werden.
->
-> **Aktuelle Version: v0.10.2** (Build 57). Die App ist **noch nicht im
-> Play Store** – das Play-Console-Projekt wird erst angelegt. v0.10.2 ist
-> die erste Fassung, die in den Store geht; sie geht hinein, sobald die
-> offenen Punkte geschlossen sind. Auf GitHub liegt ein Prerelease
-> **v0.10.1** (Build 55 – mit der eigenen Tastatur). **v0.10.2 (Build 57)
-> ist noch nicht veröffentlicht**: es enthält zusätzlich das Impressum als
-> Text in der App, behebt den Fehler, der die Funkenliste im
-> Interessen-Bereich leer ließ, und bringt die Schalter für das öffentliche
-> Profil mit.
-
 **Dokumentation:** [Beitragen](CONTRIBUTING.md) · [Verhaltenskodex](CODE_OF_CONDUCT.md) ·
 [Sicherheitslücken melden](SECURITY.md) · [Support](SUPPORT.md) ·
 [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md) ·
@@ -134,46 +118,35 @@ das Signal Protocol, die Verbindung direkt Peer-to-Peer per WebRTC.
 
 ## Downloads
 
-| Variante | Datei | Push |
-| --- | --- | --- |
-| Standard (empfohlen) | `Thestia-v0.10.2-play.apk` | Firebase/FCM |
-| Google-frei (F-Droid-Stil) | `Thestia-v0.10.2-fdroid.apk` | optional via UnifiedPush |
+| Variante | Push |
+| --- | --- |
+| Standard (empfohlen) | Firebase/FCM |
+| Google-frei (F-Droid-Stil) | optional via UnifiedPush |
 
-Für kleinere Downloads gibt es je CPU-Architektur eine eigene Datei
-(`-arm64`, `-armv7`, `-x86_64`), für den Store-Upload das Bundle
-`Thestia-v0.10.2-play.aab`.
+Geliefert wird immer die **jeweils neueste Version**: unter
+[Releases](https://github.com/Toterboy/Thestia/releases) liegen die Dateien
+mit den SHA-256-Prüfsummen in der Beschreibung: das Bundle für den
+Store-Upload (`Thestia-<Version>-play.aab`) und die APKs beider Varianten,
+als Gesamtdatei (`Thestia-<Version>-play.apk` / `-fdroid.apk`) und je
+CPU-Architektur (`-arm64`, `-armv7`, `-x86_64`).
 
-Beide finden sich unter [Releases](https://github.com/Toterboy/Thestia/releases)
-(dort liegt v0.10.1 als Prerelease, mit den SHA-256-Prüfsummen in der
-Beschreibung; in den Store geht v0.10.2 mit dem Store-Upload).
-Hinweis: Beide Varianten nutzen dieselbe App-ID und können nicht parallel
-installiert werden. Ältere Dateien (`WispDating-v0.9.0-*.apk`) gehören zur
-Vorgänger-Version – bitte **Thestia neu installieren** (kein Update-Pfad, neue
+Beide Varianten nutzen dieselbe App-ID und können nicht parallel
+installiert werden. Dateien mit dem alten Namen `WispDating-*` gehören zur
+Vorgängerversion: bitte **Thestia neu installieren** (kein Update-Pfad, neue
 App-ID).
-
-**v0.10.2 (Build 57) ist in Vorbereitung** und die **erste Fassung für den
-Play Store** – sie geht hinein, sobald die offenen Punkte geschlossen sind
-(offen sind der BLE-Gerätetest auf zwei echten Geräten und die
-F-Droid-Einreichung). Gegenüber dem Teststand (Build 56) behebt sie die
-Befunde vom 20./22.11.2026: die Funkenliste im Interessen-Bereich lädt
-wieder, das Impressum steht als Text in der App, und Musik, Gewohnheiten,
-Lieblingssong und Lieblings-Künstler lassen sich je Punkt für das
-öffentliche Profil abschalten.
 
 ## Unterstützte Versionen
 
-| Version | Status |
-| --- | --- |
-| unter v0.10.2 (Build < 56, inkl. aller WispDating-Builds) | **End of Support** – keine Fixes mehr, bitte Thestia neu installieren |
-| v0.10.2 (Build 56) | **Teststand** – nicht veröffentlicht; bitte auf Build 57 wechseln |
-| v0.10.2 (Build 57) | **In Vorbereitung** – die erste Fassung für den Play Store; ab da Bug-Reports und Security-Fixes |
+**Unterstützt wird nur die jeweils neueste veröffentlichte Version** (die
+aktuelle Veröffentlichung im Play Store bzw. unter Releases). Sobald eine
+neue Version herauskommt, bekommen ältere keine Bug-Fixes und keine
+Security-Fixes mehr: bitte aktualisieren.
 
-Ältere Builds werden über das serverseitige Mindest-Build-Gate
-(`app_config.min_app_version_build = 48`, Migration 201) markiert: Liegt der
-installierte Build darunter, zeigt die App beim Start einen Update-Hinweis.
-Der Support beginnt deshalb bei **Build 48** – ältere Builds können die
-Alterssperre für Transit Spark (Migration 131) umgehen. Details:
-[SUPPORT.md](SUPPORT.md).
+Der Server hilft dabei: Liegt der installierte Build unter dem Mindestwert
+in `app_config.min_app_version_build`, zeigt die App beim Start einen
+Update-Hinweis. Damit können auch Builds, die ein altes Update übersehen
+haben, die Alterssperre für Transit Spark (Migration 131) nicht umgehen.
+Details: [SUPPORT.md](SUPPORT.md).
 
 ---
 
@@ -564,8 +537,6 @@ des Projekts.
 
 Die nächsten Schritte stehen im [Roadmap](ROADMAP.md). Kernig sind gerade:
 
-- **Sanctuary (v0.11.0)** – ein vollständig offlinefähiger, geschützter Raum
-  zur Selbstreflexion, betrieben durch rein lokale On-Device-Sprachmodelle.
 - **Web-Bridge und Zero-Install-Gäste (v0.12.0)** – Menschen ohne App
   erreichen (OS-Share, NFC, QR), und Gäste chatten E2E im Browser, ohne
   Download und ohne Konto.
@@ -574,7 +545,7 @@ Die nächsten Schritte stehen im [Roadmap](ROADMAP.md). Kernig sind gerade:
 
 ## Hinweis zum Entwicklungsstand
 
-Diese App befindet sich in aktiver Entwicklung (aktuelle Version 0.10.2).
+Diese App befindet sich in aktiver Entwicklung.
 Folgende Bereiche sind noch nicht final:
 
 - **Automatischer Gesichtsabgleich** (Profilbild vs. Verifizierungs-Video) →

@@ -6,10 +6,10 @@ Danke, dass du Thestia nutzt. Hier steht, welche Versionen unterstützt werden u
 
 | Version | Status | Anmerkung |
 | --- | --- | --- |
-| **v0.10.0 und höher** (Build 31+) | ✅ **Unterstützt** | Bug-Reports willkommen; Security-Fixes |
-| **unter v0.10.0** (v0.8.x, v0.9.0, v0.9.1, v0.9.2; Build < 31) | ❌ **End of Support** | Keine Bug-/Security-Fixes mehr – bitte aktualisieren |
+| **die jeweils neueste veröffentlichte Version** | ✅ **Unterstützt** | Bug-Reports willkommen; Security-Fixes |
+| **alle älteren Versionen** | ❌ **End of Support** | Keine Bug- und Security-Fixes mehr; bitte auf die neueste Version aktualisieren |
 
-### Warum der Support erst mit v0.10.0 beginnt
+### Warum es das Mindest-Build-Gate gibt
 
 Der Support-Zustieg ist eine Folge der Alterssperre für Transit Spark,
 nicht nur eine Versionspolitik.
@@ -24,9 +24,10 @@ aufruft.
 
 Seit **Migration 156** steht das serverseitige Mindest-Build-Gate
 (`app_config.min_app_version_build`) auf **31**: Jeder ältere Build – auch
-v0.9.2 (Build 30) – bekommt beim Start den Update-Hinweis. Damit ist
-v0.10.0 die älteste unterstützte Version, und das Gate setzt die Grenze
-serverseitig durch, ohne dass ein Update alter Clients nötig wäre.
+v0.9.2 (Build 30) – bekommt beim Start den Update-Hinweis. Das Gate setzt
+die Grenze serverseitig durch, ohne dass ein Update alter Clients nötig
+wäre. Unterstützungstechnisch gilt unabhängig davon die Regel von oben:
+nur die neueste veröffentlichte Version bekommt Fixes.
 
 Umsetzung: `supabase/migrations/131_transit_spark_adults_only.sql`
 (Alterssperre) und `supabase/migrations/156_verification_trigger_repair_and_report_types.sql`
@@ -59,10 +60,10 @@ Flutter-Build-Nummer in der `app_config`-Tabelle
 Build darunter, zeigt die App beim Start einen Update-Hinweis
 (fail-open: bei Netz-/Schema-Fehlern startet die App normal).
 
-Aktuell: `min_app_version_build = 30` (= v0.9.2).
-Gesetzt in Migration 132. Migration 130 hatte zuvor auf 29 gehoben
-(Support ab v0.9.1); der Sprung auf 30 folgt aus der Alterssperre für
-Transit Spark, siehe oben.
+Aktuell: `min_app_version_build = 48` (gesetzt in Migration 201). Die
+Wert-Historie steht in den Migrationen selbst (076 Start, 130 auf 29,
+132 auf 30 wegen der Alterssperre für Transit Spark, 156 auf 31, 201
+auf 48); die Unterstützungsregel davon unabhängig steht oben.
 
 ## Bugs melden
 

@@ -16,6 +16,153 @@ können sich Schnittstellen und Verhalten jederzeit ändern.
 > den Texten (unten) gehören zum selben Build, weil sie mit der neuen
 > Funktion ausgeliefert werden.
 
+### Sicherheit (01.12.2026) – Das SDK-Update ist durch
+
+- **Flutter 3.47.9 / Dart 3.13.7 sind jetzt überall die getestete
+  Version** – lokal, in der CI und in den Live-Tests. Damit ist das
+  Advisory GHSA-frr6-h895-5pxp (eMudhra, High) nicht länger betroffen:
+  das BoringSSL der neuen Version vertraut die kompromittierten
+  Zwischenzertifikate nicht mehr, und die Skia-/libpng-Lücken der
+  Engine sind mitgezogen. Offen war der Punkt seit der Sicherheitsprüfung
+  vom 08.11.2026 (`docs/recht/SICHERHEITSPRUEFUNG-2026-11-08.md`,
+  Abschnitt 6).
+- **`check_sdk_security.py` prüft jetzt auch die lokal installierte
+  Version.** Vorher meldete es „lokale Version nicht auslesbar", weil
+  `flutter` und `dart` unter Windows .bat-Shims sind, die `subprocess`
+  ohne Nachsicht nicht findet – `shutil.which` löst auch die Shims auf.
+  Ohne diesen Fix war der eigene Rechner vom Gate nicht abgedeckt, nur
+  die CI.
+
+### Technik (01.12.2026) – Die zwei großen Dienste sind geteilt
+
+- **`supabase_database_service.dart` (1287 Zeilen) und
+  `webrtc_service.dart` (1140 Zeilen) sind jetzt unter der Grenze von
+  1000 Zeilen** (Gate `test/technical/code_datei_groessen_test.dart`).
+  Aufgeteilt nach Themen in `parts/` – jeder Teil ist ein **Mixin**
+  über eine kleine gemeinsame Grundlage. Bewusst keine Erweiterungen:
+  eine Erweiterung ist statisch gebunden, und die Test-Attrappen
+  überschreiben die Methoden der Dienste (dynamische Bindung) – als
+  Erweiterung wären diese Überschreibungen tot. Die öffentliche
+  Schnittstelle ist unverändert, die Aufrufer merken nichts.
+- Die beiden dokumentierten Ausnahmen der Grössen-Regel sind
+  gestrichen – es gibt keine Ausnahme mehr.
+- **Passkey-Registrierung mit CAPTCHA ist jetzt mit HTTP-Mocking
+  getestet** (`test/auth/passkey_register_captcha_test.dart`, 9
+  Tests). Neue Test-Naht `PasskeyAuth.challengeClientFactory` – in der
+  App bleibt sie ungenutzt, dann greift der strikt gepinnte Client.
+  Geprüft wird unter anderem, dass das Token **verschachtelt**
+  mitgeschickt wird (`gotrue_meta_security.captcha_token`), dass die
+  Challenge ohne Füllzeichen zur Zeremonie kommt und dass die
+  Verifikation die Challenge-ID der Antwort schickt.
+- **Zwei behobene Befunde daraus:** (1) Die Fehlerübersetzung
+  (`_explain`) lief doppelt und verschluckte die CAPTCHA-Meldung – der
+  Nutzer sah „Einrichtung fehlgeschlagen" statt „Der Sicherheitscheck
+  fehlte". (2) Die Challenge-Anfrage ließ ihren Client offen – jetzt
+  wird er nach dem einen Aufruf geschlossen.
+
+### Sicherheitsprüfung (01.12.2026) – Zwei Funde auf der App-Seite, beide behoben
+
+- **Entschlüsselte Sprachreste überlebten einen Absturz.** Das
+  Aufräum-Sicherheitsnetz für Temp-Dateien kannte nur zwei Präfixe.
+  Die Sprachpakete eines Anrufs (`thestia_call_*`), das
+  „Sprechen"-Mikrofon (`thestia_ptt_*`) und die eigene Sprachnachricht
+  (`thestia_voice_*`) werden zwar im Normalfall sofort gelöscht – nach
+  einem Absturz/Abbruch blieben sie aber unverschlüsselt im
+  Temp-Verzeichnis liegen und wurden NIE aufgeräumt. Das widerspricht
+  dem E2E-Versprechen („Inhalte existieren nur im Speicher"). Jetzt
+  kennt das Sicherheitsnetz alle fünf Präfixe (`temp_cleanup.dart`),
+  mit Regressionstests inklusive Treffergenauigkeit (gleichnamige
+  Nicht-Audio-Dateien bleiben liegen).
+- **Ein kaputtes PreKey-Bundle ließ den E2E-Aufbau abstürzen.** Der
+  Bundle-Abruf castete die Server-Felder (`as String`, `as int`) –
+  genau das, was das Projekt für Fremddaten sonst überall verbietet
+  („Ein Cast auf einen fremden Wert ist immer ein Fehler"). Das Bundle
+  kommt von fremder Hand (der Server, veröffentlicht vom Peer selbst).
+  Jetzt wird defensiv gelesen und geprüft: ein unvollständiges Bundle
+  ergibt eine klare Meldung statt eines TypeError
+  (`test/chat/prekey_bundle_haerte_test.dart`).
+- **Die Kontolöschung (DSGVO) war immer kaputt – jetzt geht sie.** In
+  drei Edge Functions (`delete-account`, `delete-user-data`,
+  `cancel-registration`) stand die Helper-Funktion `escapeLike`
+  versehentlich INNERHALB einer anderen Funktion und war von den
+  Aufrufern nicht erreichbar (ReferenceError). Die Kontolöschung
+  endete damit **jedes Mal mit 500** – Nutzer konnten ihr Konto nicht
+  löschen. Die Funktion steht jetzt auf Modulebene, und das
+  Syntax-Gate hat eine neue Scope-Prüfung bekommen, die genau diesen
+  Fehler-Typ meldet (bisher war er für jeden Prüfer unsichtbar:
+  verschachtelte Deklarationen sind gültiges JavaScript).
+- **Die Guardian-Spalten waren clientseitig beschreibbar.** Ein
+  Minderjähriger konnte `consent_state = 'granted'` oder
+  `supervised = false` selbst setzen – die App und Admin-Ansichten
+  wurden belogen (die echte Freigaben-Tabelle blieb sicher).
+  Migration 225 zieht die Grenze: Clients bekommen beim Schreiben
+  dieser sechs Spalten eine Berechtigungsmeldung, die Server-RPCs
+  arbeiten unverändert. Bewusst per Rechten statt per Trigger – ein
+  Trigger hätte die legale Server-Seite mitgeblockt.
+- **Zwei Prüfer liefen in keinem Gate** (`check_function_grants`,
+  `check_function_returns`) – an genau dieser Lücke kam eine
+  REVOKE-Lücke der Sync-Date-RPCs (`get_sync_date`/`set_sync_date`
+  waren für `anon` aufrufbar) unbemerkt ins Repository. Beide Prüfer
+  sind jetzt verdrahtet (CI, Spiegel, Live-Tests), die REVOKE-Lücke
+  ist mit Migration 226 behoben. **Die Migrationen 225/226 müssen noch
+  eingespielt werden** (`supabase db push`) – bis dahin melden die
+  Live-Prüfer das ehrlich.
+- Zwei kleinere Dinge an `report-image` (UUID-Muster, `atob` mit
+  `data:`-Präfix) sind gleich mitbehoben. Der vollständige Bericht mit
+  allen geprüften Punkten (auch den grünen) liegt in
+  `docs/recht/SICHERHEITSPRUEFUNG-2026-12-01.md` – dort auch die zwei
+  bewusst offenen Punkte: die elterliche Nutzungszeit gilt noch nicht
+  für Transit-Spark/Likes/Relay, und die Elternfreigabe per
+  E-Mail-Token bleibt ein bekanntes Design-Limit.
+
+### Fuzzing (01.12.2026) – Ein Fund: die Einstellungen warfen bei kaputten Werten
+
+- **Der Fuzzer läuft jetzt tiefer und auf mehr Zielen.** Neue Datei
+  `test/fuzzing/neue_ziele_fuzz_test.dart`: die Nachrichten-Hülle des
+  Drahts, der QR-Kontakt eines fremden Geräts, das Captcha-Token, die
+  JSON-Leser, der Einstellungs-Cache, die Meldemodelle und die
+  Prüffunktionen. Die Läufe-Zahl kommt aus der Umgebung
+  (`FUZZ_RUNS`) – damit ist ein Marathon möglich, ohne die Testsuite
+  dauerhaft zu belasten. Gesucht wurde mit bis zu 30.000 Läufen je
+  Fall (rund 4,5 Millionen mutierte Eingaben).
+- **Ein Fund, jetzt behoben:** `AppSettings.fromJson` war voller
+  Casts. Ein typfremder Wert – eine Map statt eines Textes – ließ den
+  Parser werfen (`_Map<String, Object?> is not a subtype of
+  String?`). Der Satz kommt aus dem lokalen Cache, aus dem
+  Server-Spiegel `ui_prefs` und aus Backups: ein einziger kaputter
+  Wert konnte die Wiederherstellung **aller** Einstellungen
+  verhindern. Jetzt lesen die sicheren Leser (json_leser.dart), was
+  nicht passt, bekommt seinen Vorgabewert – und Namensfelder (Theme,
+  Modus) lesen nur echte Texte, eine 42 wird nicht zu einem
+  Theme-Namen „42". Der Test nennt die Eingabe des Fundes.
+- Nach dem Fix fand der Marathon nichts mehr: alle Parser überleben
+  jede Eingabe.
+
+### Tests (01.12.2026) – Abdeckung von 86,9 % auf 96,0 %
+
+- **923 neue Tests, insgesamt 4217 grün** (vorher 3294). Die
+  Testabdeckung steigt von 86,9 % auf **96,0 %** (29282 von 30517
+  Zeilen) – die Zielmarke von 95 %+ ist erreicht, die lokale CI
+  (Analyzer, Format, Tests, alle statischen Gates) ist grün.
+- **Zehn parallel bearbeitete Lückenbereiche:** Verifikations-Video
+  (74/75 Zielzeilen + beide Hive-Adapter vollständig), Chat-Teile
+  (285/290), Anruf und Quiz (inkl. Toten-Zweig-Befund), Transit und
+  BLE (332/344), Auth-Bildschirme (345/365), Profil (307/332), die
+  Dienste-Schicht (12 Dateien), Admin und Dating-Hour (280/300), die
+  übrigen Bildschirme (16 Dateien) und die Einstellungen (inkl. der
+  vorher unbedeckten `settings_nachrichtpruefung`).
+- **Was übrig blieb, ist begründet:** die verbleibenden Lücken sind
+  toter Code, Kompilezeit-Bedingungen (`kIsWeb`, `kDebugMode`,
+  `Platform.isAndroid`) oder Naht-Sperren – jede Stelle steht mit
+  Grund in ihrer Testdatei, die Übersicht steht in
+  `docs/technik/testzwischenstand.md`.
+- **README und SUPPORT aufgeräumt:** Unterstützt wird nur noch die
+  jeweils neueste veröffentlichte Version; „Aktuelle Version" und der
+  Umbenannt-Block sind aus der README entfernt, die Downloads sind
+  versionsagnostisch, und der veraltete Mindest-Build-Wert in
+  SUPPORT.md (30) ist auf den tatsächlichen (48, Migration 201)
+  korrigiert.
+
 ### Neu (26.11.2026) – Vor dem Senden nachfragen, wie man selbst die Nachricht versteht
 
 - **Die App fragt vor dem Senden, wie der Nutzer die Nachricht selbst
@@ -65,7 +212,7 @@ können sich Schnittstellen und Verhalten jederzeit ändern.
   Quelltext – jetzt stehen dort echte Umlaute
 - **Dreizehn App-Texte hatten zusätzlich einen Fehler**, der im
   Alltag auffiel: `Moechtest`, `Gegenueber`, `Pruefe`, `Waehle`,
-  `hoerst`, `liess`, `bestaetigst`, `schaetzen`, `Einsprueche`,
+  `hoerst`, `ließ`, `bestaetigst`, `schaetzen`, `Einsprueche`,
   `loeschen`, `Geraets`, `Minderjaehrige` – und `Gemaecke` (das meant
   war `Geschmäcke`)
 - **Der Prüfer merkt sich die Umstellung:** Er prüft jetzt nicht mehr nur
