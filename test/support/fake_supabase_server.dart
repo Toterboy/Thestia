@@ -85,6 +85,37 @@ class FakeSupabaseServer extends http.BaseClient {
   /// stellt damit genau die Liste, die er prüfen will.
   final List<Map<String, dynamic>> passkeys = <Map<String, dynamic>>[];
 
+  /// Die ID der Challenge bei der Passkey-Registrierung.
+  String passkeyChallengeId = 'challenge-1';
+
+  /// Die Passkey-Registrierungs-Anfragen (Pfad + Körper) in der
+  /// Reihenfolge.
+  ///
+  /// DAMIT KANN EIN TEST PRÜFEN, WAS AN DEN SERVER GESCHICKT WURDE -
+  /// bei der Verifikation zum Beispiel, dass die Challenge-ID der
+  /// Challenge-Antwort ist (und nicht eine beliebige).
+  final List<Map<String, dynamic>> passkeyAnfragen = <Map<String, dynamic>>[];
+
+  /// Die Options der Passkey-Registrierung (W3C-Format,
+  /// `PublicKeyCredentialCreationOptionsJSON`).
+  ///
+  /// Der Test kann sie überschreiben - z. B. um excludeCredentials mit
+  /// Füllzeichen in den IDs zu liefern (die App muss sie bereinigen).
+  Map<String, dynamic> passkeyOptions = <String, dynamic>{
+    'challenge': 'Y2hhbGxlbmdl',
+    'rp': <String, dynamic>{'name': 'Thestia', 'id': 'auth.thestia.de'},
+    'user': <String, dynamic>{
+      'id': 'dXNlci1pZA',
+      'name': 'ich@example.com',
+      'displayName': 'Ich',
+    },
+    'pubKeyCredParams': <dynamic>[
+      <String, dynamic>{'type': 'public-key', 'alg': -7},
+    ],
+    'timeout': 60000,
+    'attestation': 'none',
+  };
+
   /// Die Aufrufe der Edge Functions (Name + Body) in der Reihenfolge.
   ///
   /// DAMIT ist sichtbar, WAS an den Server geschickt wurde - bei der
@@ -163,6 +194,47 @@ class FakeSupabaseServer extends http.BaseClient {
     // Weg "Passkey umbenennen" bzw. "löschen" wäre ungetestet.
     if (pfad.endsWith('/auth/v1/passkeys')) {
       return _antwort(request, 200, jsonEncode(passkeys));
+    }
+
+    // Die Passkey-Registrierung: Challenge holen, danach verifizieren.
+    //
+    // DER GRUND (01.12.2026): Die Challenge-Antwort ist das, was der
+    // Server bei "passkeys/registration/options" liefert - ohne sie
+    // wäre der CAPTCHA-Weg der Registrierung (und der Paket-Weg ohne
+    // Token) nicht zu testen. Die Verifikation erwartet der Client als
+    // Passkey-Objekt (id, friendly_name, created_at).
+    if (pfad.endsWith('/auth/v1/passkeys/registration/options')) {
+      passkeyAnfragen.add(<String, dynamic>{
+        'pfad': pfad,
+        ...await _leseBody(request),
+      });
+      return _antwort(
+        request,
+        200,
+        jsonEncode(<String, dynamic>{
+          'challenge_id': passkeyChallengeId,
+          'options': passkeyOptions,
+          // Der Client (GoTrue) liest das Ablaufdatum der Challenge -
+          // ohne die Zahl wirft sein Parser.
+          'expires_at': DateTime.now().millisecondsSinceEpoch ~/ 1000 + 300,
+        }),
+      );
+    }
+    if (pfad.endsWith('/auth/v1/passkeys/registration/verify')) {
+      passkeyAnfragen.add(<String, dynamic>{
+        'pfad': pfad,
+        ...await _leseBody(request),
+      });
+      return _antwort(
+        request,
+        200,
+        jsonEncode(<String, dynamic>{
+          'id': 'passkey-1',
+          'friendly_name': 'Pixel 8',
+          'created_at': '2026-01-01T00:00:00Z',
+          'last_used_at': null,
+        }),
+      );
     }
 
     // Die Session (Anmeldung, Token-Aktualisierung).
