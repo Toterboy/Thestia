@@ -50,6 +50,9 @@ const Map<String, Map<String, String>> stringsGeraete = {
     'contactShare.saveFailed':
         'Speichern fehlgeschlagen. Bitte versuche es erneut.',
     'contactShare.saved': 'Kontaktdaten gespeichert.',
+    'contactShare.unsavedBody':
+        'Deine Kontaktdaten wurden noch nicht gespeichert. '
+        'Was möchtest du tun?',
     'contactShare.share': 'Kontaktdaten teilen',
     'contactShare.shareFailed': 'Teilen ist gerade nicht möglich.',
     'contactShare.shareFooter':
@@ -233,6 +236,9 @@ const Map<String, Map<String, String>> stringsGeraete = {
     'contactShare.save': 'Save',
     'contactShare.saveFailed': 'Saving failed. Please try again.',
     'contactShare.saved': 'Contact details saved.',
+    'contactShare.unsavedBody':
+        'Your contact details have not been saved yet. What would '
+        'you like to do?',
     'contactShare.share': 'Share contact details',
     'contactShare.shareFailed': 'Sharing is currently not possible.',
     'contactShare.shareFooter':

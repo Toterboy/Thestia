@@ -19,6 +19,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:thestia/l10n/app_strings.dart';
@@ -392,6 +393,199 @@ void main() {
         reason:
             'Wenn das Teilen nicht klappt, muss der Nutzer es erfahren - '
             'sonst denkt er, die Daten waeren raus.',
+      );
+    });
+  });
+  group('Ungespeicherte Änderungen', () {
+    /// Baut den Screen MIT Zurück-Weg (in der App liegt er hinter der
+    /// Reiterleiste und hat den Auto-Zurück-Pfeil des AppBars).
+    Future<void> zeigeMitZurueck(WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      // WIE IN DER APP: der Screen liegt hinter einer Start-Route und
+      // wird über den Router geschoben - context.pop()/router.pop()
+      // brauchen den GoRouter wie im Profil-Editor.
+      final router = GoRouter(
+        initialLocation: '/start',
+        routes: [
+          GoRoute(
+            path: '/start',
+            builder: (ctx, state) => const SizedBox.shrink(),
+          ),
+          GoRoute(
+            path: '/kontakte',
+            builder: (ctx, state) => const ContactShareScreen(),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: <Override>[
+            contactShareStoreProvider.overrideWithValue(speicher),
+          ],
+          child: MaterialApp.router(routerConfig: router),
+        ),
+      );
+      await tester.pump();
+      router.push('/kontakte');
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    /// Wartet, bis alles ruhig ist (Routenwechsel, Dialog zu/später
+    /// weg). Befund 03.12.2026: feste Wartezeiten von 300-400 ms
+    /// reichten knapp nicht - die Route stand noch im Baum, obwohl
+    /// `didPop` bereits true meldete.
+    Future<void> warteBisRuhig(WidgetTester tester) async {
+      await tester.pump();
+      try {
+        await tester.pumpAndSettle(const Duration(milliseconds: 50));
+      } catch (_) {
+        // Endlose Animation: lieber feste Frames als ein Hänger.
+        for (var i = 0; i < 6; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+      }
+    }
+
+    /// Tippt auf den Auto-Zurück-Pfeil des AppBars.
+    Future<void> zurueck(WidgetTester tester) async {
+      final pfeil = find.byIcon(Icons.arrow_back);
+      expect(pfeil, findsOneWidget, reason: 'Der Zurück-Pfeil fehlt.');
+      await tester.tap(pfeil);
+      await warteBisRuhig(tester);
+    }
+
+    /// Trägt eine gültige Telefonnummer ein.
+    Future<void> telefonEintragen(WidgetTester tester) async {
+      final feld = find.byType(TextField).first;
+      await tester.ensureVisible(feld);
+      await tester.pump();
+      await tester.enterText(feld, '+49 151 12345678');
+      await tester.pump();
+    }
+
+    testWidgets('ohne Änderungen geht es direkt zurück', (tester) async {
+      await zeigeMitZurueck(tester);
+      await zurueck(tester);
+
+      expect(
+        find.byType(ContactShareScreen),
+        findsNothing,
+        reason: 'Ohne Änderungen darf nichts nachfragen.',
+      );
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(speicher.speicherAufrufe, 0);
+    });
+
+    testWidgets('mit Änderungen fragt das Popup nach', (tester) async {
+      await zeigeMitZurueck(tester);
+      await telefonEintragen(tester);
+      await zurueck(tester);
+
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(
+        find.text(L10n.tWithoutContext('profile.edit.unsavedTitle')),
+        findsOneWidget,
+        reason: 'Dieselbe Überschrift wie im Profil-Editor.',
+      );
+      expect(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text(L10n.tWithoutContext('contactShare.unsavedBody')),
+        ),
+        findsOneWidget,
+        reason: 'Der Fließtext gehört zu den Kontaktdaten, nicht zum Profil.',
+      );
+
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text(
+            L10n.tWithoutContext('profile.edit.unsavedDiscard'),
+          ),
+        ),
+      );
+      await warteBisRuhig(tester);
+
+      expect(find.byType(ContactShareScreen), findsNothing);
+      expect(
+        speicher.speicherAufrufe,
+        0,
+        reason: 'Verwerfen darf nichts speichern.',
+      );
+    });
+
+    testWidgets('Speichern im Popup speichert und verlässt', (tester) async {
+      await zeigeMitZurueck(tester);
+      await telefonEintragen(tester);
+      await zurueck(tester);
+
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text(L10n.tWithoutContext('common.save')),
+        ),
+      );
+      await warteBisRuhig(tester);
+
+      expect(find.byType(ContactShareScreen), findsNothing);
+      expect(speicher.speicherAufrufe, greaterThan(0));
+      expect(speicher.profil.phone, contains('151'));
+    });
+
+    testWidgets('Abbrechen bleibt auf dem Screen', (tester) async {
+      await zeigeMitZurueck(tester);
+      await telefonEintragen(tester);
+      await zurueck(tester);
+
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text(L10n.tWithoutContext('common.cancel')),
+        ),
+      );
+      await warteBisRuhig(tester);
+
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.byType(ContactShareScreen), findsOneWidget);
+      expect(speicher.speicherAufrufe, 0);
+    });
+
+    testWidgets('eine kaputte Nummer lässt das Speichern stecken', (
+      tester,
+    ) async {
+      await zeigeMitZurueck(tester);
+      final feld = find.byType(TextField).first;
+      await tester.ensureVisible(feld);
+      await tester.pump();
+      await tester.enterText(feld, 'keine Nummer');
+      await tester.pump();
+      await zurueck(tester);
+
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text(L10n.tWithoutContext('common.save')),
+        ),
+      );
+      await warteBisRuhig(tester);
+
+      // DER FALL DES VORBILDS: die Eingabe ist ungültig - der Screen
+      // bleibt, damit die Daten nicht verloren gehen.
+      expect(find.byType(ContactShareScreen), findsOneWidget);
+      expect(
+        speicher.speicherAufrufe,
+        0,
+        reason: 'Eine kaputte Nummer darf nicht gespeichert werden.',
+      );
+      expect(
+        find.text(L10n.tWithoutContext('contactShare.invalidPhone')),
+        findsOneWidget,
       );
     });
   });

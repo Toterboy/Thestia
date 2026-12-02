@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
 
 import 'package:thestia/l10n/app_strings.dart';
@@ -183,13 +184,20 @@ class _ContactShareFormState extends ConsumerState<_ContactShareForm> {
   void initState() {
     super.initState();
     _phone = TextEditingController(text: widget.initial.phone);
+    // REAKTIVES DIRTY (03.12.2026, Befund im Test): canPop wird beim
+    // Bauen gelesen - Tippen löst ohne Listener keinen Rebuild aus,
+    // der Zurück-Pfeil hätte die Änderung dann OHNE Nachfrage
+    // verworfen (Datenverlust). Jede Eingabe meldet sich deshalb
+    // beim State, genau wie der Dirty-Flag des Profil-Editors.
+    _phone.addListener(_meldeEingabe);
 
     final byApp = <String, ContactShareEntry>{};
     for (final entry in widget.initial.entries) {
       if (entry.custom) {
-        _customs.add(
-          _CustomControllers(app: entry.label, handle: entry.handle),
-        );
+        final alt = _CustomControllers(app: entry.label, handle: entry.handle);
+        alt.app.addListener(_meldeEingabe);
+        alt.handle.addListener(_meldeEingabe);
+        _customs.add(alt);
       } else {
         byApp[entry.app] = entry;
       }
@@ -199,6 +207,7 @@ class _ContactShareFormState extends ConsumerState<_ContactShareForm> {
       final entry = byApp[preset.key];
       final controllers = _PresetControllers(handle: entry?.handle ?? '');
       controllers.enabled = entry != null;
+      controllers.handle.addListener(_meldeEingabe);
       _presetsCtrl[preset.key] = controllers;
     }
   }
@@ -275,21 +284,59 @@ class _ContactShareFormState extends ConsumerState<_ContactShareForm> {
     return null;
   }
 
-  Future<void> _save() async {
-    if (_saving) return;
+  Future<bool> _save() async {
+    if (_saving) return false;
     final profile = _buildProfile();
     final error = _validate(profile);
     if (error != null) {
       _showMessage(error);
-      return;
+      return false;
     }
 
     setState(() => _saving = true);
     final ok = await ref.read(contactShareProvider.notifier).save(profile);
-    if (!mounted) return;
+    if (!mounted) return false;
     setState(() => _saving = false);
     _showMessage(
       L10n.t(context, ok ? 'contactShare.saved' : 'contactShare.saveFailed'),
+    );
+    return ok;
+  }
+
+  /// Die Eingaben weichen vom gespeicherten Stand ab?
+  ///
+  /// Vergleich über denselben Schlüssel wie der Build-Key des Formulars
+  /// (`ValueKey(profile.toJsonString())`): tippen macht dreckig,
+  /// zurückschreiben macht wieder sauber. Ein Zurückgeben ohne Änderung
+  /// fragt also NIE (Betreiber-Wunsch 02.12.2026: das Popup wie im
+  /// Profil-Editor).
+  bool _istDreckig() =>
+      _buildProfile().toJsonString() != widget.initial.toJsonString();
+
+  /// Fragt, was mit ungespeicherten Änderungen passieren soll -
+  /// dieselben Texte wie im Profil-Editor, nur der Fließtext gehört
+  /// hierher (Kontaktdaten, nicht Profil).
+  Future<String?> _frageUngespeichert() {
+    return showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(L10n.t(ctx, 'profile.edit.unsavedTitle')),
+        content: Text(L10n.t(ctx, 'contactShare.unsavedBody')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop('cancel'),
+            child: Text(L10n.t(ctx, 'common.cancel')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop('discard'),
+            child: Text(L10n.t(ctx, 'profile.edit.unsavedDiscard')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop('save'),
+            child: Text(L10n.t(ctx, 'common.save')),
+          ),
+        ],
+      ),
     );
   }
 
@@ -370,7 +417,16 @@ class _ContactShareFormState extends ConsumerState<_ContactShareForm> {
   }
 
   void _addCustom() {
-    setState(() => _customs.add(_CustomControllers()));
+    final neu = _CustomControllers();
+    neu.app.addListener(_meldeEingabe);
+    neu.handle.addListener(_meldeEingabe);
+    setState(() => _customs.add(neu));
+  }
+
+  /// Jede Texteingabe löst einen Rebuild aus - damit ist [PopScope.canPop]
+  /// beim Zurücktippen immer aktuell (siehe initState).
+  void _meldeEingabe() {
+    if (mounted) setState(() {});
   }
 
   void _removeCustom(_CustomControllers controllers) {
@@ -385,201 +441,227 @@ class _ContactShareFormState extends ConsumerState<_ContactShareForm> {
     final recommended = _presets.where((p) => p.recommended).toList();
     final notRecommended = _presets.where((p) => !p.recommended).toList();
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Card(
-            color: theme.colorScheme.secondaryContainer,
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(
-                    Icons.shield_outlined,
-                    color: theme.colorScheme.onSecondaryContainer,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          L10n.t(context, 'contactShare.intro'),
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.colorScheme.onSecondaryContainer,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          L10n.t(context, 'contactShare.phonePrivacy'),
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSecondaryContainer,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
+    return PopScope(
+      // SYSTEM-ZURÜCK UND PFEIL: bei Änderungen wird nachgefragt,
+      // ohne Änderungen geht es direkt raus (Vorbild Profil-Editor).
+      canPop: !_istDreckig(),
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        // WIE IM VORBILD PROFIL-EDITOR: über den GoRouter poppen.
+        // Navigator.maybePop() nähme nach dem Dialog dessen eigene
+        // Route als oberste - der Dialog war beim Auflösen des
+        // showDialog-Futures noch im Ausgang (Befund 03.12.2026:
+        // "didPop=true" und der Screen blieb trotzdem liegen). Der
+        // Router stackt die GEROUTETE Route - der Dialog ist ihm
+        // fremd. Router VOR dem Dialog sichern (nach dem Speichern
+        // kann das Formular neu gebaut sein).
+        final router = GoRouter.of(context);
+        final wahl = await _frageUngespeichert();
+        if (!context.mounted) return;
+        if (wahl == 'save') {
+          final ok = await _save();
+          if (!ok) return;
+          router.pop();
+        } else if (wahl == 'discard') {
+          router.pop();
+        }
+      },
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Card(
+              color: theme.colorScheme.secondaryContainer,
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.shield_outlined,
+                      color: theme.colorScheme.onSecondaryContainer,
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            L10n.t(context, 'contactShare.intro'),
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: theme.colorScheme.onSecondaryContainer,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            L10n.t(context, 'contactShare.phonePrivacy'),
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSecondaryContainer,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            L10n.t(context, 'contactShare.phone'),
-            style: theme.textTheme.titleMedium,
-          ),
-          const SizedBox(height: 8),
-          TextField(
-            enableIMEPersonalizedLearning: false,
-            autocorrect: false,
-            enableSuggestions: false,
-            controller: _phone,
-            keyboardType: TextInputType.phone,
-            textInputAction: TextInputAction.next,
-            decoration: InputDecoration(
-              hintText: L10n.t(context, 'contactShare.phoneHint'),
-              prefixIcon: const Icon(Icons.phone_outlined),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
+            const SizedBox(height: 16),
+            Text(
+              L10n.t(context, 'contactShare.phone'),
+              style: theme.textTheme.titleMedium,
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              enableIMEPersonalizedLearning: false,
+              autocorrect: false,
+              enableSuggestions: false,
+              controller: _phone,
+              keyboardType: TextInputType.phone,
+              textInputAction: TextInputAction.next,
+              decoration: InputDecoration(
+                hintText: L10n.t(context, 'contactShare.phoneHint'),
+                prefixIcon: const Icon(Icons.phone_outlined),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 24),
-          Text(
-            L10n.t(context, 'contactShare.apps'),
-            style: theme.textTheme.titleMedium,
-          ),
-          const SizedBox(height: 8),
-          // Die empfohlenen Apps bekommen einen eigenen Abschnitt mit
-          // einer Markierung - sie sind es, um die es hier geht.
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.primary.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(999),
+            const SizedBox(height: 24),
+            Text(
+              L10n.t(context, 'contactShare.apps'),
+              style: theme.textTheme.titleMedium,
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.star_rounded,
-                  size: 15,
-                  color: theme.colorScheme.primary,
-                ),
-                const SizedBox(width: 6),
-                // Flexible: bei großer Schrift wächst der Text über
-                // die Zeile hinaus (RenderFlex-Overflow, gefunden beim
-                // Accessibility-Test mit 3,2-facher Schrift).
-                Flexible(
-                  child: Text(
-                    L10n.t(context, 'contactShare.recommended'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      color: theme.colorScheme.primary,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 8),
-          for (final preset in recommended)
-            _PresetTile(
-              preset: preset,
-              controllers: _presetsCtrl[preset.key]!,
-              label: _labelFor(preset),
-              onChanged: () => setState(() {}),
-            ),
-          const SizedBox(height: 12),
-          Card(
-            color: theme.colorScheme.surfaceContainerHighest,
-            child: Padding(
-              padding: const EdgeInsets.all(12),
+            const SizedBox(height: 8),
+            // Die empfohlenen Apps bekommen einen eigenen Abschnitt mit
+            // einer Markierung - sie sind es, um die es hier geht.
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.primary.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(999),
+              ),
               child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
-                    Icons.info_outline,
-                    size: 20,
-                    color: theme.colorScheme.onSurfaceVariant,
+                    Icons.star_rounded,
+                    size: 15,
+                    color: theme.colorScheme.primary,
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
+                  const SizedBox(width: 6),
+                  // Flexible: bei großer Schrift wächst der Text über
+                  // die Zeile hinaus (RenderFlex-Overflow, gefunden beim
+                  // Accessibility-Test mit 3,2-facher Schrift).
+                  Flexible(
                     child: Text(
-                      L10n.t(context, 'contactShare.notRecommendedHint'),
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+                      L10n.t(context, 'contactShare.recommended'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: theme.colorScheme.primary,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
                 ],
               ),
             ),
-          ),
-          const SizedBox(height: 4),
-          for (final preset in notRecommended)
-            _PresetTile(
-              preset: preset,
-              controllers: _presetsCtrl[preset.key]!,
-              label: _labelFor(preset),
-              onChanged: () => setState(() {}),
-            ),
-          const SizedBox(height: 12),
-          for (final controllers in List.of(_customs))
-            _CustomTile(
-              controllers: controllers,
-              onRemove: () => _removeCustom(controllers),
-            ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              onPressed: _addCustom,
-              icon: const Icon(Icons.add),
-              label: Text(L10n.t(context, 'contactShare.addCustom')),
-            ),
-          ),
-          const SizedBox(height: 16),
-          FilledButton.icon(
-            onPressed: _saving ? null : _save,
-            icon: _saving
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.save_outlined),
-            label: Text(L10n.t(context, 'contactShare.save')),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => _share(_buildProfile()),
-                  icon: const Icon(Icons.ios_share),
-                  label: Text(L10n.t(context, 'contactShare.share')),
+            const SizedBox(height: 8),
+            for (final preset in recommended)
+              _PresetTile(
+                preset: preset,
+                controllers: _presetsCtrl[preset.key]!,
+                label: _labelFor(preset),
+                onChanged: () => setState(() {}),
+              ),
+            const SizedBox(height: 12),
+            Card(
+              color: theme.colorScheme.surfaceContainerHighest,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.info_outline,
+                      size: 20,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        L10n.t(context, 'contactShare.notRecommendedHint'),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(width: 8),
-              // Beide Knöpfe teilen sich die Breite: Bei 3,2x Schrift
-              // wäre der zweite Knopf breiter als der Bildschirm
-              // (RenderFlex-Overflow, gefunden im Accessibility-Test).
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => _copy(_buildProfile()),
-                  icon: const Icon(Icons.copy_outlined),
-                  label: Text(L10n.t(context, 'contactShare.copy')),
-                ),
+            ),
+            const SizedBox(height: 4),
+            for (final preset in notRecommended)
+              _PresetTile(
+                preset: preset,
+                controllers: _presetsCtrl[preset.key]!,
+                label: _labelFor(preset),
+                onChanged: () => setState(() {}),
               ),
-            ],
-          ),
-        ],
+            const SizedBox(height: 12),
+            for (final controllers in List.of(_customs))
+              _CustomTile(
+                controllers: controllers,
+                onRemove: () => _removeCustom(controllers),
+              ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: _addCustom,
+                icon: const Icon(Icons.add),
+                label: Text(L10n.t(context, 'contactShare.addCustom')),
+              ),
+            ),
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              onPressed: _saving ? null : _save,
+              icon: _saving
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.save_outlined),
+              label: Text(L10n.t(context, 'contactShare.save')),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => _share(_buildProfile()),
+                    icon: const Icon(Icons.ios_share),
+                    label: Text(L10n.t(context, 'contactShare.share')),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                // Beide Knöpfe teilen sich die Breite: Bei 3,2x Schrift
+                // wäre der zweite Knopf breiter als der Bildschirm
+                // (RenderFlex-Overflow, gefunden im Accessibility-Test).
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => _copy(_buildProfile()),
+                    icon: const Icon(Icons.copy_outlined),
+                    label: Text(L10n.t(context, 'contactShare.copy')),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
