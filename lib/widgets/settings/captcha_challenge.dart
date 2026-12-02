@@ -22,7 +22,7 @@ import 'package:thestia/utils/common/constants.dart';
 ///      `<TURNSTILE_SITE_KEY>` durch den öffentlichen Sitekey ersetzen.
 ///   2. Cloudflare-Dashboard: Widget-Hostname `auth.thestia.de`
 ///      registrieren – die Seite wird exakt unter
-///      `https://auth.thestia.de/` ausgeliefert (Netlify liefert
+///      `https://auth.thestia.de/` ausgeliefert (das Webhost liefert
 ///      `index.html` automatisch als Startseite aus).
 ///   3. Supabase Dashboard → Authentication → CAPTCHA: Turnstile aktivieren
 ///      + Secret eintragen (Secret liegt NUR dort, nie im Client).
@@ -74,7 +74,7 @@ class _CaptchaChallengeDialogState extends State<_CaptchaChallengeDialog> {
   /// Wichtig: Turnstile validiert den Hostnamen der aufrufenden Seite gegen
   /// die Widget-Konfiguration. `loadHtmlString` hätte die Origin
   /// `about:blank` und würde abgelehnt – deshalb wird die Seite exakt unter
-  /// `https://auth.thestia.de/` ausgeliefert (Netlify, Ordner
+  /// `https://auth.thestia.de/` ausgeliefert (Webhost, Ordner
   /// `passkey-assets/`, `index.html` als Startseite). Im Cloudflare-
   /// Dashboard muss der Hostname `auth.thestia.de` registriert sein.
   static const String _captchaPageUrl = 'https://auth.thestia.de/';

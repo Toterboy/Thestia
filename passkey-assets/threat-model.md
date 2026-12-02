@@ -19,7 +19,7 @@ Nahbereich (BLE), per Zufall, im Gespräch bei einer Veranstaltung oder
 über QR-Code. Nachrichten sind Ende-zu-Ende verschlüsselt, Chats
 entstehen aus beidseitigem Signal. Der Betrieb läuft auf Supabase
 (Auth, Datenbank, Edge Functions, Realtime, Storage) mit Firebase für
-Push und Netlify/Codeberg für statische Dateien.
+Push und Infomaniak/Codeberg für statische Dateien.
 
 Diese Mischung ist die eigentliche Angriffsfläche: Ein Nutzer trägt
 **E2E-Schutz für Nachrichten** und ist gleichzeitig Teil eines Systems,
@@ -33,7 +33,7 @@ macht. Der Schutz gilt dem einen, nicht dem anderen.
 | Ende-zu-Ende-Verschlüsselung (Signal-Protokoll) | Nachrichteninhalte vor Betreiber und Server | Metadaten: wer schreibt wem, wann, wie lange |
 | Server-Relais | – | Der Server sieht, **wer** mit wem chattet, auch wenn er den Inhalt nicht sieht |
 | RLS + `SECURITY DEFINER`-RPCs | Zeilen gegen Fremdzugriff | Logikfehler in den Funktionen selbst |
-| Cert-Pinning | Verbindung gegen MITM | Kompromittierter Auslieferungsweg (Play, Netlify) |
+| Cert-Pinning | Verbindung gegen MITM | Kompromittierter Auslieferungsweg (Play, Infomaniak) |
 | Bildklassifikation on-device | Bild verlässt das Gerät bei Treffer nicht | Bilder, die die Schwelle passieren, gehen zur Moderation |
 
 ## 3. Angriffsflächen

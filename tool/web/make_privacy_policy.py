@@ -18,7 +18,7 @@ docs/recht/DATENSCHUTZ.md, und zwei Ableitungen:
   HTML-Datei für den Store-Eintrag. Ohne JavaScript, ohne externe
   Requests, ohne Tracking: die Datei ist das gesamte Dokument.
 
-Das ist das Publish-Verzeichnis des bestehenden Netlify-Projekts für
+Das ist das Publish-Verzeichnis für
 thestia.de - aus zwei Gründen der richtige Ort und nicht eine eigene
 Site:
 
@@ -70,7 +70,7 @@ def _projektwurzel() -> pathlib.Path:
 
 ROOT = _projektwurzel()
 
-# Publish-Verzeichnis des bestehenden Netlify-Projekts für thestia.de.
+# Publish-Verzeichnis für thestia.de.
 
 # Die Erklärung gibt es in zwei Sprachen (NUTZERWUNSCH 03.11.2026:
 # "Jede der Websites soll auf Englisch und Deutsch verfügbar sein").

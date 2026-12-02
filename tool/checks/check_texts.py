@@ -43,7 +43,7 @@ ALLOWED = {
     "Google LLC (Firebase)",
     "Brevo",
     "Cloudflare Inc.",
-    "Netlify Inc.",
+    "Infomaniak",
     "Apple Inc.",
     "moderation_disabled",
     "moderation_unavailable",

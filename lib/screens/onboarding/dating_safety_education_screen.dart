@@ -16,7 +16,7 @@ import 'package:thestia/utils/common/json_leser.dart';
 /// Ausführliche Fassung der Sicherheits-Aufklärung (statische Seite).
 ///
 /// Dieselbe Adresse steht in der Datenschutzerklärung und in der
-/// Rewrite-Liste von Netlify (/dating-sicherheit -> dating-sicherheit.html).
+/// Rewrite-Regeln der Website (/dating-sicherheit -> dating-sicherheit.html).
 const String kDatingSafetyUrl = 'https://auth.thestia.de/dating-sicherheit';
 
 /// Schlüssel des lokalen Fortschritts.

@@ -10,7 +10,7 @@
 //   * der Bildschirm baut sich (kein Absturz, kein Render-Overflow),
 //   * der Datenexport liegt unter "Deine Daten" (und nur dort),
 //   * die Auftragsverarbeiter: Supabase, Google (Firebase), Brevo,
-//     Cloudflare, Netlify - und KEIN Apple (es gibt keine
+//     Cloudflare, Infomaniak - und KEIN Apple (es gibt keine
 //     App-Store-Verteilung),
 //   * der Eintrag zu den Nutzungsbedingungen ist da und öffnet den
 //     Volltext in der App.
@@ -307,7 +307,7 @@ void main() {
     expect(find.text('Google LLC (Firebase)'), findsOneWidget);
     expect(find.text('Brevo'), findsOneWidget);
     expect(find.text('Cloudflare Inc.'), findsOneWidget);
-    expect(find.text('Netlify Inc.'), findsOneWidget);
+    expect(find.text('Infomaniak'), findsOneWidget);
 
     // BEFUND (14.11.2026, Betreiber): "apple bei auftragsverarbeiter ist
     // aktuell falsch, da ich es dort nicht anbiete aktuell." Es gibt

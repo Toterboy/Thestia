@@ -8,7 +8,7 @@ import 'package:thestia/generated/privacy_policy_en.dart';
 import 'package:thestia/l10n/app_strings.dart';
 import 'package:thestia/screens/privacy/privacy_policy_text_screen.dart';
 
-/// Publish-Verzeichnis des Netlify-Projekts für thestia.de. Dieselbe
+/// Publish-Verzeichnis für thestia.de. Dieselbe
 /// Datei wird live ausgeliefert, deshalb wird sie hier geprüft und
 /// nicht nur der Dart-Text für die App.
 final String publishPath =

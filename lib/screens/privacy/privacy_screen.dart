@@ -77,7 +77,7 @@ class PrivacyScreen extends ConsumerWidget {
         {'name': 'Google LLC (Firebase)', 'purpose': 'Push-Benachrichtigungen'},
         {'name': 'Brevo', 'purpose': 'Transaktions-E-Mails'},
         {'name': 'Cloudflare Inc.', 'purpose': 'CAPTCHA (Turnstile)'},
-        {'name': 'Netlify Inc.', 'purpose': 'Hosting Auth-/CAPTCHA-Seite'},
+        {'name': 'Infomaniak', 'purpose': 'Hosting Auth-/CAPTCHA-Seite'},
         // BEFUND (16.11.2026, Audit): Die vier öffentlichen STUN-Server
         // sehen beim Aufbau der Direktverbindung die öffentliche
         // IP-Adresse des Nutzers - das ist eine Verarbeitung im Auftrag
@@ -661,8 +661,8 @@ class PrivacyScreen extends ConsumerWidget {
           ),
           ListTile(
             leading: const Icon(Icons.language_outlined),
-            title: const Text('Netlify Inc.'),
-            subtitle: Text(L10n.t(context, 'privacy.processorNetlify')),
+            title: const Text('Infomaniak'),
+            subtitle: Text(L10n.t(context, 'privacy.processorInfomaniak')),
           ),
           // BEFUND (16.11.2026, Audit): Hier stand kein STUN-Dienst -
           // obwohl vier öffentliche STUN-Server beim Direktverbindungs-

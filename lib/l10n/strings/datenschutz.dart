@@ -142,7 +142,7 @@ const Map<String, Map<String, String>> stringsDatenschutz = {
     'privacy.processorGoogle':
         'Push-Benachrichtigungen - nur in der Play-Store-Fassung '
         '(Firebase); im F-Droid-Build läuft UnifiedPush',
-    'privacy.processorNetlify': 'Hosting der Anmelde-/CAPTCHA-Seite',
+    'privacy.processorInfomaniak': 'Hosting der Anmelde-/CAPTCHA-Seite',
     'privacy.processorStun':
         'Ermittlung der öffentlichen IP-Adresse für die Direktverbindung '
         '(STUN) - keine Chat-Inhalte',
@@ -303,7 +303,7 @@ const Map<String, Map<String, String>> stringsDatenschutz = {
     'privacy.processorGoogle':
         'Push notifications - Play Store build only (Firebase); the '
         'F-Droid build uses UnifiedPush',
-    'privacy.processorNetlify': 'Hosting of the auth/CAPTCHA page',
+    'privacy.processorInfomaniak': 'Hosting of the auth/CAPTCHA page',
     'privacy.processorStun':
         'Determination of your public IP address for the direct connection '
         '(STUN) - no chat contents',

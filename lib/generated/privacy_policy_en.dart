@@ -755,10 +755,10 @@ const List<PrivacyBlock> kPrivacyPolicyEn = <PrivacyBlock>[
     'table',
     '',
     cells: <String>[
-      'Netlify',
+      'Infomaniak',
       'CAPTCHA interstitial page, privacy policy',
       'Hosting of the sign-in/CAPTCHA page and of the published privacy policy',
-      'Global',
+      'Switzerland (CH)',
     ],
   ),
   PrivacyBlock(

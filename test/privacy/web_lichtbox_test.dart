@@ -15,7 +15,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-/// Publish-Verzeichnis des Netlify-Projekts für thestia.de.
+/// Publish-Verzeichnis für thestia.de.
 final Directory assets = Directory('${Directory.current.path}/passkey-assets');
 
 void main() {

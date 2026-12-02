@@ -11,7 +11,7 @@ import 'package:thestia/l10n/app_strings.dart';
 /// Play verlangt für Dating-, Social- und Random-Chat-Apps einen
 /// öffentlich erreichbaren Bereich mit: Verbot von Kindesmissbrauch,
 /// benannter Kontaktperson und beschriebenem Meldeweg. Die Seite
-/// liegt statisch bei Netlify neben der Datenschutz-Erklärung.
+/// liegt statisch auf dem Webhost neben der Datenschutz-Erklärung.
 const String kChildSafetyUrl = 'https://auth.thestia.de/kinderschutz';
 
 class CommunityGuidelinesScreen extends StatelessWidget {
@@ -61,7 +61,7 @@ class CommunityGuidelinesScreen extends StatelessWidget {
           // Play verlangt für Dating-Apps einen öffentlich
           // erreichbaren Kinderschutz-Bereich mit: Verbot von
           // Kindesmissbrauch, benannter Kontaktperson und beschriebenem
-          // Meldeweg. Die Seite liegt statisch bei Netlify neben der
+          // Meldeweg. Die Seite liegt statisch auf dem Webhost neben der
           // Datenschutz-Erklärung.
           if (i == paragraphs.length) {
             return Card(

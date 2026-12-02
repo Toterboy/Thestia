@@ -466,7 +466,7 @@ exclusively on your device and are never transferred to external servers.
 | Brevo | E-mail address; for a bug report additionally the description you gave, device information, your user ID and up to five screenshots; for an image report the reported image | Transactional e-mails (confirmation, password reset, bug report), copy to support, manual review of reported images | EU |
 | Mailjet (optional, currently not configured) | E-mail address, confirmation and confirmation links | Dispatch of the transactional e-mails (registration confirmation, password reset), if Mailjet is configured; otherwise Brevo sends them | France (EU) |
 | Cloudflare | CAPTCHA token (Turnstile) | Bot protection | Global (EU PoP preferred) |
-| Netlify | CAPTCHA interstitial page, privacy policy | Hosting of the sign-in/CAPTCHA page and of the published privacy policy | Global |
+| Infomaniak | CAPTCHA interstitial page, privacy policy | Hosting of the sign-in/CAPTCHA page and of the published privacy policy | Switzerland (CH) |
 | Hugging Face | When reporting an image: the **image content** (for automatic classification as decent or unobtrusive); when downloading an AI model file: no personal data | Automatic pre-assessment of reported images; otherwise exclusively the optional, user-initiated download of freely available AI model files (GGUF) | Global |
 | STUN servers (nextcloud/Hetzner, miwifi/OVH, voipgate, voipstunt) | Your IP address | Determination of the public address for the direct connection attempt during video and voice calls; no content is transmitted via these servers | Germany, France, Netherlands (EU) |
 | Codeberg e.V. (planned from v0.12.0) | No personal data | Tracker-free hosting of the Flutter web artefacts (static files) | Berlin, Germany |

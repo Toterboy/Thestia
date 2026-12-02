@@ -325,7 +325,7 @@ Details: [SUPPORT.md](SUPPORT.md).
 - **Privacy-Screen**: echte JSON-Exportfunktion (Profil, Einstellungen,
   Präferenzen, Mood) zum Teilen/Speichern, Daten-Import (JSON wieder
   einspielbar) sowie Auflistung der Auftragsverarbeiter (Supabase,
-  Google/Firebase, Brevo, Cloudflare, Netlify, die STUN-Server für den
+  Google/Firebase, Brevo, Cloudflare, Infomaniak, die STUN-Server für den
   Verbindungsaufbau)
 - **Zweisprachig (DE/EN)**: Die App ist komplett zweisprachig – inklusive
   Farbschemata, Stimmungs-Chips und Entdecken-Modi; auf Deutsch heißt es
