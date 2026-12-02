@@ -131,6 +131,19 @@ class UnifiedPushService {
     }
   }
 
+  /// TESTING-NAHT (02.12.2026): Liefert einen Endpunkt so an, wie es die
+  /// Distributor-App täte.
+  ///
+  /// WARUM: `unifiedpush` 6.2.0 kehrt in `initialize()` auf LINUX vor
+  /// `initializeCallback` zurück (`linuxOptions == null` -> `return
+  /// false`). Die CI läuft auf Linux - dort bleibt der Plattform-Stecker
+  /// leer, `_onNewEndpoint` wäre nur noch über diese Naht erreichbar.
+  /// Auf Android (dem echten Gerät) läuft derselbe Weg über den Stecker;
+  /// der Test nutzt die Naht nur, wenn der Stecker leer ist.
+  @visibleForTesting
+  static Future<void> liefereEndpunkt(String url) =>
+      _onNewEndpoint(PushEndpoint(url, null), 'default');
+
   /// Optionaler Unterdrückungs-Hook (NUTZERWUNSCH: keine Benachrichtigung,
   /// wenn der Absender-Chat gerade offen ist). Wird von [App] mit dem
   /// Riverpod-Ref verdrahtet (der Server liefert `from_user_id` seit

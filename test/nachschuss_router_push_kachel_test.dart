@@ -397,10 +397,22 @@ void main() {
         // DER ENDPUNKT KOMMT VOM DISTRIBUTOR: sobald er einen liefert,
         // steht er im Profil - erst dann kann die Edge Function
         // Metadaten schicken.
-        await distributor.neuerEndpunkt?.call(
-          PushEndpoint('https://ntfy.sh/up-neu', null),
-          'default',
-        );
+        //
+        // PLATTFORM-ABHÄNGIG (02.12.2026, CI-Befund): `unifiedpush`
+        // 6.2.0 kehrt in `initialize()` auf LINUX vor `initializeCallback`
+        // zurück (linuxOptions == null) - die CI läuft auf Linux, der
+        // Stecker bleibt leer, `?.call` würde ins Leere tippen (das war
+        // der rote Lauf 643). Auf Windows/Android läuft der volle Weg
+        // über den Stecker; auf Linux fährt die Testing-Naht denselben
+        // Schreibpfad.
+        if (distributor.neuerEndpunkt != null) {
+          await distributor.neuerEndpunkt?.call(
+            PushEndpoint('https://ntfy.sh/up-neu', null),
+            'default',
+          );
+        } else {
+          await UnifiedPushService.liefereEndpunkt('https://ntfy.sh/up-neu');
+        }
         await warte(tester);
 
         expect(
