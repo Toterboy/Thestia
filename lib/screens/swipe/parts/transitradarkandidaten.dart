@@ -197,7 +197,11 @@ extension _TransitRadarKandidaten on _TransitRadarScreenState {
         SwitchListTile(
           value: an,
           onChanged: (v) => notifier.setTransitShowName(v),
-          contentPadding: EdgeInsets.zero,
+          // DIE RÄNDER (02.12.2026, Betreiber: "das Feld mit Namen ...
+          // die Ränder links und rechts sind anders als dadrüber und
+          // dadrunter"): 16 px wie das Tile darüber und der Grenztext
+          // darunter - vorher null (0 px) und damit sichtbar schief.
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16),
           title: Text(
             L10n.t(context, 'transit.showNameTitle'),
             style: Theme.of(context).textTheme.titleSmall,

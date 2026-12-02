@@ -660,6 +660,19 @@ void main() {
       );
       expect(schalter, findsOneWidget);
 
+      // DIE RÄNDER (02.12.2026, Betreiber: "das Feld mit Namen ... die
+      // Ränder links und rechts sind anders als dadrüber und
+      // dadrunter"): das Tile trägt 16 px wie das Tile darüber und der
+      // Grenztext darunter - vorher null (0 px) und sichtbar schief.
+      final kachel = tester.widget<SwitchListTile>(schalter);
+      expect(
+        kachel.contentPadding,
+        const EdgeInsets.symmetric(horizontal: 16),
+        reason:
+            'Die Ränder müssen wie im Tile darüber und der Grenze '
+            'darunter ausfallen (16 px).',
+      );
+
       // Der Schalter steht jetzt in der Karte mit der Erinnerung
       // (BEFUND 14.11.2026: "Transit Spark Screen sieht überfüllt und
       // durcheinander aus") - er liegt damit weiter unten auf der

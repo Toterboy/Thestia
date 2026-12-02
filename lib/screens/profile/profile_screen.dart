@@ -259,6 +259,27 @@ class ProfileScreen extends ConsumerWidget {
                 // Schaltfläche mehr gibt, mit der man es abschalten
                 // kännte.
                 const SizedBox(height: 16),
+                // SANCTUARY SICHTBAR (02.12.2026, Betreiber: "Nicht im
+                // Profil selbst sichtbar") - der stille Raum bekommt
+                // eine eigene Kachel direkt hier; im Profil-Menü steht
+                // er zusätzlich weiterhin.
+                Card(
+                  child: ListTile(
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 4,
+                    ),
+                    leading: const Icon(Icons.spa_outlined),
+                    title: Text(L10n.t(context, 'sanctuary.eintrag')),
+                    subtitle: Text(
+                      L10n.t(context, 'sanctuary.eintragSub'),
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.push(AppRoutes.sanctuary),
+                  ),
+                ),
+                const SizedBox(height: 12),
                 FilledButton.icon(
                   onPressed: () =>
                       _showProfileMenu(context, ref, profile, settings),

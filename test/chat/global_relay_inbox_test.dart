@@ -31,6 +31,7 @@ import 'package:thestia/services/chat/chat_service.dart';
 // Der Präfix: 'appInForeground' gibt es auch im Chat-Provider.
 import 'package:thestia/services/chat/global_relay_inbox.dart' as relay;
 import 'package:thestia/services/chat/relay_service.dart';
+import 'package:thestia/services/chat/message_envelope.dart';
 import 'package:thestia/services/storage/local_storage.dart';
 import 'package:thestia/services/storage/secure_storage.dart';
 
@@ -148,6 +149,26 @@ void main() {
   );
 
   group('Die Zustellung', () {
+    test('eine Hüllen-Nachricht wird ausgepackt (Bangi-Befund)', () async {
+      await inbox.debugPollOnce(
+        pending: <RelayMessage>[
+          nachricht(id: 7, text: '${envelopePrefix}m_99_1|t|Bangi Bangi'),
+        ],
+      );
+
+      final nachrichten = container
+          .read(chatProvider.notifier)
+          .messagesFor(container.read(chatProvider).first.id);
+      expect(
+        nachrichten.map((m) => m.text),
+        contains('Bangi Bangi'),
+        reason:
+            'Der globale Eingang muss die Hülle auspacken - sonst steht '
+            'der Draht-Text (_T2_|...) als Nachricht im Chat '
+            '(Betreiber-Fund 02.12.2026).',
+      );
+    });
+
     test('eine Nachricht landet in der passenden Session', () async {
       await inbox.debugPollOnce(pending: <RelayMessage>[nachricht()]);
 

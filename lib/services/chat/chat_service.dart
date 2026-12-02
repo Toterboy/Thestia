@@ -7,6 +7,7 @@ import 'package:hive/hive.dart';
 import 'package:thestia/models/chat/match.dart';
 import 'package:thestia/models/chat/message.dart';
 import 'package:thestia/models/profile/user_profile.dart';
+import 'package:thestia/services/chat/message_envelope.dart';
 import 'package:thestia/services/storage/secure_hive.dart';
 import 'package:thestia/utils/common/constants.dart';
 import 'package:thestia/utils/common/best_effort.dart';
@@ -324,8 +325,16 @@ class ChatService {
       if (box == null) return;
       final raw = box.get(matchId);
       if (raw == null) return;
+      // ALTE ROH-ZEILEN (02.12.2026): Was der frühere globale
+      // Eingang ohne Auspacken ablegte, wird beim Laden entpackt. Der
+      // Fallback von parseEnvelope lässt fremden Klartext unverändert -
+      // damit ist jeder Bestandsbestand sicher.
       final list = (jsonDecode(raw) as List<dynamic>)
           .map((e) => Message.fromJson(Map<String, dynamic>.from(e as Map)))
+          .map((m) {
+            final draht = parseEnvelope(m.text);
+            return draht.text == m.text ? m : m.copyWith(text: draht.text);
+          })
           .toList();
       final existing = _messages.putIfAbsent(matchId, () => []);
       if (existing.isEmpty) {

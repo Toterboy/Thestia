@@ -9,6 +9,7 @@ import 'package:thestia/providers/chat/chat_provider.dart';
 import 'package:thestia/services/dating_hour/find_your_match_service.dart'
     show findYourMatchServiceProvider;
 import 'package:thestia/services/dating_hour/random_chat_service.dart';
+import 'package:thestia/services/chat/message_envelope.dart';
 import 'package:thestia/services/chat/relay_poll_backoff.dart';
 import 'package:thestia/services/chat/relay_service.dart';
 import 'package:thestia/services/auth/supabase_service.dart';
@@ -177,15 +178,26 @@ class GlobalRelayInbox with WidgetsBindingObserver {
     for (final r in pending) {
       final routed = await _route(r);
       if (routed == null) continue; // Unroutierbar: Zeile bleibt liegen.
+      // DIE HÜLLE AUSPACKEN (02.12.2026, Betreiber-Fund: im Chat
+      // stand "_T2_|m_..._1|t|Bangi Bangi"): Dieser Eingang lieferte
+      // den Draht-Text roh - parseEnvelope fehlte hier, obwohl der
+      // Chat- und der P2P-Pfad ihn längst ziehen. Der eigentliche
+      // Nachrichtentext steht NACH den Trennern; ohne Hülle (alte
+      // App) bleibt der Draht unverändert (Fallback im Parser).
+      final draht = parseEnvelope(r.text);
       final msg = Message(
         id: 'relay_${r.id}',
         senderId: r.senderId,
         receiverId: SupabaseService.currentUser?.id ?? '',
-        text: r.text,
+        text: draht.text,
         timestamp: r.createdAt,
-        type: r.kind == 'icebreaker'
-            ? MessageType.icebreaker
-            : MessageType.text,
+        type: draht.fromNewFormat
+            ? (draht.kind == WireKind.icebreaker
+                  ? MessageType.icebreaker
+                  : MessageType.text)
+            : (r.kind == 'icebreaker'
+                  ? MessageType.icebreaker
+                  : MessageType.text),
       );
       // Ohne WidgetRef: addMessage ohne ref (kein _maybeNotifyMessage);
       // die Benachrichtigung läuft über den Hook unten.

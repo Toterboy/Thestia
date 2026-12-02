@@ -286,16 +286,32 @@ void main() {
         find.text(L10n.tWithoutContext('profile.menu.introPreview')),
         findsOneWidget,
       );
-      // SANCTUARY (02.12.2026, Betreiber: "Der Sanctuary Screen soll
-      // auf dem Mein Profil Screen sein statt in den Einstellungen
-      // versteckt") - der Eintrag steht jetzt hier im Profil-Menü.
+      // SANCTUARY (02.12.2026): zweimal da - einmal SICHTBAR auf dem
+      // Profil-Körper (Betreiber: "Nicht im Profil selbst sichtbar")
+      // und einmal im Profil-Menü.
+      expect(
+        find.text(L10n.tWithoutContext('sanctuary.eintrag')),
+        findsNWidgets(2),
+        reason:
+            'Einmal direkt auf dem Profil, einmal im Menü - nicht in den '
+            'Einstellungen.',
+      );
+    });
+
+    testWidgets('der Sanctuary-Eintrag steht SICHTBAR auf dem Profil', (
+      tester,
+    ) async {
+      await zeigeScreen(tester);
+
+      // OHNE geöffnetes Menü: die Kachel liegt im Profil-Körper.
       expect(
         find.text(L10n.tWithoutContext('sanctuary.eintrag')),
         findsOneWidget,
-        reason:
-            'Der Sanctuary liegt im Profil-Menü, nicht in den '
-            'Einstellungen.',
+        reason: 'Der Sanctuary muss auf dem Profil-Screen sichtbar sein.',
       );
+      expect(tester.takeException(), isNull);
+
+      await tester.pumpWidget(const SizedBox());
     });
 
     testWidgets('die Vorstellungs-Vorschau zeigt den Text', (tester) async {

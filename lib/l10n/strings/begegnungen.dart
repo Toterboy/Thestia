@@ -129,9 +129,7 @@ const Map<String, Map<String, String>> stringsBegegnungen = {
     'meet.idea.5': 'Etwas essen gehen',
     'meet.ideas': 'Ideen für ein erstes Treffen:',
     'meet.later': 'Vielleicht später',
-    'meet.metBody':
-        'Wir hoffen, ihr hattet eine schöne Zeit. Echte Verbindungen '
-        'statt nur Online-Reden.',
+    'meet.metBody': 'Wir hoffen, ihr hattet eine schöne Zeit.',
     'meet.metBtn': 'Wir haben uns getroffen',
     'meet.metTitle': 'Schön, dass ihr euch getroffen habt! 🎉',
     // Der Ruhemodus nach dem Treffen (Plan 0.11.0).
@@ -324,9 +322,7 @@ const Map<String, Map<String, String>> stringsBegegnungen = {
     'meet.idea.5': 'Go out for dinner',
     'meet.ideas': 'Ideas for a first meeting:',
     'meet.later': 'Maybe later',
-    'meet.metBody':
-        'We hope you had a great time. Real connections instead of just '
-        'chatting online.',
+    'meet.metBody': 'We hope you had a great time.',
     'meet.metBtn': 'We have met',
     'meet.metTitle': 'Great that you met! 🎉',
     // The quiet mode after the meeting (plan 0.11.0).
