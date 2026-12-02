@@ -220,6 +220,14 @@
     .ausblick-titel {
       font-size: 1.1rem; font-weight: 650; letter-spacing: -0.01em;
       margin: 0 0 .35rem;
+      /* KEIN Trennstrich (02.12.2026, Betreiber: "Da ist auch ein
+       * Strich im Feld mit Bald auch im Browser"): die h2-Regel setzt
+       * über jede Zwischenüberschrift einen Strich - die Überschrift
+       * steht hier aber MITTLER in der eigenen Karte, der Strich
+       * säße als Zacken im Feld. Wie bei der Galerie-Überschrift:
+       * border-top none. */
+      border-top: none;
+      padding-top: 0;
     }
     .ausblick-text {
       color: var(--muted); font-size: .95rem; line-height: 1.55;
@@ -1075,6 +1083,7 @@
               aria-label="Close full view" title="Close full view">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
       </button>
+      <div class="lichtbox-rahmen">
       <button type="button" class="lichtbox-knopf zurueck" id="lichtbox-zurueck"
               aria-label="Previous screenshot" title="Previous screenshot">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
@@ -1086,6 +1095,7 @@
       <button type="button" class="lichtbox-knopf vor" id="lichtbox-vor"
               aria-label="Next screenshot" title="Next screenshot">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+      </div>
       </button>
     </dialog>
 
@@ -1205,7 +1215,18 @@
         }
         var fig = knopf.closest('figure');
         var cap = fig ? fig.querySelector('figcaption') : null;
-        if (text && cap) text.textContent = cap.textContent;
+        if (text && cap) {
+          // DER TRENNER (02.12.2026): textContent klebt Titel und
+          // Zeile aneinander ("SubstanzPersönlichkeit") - der Titel
+          // steht im <strong>, davor gehört ein Bindestrich.
+          var starker = cap.querySelector('strong');
+          if (starker && cap.textContent.indexOf(starker.textContent) === 0) {
+            text.textContent = starker.textContent + ' - ' +
+              cap.textContent.substring(starker.textContent.length);
+          } else {
+            text.textContent = cap.textContent;
+          }
+        }
       }
       function oeffne(nr) {
         zeige(nr);

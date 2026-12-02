@@ -50,6 +50,26 @@ void main() {
           contains('<dialog class="lichtbox" id="lichtbox"'),
           reason: '$name: die Lichtbox fehlt.',
         );
+        // ZWEI BUGS VOM 02.12.2026, die dieser Wächter nie wieder
+        // zulässt:
+        // 1. Der Rahmen-Wrapper fehlte im Markup (CSS-Regel da, Element
+        //    nicht) - die Figur stand links, die Pfeile griffen ins
+        //    Leere, das Bild war nicht mittig.
+        expect(
+          html,
+          contains('<div class="lichtbox-rahmen">'),
+          reason:
+              '$name: der Rahmen-Wrapper fehlt - ohne ihn steht das Bild '
+              'nicht mittig und die Pfeile neben dem Bild.',
+        );
+        // 2. Die Bildunterschrift wurde roh verkettet
+        //    ("SubstanzPersönlichkeit") - der Trenner entsteht im
+        //    Skript aus dem <strong>-Titel.
+        expect(
+          html,
+          contains('DER TRENNER (02.12.2026'),
+          reason: '$name: die Bildunterschrift braucht ihren Trenner.',
+        );
         for (final id in const [
           'lichtbox-zu',
           'lichtbox-zurueck',
