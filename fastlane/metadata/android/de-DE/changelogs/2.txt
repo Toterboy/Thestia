@@ -1,6 +1,6 @@
 ﻿Erste Beta mit Themes, Key-Backup, Safety Center und Bild-Blur!
 
-• 6 Farbschemata (Classic WispDating, Ozean, Wald, Sonnenuntergang, Lavendel, Schiefer)
+• 6 Farbschemata (Classic, Ozean, Wald, Sonnenuntergang, Lavendel, Schiefer)
 • Verschlüsseltes E2E-Key-Backup für den Gerätewechsel
 • Safety Center mit Hilfetelefonen und Stalking-Leitfaden
 • Chat-Bilder standardmäßig verpixelt + Melde-Funktion

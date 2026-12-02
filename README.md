@@ -131,7 +131,7 @@ als Gesamtdatei (`Thestia-<Version>-play.apk` / `-fdroid.apk`) und je
 CPU-Architektur (`-arm64`, `-armv7`, `-x86_64`).
 
 Beide Varianten nutzen dieselbe App-ID und können nicht parallel
-installiert werden. Dateien mit dem alten Namen `WispDating-*` gehören zur
+installiert werden. Dateien mit dem früheren App-Namen gehören zur
 Vorgängerversion: bitte **Thestia neu installieren** (kein Update-Pfad, neue
 App-ID).
 

@@ -5,7 +5,7 @@
 | Version | Support |
 | ------- | ------- |
 | 0.9.2 und höher (Build 30+) | ✅ |
-| unter 0.9.2 (Build < 30, inkl. aller WispDating-Builds) | ❌ (End of Support – bitte Thestia neu installieren) |
+| unter 0.9.2 (Build < 30, inkl. aller Builds der Vorgänger-App) | ❌ (End of Support – bitte Thestia neu installieren) |
 
 Ältere Builds erhalten beim Start einen Update-Hinweis (serverseitiges
 Mindest-Build-Gate: `app_config.min_app_version_build = 30`,

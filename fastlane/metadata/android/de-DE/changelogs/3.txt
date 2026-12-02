@@ -15,6 +15,6 @@ NEU
 • Funke-Streak: Tage-Zähler seit dem Funke (ohne Schreibpflicht)
 • Gemeinsame Interessen im Profil hervorgehoben
 • Sichtbarer E2E-Status im Chat-Header
-• Neues rundes WispDating-Logo überall (inkl. Dark-Variante)
+• Neues rundes Logo überall (inkl. Dark-Variante)
 • Einrichtung: Gewohnheiten Schritt 5, Grundangaben Pflicht,
   Passkey/2FA dringend empfohlen

@@ -833,7 +833,7 @@ void main() {
           );
         }
 
-        // Die acht Galerie-Kacheln sind Buttons mit data-gross.
+        // Die acht Galerie-Kacheln sind Buttons mit Großansichts-Ziel.
         expect(
           RegExp('class="bild-knopf"').allMatches(html).length,
           8,

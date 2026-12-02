@@ -2,7 +2,7 @@
 
 ## Unser Anspruch
 
-WispDating ist ein Projekt über respektvolle Begegnungen – das gilt erst recht
+Thestia ist ein Projekt über respektvolle Begegnungen – das gilt erst recht
 für die Zusammenarbeit am Code. Ziel ist ein offener, freundlicher und
 diskriminierungsfreier Umfeld für alle, die beitragen möchten.
 

@@ -3249,8 +3249,8 @@ Stand 0.11.0 verwendet und wird deshalb nicht wiederverwendet.
 
      **Ein Fund, der dabei auffiel:** `notify_soft_ping_trigger` war
      seit der Secret-Umbenennung (Migration 146) **tot** - es suchte
-     `wisp_internal_secret` (gibt es nicht mehr) und schickte den
-     alten Header `x-wisp-internal`. Der manuelle „Zuzwinken" hat
+     das interne Secret unter seinem früheren Namen (gibt es nicht
+     mehr) und schickte den alten internen Header. Der manuelle „Zuzwinken" hat
      darum seit dem 06.11.2026 **keine** Meldung mehr erzeugt. Beides
      ist mit repariert.
 
@@ -3953,7 +3953,7 @@ Stand 0.11.0 verwendet und wird deshalb nicht wiederverwendet.
 - **Bilder**: Größen-, Pixel- und Dimensionsbudget werden vor dem Decode
   geprüft (`image` 4.10.1), damit eine Decompression-Bomb nicht mehr den
   Speicher des Geräts frisst
-- **WispDating-Reste** in Gradle, PWA-Manifest und Log-Tag entfernt
+- **Alte Namensreste** in Gradle, PWA-Manifest und Log-Tag entfernt
 - **Speicher-Namespaces mit abwartbarer Migration**, damit die app-weite
   Keystore-Reset-Kaskade nicht mehr greift
 
@@ -3986,8 +3986,8 @@ Stand 0.11.0 verwendet und wird deshalb nicht wiederverwendet.
   Secret)**: Client liest nur noch `SUPABASE_PUBLISHABLE_KEY`, alle
   18 Edge Functions nutzen ausschließlich die sb_-Quellen
   (`SUPABASE_SECRET_KEY` / `SUPABASE_SECRET_KEYS`, supabase-js
-  2.44.0); alle Legacy-JWT-Fallbacks sind entfernt (inkl. Secret
-  `WISP_SERVICE_ROLE_KEY`). Legacy anon/service_role-Keys im
+  2.44.0); alle Legacy-JWT-Fallbacks sind entfernt (inkl. des alten
+  Service-Role-Keys). Legacy anon/service_role-Keys im
   Dashboard deaktiviert; Migration 122 ergänzt die SELECT-Grants,
   die PostgREST für Filter-DELETEs benötigt.
 - **Versions-Support**: v0.9.0 (Build 28) ist die unterste
@@ -4117,7 +4117,7 @@ Server: Migrationen **086, 087 + 088** einspielen + Edge Functions
 
 ## 0.9.1 – Nachtrag (Build 29, 2026-09-25)
 
-- **Umbenennung WispDating zu Thestia**: neue App-ID `com.thestia.app`.
+- **Neuer Name Thestia**: neue App-ID `com.thestia.app`.
   Neuinstallation nötig, **Konto und Daten bleiben erhalten**. Passkeys
   sind an die alte Domain gebunden und mussten neu angelegt werden
 - **Chat-Hintergründe**: Muster (Punkte, Linien, Herzen, Sterne, Wellen)
@@ -4777,7 +4777,7 @@ Passkey-Konfiguration.
 
 ### Geändert
 
-- **Applogo: EINZIGE Quelle `wispdating_icon_base.png`**: Launcher-Icons
+- **Applogo: EINZIGE Quelle ist das Basis-Icon**: Launcher-Icons
   (rund, Light/Dark), Adaptive-Icon-Foreground, native Splash-Bilder und
   Notification-Icon werden jetzt ausnahmslos aus dem Basis-Icon generiert
   (verwaiste/veraltete Logo-Assets entfernt; Welcome-Screen precachte noch
