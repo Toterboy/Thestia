@@ -69,6 +69,15 @@
       document.documentElement.className = istCaptchaHost
         ? 'captcha-host'
         : 'landing-host';
+      // Nur bei IntersectionObserver UND ungehinderter Bewegung startet
+      // die Seite mit verborgenen .anim-Bereichen (Stylesheet:
+      // .js-anim) - alles andere sieht sofort alles.
+      try {
+        if ('IntersectionObserver' in window &&
+            !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          document.documentElement.className += ' js-anim';
+        }
+      } catch (e) { /* ohne Animation ansehen */ }
     })();
   </script>
   <!--
@@ -233,6 +242,113 @@
     .held-fuss a { color: var(--accent, #d62d6c); }
   
     /* ---------------------------------------------------------------
+
+        /* ==== AUSBLICK (02.12.2026): die Web-App, Version 0.12 ========= */
+    .ausblick {
+      max-width: 46rem; margin: 0 auto;
+      padding: clamp(24px, 4vw, 36px) clamp(20px, 4vw, 32px) 0;
+    }
+    .ausblick-karte {
+      position: relative; background: var(--card);
+      border: 1px solid var(--line); border-radius: var(--radius);
+      box-shadow: var(--shadow-sm); padding: clamp(18px, 3vw, 26px);
+      overflow: hidden;
+    }
+    .ausblick-marke {
+      position: absolute; top: 14px; right: 14px;
+      font-size: .7rem; font-weight: 700; letter-spacing: .07em;
+      text-transform: uppercase; color: var(--accent);
+      background: var(--accent-soft); border: 1px solid var(--accent-line);
+      border-radius: 999px; padding: 4px 10px;
+    }
+    .ausblick-titel {
+      font-size: 1.1rem; font-weight: 650; letter-spacing: -0.01em;
+      margin: 0 0 .35rem;
+    }
+    .ausblick-text {
+      color: var(--muted); font-size: .95rem; line-height: 1.55;
+      margin: 0 0 .9rem;
+    }
+    .ausblick-link {
+      color: var(--accent); font-weight: 600; font-size: .95rem;
+      text-decoration: none;
+    }
+    .ausblick-link:hover { text-decoration: underline; }
+
+    /* ==== LICHTBOX (02.12.2026): "Screenshots groß machen ..." ===== */
+    .bild-knopf {
+      display: block; width: 100%; margin: 0; padding: 0;
+      border: 0; background: none; cursor: zoom-in; font: inherit;
+      color: inherit; text-align: inherit;
+    }
+    .bild-knopf:focus-visible {
+      outline: 3px solid var(--accent); outline-offset: 3px;
+      border-radius: var(--radius-s);
+    }
+    .lichtbox {
+      display: none; border: 0; margin: 0; padding: 0;
+      width: 100vw; max-width: 100vw; height: 100vh; max-height: 100vh;
+      background: rgba(10, 8, 16, .88); overflow: hidden;
+      color: #f4f1fa;
+    }
+    .lichtbox[open] { display: flex; }
+    .lichtbox::backdrop { background: rgba(10, 8, 16, .88); }
+    .lichtbox-rahmen {
+      position: relative; width: 100%; height: 100%;
+      display: flex; align-items: center; justify-content: center;
+      box-sizing: border-box;
+      padding: clamp(52px, 8vh, 76px) clamp(14px, 4vw, 72px);
+      overflow: auto;
+    }
+    .lichtbox-figur {
+      margin: 0; display: flex; flex-direction: column;
+      align-items: center; gap: 10px;
+    }
+    .lichtbox-figur img {
+      display: block; width: auto; max-width: 100%;
+      max-height: calc(100vh - 160px);
+      border-radius: var(--radius-s); box-shadow: var(--shadow);
+      background: var(--card); cursor: zoom-in;
+    }
+    .lichtbox-figur img.gezoomt {
+      max-width: none; width: 190%; max-height: none; cursor: zoom-out;
+    }
+    .lichtbox-figur figcaption {
+      font-size: .9rem; line-height: 1.45; text-align: center;
+      color: #cfc9dd; max-width: 54ch;
+    }
+    .lichtbox-knopf {
+      position: absolute; z-index: 2;
+      width: 44px; height: 44px; border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, .4);
+      background: rgba(18, 14, 26, .72); color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; padding: 0;
+      transition: background .15s ease, transform .15s ease;
+    }
+    .lichtbox-knopf:hover {
+      background: var(--accent); border-color: var(--accent);
+      transform: scale(1.07);
+    }
+    .lichtbox-knopf svg { width: 22px; height: 22px; }
+    .lichtbox-knopf.schliessen {
+      top: clamp(10px, 2vw, 20px); right: clamp(10px, 2vw, 20px);
+    }
+    .lichtbox-knopf.zurueck {
+      left: clamp(8px, 3vw, 28px); top: 50%; transform: translateY(-50%);
+    }
+    .lichtbox-knopf.vor {
+      right: clamp(8px, 3vw, 28px); top: 50%; transform: translateY(-50%);
+    }
+    .lichtbox-knopf.zurueck:hover,
+    .lichtbox-knopf.vor:hover { transform: translateY(-50%) scale(1.07); }
+
+    /* ==== ENTHÜLL-ANIMATION (02.12.2026) =========================== */
+    .js-anim .anim { opacity: 0; transform: translateY(16px); }
+    .js-anim .anim.sichtbar {
+      opacity: 1; transform: none;
+      transition: opacity .5s ease, transform .5s ease;
+    }
 
     /* Web-Design (tool/helpers/web_theme.py) */
     /* ---------------------------------------------------------------
@@ -960,7 +1076,7 @@
 
     <main class="landing-inhalt">
 
-    <div class="held-karte">
+    <div class="held-karte anim">
       <div class="held-marke"><img src="/logo.png" alt="Thestia-Logo" width="96" height="96"></div>
       <h1 class="held-titel">Thestia</h1>
       <p class="held-text">
@@ -982,43 +1098,82 @@
       <p class="galerie-text">Die Bilder zeigen die App in der Reihenfolge, in der man sie kennenlernt - vom ersten Screen bis zum Datenschutz.</p>
       <div class="galerie-raster">
       <figure class="galerie-bild">
-        <img src="screenshots/01_willkommen.jpg" alt="Blind Date mit Substanz" loading="lazy" decoding="async" width="540" height="960">
+        <button type="button" class="bild-knopf" data-gross="screenshots/gross/01_willkommen_gross.jpg" aria-label="Blind Date mit Substanz - groß ansehen"><img src="screenshots/01_willkommen.jpg" alt="Blind Date mit Substanz" loading="lazy" decoding="async" width="540" height="960"></button>
         <figcaption><strong>Blind Date mit Substanz</strong>Persönlichkeit vor Aussehen</figcaption>
       </figure>
       <figure class="galerie-bild">
-        <img src="screenshots/02_aktuelles.jpg" alt="Dein Überblick, jeden Tag" loading="lazy" decoding="async" width="540" height="960">
+        <button type="button" class="bild-knopf" data-gross="screenshots/gross/02_aktuelles_gross.jpg" aria-label="Dein Überblick, jeden Tag - groß ansehen"><img src="screenshots/02_aktuelles.jpg" alt="Dein Überblick, jeden Tag" loading="lazy" decoding="async" width="540" height="960"></button>
         <figcaption><strong>Dein Überblick, jeden Tag</strong>Neue Nachrichten, neue Likes, neue Funken</figcaption>
       </figure>
       <figure class="galerie-bild">
-        <img src="screenshots/03_chat.jpg" alt="Euer Chat bleibt bei euch" loading="lazy" decoding="async" width="540" height="960">
+        <button type="button" class="bild-knopf" data-gross="screenshots/gross/03_chat_gross.jpg" aria-label="Euer Chat bleibt bei euch - groß ansehen"><img src="screenshots/03_chat.jpg" alt="Euer Chat bleibt bei euch" loading="lazy" decoding="async" width="540" height="960"></button>
         <figcaption><strong>Euer Chat bleibt bei euch</strong>Ende-zu-Ende-verschlüsselt</figcaption>
       </figure>
       <figure class="galerie-bild">
-        <img src="screenshots/04_entdecken.jpg" alt="Fünf Wege, einen Funken zu zünden" loading="lazy" decoding="async" width="540" height="960">
+        <button type="button" class="bild-knopf" data-gross="screenshots/gross/04_entdecken_gross.jpg" aria-label="Fünf Wege, einen Funken zu zünden - groß ansehen"><img src="screenshots/04_entdecken.jpg" alt="Fünf Wege, einen Funken zu zünden" loading="lazy" decoding="async" width="540" height="960"></button>
         <figcaption><strong>Fünf Wege, einen Funken zu zünden</strong>Von Find your Match bis Transit Spark</figcaption>
       </figure>
       <figure class="galerie-bild">
-        <img src="screenshots/05_anpassen.jpg" alt="Dein Stil, deine Farben" loading="lazy" decoding="async" width="540" height="960">
+        <button type="button" class="bild-knopf" data-gross="screenshots/gross/05_anpassen_gross.jpg" aria-label="Dein Stil, deine Farben - groß ansehen"><img src="screenshots/05_anpassen.jpg" alt="Dein Stil, deine Farben" loading="lazy" decoding="async" width="540" height="960"></button>
         <figcaption><strong>Dein Stil, deine Farben</strong>Sechs Farbschemata, Hell/System/Dunkel</figcaption>
       </figure>
       <figure class="galerie-bild">
-        <img src="screenshots/06_hell_dunkel.jpg" alt="Hell oder dunkel, ganz wie du willst" loading="lazy" decoding="async" width="540" height="960">
+        <button type="button" class="bild-knopf" data-gross="screenshots/gross/06_hell_dunkel_gross.jpg" aria-label="Hell oder dunkel, ganz wie du willst - groß ansehen"><img src="screenshots/06_hell_dunkel.jpg" alt="Hell oder dunkel, ganz wie du willst" loading="lazy" decoding="async" width="540" height="960"></button>
         <figcaption><strong>Hell oder dunkel, ganz wie du willst</strong>Drei Erscheinungsmodi: Hell, System oder Dunkel</figcaption>
       </figure>
       <figure class="galerie-bild">
-        <img src="screenshots/07_eisbrecher.jpg" alt="Eisbrecher statt Smalltalk" loading="lazy" decoding="async" width="540" height="960">
+        <button type="button" class="bild-knopf" data-gross="screenshots/gross/07_eisbrecher_gross.jpg" aria-label="Eisbrecher statt Smalltalk - groß ansehen"><img src="screenshots/07_eisbrecher.jpg" alt="Eisbrecher statt Smalltalk" loading="lazy" decoding="async" width="540" height="960"></button>
         <figcaption><strong>Eisbrecher statt Smalltalk</strong>Fragen, die man gern beantwortet</figcaption>
       </figure>
       <figure class="galerie-bild">
-        <img src="screenshots/08_datenschutz.jpg" alt="Deine Daten bleiben bei dir" loading="lazy" decoding="async" width="540" height="960">
+        <button type="button" class="bild-knopf" data-gross="screenshots/gross/08_datenschutz_gross.jpg" aria-label="Deine Daten bleiben bei dir - groß ansehen"><img src="screenshots/08_datenschutz.jpg" alt="Deine Daten bleiben bei dir" loading="lazy" decoding="async" width="540" height="960"></button>
         <figcaption><strong>Deine Daten bleiben bei dir</strong>Was erhoben wird - und was nicht</figcaption>
       </figure>
       </div>
     </section>
     <!-- /GALERIE -->
 
+    <!-- LICHTBOX (02.12.2026): ein Klick auf eine Kachel zeigt den
+         Screenshot groß - mit Pfeilen, Tastatur (Pfeiltasten, ESC),
+         Zoom (Bild antippen) und dem Fokus zurück auf die Kachel. -->
+    <dialog class="lichtbox" id="lichtbox" aria-label="Screenshot in groß">
+      <button type="button" class="lichtbox-knopf schliessen" id="lichtbox-zu"
+              aria-label="Großansicht schließen" title="Großansicht schließen">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+      <button type="button" class="lichtbox-knopf zurueck" id="lichtbox-zurueck"
+              aria-label="Vorheriges Bild" title="Vorheriges Bild">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <figure class="lichtbox-figur">
+        <img id="lichtbox-bild" alt="Blind Date mit Substanz (Großansicht)" width="1080" height="1920">
+        <figcaption id="lichtbox-text">Blind Date mit Substanz - Persönlichkeit vor Aussehen</figcaption>
+      </figure>
+      <button type="button" class="lichtbox-knopf vor" id="lichtbox-vor"
+              aria-label="Nächstes Bild" title="Nächstes Bild">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+    </dialog>
+
+    <!-- AUSBLICK: die Web-App (Version 0.12) -->
+    <section class="ausblick" aria-labelledby="ausblick-titel">
+      <div class="ausblick-karte anim">
+        <p class="ausblick-marke">In Arbeit</p>
+        <h2 class="ausblick-titel" id="ausblick-titel">Bald auch im Browser</h2>
+        <p class="ausblick-text">
+          Mit der nächsten großen Fassung (Version 0.12) kommt Thestia
+          als Web-App: für Gäste ohne Konto, direkt im Browser, ohne
+          Installation. Die Grundlage dafür liegt schon im Quellcode.
+          Was wann erscheint, steht offen in der Roadmap - das Projekt
+          macht keine Terminzusagen.
+        </p>
+        <a class="ausblick-link" href="https://github.com/Toterboy/Thestia/blob/main/ROADMAP.md">Was als Nächstes geplant ist (Roadmap)</a>
+      </div>
+    </section>
+
+
     <div class="held">
-      <div class="held-liste">
+      <div class="held-liste anim">
         <a class="held-link" href="/impressum">
           <strong>Impressum</strong>
           <span>Anbieterkennzeichnung und Kontakt (Par. 5 DDG)</span>
@@ -1063,6 +1218,100 @@
   </div>
 
   <script>
+    // ENTHÜLL-ANIMATION (02.12.2026): Abschnitte erscheinen beim
+    // Hineinscrollen. Versteckt wird NUR, wenn die Seite "js-anim"
+    // gesetzt hat (Kopf-Skript: IntersectionObserver vorhanden UND
+    // Bewegung nicht abgeschaltet) - ohne JavaScript oder mit
+    // abgeschalteter Bewegung sieht der Nutzer sofort alles.
+    (function () {
+      if (document.documentElement.className.indexOf('js-anim') < 0) return;
+      var ziele = document.querySelectorAll('.anim');
+      if (!ziele.length) return;
+      function allesSichtbar() {
+        for (var i = 0; i < ziele.length; i++) {
+          ziele[i].classList.add('sichtbar');
+        }
+      }
+      if (!('IntersectionObserver' in window)) { allesSichtbar(); return; }
+      var beobachter = new IntersectionObserver(function (eintraege) {
+        for (var i = 0; i < eintraege.length; i++) {
+          if (eintraege[i].isIntersecting) {
+            eintraege[i].target.classList.add('sichtbar');
+            beobachter.unobserve(eintraege[i].target);
+          }
+        }
+      }, { rootMargin: '0px 0px -6% 0px', threshold: 0.06 });
+      for (var j = 0; j < ziele.length; j++) beobachter.observe(ziele[j]);
+    })();
+
+    // LICHTBOX (02.12.2026, Betreiber: "Auf der Website soll man die
+    // Screenshots groß machen können, damit man die genauer sehen
+    // kann"). Pfeile, Pfeiltasten, ESC (vom <dialog>), Zoom per Klick
+    // auf das Bild und der Fokus zurück auf die Ausgangskachel.
+    (function () {
+      var kasten = document.getElementById('lichtbox');
+      if (!kasten || typeof kasten.showModal !== 'function') return;
+      var bild = document.getElementById('lichtbox-bild');
+      var text = document.getElementById('lichtbox-text');
+      var zu = document.getElementById('lichtbox-zu');
+      var zurueck = document.getElementById('lichtbox-zurueck');
+      var vor = document.getElementById('lichtbox-vor');
+      var knoepfe = document.querySelectorAll('.bild-knopf');
+      if (!bild || !knoepfe.length) return;
+      var aktuell = -1;
+
+      function zeige(nr) {
+        aktuell = (nr + knoepfe.length) % knoepfe.length;
+        var knopf = knoepfe[aktuell];
+        var rasterBild = knopf.querySelector('img');
+        bild.classList.remove('gezoomt');
+        bild.setAttribute('src', knopf.getAttribute('data-gross') || '');
+        if (rasterBild) {
+          bild.setAttribute('alt', rasterBild.getAttribute('alt') || '');
+        }
+        var fig = knopf.closest('figure');
+        var cap = fig ? fig.querySelector('figcaption') : null;
+        if (text && cap) text.textContent = cap.textContent;
+      }
+      function oeffne(nr) {
+        zeige(nr);
+        kasten.showModal();
+      }
+
+      for (var i = 0; i < knoepfe.length; i++) {
+        (function (nr) {
+          knoepfe[nr].addEventListener('click', function () { oeffne(nr); });
+        })(i);
+      }
+      if (zu) zu.addEventListener('click', function () { kasten.close(); });
+      if (zurueck) {
+        zurueck.addEventListener('click', function () { zeige(aktuell - 1); });
+      }
+      if (vor) {
+        vor.addEventListener('click', function () { zeige(aktuell + 1); });
+      }
+      // Klick auf den dunklen Rand schließt - auf das Bild selbst
+      // vergrößert es (das Bild liegt im Zentrum, der Rand ist der
+      // Rahmen).
+      kasten.addEventListener('click', function (ev) {
+        var ziel = ev.target;
+        if (ziel === kasten ||
+            (ziel.classList && ziel.classList.contains('lichtbox-rahmen'))) {
+          kasten.close();
+        }
+      });
+      kasten.addEventListener('keydown', function (ev) {
+        if (ev.key === 'ArrowLeft') { zeige(aktuell - 1); }
+        if (ev.key === 'ArrowRight') { zeige(aktuell + 1); }
+      });
+      bild.addEventListener('click', function () {
+        bild.classList.toggle('gezoomt');
+      });
+      kasten.addEventListener('close', function () {
+        if (aktuell >= 0 && knoepfe[aktuell]) knoepfe[aktuell].focus();
+      });
+    })();
+
     // Zustellung an die App: webview_flutter (Captcha.postMessage) ODER
     // flutter_inappwebview (callHandler). Ohne Channel (Browser-Test) wird
     // das Ergebnis im DOM angezeigt statt einer ReferenceError zu werfen.

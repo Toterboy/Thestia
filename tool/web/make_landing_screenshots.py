@@ -61,6 +61,17 @@ PUBLISH = ROOT / 'passkey-assets'
 BREITE = 720
 QUALITAET = 82
 
+# Die GROSSANSICHT für die Lichtbox (02.12.2026, Betreiber: "Auf der
+# Website soll man die Screenshots groß machen können, damit man die
+# genauer sehen kann"). Dieselben Kacheln in der vollen Store-Breite -
+# die Datei landet UNTERHALB der Publish-Obergrenze von 200 KB
+# (tool/checks/check_web_payload.py); bis sie passt, wird die
+# Qualität gesenkt.
+GROSS_BREITE = 1080
+GROSS_MAX = 195 * 1024
+GROSS_Q_START = 84
+GROSS_Q_MIN = 58
+
 SPRACHEN = [
     ('de-DE', PUBLISH / 'screenshots'),
     ('en-US', PUBLISH / 'en' / 'screenshots'),
@@ -92,9 +103,36 @@ def main() -> int:
                 ziel_pfad = ziel / (png.stem + '.jpg')
                 klein.save(ziel_pfad, format='JPEG', quality=QUALITAET,
                            optimize=True, progressive=True)
+
+                # Die GROSSANSICHT für die Lichtbox. Der Unterordner
+                # ist wichtig: der Web-Test zählt die Bilder in
+                # screenshots/ (genau acht) mit listSync() - ohne
+                # Unterordner wären es sechzehn und der Test rot.
+                gross_dir = ziel / 'gross'
+                gross_dir.mkdir(exist_ok=True)
+                gross_hoehe = round(im.height * GROSS_BREITE / im.width)
+                gross = im.resize((GROSS_BREITE, gross_hoehe),
+                                  Image.LANCZOS)
+                gross_pfad = gross_dir / (png.stem + '_gross.jpg')
+                q = GROSS_Q_START
+                while True:
+                    gross.save(gross_pfad, format='JPEG', quality=q,
+                               optimize=True, progressive=True)
+                    if (gross_pfad.stat().st_size <= GROSS_MAX
+                            or q <= GROSS_Q_MIN):
+                        break
+                    q -= 6
+                if gross_pfad.stat().st_size > GROSS_MAX:
+                    print(' X %s: %d B - zu groß selbst bei '
+                          'Qualität %d' % (gross_pfad.name,
+                                            gross_pfad.stat().st_size, q))
+                    return 1
             anzahl += 1
             print('  %s %-22s %d B' % (sprache, ziel_pfad.name,
                                        ziel_pfad.stat().st_size))
+            print('  %s %-22s %d B (gross, q%d)'
+                  % (sprache, gross_pfad.name,
+                     gross_pfad.stat().st_size, q))
 
     # Gegenprobe: Die Landing-Seiten verweisen auf genau diese Dateien.
     for seite, basis in (('passkey-assets/index.html', 'screenshots'),
@@ -106,13 +144,15 @@ def main() -> int:
         text = p.read_text(encoding='utf-8')
         import re
         pfade = re.findall(r'src="(screenshots/[^"]+)"', text)
+        grosspfade = re.findall(r'data-gross="([^"]+)"', text)
         if not pfade:
             fehlend.append('%s: keine Bildpfade gefunden' % seite)
             continue
-        for pfad in pfade:
+        for pfad in pfade + grosspfade:
             if not (p.parent / pfad).is_file():
                 fehlend.append('%s: %s fehlt' % (seite, pfad))
-        print('  %s: %d Bildpfade geprueft' % (seite, len(pfade)))
+        print('  %s: %d Bildpfade und %d Grosspfade geprueft'
+              % (seite, len(pfade), len(grosspfade)))
 
     print()
     if fehlend:
