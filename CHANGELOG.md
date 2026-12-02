@@ -16,6 +16,17 @@ können sich Schnittstellen und Verhalten jederzeit ändern.
 > den Texten (unten) gehören zum selben Build, weil sie mit der neuen
 > Funktion ausgeliefert werden.
 
+## [0.11.0] – Härten, schützen, ankommen (Build 76, 2026-12-02)
+
+> **Warum der zweite Build derselben Nummer?** v0.11.0 wurde noch
+> nie veröffentlicht (kein Store-Eintrag, kein GitHub-Release) –
+> solange die Fassung draußen ist, zählt die Build-Nummer hoch,
+> der Versionname bleibt. Build 76 bringt die Sicherheits- und
+> Jugendschutz-Arbeit vom 01./02.12.2026 erstmals aufs Gerät: die
+> Direkt-Chat-Nachrichten kommen wieder an, das Zeitfenster der
+> Eltern gilt serverseitig überall, und die Elternfreigabe
+> akzeptiert keine Aliasse des eigenen Postfachs mehr.
+
 ### Sicherheit (01.12.2026) – Das SDK-Update ist durch
 
 - **Flutter 3.47.9 / Dart 3.13.7 sind jetzt überall die getestete

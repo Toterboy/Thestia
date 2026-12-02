@@ -210,8 +210,8 @@ Write-Host "    Config: $($ConfigDefines.Count) Defines aus .env (nicht gebuende
 # woher er sie genommen hat - ein Release, der ohne Signatur gebaut
 # würde, fällt damit sofort auf.
 try {
-    # Die Geheimnis-Hilfe liegt in tool/hilfen/.
-    $secretStatus = & python (Join-Path $projectRoot 'tool\hilfen\keystore_secrets.py') --status 2>$null
+    # Die Geheimnis-Hilfe liegt in tool/helpers/.
+    $secretStatus = & python (Join-Path $projectRoot 'tool\helpers\keystore_secrets.py') --status 2>$null
     if ($secretStatus) { Write-Host "    Signierung: $secretStatus" }
 } catch {
     Write-Host "    Signierung: Status nicht ermittelbar (kein Python?)" -ForegroundColor Yellow
@@ -352,7 +352,7 @@ function Assert-PublicSafe {
                "(Provenienz-Marker). Ein Admin-Build darf nicht in den " +
                "oeffentlichen Ablageort. Im geteilten Output-Verzeichnis " +
                "noch einmal ohne -AdminUUID bauen, dann pruefen: " +
-               "python tool\check_release_artifacts.py")
+               "python tool\checks\check_release_artifacts.py")
     }
 
     $secret = $AdminUUID
@@ -363,7 +363,7 @@ function Assert-PublicSafe {
             throw ("ABGEBROCHEN: $DestLabel enthaelt die Admin-UUID. Das " +
                    "ist ein Admin-Build und darf nicht in den " +
                    "oeffentlichen Ablageort. Ohne -AdminUUID neu bauen " +
-                   "und pruefen: python tool\check_release_artifacts.py")
+                   "und pruefen: python tool\checks\check_release_artifacts.py")
         }
     } else {
         # ${DestLabel}: die geschweiften Klammern sind Pflicht. Ohne sie

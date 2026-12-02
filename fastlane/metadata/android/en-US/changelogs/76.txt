@@ -1,0 +1,8 @@
+Direct-chat messages arrive again
+
+If you were connected directly to someone, messages never took that
+path – the server always delivered them as a fallback. That is fixed.
+
+For teenagers, the parental usage time now also applies outside the
+Dating Hour – enforced server-side for sparks, likes and relay. Parent
+consent no longer accepts aliases of the account's own mailbox.

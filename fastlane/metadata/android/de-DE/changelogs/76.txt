@@ -1,0 +1,9 @@
+Nachrichten im Direkt-Chat kommen wieder an
+
+Wer direkt verbunden war, bekam vorher keine Nachricht über den
+direkten Weg – der Server musste sie immer als Rückfall zustellen.
+Das ist behoben.
+
+Für Jugendliche gilt die Nutzungszeit der Eltern jetzt auch außerhalb
+der Dating Hour – serverseitig, bei Funken, Likes und Relay. Die
+Elternfreigabe akzeptiert keine Aliasse des eigenen Postfachs mehr.
