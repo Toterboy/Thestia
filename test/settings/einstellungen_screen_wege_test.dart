@@ -424,7 +424,8 @@ void main() {
       expect(
         find.text(L10n.tWithoutContext('settings.showMusicLiked')),
         findsOneWidget,
-        reason: 'Im Untermenü stehen die sieben Schalter - dort, wo sie '
+        reason:
+            'Im Untermenü stehen die sieben Schalter - dort, wo sie '
             'der Betreiber haben will (02.12.2026).',
       );
     });
@@ -447,7 +448,8 @@ void main() {
       expect(
         find.byType(TastaturEinstellungen),
         findsOneWidget,
-        reason: 'Der Untermenü-Screen bringt die Tastatur-Einstellungen '
+        reason:
+            'Der Untermenü-Screen bringt die Tastatur-Einstellungen '
             'mit (02.12.2026).',
       );
     });

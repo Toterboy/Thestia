@@ -292,7 +292,8 @@ void main() {
       expect(
         find.text(L10n.tWithoutContext('sanctuary.eintrag')),
         findsOneWidget,
-        reason: 'Der Sanctuary liegt im Profil-Menü, nicht in den '
+        reason:
+            'Der Sanctuary liegt im Profil-Menü, nicht in den '
             'Einstellungen.',
       );
     });

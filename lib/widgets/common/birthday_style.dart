@@ -598,11 +598,7 @@ class BirthdayChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            Icons.cake_outlined,
-            size: 14,
-            color: fg,
-          ),
+          Icon(Icons.cake_outlined, size: 14, color: fg),
           const SizedBox(width: 6),
           // Flexible: der Text darf umbrechen. Ohne das wäre der Chip
           // bei großer Schrift (bis 3,2x) breiter als der Bildschirm -

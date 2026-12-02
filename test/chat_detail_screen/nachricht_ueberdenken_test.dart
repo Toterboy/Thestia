@@ -357,8 +357,9 @@ void main() {
       );
       expect(
         knopf.color,
-        Theme.of(tester.element(find.byType(SecureComposer))).colorScheme
-            .primary,
+        Theme.of(
+          tester.element(find.byType(SecureComposer)),
+        ).colorScheme.primary,
         reason:
             'Bei eingeschaltetem Prüfen steht das Symbol in der '
             'Akzentfarbe - das ist der ablesbare Zustand.',

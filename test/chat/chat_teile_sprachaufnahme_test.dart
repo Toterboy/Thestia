@@ -117,8 +117,8 @@ void main() {
   /// Tippt das Mikrofon an und wartet, bis die Aufnahme läuft.
   Future<void> aufnahmeStarten(WidgetTester tester) async {
     await tester.tap(find.byIcon(Icons.add_circle_outline));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byIcon(Icons.mic));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.mic));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
   }

@@ -601,9 +601,7 @@ class ProfileScreen extends ConsumerWidget {
                               child: Column(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  BirthdayChip(
-                                    style: profile.birthdayStyle,
-                                  ),
+                                  BirthdayChip(style: profile.birthdayStyle),
                                   const SizedBox(height: 6),
                                   Text(
                                     L10n.t(
@@ -618,11 +616,10 @@ class ProfileScreen extends ConsumerWidget {
                                         .textTheme
                                         .labelLarge
                                         ?.copyWith(
-                                          color:
-                                              BirthdayStyle.foregroundFor(
-                                                profile.birthdayStyle,
-                                                context,
-                                              ),
+                                          color: BirthdayStyle.foregroundFor(
+                                            profile.birthdayStyle,
+                                            context,
+                                          ),
                                           fontWeight: FontWeight.w600,
                                         ),
                                   ),
