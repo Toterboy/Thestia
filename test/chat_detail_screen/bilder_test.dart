@@ -150,11 +150,17 @@ void main() {
   }
 
   /// Tippt auf den Bild-Knopf in der Eingabeleiste.
+  ///
+  /// 02.12.2026: Foto steckt im "+"/-Menü - erst das Menü, dann der
+  /// Eintrag (derselbe Handgriff wie beim Sprachnachricht-Start).
   Future<void> bildeKnopfTippen(WidgetTester tester) async {
-    final knopf = find.byTooltip(L10n.tWithoutContext('chat.imageSend'));
-    await tester.ensureVisible(knopf);
+    final menue = find.byTooltip(L10n.tWithoutContext('chat.attach'));
+    await tester.ensureVisible(menue);
     await tester.pump();
-    await tester.tap(knopf);
+    await tester.tap(menue);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text(L10n.tWithoutContext('chat.imageSend')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
   }

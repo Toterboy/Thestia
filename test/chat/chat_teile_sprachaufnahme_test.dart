@@ -116,7 +116,9 @@ void main() {
 
   /// Tippt das Mikrofon an und wartet, bis die Aufnahme läuft.
   Future<void> aufnahmeStarten(WidgetTester tester) async {
-    await tester.tap(find.byIcon(Icons.mic));
+    await tester.tap(find.byIcon(Icons.add_circle_outline));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.mic));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
   }
@@ -424,6 +426,8 @@ void main() {
       // EIN PUMP GENÜGT: Die Kette bleibt am zögerlichen Start hängen
       // (echte hunderte Millisekunden am Gerät) - die Wartezeit des
       // Standard-Aufbaus würde den Start hier schon fertig lassen.
+      await tester.tap(find.byIcon(Icons.add_circle_outline));
+      await tester.pumpAndSettle();
       await tester.tap(find.byIcon(Icons.mic));
       await tester.pump();
       // SOFORT WEG: Der Nutzer drückt zurück, während das Plugin noch

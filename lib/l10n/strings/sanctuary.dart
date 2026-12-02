@@ -36,7 +36,8 @@ const Map<String, Map<String, String>> stringsSanctuary = {
         'Der Import und der Krisenhinweis funktionieren schon.',
     'sanctuary.katalogHinweis':
         'Die App lädt nichts herunter. Diese Modelle sind ein Vorschlag - '
-        'die Datei holst du dir selbst (Browser, Dateimanager oder PC).',
+        'die Datei holst du dir selbst (Browser, Dateimanager oder PC), '
+        'im Format .gguf.',
     'sanctuary.katalogTitel': 'Empfohlene Modelle',
     'sanctuary.kriseHoch':
         'Es klingt, als ginge es dir gerade sehr schlecht. Bitte rede mit '
@@ -70,7 +71,8 @@ const Map<String, Map<String, String>> stringsSanctuary = {
     'sanctuary.modellGroesse': '{mb} MB',
     'sanctuary.modellImportHinweis':
         'Du lädst die Datei selbst herunter (Browser, Dateimanager oder '
-        'PC) und wählst sie hier aus. Die App lädt nichts selbst herunter.',
+        'PC) und wählst sie hier aus - es muss eine .gguf-Datei sein. Die '
+        'App lädt nichts selbst herunter.',
     'sanctuary.modellImportieren': 'Modell importieren',
     'sanctuary.modellLoeschen': 'Löschen',
     'sanctuary.modelleLeer': 'Noch kein Modell importiert.',
@@ -129,7 +131,7 @@ const Map<String, Map<String, String>> stringsSanctuary = {
         'and the crisis notice already work.',
     'sanctuary.katalogHinweis':
         'The app downloads nothing. These models are a suggestion - get the '
-        'file yourself (browser, file manager or PC).',
+        'file yourself (browser, file manager or PC), as a .gguf file.',
     'sanctuary.katalogTitel': 'Recommended models',
     'sanctuary.kriseHoch':
         'It sounds like things are very hard for you right now. Please talk '
@@ -163,7 +165,8 @@ const Map<String, Map<String, String>> stringsSanctuary = {
     'sanctuary.modellGroesse': '{mb} MB',
     'sanctuary.modellImportHinweis':
         'You download the file yourself (browser, file manager or PC) and '
-        'pick it here. The app downloads nothing on its own.',
+        'pick it here - it must be a .gguf file. The app downloads nothing '
+        'on its own.',
     'sanctuary.modellImportieren': 'Import a model',
     'sanctuary.modellLoeschen': 'Delete',
     'sanctuary.modelleLeer': 'No model imported yet.',

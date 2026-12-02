@@ -126,7 +126,15 @@ void main() {
     testWidgets('die Leertaste liefert ein Leerzeichen', (tester) async {
       final sammel = await zeige(tester);
 
-      await tester.tap(find.text(L10n.tWithoutContext('keyboard.space')));
+      // 02.12.2026: Die Leertaste ist sichtbar BLANK (wie beim
+      // System) - getippt wird über ihren Screenreader-Namen.
+      await tester.tap(
+        find.byWidgetPredicate(
+          (w) =>
+              w is Semantics &&
+              w.properties.label == L10n.tWithoutContext('keyboard.space'),
+        ),
+      );
       await tester.pump();
 
       expect(sammel.zeichen, [' ']);

@@ -33,6 +33,7 @@ import 'package:thestia/providers/profile/profile_provider.dart';
 import 'package:thestia/providers/settings/settings_provider.dart';
 import 'package:thestia/services/storage/local_storage.dart';
 import 'package:thestia/services/storage/secure_storage.dart';
+import 'package:thestia/screens/settings/public_profile_screen.dart';
 import 'package:thestia/widgets/settings/privacy_section.dart';
 
 import '../support/plugin_mocks.dart';
@@ -65,6 +66,10 @@ void main() {
     bool readOnly = false,
     double? maxHeight,
     int alter = 31,
+    // 02.12.2026: Die sieben öffentlichen Schalter leben jetzt im
+    // eigenen Untermenü (PublicProfileScreen) - wer sie testet, baut
+    // DAS, sonst stehen sie nicht im Baum.
+    bool nurOeffentlichesProfil = false,
   }) async {
     await tester.binding.setSurfaceSize(const Size(390, 1400));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -88,14 +93,17 @@ void main() {
       UncontrolledProviderScope(
         container: container,
         child: MaterialApp(
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: PrivacySectionCard(
-                readOnly: readOnly,
-                maxHeight: maxHeight,
-              ),
-            ),
-          ),
+          home: nurOeffentlichesProfil
+              // Das Untermenü bringt seinen eigenen Scaffold mit.
+              ? const PublicProfileScreen()
+              : Scaffold(
+                  body: SingleChildScrollView(
+                    child: PrivacySectionCard(
+                      readOnly: readOnly,
+                      maxHeight: maxHeight,
+                    ),
+                  ),
+                ),
         ),
       ),
     );
@@ -276,7 +284,7 @@ void main() {
 
   group('Die Schalter des öffentlichen Profils', () {
     testWidgets('jeder Punkt lässt sich einzeln abschalten', (tester) async {
-      await zeigeAbschnitt(tester);
+      await zeigeAbschnitt(tester, nurOeffentlichesProfil: true);
 
       final schalter = find.ancestor(
         of: find.text(L10n.tWithoutContext('settings.showMusicLiked')),

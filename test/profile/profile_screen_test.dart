@@ -20,6 +20,7 @@ import 'package:thestia/providers/profile/profile_provider.dart';
 import 'package:thestia/screens/profile/profile_screen.dart';
 import 'package:thestia/services/storage/local_storage.dart';
 import 'package:thestia/services/storage/secure_storage.dart';
+import 'package:thestia/widgets/common/birthday_style.dart';
 
 import '../support/plugin_mocks.dart';
 
@@ -285,6 +286,15 @@ void main() {
         find.text(L10n.tWithoutContext('profile.menu.introPreview')),
         findsOneWidget,
       );
+      // SANCTUARY (02.12.2026, Betreiber: "Der Sanctuary Screen soll
+      // auf dem Mein Profil Screen sein statt in den Einstellungen
+      // versteckt") - der Eintrag steht jetzt hier im Profil-Menü.
+      expect(
+        find.text(L10n.tWithoutContext('sanctuary.eintrag')),
+        findsOneWidget,
+        reason: 'Der Sanctuary liegt im Profil-Menü, nicht in den '
+            'Einstellungen.',
+      );
     });
 
     testWidgets('die Vorstellungs-Vorschau zeigt den Text', (tester) async {
@@ -333,6 +343,22 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(tester.takeException(), isNull);
+
+      // DER CHIP UND DER STIL-NAME (02.12.2026, Betreiber: "Sieht
+      // nicht so aus wie bei der Auswahl"): Im Geburtstags-Modus erscheint
+      // der Stil-Chip UND der Stil-Name steht da wie in der Auswahl.
+      expect(
+        find.byType(BirthdayChip),
+        findsOneWidget,
+        reason: 'Der Gratulations-Chip gehört in die Geburtstags-Vorschau.',
+      );
+      expect(
+        find.text(L10n.tWithoutContext('birthday.style.classic')),
+        findsOneWidget,
+        reason:
+            'Der Stil-Name muss stehen wie in der Auswahl - das Fixture '
+            'trägt den Stil Klassisch.',
+      );
 
       // Das Schließen-Icon bringt die Vorschau wieder weg.
       await tester.tap(find.byIcon(Icons.close));

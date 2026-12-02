@@ -113,7 +113,12 @@ void main() {
     );
 
     // DER BILD-KNOPF: erst die Frage nach der Quelle.
-    await tester.tap(find.byTooltip(L10n.tWithoutContext('chat.imageSend')));
+    // (02.12.2026: Foto steckt im "+"/-Menü - erst das Menü öffnen,
+    // dann den Eintrag antippen.)
+    await tester.tap(find.byTooltip(L10n.tWithoutContext('chat.attach')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text(L10n.tWithoutContext('chat.imageSend')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text(L10n.tWithoutContext('chat.gallery')));

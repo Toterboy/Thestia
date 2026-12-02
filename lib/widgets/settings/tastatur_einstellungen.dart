@@ -254,7 +254,9 @@ class _TastaturVorschau extends StatelessWidget {
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: eigene ? flaeche : scheme.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(6),
+                      // 02.12.2026: dieselbe Rundung wie die echte
+                      // Tastatur (dort 10 statt 6).
+                      borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
                       z,

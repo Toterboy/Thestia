@@ -333,8 +333,16 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
     '🎂',
   ];
 
+  /// Eine Tastaturzeile.
+  ///
+  /// FESTE TASTENHÖHE (02.12.2026, Betreiber: "Die eigene
+  /// In-App-Tastatur sieht noch immer grauenhaft aus!"): Die Höhe der
+  /// Tasten steht jetzt in [_KeyCap] - vorher ergab sie sich aus dem
+  /// Inhalt, die Buchstabenzeilen waren höher als die Symbolzeilen und
+  /// die Tastatur wirkte unruhig. Der Zeilenabstand wächst von 2 auf 3
+  /// (die Tasten stehen jetzt ohnehin auf fester Höhe).
   Widget _row(List<Widget> children) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 2),
+    padding: const EdgeInsets.symmetric(vertical: 3),
     child: Row(children: children),
   );
 
@@ -375,7 +383,9 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
       enter: enter,
       child: Icon(
         icon,
-        size: 20,
+        // GLEICHES GEWICHT WIE DIE BUCHSTABEN (02.12.2026): 20 statt
+        // 22 Pixel sah neben den 22er-Buchstaben verloren aus.
+        size: 22,
         color: enter ? palette.enterText : palette.text,
       ),
     );
@@ -532,10 +542,11 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
           label: L10n.t(context, 'keyboard.space'),
           farben: _farben,
           onTap: () => widget.onCharacter(' '),
-          child: Text(
-            L10n.t(context, 'keyboard.space'),
-            style: TextStyle(fontSize: 14, color: _farben(context).text),
-          ),
+          // SICHTBAR LEER wie beim System (02.12.2026): Auf der
+          // breitesten Taste stand das Wort "Leertaste" gedruckt -
+          // die Systemtastatur lässt sie blank. Der Name für den
+          // Screenreader bleibt (Semantics-Label über [_KeyCap]).
+          child: const SizedBox.shrink(),
         ),
       ]),
     );
@@ -630,6 +641,9 @@ class _KeyCap extends StatelessWidget {
   /// sich nicht selbst um).
   final _TastaturFarben Function(BuildContext context) farben;
 
+  /// Die feste Höhe jeder Taste (Systemtastatur: rund 46 dp).
+  static const double _tasteHoehe = 46;
+
   @override
   Widget build(BuildContext context) {
     final palette = farben(context);
@@ -649,19 +663,31 @@ class _KeyCap extends StatelessWidget {
           // DER ABSTAND (27.11.2026): Die Systemtastatur lässt zwischen
           // den Tasten etwas Luft - ohne sie kleben die Tasten
           // aneinander und die Tastatur sieht aus wie eine Tabelle.
-          padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 4),
-          child: Material(
-            color: flaeche,
-            borderRadius: BorderRadius.circular(8),
-            // DER SCHATTEN: Die Tasten der Systemtastatur stehen
-            // reliefartig - ein feiner Schatten unter der Taste macht
-            // den Unterschied.
-            elevation: 1,
-            shadowColor: Colors.black.withValues(alpha: 0.25),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: onTap,
-              child: Center(child: child),
+          // Vertikal gibt der Abstand jetzt die Zeilenluft (die Höhe
+          // der Taste selbst steht in [_tasteHoehe]).
+          padding: const EdgeInsets.symmetric(horizontal: 3),
+          child: SizedBox(
+            // DIE FESTE HÖHE (02.12.2026): 46 Pixel wie beim System -
+            // vorher wuchs die Taste mit ihrem Inhalt, Buchstaben-
+            // und Symbolzeilen hatten unterschiedliche Höhen, und die
+            // Tastatur wirkte zusammenhanglos ("grauenhaft"). Jetzt
+            // steht jede Taste auf derselben Grundlinie.
+            height: _tasteHoehe,
+            child: Material(
+              color: flaeche,
+              // Etwas rundere Ecken als vorher (8 -> 10): die Tasten
+              // sind jetzt höher, mit 8 wirkten sie gedrückt.
+              borderRadius: BorderRadius.circular(10),
+              // DER SCHATTEN: Die Tasten der Systemtastatur stehen
+              // reliefartig - vorher elevation 1 bei 25 % Schwarz,
+              // was bei der neuen Höhe verpuffte.
+              elevation: 2,
+              shadowColor: Colors.black.withValues(alpha: 0.3),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: onTap,
+                child: Center(child: child),
+              ),
             ),
           ),
         ),

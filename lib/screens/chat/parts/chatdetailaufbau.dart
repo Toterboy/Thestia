@@ -960,33 +960,11 @@ extension _ChatDetailScreenBuild on _ChatDetailScreenState {
                       })
                     : L10n.t(context, 'chat.hint'),
                 onSend: _send,
-                leading: <Widget>[
-                  // Der Extra-Knopf "Nachricht überdenken" (26.11.2026) -
-                  // er steht nur da, wenn die Einstellung ihn braucht.
-                  ..._nachrichtPruefKnopf(),
-                  IconButton(
-                    icon: const Icon(Icons.image),
-                    tooltip: L10n.t(context, 'chat.imageSend'),
-                    // E: Während eines Uploads deaktivieren.
-                    onPressed: _uploadingImage ? null : _pickImage,
-                  ),
-                  IconButton(
-                    icon: Icon(_recording ? Icons.stop : Icons.mic),
-                    tooltip: _recording
-                        ? L10n.t(context, 'chat.voiceStopSend')
-                        : L10n.t(context, 'chat.voiceTooltip'),
-                    color: _recording ? Colors.red : null,
-                    onPressed: _toggleRecord,
-                  ),
-                  // D: Separater "X"-Abbrechen-Button während der Aufnahme.
-                  if (_recording)
-                    IconButton(
-                      icon: const Icon(Icons.close),
-                      tooltip: L10n.t(context, 'chat.voiceCancel'),
-                      color: Colors.red,
-                      onPressed: _cancelRecording,
-                    ),
-                ],
+                // Die Symbol-Leiste (Tastatur, Überdenken mit Zustand,
+                // "+"-Menü für Foto/Sprache) ist ein eigener Teil -
+                // 02.12.2026 wäre die Hauptdatei sonst über die
+                // 1000-Zeilen-Grenze gekommen.
+                leading: _eingabeLeading(),
                 // E: Während des Bild-Uploads Ladeindikator statt Senden.
                 showSendSpinner: _uploadingImage,
               ),

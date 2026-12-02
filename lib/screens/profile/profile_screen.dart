@@ -336,6 +336,20 @@ class ProfileScreen extends ConsumerWidget {
                   _showIntroPreview(context, ref, profile);
                 },
               ),
+              // DER SANCTUARY (02.12.2026, Betreiber: "Der Sanctuary
+              // Screen soll auf dem Mein Profil Screen sein statt in den
+              // Einstellungen versteckt") - der stille Raum gehört zur
+              // Person, nicht zur Konfiguration. Er läuft vollständig
+              // auf dem Gerät (kein Server, kein Konto).
+              ListTile(
+                leading: const Icon(Icons.spa_outlined),
+                title: Text(L10n.t(context, 'sanctuary.eintrag')),
+                subtitle: Text(L10n.t(context, 'sanctuary.eintragSub')),
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  context.push(AppRoutes.sanctuary);
+                },
+              ),
             ],
           ),
         ),
@@ -574,13 +588,47 @@ class ProfileScreen extends ConsumerWidget {
                       },
                     ),
                   ),
-                  // Der Chip weist den aktiven Stil aus (wie im echten Profil).
+                  // Der Chip weist den aktiven Stil aus (wie im echten
+                  // Profil) - zusammen mit dem Stil-Namen, so wie er in
+                  // der AUSWAHL steht (Betreiber 02.12.2026: "Sieht
+                  // nicht so aus wie bei der Auswahl").
                   ValueListenableBuilder<bool>(
                     valueListenable: geburtstag,
                     builder: (context, istGeburtstag, _) => istGeburtstag
-                        ? const Padding(
-                            padding: EdgeInsets.only(top: 10),
-                            child: Center(child: BirthdayChip()),
+                        ? Padding(
+                            padding: const EdgeInsets.only(top: 10),
+                            child: Center(
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  BirthdayChip(
+                                    style: profile.birthdayStyle,
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    L10n.t(
+                                      context,
+                                      BirthdayStyle.labelKey(
+                                        BirthdayStyle.orDefault(
+                                          profile.birthdayStyle,
+                                        ),
+                                      ),
+                                    ),
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelLarge
+                                        ?.copyWith(
+                                          color:
+                                              BirthdayStyle.foregroundFor(
+                                                profile.birthdayStyle,
+                                                context,
+                                              ),
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                  ),
+                                ],
+                              ),
+                            ),
                           )
                         : const SizedBox.shrink(),
                   ),
@@ -603,7 +651,20 @@ class ProfileScreen extends ConsumerWidget {
                           '${profile.name}${profile.age != null ? ', ${profile.age}' : ''}'
                           '${genderName.isNotEmpty ? ' · $genderName' : ''}'
                           '${stateSuffix(profile)}',
-                          style: Theme.of(context).textTheme.titleMedium,
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(
+                                // AUF dem Stil-Verlauf: die lesbare
+                                // Farbe des Stils (Vorher: die Theme-
+                                // Farbe - bei midnight/mono stand dunkler
+                                // Text auf dem dunklen Verlauf und fiel
+                                // kaum auf).
+                                color: istGeburtstag
+                                    ? BirthdayStyle.foregroundFor(
+                                        profile.birthdayStyle,
+                                        context,
+                                      )
+                                    : null,
+                              ),
                           textAlign: TextAlign.center,
                         );
                       },
@@ -653,6 +714,17 @@ class ProfileScreen extends ConsumerWidget {
                   ],
                   const SizedBox(height: 24),
                   Card(
+                    // AUF dem Stil-Verlauf: die Karte wird halbtransparent
+                    // in der lesbaren Farbe des Stils - vorher schob sich
+                    // eine hellgraue Material-Karte vor den dunklen
+                    // Verlauf (midnight/mono) und der Titel darin stand
+                    // in Theme-Farbe auf falschem Grund.
+                    color: istGeburtstag
+                        ? BirthdayStyle.foregroundFor(
+                            profile.birthdayStyle,
+                            context,
+                          ).withValues(alpha: 0.10)
+                        : null,
                     child: Padding(
                       padding: const EdgeInsets.all(16),
                       child: Column(
@@ -660,7 +732,15 @@ class ProfileScreen extends ConsumerWidget {
                         children: [
                           Text(
                             L10n.t(context, 'profile.preview.aboutMe'),
-                            style: Theme.of(context).textTheme.titleMedium,
+                            style: Theme.of(context).textTheme.titleMedium
+                                ?.copyWith(
+                                  color: istGeburtstag
+                                      ? BirthdayStyle.foregroundFor(
+                                          profile.birthdayStyle,
+                                          context,
+                                        )
+                                      : null,
+                                ),
                           ),
                           const SizedBox(height: 8),
                           Text(
@@ -675,6 +755,12 @@ class ProfileScreen extends ConsumerWidget {
                   if (profile.interests.isNotEmpty) ...[
                     const SizedBox(height: 12),
                     Card(
+                      color: istGeburtstag
+                          ? BirthdayStyle.foregroundFor(
+                              profile.birthdayStyle,
+                              context,
+                            ).withValues(alpha: 0.10)
+                          : null,
                       child: Padding(
                         padding: const EdgeInsets.all(16),
                         child: Column(
@@ -682,7 +768,15 @@ class ProfileScreen extends ConsumerWidget {
                           children: [
                             Text(
                               L10n.t(context, 'profile.preview.interests'),
-                              style: Theme.of(context).textTheme.titleMedium,
+                              style: Theme.of(context).textTheme.titleMedium
+                                  ?.copyWith(
+                                    color: istGeburtstag
+                                        ? BirthdayStyle.foregroundFor(
+                                            profile.birthdayStyle,
+                                            context,
+                                          )
+                                        : null,
+                                  ),
                             ),
                             const SizedBox(height: 12),
                             InterestChips(interests: profile.interests),
@@ -695,7 +789,12 @@ class ProfileScreen extends ConsumerWidget {
                   Text(
                     L10n.t(context, 'profile.preview.note'),
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      color: istGeburtstag
+                          ? BirthdayStyle.foregroundFor(
+                              profile.birthdayStyle,
+                              context,
+                            ).withValues(alpha: 0.85)
+                          : Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                     textAlign: TextAlign.center,
                   ),

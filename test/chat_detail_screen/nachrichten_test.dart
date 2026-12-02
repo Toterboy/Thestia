@@ -251,6 +251,8 @@ void main() {
         chat.notifier,
       );
 
+      await tester.tap(find.byIcon(Icons.add_circle_outline));
+      await tester.pumpAndSettle();
       await tester.tap(find.byIcon(Icons.mic));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
@@ -292,6 +294,8 @@ void main() {
         chat.notifier,
       );
 
+      await tester.tap(find.byIcon(Icons.add_circle_outline));
+      await tester.pumpAndSettle();
       await tester.tap(find.byIcon(Icons.mic));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
@@ -360,6 +364,8 @@ void main() {
         chat.notifier,
       );
 
+      await tester.tap(find.byIcon(Icons.add_circle_outline));
+      await tester.pumpAndSettle();
       await tester.tap(find.byIcon(Icons.mic));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
@@ -409,6 +415,8 @@ void main() {
         chat.notifier,
       );
 
+      await tester.tap(find.byIcon(Icons.add_circle_outline));
+      await tester.pumpAndSettle();
       await tester.tap(find.byIcon(Icons.mic));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));

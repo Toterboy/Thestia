@@ -14,7 +14,10 @@
 // WAS HIER GEPRÜFT WIRD:
 //   * der Ruhemodus wird angezeigt und lässt sich beenden,
 //   * das Abmelden führt zum Login,
-//   * der Sanctuary-Eintrag öffnet den stillen Raum,
+//   * der Sanctuary-Eintrag fehlt in den Einstellungen (er steht seit
+//     02.12.2026 im Profil-Menü),
+//   * die beiden neuen Untermenüs ("Was andere über mich sehen" und
+//     Tastatur) öffnen sich von den Einstellungen,
 //   * die Wiederherstellung fragt nach, stellt her und meldet den
 //     Erfolg - ein Scheitern wird ebenfalls gemeldet,
 //   * die Passkey-Erstellung verlangt erst den Code - und ein
@@ -37,7 +40,10 @@ import 'package:thestia/providers/auth/auth_provider.dart';
 import 'package:thestia/providers/profile/profile_provider.dart';
 import 'package:thestia/providers/settings/settings_provider.dart';
 import 'package:thestia/routing/app_router.dart';
+import 'package:thestia/screens/settings/public_profile_screen.dart';
 import 'package:thestia/screens/settings/settings_screen.dart';
+import 'package:thestia/screens/settings/tastatur_screen.dart';
+import 'package:thestia/widgets/settings/tastatur_einstellungen.dart';
 import 'package:thestia/services/auth/mfa_service.dart';
 import 'package:thestia/services/chat/encryption_service.dart';
 import 'package:thestia/services/chat/prekey_service.dart';
@@ -231,6 +237,15 @@ void main() {
           builder: (context, state) =>
               const Scaffold(body: Center(child: Text('Der stille Raum'))),
         ),
+        // Die beiden Untermenüs (02.12.2026).
+        GoRoute(
+          path: AppRoutes.publicProfile,
+          builder: (context, state) => const PublicProfileScreen(),
+        ),
+        GoRoute(
+          path: AppRoutes.keyboardSettings,
+          builder: (context, state) => const TastaturScreen(),
+        ),
       ],
     );
     addTearDown(router.dispose);
@@ -364,13 +379,63 @@ void main() {
       );
     });
 
-    testWidgets('der Sanctuary-Eintrag öffnet den stillen Raum', (
+    // UMBau (02.12.2026, Betreiber): "Der Sanctuary Screen soll auf
+    // dem Mein Profil Screen sein statt in den Einstellungen
+    // versteckt." + "Was andere über mich sehen ... und die
+    // Tastatureinstellungen sollen ein Untermenü haben."
+    testWidgets('der Sanctuary-Eintrag fehlt in den Einstellungen', (
       tester,
     ) async {
       await zeigeScreen(tester);
 
-      await scrolleZu(tester, L10n.tWithoutContext('sanctuary.eintrag'));
-      final eintrag = find.text(L10n.tWithoutContext('sanctuary.eintrag'));
+      expect(
+        find.text(L10n.tWithoutContext('sanctuary.eintrag')),
+        findsNothing,
+        reason:
+            'Der Sanctuary liegt seit 02.12.2026 im Profil-Menü und nicht '
+            'mehr in den Einstellungen.',
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('der Eintrag "Was andere über mich sehen" führt ins '
+        'Untermenü', (tester) async {
+      await zeigeScreen(tester);
+
+      await scrolleZu(
+        tester,
+        L10n.tWithoutContext('settings.publicProfileFields'),
+      );
+      final eintrag = find.text(
+        L10n.tWithoutContext('settings.publicProfileFields'),
+      );
+      expect(
+        eintrag,
+        findsOneWidget,
+        reason: 'Der Weg zum Untermenü muss in den Einstellungen stehen.',
+      );
+      await tester.ensureVisible(eintrag);
+      await tester.pump();
+      await tester.tap(eintrag);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(tester.takeException(), isNull);
+      expect(
+        find.text(L10n.tWithoutContext('settings.showMusicLiked')),
+        findsOneWidget,
+        reason: 'Im Untermenü stehen die sieben Schalter - dort, wo sie '
+            'der Betreiber haben will (02.12.2026).',
+      );
+    });
+
+    testWidgets('der Tastatur-Eintrag öffnet die Tastatur-Einstellungen', (
+      tester,
+    ) async {
+      await zeigeScreen(tester);
+
+      await scrolleZu(tester, L10n.tWithoutContext('settings.keyboard'));
+      final eintrag = find.text(L10n.tWithoutContext('settings.keyboard'));
       expect(eintrag, findsOneWidget);
       await tester.ensureVisible(eintrag);
       await tester.pump();
@@ -380,9 +445,10 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(
-        find.text('Der stille Raum'),
+        find.byType(TastaturEinstellungen),
         findsOneWidget,
-        reason: 'Der Eintrag muss in den Sanctuary führen.',
+        reason: 'Der Untermenü-Screen bringt die Tastatur-Einstellungen '
+            'mit (02.12.2026).',
       );
     });
   });

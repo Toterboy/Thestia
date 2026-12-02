@@ -567,17 +567,33 @@ class _LargeStyleChip extends StatelessWidget {
 
 /// Dezenter Geburtstags-Chip ("Alles Gute zum Geburtstag!", kein Kitsch:
 /// kleine Torte + Text in einer Pill).
+///
+/// FARBLEHRE (02.12.2026, Betreiber: "Das Alles Gute zum Geburtstag ist
+/// außerdem in der falschen Farbe"): Der Chip liegt AUF dem Stil-Verlauf
+/// (Eigenes Profil, Profilvorschau, fremdes Profil) und verwendete vorher
+/// `scheme.tertiaryContainer` - eine Material-3-Standardfarbe, die zum
+/// gewählten Stil nichts sagte (bei midnight stand ein grünlicher Pill
+/// auf dem dunklen Verlauf von diesem Stil). Jetzt dieselbe lesbare Farbe wie in der
+/// Auswahl-Vorschau: [BirthdayStyle.foregroundFor] des Stils, nur
+/// transparent hinterlegt - hell auf midnight/mono, dunkel auf
+/// classic/sage/rose, in jedem Theme.
 class BirthdayChip extends StatelessWidget {
-  const BirthdayChip({super.key});
+  const BirthdayChip({this.style, super.key});
+
+  /// Der Stil, der gerade aktiv ist. Null = Klassisch (derselbe
+  /// Fallback wie überall sonst in der App).
+  final String? style;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final stil = BirthdayStyle.orDefault(style);
+    final fg = BirthdayStyle.foregroundFor(stil, context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: scheme.tertiaryContainer,
+        color: fg.withValues(alpha: 0.15),
         borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: fg.withValues(alpha: 0.45)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -585,7 +601,7 @@ class BirthdayChip extends StatelessWidget {
           Icon(
             Icons.cake_outlined,
             size: 14,
-            color: scheme.onTertiaryContainer,
+            color: fg,
           ),
           const SizedBox(width: 6),
           // Flexible: der Text darf umbrechen. Ohne das wäre der Chip
@@ -595,7 +611,7 @@ class BirthdayChip extends StatelessWidget {
             child: Text(
               L10n.t(context, 'birthday.todayTitle'),
               style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                color: scheme.onTertiaryContainer,
+                color: fg,
                 fontWeight: FontWeight.bold,
               ),
               textAlign: TextAlign.center,

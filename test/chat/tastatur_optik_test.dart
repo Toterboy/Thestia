@@ -130,6 +130,54 @@ void main() {
             'größte Unterschied zur Systemtastatur.',
       );
     });
+
+    // BEFUND (02.12.2026, Betreiber): "Die eigene In-App-Tastatur
+    // sieht noch immer grauenhaft aus!" Die Höhe der Tasten wuchs mit
+    // dem Inhalt - Buchstaben- und Symbolzeilen lagen auf verschiedenen
+    // Grundlinien, die Tastatur wirkte unruhig wie eine Tabelle.
+    testWidgets('jede Taste steht auf fester Hoehe wie beim System', (
+      tester,
+    ) async {
+      await tester.pumpWidget(hause());
+      await tester.pump();
+
+      final taste = tester.getSize(
+        find
+            .ancestor(of: find.text('q'), matching: find.byType(Material))
+            .first,
+      );
+      expect(
+        taste.height,
+        46,
+        reason:
+            '46 Pixel wie die Systemtastatur - alle Zeilen auf einer '
+            'Grundlinie, unabhängig vom Inhalt der Taste.',
+      );
+
+      // Die Leertaste hat dieselbe Höhe - obwohl sie sichtbar blank
+      // ist (der Name steht nur im Semantics-Label).
+      final leertaste = tester.getSize(
+        find.byWidgetPredicate(
+          (w) =>
+              w is Semantics &&
+              w.properties.label == L10n.tWithoutContext('keyboard.space'),
+        ),
+      );
+      expect(
+        leertaste.height,
+        46,
+        reason: 'Auch die blanke Leertaste steht auf derselben Grundlinie.',
+      );
+
+      // Und sie ist sichtbar LEER wie beim System.
+      expect(
+        find.text(L10n.tWithoutContext('keyboard.space')),
+        findsNothing,
+        reason:
+            'Die Systemtastatur schreibt kein Wort auf die Leertaste - '
+            'auf der breitesten Taste wirkte "Leertaste" gedruckt.',
+      );
+    });
   });
 
   group('Die eigene Farbe des Nutzers', () {

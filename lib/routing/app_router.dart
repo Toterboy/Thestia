@@ -44,6 +44,8 @@ import 'package:thestia/screens/privacy/privacy_screen.dart';
 import 'package:thestia/screens/privacy/privacy_policy_text_screen.dart';
 import 'package:thestia/screens/privacy/terms_text_screen.dart';
 import 'package:thestia/screens/settings/devices_screen.dart';
+import 'package:thestia/screens/settings/public_profile_screen.dart';
+import 'package:thestia/screens/settings/tastatur_screen.dart';
 import 'package:thestia/screens/profile/profile_edit_screen.dart';
 import 'package:thestia/screens/profile/profile_screen.dart';
 import 'package:thestia/screens/settings/settings_screen.dart';
@@ -719,6 +721,17 @@ List<RouteBase> appRoutes() {
     GoRoute(
       path: AppRoutes.devices,
       builder: (context, state) => const DevicesScreen(),
+    ),
+    // Untermenüs der Einstellungen (02.12.2026): "Was andere über mich
+    // sehen" mit seinen sieben Schaltern und die Tastatur-Einstellungen
+    // - der Haupt-Screen war überladen.
+    GoRoute(
+      path: AppRoutes.publicProfile,
+      builder: (context, state) => const PublicProfileScreen(),
+    ),
+    GoRoute(
+      path: AppRoutes.keyboardSettings,
+      builder: (context, state) => const TastaturScreen(),
     ),
     // Dating Hour (Event-Modus) - Vollbild-Routen ohne Navigator-Stack:
     // Zurück-Geste führt jeweils zur Seite davor statt App-Exit.

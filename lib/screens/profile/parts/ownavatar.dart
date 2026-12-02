@@ -42,7 +42,10 @@ class _OwnAvatar extends ConsumerWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         avatarBox,
-        if (isBirthday) ...[const SizedBox(height: 8), const BirthdayChip()],
+        if (isBirthday) ...[
+          const SizedBox(height: 8),
+          BirthdayChip(style: birthdayStyle),
+        ],
       ],
     );
   }

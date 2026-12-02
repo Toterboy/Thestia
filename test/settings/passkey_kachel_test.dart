@@ -220,9 +220,15 @@ void main() {
       await zeige(tester);
       await lassServerArbeiten(tester);
 
-      await tester.tap(
-        find.text(L10n.tWithoutContext('settings.passkeyCreate')),
-      );
+      final knopf = find.text(L10n.tWithoutContext('settings.passkeyCreate'));
+      // 02.12.2026: vor dem Tippen ins Bild holen - die Kachel steht
+      // unten in einer langen Liste, und das Vor-Scrollen des Helfers
+      // legt sie mit knapper Marge ins Bild (Layoutänderungen
+      // darüber verschieben sie sonst aus dem Bild und der Tipp
+      // landet auf der Leere).
+      await tester.ensureVisible(knopf);
+      await tester.pump();
+      await tester.tap(knopf);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       await lassServerArbeiten(tester);
@@ -247,9 +253,15 @@ void main() {
       await zeige(tester);
       await lassServerArbeiten(tester);
 
-      await tester.tap(
-        find.text(L10n.tWithoutContext('settings.passkeyCreate')),
-      );
+      final knopf = find.text(L10n.tWithoutContext('settings.passkeyCreate'));
+      // 02.12.2026: vor dem Tippen ins Bild holen - die Kachel steht
+      // unten in einer langen Liste, und das Vor-Scrollen des Helfers
+      // legt sie mit knapper Marge ins Bild (Layoutänderungen
+      // darüber verschieben sie sonst aus dem Bild und der Tipp
+      // landet auf der Leere).
+      await tester.ensureVisible(knopf);
+      await tester.pump();
+      await tester.tap(knopf);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       await lassServerArbeiten(tester);

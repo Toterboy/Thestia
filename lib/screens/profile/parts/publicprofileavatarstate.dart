@@ -141,7 +141,7 @@ class _PublicProfileAvatarState extends ConsumerState<_PublicProfileAvatar> {
         ),
         if (widget.profile.birthdayToday) ...[
           const SizedBox(height: 8),
-          const Center(child: BirthdayChip()),
+          Center(child: BirthdayChip(style: widget.profile.birthdayStyle)),
         ],
         // NUTZERWUNSCH "Profilbild nicht sichtbar": Bei gesperrten Fotos
         // (Quiz noch nicht bestanden / kein Foto hochgeladen) steht hier

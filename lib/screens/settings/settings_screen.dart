@@ -37,7 +37,6 @@ import 'package:thestia/widgets/settings/appearance_selector.dart';
 import 'package:thestia/widgets/common/buttons.dart';
 import 'package:thestia/widgets/chat/chat_background_picker.dart';
 import 'package:thestia/widgets/settings/privacy_section.dart';
-import 'package:thestia/widgets/settings/tastatur_einstellungen.dart';
 import 'package:thestia/l10n/app_strings.dart';
 import 'package:thestia/widgets/settings/language_switch.dart';
 import 'package:thestia/widgets/settings/theme_picker.dart';
@@ -369,8 +368,21 @@ class SettingsScreen extends ConsumerWidget {
                     },
                   ),
                   const SizedBox(height: 16),
-                  // Die eigene Tastatur (0.11.0): Belegung und Farbe.
-                  const TastaturEinstellungen(),
+                  // TASTATUR-EINSTELLUNGEN (0.11.0, im Untermenü seit
+                  // 02.12.2026 - "Auch die Tastatureinstellungen sollen
+                  // ein Untermenü haben"): Belegung, Stil und Vorschau
+                  // stehen im eigenen Screen, hier bleibt der Weg.
+                  ListTile(
+                    leading: const Icon(Icons.keyboard_outlined),
+                    title: Text(L10n.t(context, 'settings.keyboard')),
+                    subtitle: Text(
+                      L10n.t(context, 'settings.keyboardSub'),
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    contentPadding: EdgeInsets.zero,
+                    onTap: () => context.push(AppRoutes.keyboardSettings),
+                  ),
                   const SizedBox(height: 16),
                   const LanguageSwitch(),
                   const SizedBox(height: 12),
@@ -492,18 +504,11 @@ class SettingsScreen extends ConsumerWidget {
                     contentPadding: EdgeInsets.zero,
                     onTap: () => context.push(AppRoutes.privacy),
                   ),
-                  const Divider(),
-                  // Der Sanctuary (v0.11.0): der stille Raum für
-                  // Reflexion. Er läuft vollständig auf dem Gerät - kein
-                  // Server, kein Konto, keine Übertragung.
-                  ListTile(
-                    leading: const Icon(Icons.spa_outlined),
-                    title: Text(L10n.t(context, 'sanctuary.eintrag')),
-                    subtitle: Text(L10n.t(context, 'sanctuary.eintragSub')),
-                    trailing: const Icon(Icons.chevron_right),
-                    contentPadding: EdgeInsets.zero,
-                    onTap: () => context.push(AppRoutes.sanctuary),
-                  ),
+                  // DER SANCTUARY (v0.11.0): aus den Einstellungen
+                  // entfernt (02.12.2026, Betreiber: "Der Sanctuary
+                  // Screen soll auf dem Mein Profil Screen sein statt in
+                  // den Einstellungen versteckt") - der Eintrag steht
+                  // jetzt im Profil-Menü.
                 ],
               ),
             ),

@@ -637,6 +637,8 @@ void main() {
       await baue(tester, match: chat.match, notifier: chat.notifier);
 
       // DER AUFNAHME-KNOPF: Das Mikrofon neben der Eingabeleiste.
+      await tester.tap(find.byIcon(Icons.add_circle_outline));
+      await tester.pumpAndSettle();
       await tester.tap(find.byIcon(Icons.mic));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
@@ -655,6 +657,8 @@ void main() {
 
       await baue(tester, match: chat.match, notifier: chat.notifier);
 
+      await tester.tap(find.byIcon(Icons.add_circle_outline));
+      await tester.pumpAndSettle();
       await tester.tap(find.byIcon(Icons.mic));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));

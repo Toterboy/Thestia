@@ -100,6 +100,11 @@ class AppRoutes {
   static const String myReports = '/safety-center/my-reports';
   // Geräte & Sitzungen ("Wo bin ich eingeloggt?")
   static const String devices = '/devices';
+  // Untermenüs der Einstellungen (02.12.2026): die öffentlichen
+  // Profil-Schalter und die Tastatur bekommen eigene Screens - der
+  // Haupt-Screen war überladen (Betreiber-Wunsch).
+  static const String publicProfile = '/settings/public-profile';
+  static const String keyboardSettings = '/settings/keyboard';
   // Dating Hour (Event-Modus)
   static const String datingHourEvent = '/dating-hour';
   static const String datingHourPreferences = '/dating-hour/preferences';

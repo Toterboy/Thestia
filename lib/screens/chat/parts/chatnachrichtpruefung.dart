@@ -37,19 +37,34 @@ extension _ChatNachrichtPruefung on _ChatDetailScreenState {
     );
   }
 
-  /// Der Extra-Knopf im Eingabefeld (prüft die Nachricht von Hand).
+  /// Der Extra-Knopf im Eingabefeld - IMMER sichtbar, mit Zustand.
   ///
-  /// DER WEG: Der Knopf steht nur da, wenn er etwas zu tun hat - im
-  /// Modus "aus" wäre er eine tote Fläche. Als Liste, damit er
-  /// optional in die Eingabeleiste passt.
+  /// NUTZERWUNSCH (02.12.2026, Betreiber): "Wenn der Knopf für
+  /// Nachricht überdenken hinzugefügt wird, sieht man nicht, ob er
+  /// aktiv oder nicht aktiv ist."
+  ///
+  /// VORHER: Der Knopf blendete sich je nach Modus ein/aus - weg hieß
+  /// "aus", da hieß "an", und im Modus "immer" fehlte er ganz, obwohl
+  /// dort am MEISTEN geprüft wird. Kein Zustand war ablesbar.
+  ///
+  /// JETZT: Er steht immer da (nur ohne Match gar nicht) und zeigt
+  /// seinen Zustand im Symbol: gefülltes Symbol in der Akzentfarbe,
+  /// wenn für diesen Kontakt automatisch geprüft wird ("immer" oder
+  /// "ab Zeichen"), andernfalls offen und gedeckt. Tippen prüft wie
+  /// gehabt die Nachricht von Hand; die Einstellung öffnet das
+  /// Drei-Punkte-Menü.
   List<Widget> _nachrichtPruefKnopf() {
     final match = _match;
     if (match == null) return const <Widget>[];
     final einstellung = ref.read(settingsProvider).nachrichtPruef;
-    if (!einstellung.zeigtKnopf(match.partner.id)) return const <Widget>[];
+    final modus = einstellung.modusFuer(match.partner.id);
+    final aktiv =
+        modus == NachrichtPruefModus.immer ||
+        modus == NachrichtPruefModus.abZeichen;
     return <Widget>[
       IconButton(
-        icon: const Icon(Icons.psychology_alt_outlined),
+        icon: Icon(aktiv ? Icons.psychology : Icons.psychology_alt_outlined),
+        color: aktiv ? Theme.of(context).colorScheme.primary : null,
         tooltip: L10n.t(context, 'chat.nachrichtPruefKnopf'),
         onPressed: _pruefeVonHand,
       ),

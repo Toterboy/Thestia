@@ -261,6 +261,7 @@ const Map<String, Map<String, String>> stringsChat = {
     'chat.voiceStartFailed': 'Aufnahme konnte nicht gestartet werden: {error}',
     'chat.voiceStopSend': 'Aufnahme beenden & senden',
     'chat.voiceTooShort': 'Aufnahme zu kurz (< 1 s), verworfen.',
+    'chat.attach': 'Foto oder Sprachnachricht anhängen',
     'chat.voiceTooltip': 'Sprachnachricht',
     'chat.wheelAgain': 'Nochmal drehen',
     'chat.wheelHint':
@@ -566,6 +567,7 @@ const Map<String, Map<String, String>> stringsChat = {
     'chat.voiceStartFailed': 'Recording could not be started: {error}',
     'chat.voiceStopSend': 'Stop recording & send',
     'chat.voiceTooShort': 'Recording too short (< 1 s), discarded.',
+    'chat.attach': 'Attach photo or voice message',
     'chat.voiceTooltip': 'Voice message',
     'chat.wheelAgain': 'Spin again',
     'chat.wheelHint':
