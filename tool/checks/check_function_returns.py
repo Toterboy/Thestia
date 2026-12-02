@@ -36,6 +36,7 @@ Aufruf::
 
 import json
 import pathlib
+import shutil
 import subprocess
 import sys
 
@@ -86,11 +87,26 @@ SELECT p.proname,
 """
 
 
-def hole_zeilen():
+def supabase_cli():
+    """Findet die Supabase-CLI plattformunabhängig.
+
+    Windows kennt `supabase.cmd`, Linux/macOS nur `supabase`. Ein
+    fester Windows-Name war der Grund, warum dieser Prüfer in der CI
+    (ubuntu-latest, Lauf 642 am 02.12.2026) mit einem
+    FileNotFoundError abstürzte - lokal auf Windows lief er grün.
+    """
+    for name in ("supabase.cmd", "supabase"):
+        pfad = shutil.which(name)
+        if pfad:
+            return pfad
+    return None
+
+
+def hole_zeilen(cli):
     pfad = ROOT / "supabase" / "_pruef_returns.sql"
     pfad.write_text(SQL, encoding="utf-8")
     ergebnis = subprocess.run(
-        ["supabase.cmd", "db", "query", "--linked", "--file", str(pfad)],
+        [cli, "db", "query", "--linked", "--file", str(pfad)],
         capture_output=True, text=True, encoding="utf-8", errors="replace",
     )
     pfad.unlink(missing_ok=True)
@@ -115,7 +131,15 @@ def main() -> int:
     print("FUNKTIONEN: gibt es zurueck, ohne zurueckzugeben?")
     print("=" * 70)
 
-    zeilen, fehler = hole_zeilen()
+    cli = supabase_cli()
+    if not cli:
+        print()
+        print("  SKIP: supabase-CLI nicht gefunden - dieser Prüfer fragt")
+        print("        die LIVE-Datenbank und läuft deshalb nur auf einem")
+        print("        Rechner mit linker Konfiguration (Betreiber-Maschine).")
+        return 0
+
+    zeilen, fehler = hole_zeilen(cli)
     if zeilen is None:
         print("  ! Die Funktionen sind nicht lesbar: %s" % (fehler or "")[:250])
         return 1

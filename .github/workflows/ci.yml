@@ -728,9 +728,18 @@ jobs:
             # liefen aber in KEINEM Gate (check_function_returns,
             # check_function_grants) - genau daran vorbei ist eine
             # REVOKE-Luecke bei den Sync-Date-RPCs ins Repository
-            # gekommen. check_function_returns ist statisch und laeuft
-            # hier; check_function_grants braucht die LIVE-Datenbank
-            # und laeuft in live-tests.yml.
+            # gekommen.
+            #
+            # KORREKTUR (02.12.2026): check_function_returns ist NICHT
+            # statisch - es fragt die LIVE-Datenbank ueber die
+            # supabase-CLI. Mit dem festen Windows-Namen 'supabase.cmd'
+            # stuerzte der Pruefer hier (ubuntu-latest) mit
+            # FileNotFoundError ab - Lauf 642 war rot, waehrend er
+            # lokal unter Windows gruen lief. Beide Pruefer melden sich
+            # jetzt ausdruecklich SKIP, wenn die CLI fehlt; voll
+            # laufen sie auf der Betreiber-Maschine (CLI + Link),
+            # grants zusaetzlich in live-tests.yml (dort bisher SKIP,
+            # solange weder Secrets noch CLI stehen).
             echo "PRUEFER: tool/checks/check_function_returns.py"
             python3 tool/checks/check_function_returns.py
             # Der Publish-Ordner wird per Drag-and-Drop hochgeladen - es

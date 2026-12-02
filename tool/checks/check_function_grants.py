@@ -31,6 +31,7 @@ Aufruf::
 import json
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
 
@@ -111,11 +112,26 @@ def sammle_rpc_namen() -> dict:
     return namen
 
 
-def hole_funktionen():
+def supabase_cli():
+    """Findet die Supabase-CLI plattformunabhängig.
+
+    Windows kennt `supabase.cmd`, Linux/macOS nur `supabase`. Ein
+    fester Windows-Name hätte diesen Prüfer genau wie seinen Zwilling
+    check_function_returns in der CI (ubuntu-latest) abstürzen lassen -
+    deshalb ausdrücklich: gefunden = prüfen, nicht gefunden = SKIP.
+    """
+    for name in ("supabase.cmd", "supabase"):
+        pfad = shutil.which(name)
+        if pfad:
+            return pfad
+    return None
+
+
+def hole_funktionen(cli):
     sql = ROOT / "supabase" / "_pruef_grants.sql"
     sql.write_text(SQL, encoding="utf-8")
     ergebnis = subprocess.run(
-        ["supabase.cmd", "db", "query", "--linked", "--file", str(sql)],
+        [cli, "db", "query", "--linked", "--file", str(sql)],
         capture_output=True, text=True, encoding="utf-8", errors="replace",
     )
     sql.unlink(missing_ok=True)
@@ -145,7 +161,15 @@ def main() -> int:
     print("  Der Client ruft %d RPCs auf, die Edge Functions %d."
           % (len(aufgerufen["client"]), len(aufgerufen["edge"])))
 
-    funktionen, fehler = hole_funktionen()
+    cli = supabase_cli()
+    if not cli:
+        print()
+        print("  SKIP: supabase-CLI nicht gefunden - die Rechte-Frage")
+        print("        wird nur auf einem Rechner mit Live-Zugang")
+        print("        geprüft (Betreiber-Maschine, nicht die CI).")
+        return 0
+
+    funktionen, fehler = hole_funktionen(cli)
     if funktionen is None:
         print("  ! Die Funktionen sind nicht lesbar: %s" % (fehler or "")[:300])
         return 1

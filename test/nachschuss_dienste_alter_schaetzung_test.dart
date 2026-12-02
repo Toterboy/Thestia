@@ -34,6 +34,16 @@
 // 446-464) hängt an einem anderen Modell-Layout als dem gebündelten;
 // der Ausnahme-Zweig der Inferenz (Zeile 389) braucht einen Modell-
 // Fehlschlag, den die gebündelten Dateien hier nicht werfen.
+//
+// DER CI-WEG (02.12.2026): Das Altersmodell (81 MB) ist BEWUSST nicht
+// im Repository (.gitignore, Betreiber-Entscheidung 9f843fa), und die
+// native onnxruntime-Bibliothek lädt die CI nur nach, wenn der
+// Download klappt (continue-on-error). In der CI ist `ensureLoaded()`
+// also false - Lauf 642 wurde genau daran rot, weil dieser Test den
+// Wächter vergessen hatte, den test/transit/age_estimation_
+// inferenz_test.dart längst besitzt. Die Inferenz-Tests überspringen
+// deshalb mit sichtbarer Meldung, wenn die Modelle nicht laden; auf
+// der Betreiber-Maschine mit gebündeltem Modell laufen sie voll.
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -44,6 +54,24 @@ import 'package:thestia/services/transit/age_estimation_service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  /// Lädt die Modelle - oder meldet, dass es diese Umgebung nicht kann.
+  ///
+  /// In der CI fehlt das Altersmodell (bewusst nicht im Repository,
+  /// .gitignore-Zeile 178) und manchmal die native Bibliothek -
+  /// dann werden die Inferenz-Behauptungen übersprungen, nicht
+  /// abgedeckt. Auf der Betreiber-Maschine lädt der Dienst echt.
+  Future<bool> ladeModelle() async {
+    final geladen = await AgeEstimationService.instance.ensureLoaded();
+    if (!geladen) {
+      // ignore: avoid_print
+      print(
+        'SKIP Inferenz: Altersmodell (bewusst nicht im Repository) oder '
+        'native onnxruntime fehlt in dieser Umgebung.',
+      );
+    }
+    return geladen;
+  }
 
   group('Der Provider', () {
     test('liefert die Singleton-Instanz des Dienstes', () {
@@ -72,6 +100,8 @@ void main() {
         reason: 'Das Testfoto muss im Ordner test/ liegen.',
       );
       final bytes = Uint8List.fromList(datei.readAsBytesSync());
+
+      if (!await ladeModelle()) return;
 
       final ergebnis = await AgeEstimationService.instance.estimateAge(bytes);
 
@@ -121,6 +151,7 @@ void main() {
     test('die 2-Jahre-Regel folgt dem gemeldeten Treffer', () async {
       final datei = File('test/nachschuss_dienste_gesicht.png');
       final bytes = Uint8List.fromList(datei.readAsBytesSync());
+      if (!await ladeModelle()) return;
       final ergebnis = await AgeEstimationService.instance.estimateAge(bytes);
       expect(ergebnis, isNotNull);
 
