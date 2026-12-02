@@ -86,6 +86,15 @@ drum herum steht, ist noch nicht entschieden. Die Hintergründe stehen im
   keinen Inhalt), Transit Spark: mehrere mit derselben Beschreibung
   anschreiben, ungefährer Ort als Selbstauskunft statt als Standort,
   serverseitiger Nachrichtenzähler, Kategorie-Sicht ohne Sackgasse
+- **0.10.2** (Build 56/57/58/59) – **Das Impressum steht als Text in der App**
+  (der verifizierte App-Link öffnete die App selbst statt des Browsers),
+  **die Funkenliste lädt wieder** (drei `STABLE`-Funktionen schrieben in
+  die Datenbank → HTTP 405), Schalter je Punkt für das öffentliche Profil
+  (Musik, Lieblingssong, Lieblingskünstler, Gewohnheiten), eigene Screens
+  für blockierte Nutzer und Meldungen im Safety Center, echter
+  Geburtstags-Hintergrund, runde Chat-Bilder ohne Rahmen, der Zufallschat
+  fragt beim Verlassen nach, die Auswahl im Auswahl-Modus der
+  Funken-Liste schneidet den Knopf nicht mehr ab, deutlicher Testausbau (Builds 58/59/65 - die langen Testlisten stehen im CHANGELOG, nicht hier)
 - **0.11.0** (Build 76) – **Die Nachricht überdenken** und **die
   eigene Tastatur wird einstellbar**. Vor dem Senden fragt die App, wie
   der Nutzer die Nachricht selbst versteht – und ob sie wirklich so
@@ -96,31 +105,16 @@ drum herum steht, ist noch nicht entschieden. Die Hintergründe stehen im
   Akzentfarbe der Farbwelt oder eine eigene Farbe) und ihre eigene
   Belegung (wie die App, immer QWERTZ, immer QWERTY) – App-Sprache und
   Werkzeug sind damit getrennt
-- **0.10.2** (Build 56/57/58/59) – **Das Impressum steht als Text in der App**
-  (der verifizierte App-Link öffnete die App selbst statt des Browsers),
-  **die Funkenliste lädt wieder** (drei `STABLE`-Funktionen schrieben in
-  die Datenbank → HTTP 405), Schalter je Punkt für das öffentliche Profil
-  (Musik, Lieblingssong, Lieblingskünstler, Gewohnheiten), eigene Screens
-  für blockierte Nutzer und Meldungen im Safety Center, echter
-  Geburtstags-Hintergrund, runde Chat-Bilder ohne Rahmen, der Zufallschat
-  fragt beim Verlassen nach, die Auswahl im Auswahl-Modus der
-  Funken-Liste schneidet den Knopf nicht mehr ab, deutlicher Testausbau
-  (Build 58: der Sicherheitscheck bleibt bei großer Schrift bedienbar,
-  die Bildauswertung der Altersprüfung ist getestet, gemeldete Bilder
-  lassen sich speichern; Build 59: das Funk-Radio meldet nach dem
-  Pausieren das richtige Token, das Bundesland-Feld der Ersteinrichtung
-  läuft nicht mehr aus dem Rahmen, eine zweite Instanz des
-  Verschlüsselungs-Dienstes lässt keinen Fehler ungehandelt laufen, die
-  Restzeit der Dating Hour passt bei großer Schrift; Build 65: neun neue
-  Testdateien für die bisher ungetesteten Wege (der Dating Hour zum Server,
-  „Find your Match", der Transit-Radar, die Warteschlange des P2P-Chats,
-  die Umstellung der alten Chat-Boxen auf den Konto-Namensraum, die
-  Einreichung der Altersprüfung, die Bilder im Speicher und die
-  Server-Spiegelung der Einstellungen) - dabei sind zwei Regeln festgehalten,
-  die im Code schon standen, aber ungetestet waren: die Bild-Adresse eines
-  Match-Partners wird nur über HTTPS und nur zu den eigenen Servern
-  geprüft, und die alte Chat-Box wandert beim Kontowechsel in die Box des
-  Kontos)
+- **0.11.0 (zweiter Durchgang, 02.12.2026)** - serverseitiger
+  Jugendschutz auf allen Aktionspfaden und die Alias-Sperre der
+  Elternfreigabe (Migrationen 227-229), der Direkt-Chat kommt wieder
+  an, und die UI-Runde des Betreibers: Untermenüs für die
+  öffentlichen Profil-Schalter und die Tastatur, Sanctuary im
+  Profil-Menü statt in den Einstellungen, Tastatur-Optik mit fester
+  Tastenhöhe, Eingabeleiste mit "+"-Menü (mehr Platz für den Text),
+  die Geburtstagsvorschau in den Farben des gewählten Stils.
+  Details im CHANGELOG (Build 76).
+
 
 ## In Arbeit
 
@@ -153,27 +147,6 @@ drum herum steht, ist noch nicht entschieden. Die Hintergründe stehen im
   Sprachmodellen. Kein Server, kein Konto, keine Weitergabe: Was im
   Sanctuary geschrieben wird, bleibt im RAM (optional lokal
   AES-verschlüsselt)
-- **Die eigene Tastatur wird einstellbar**: der Hintergrund (wie die App /
-  in der Farbe der App / eigene Farbe) und die Belegung unabhängig von der
-  App-Sprache (QWERTZ oder QWERTY). Beides kommt in `ui_prefs` – ohne
-  Migration und ohne neue Daten
-- **Nachricht überdenken**: vor dem Senden fragt die App, wie der
-  Nutzer die Nachricht selbst versteht und ob sie wirklich so bleiben
-  soll. Einstellbar im Drei-Punkte-Menü des Chats – für alle Kontakte
-  oder je Kontakt/Funke einzeln
-  - wann gefragt wird: bei jeder Nachricht, ab etwa 250 Zeichen oder
-    nur über einen Extra-Knopf im Eingabefeld
-  - die eigene Deutung bleibt auf dem Gerät: sie wird nicht gesendet
-    und nirgends gespeichert
-  - **umgesetzt in Build 65** (siehe oben unter „Umgesetzt")
-- **Die eigene Tastatur wird einstellbar** (die App-Tastatur aus
-  Build 54): der **Hintergrund** (wie die App, in der Akzentfarbe der
-  Farbwelt oder eine eigene Farbe) und die **Belegung** (wie die App,
-  immer QWERTZ, immer QWERTY). Die Tastatur folgt damit nicht mehr
-  blind dem Sprachumschalter – App-Sprache und Werkzeug sind getrennt.
-  Beide Schalter stehen in `ui_prefs` und überstehen damit eine
-  Neuinstallation
-  - **umgesetzt in Build 65** (siehe oben unter „Umgesetzt")
 - Details: [docs/technik/lokale-ki-reflexion.md](docs/technik/lokale-ki-reflexion.md)
 
 ### 0.11.0 – Der Sanctuary (Grundbau: Modelle selbst holen)
@@ -226,48 +199,10 @@ drum herum steht, ist noch nicht entschieden. Die Hintergründe stehen im
   dafür nichts**, und im Store wird der Sanctuary nicht als
   Heilsversprechen beworben. Details in
   [docs/technik/lokale-ki-reflexion.md](docs/technik/lokale-ki-reflexion.md).
-- **Drei Risse in der Kette zum Modell sind behoben** (29.11.2026): der
-  Import meldet beim gescheiterten Kopieren den richtigen Grund (der
-  Speicher, nicht die fehlende Datei), die Engine fängt auch den Error
-  (keine Exception), den ein 32-Bit-Gerät ohne llama.cpp-Bibliothek
-  wirft, und sie prüft vor dem Laden den freien Arbeitsspeicher. Der
-  Katalog nennt die Größe je Quantisierung.
-- **Der Testausbau geht weiter** (29.11.2026): 43 neue Tests. Die
-  Krisen-Erkennung ist enger gefasst (mit Begründung im Test), die
-  llama.cpp-Engine ist testbar (Arbeitsspeicher, fehlende Bibliothek,
-  Ladefehler), und die bisher ungetesteten Wege sind jetzt geprüft: die
-  Zeitwahl für ein Sync-Date (0 Prozent), die Bundesland-Auflösung und
-  die Play-Integrity-Prüfung.
-- **Dabei zwei echte Fehler gefunden und behoben:** Der Passkey-Fehler
-  nannte die Serverursache nie (GoTrue antwortet mit JSON, gesucht wurde
-  die schlichte Form), und die genauere Meldung für die fehlende
-  Domain-Verknüpfung war unerreichbar (Android liefert „verification
-  failed" – die Prüfung stand dahinter).
-- **Der zweite Teil des Testausbaus** (29.11.2026): 16 neue Tests. Der
-  QR-Scanner ohne Server (der Weg, der vorher unerreichbar war), die
-  Migration der Signal-Metadaten und die Passkey-Fehler-Zuordnung als
-  Tabelle.
-- **Dabei ein Absturz gefunden und behoben:** `SupabaseService.currentUser`
-  warf, statt null zu liefern - der QR-Scanner stürzte daran ab, bevor
-  er den Kontakt lokal merken konnte.
-- **Der sechste Teil des Testausbaus** (01.12.2026): 3 neue Tests für
-  den Dating-Hour-Chat (Entscheidungsfehler, Handshake-Retry).
-- **Der fünfte Teil des Testausbaus** (01.12.2026): 89 neue Tests.
-  Das Fuzzing deckt jetzt alle Modelle aus fremder Hand ab, dazu der
-  PreKey-Dienst, die Bildverschlüsselung, der Demo-Login, die
-  2FA-Herausforderung und die Relay-Benachrichtigung.
-- **Der vierte Teil des Testausbaus** (30.11.2026): 8 neue Tests für
-  den Identitäts-Backup-Weg (Verschlüsselungs-Dienst). Dabei gefunden:
-  die Wiederherstellung scheiterte an einem `LateInitializationError` -
-  der Restore-Knopf in den Einstellungen konnte nie funktionieren.
-- **Der dritte Teil des Testausbaus** (30.11.2026): 6 neue Tests für
-  das eigene Chat-Hintergrundbild – und dabei gefunden: ein kaputtes
-  Bild ließ den Decoder werfen, der Nutzer sah eine Fehlermeldung statt
-  eines Satzes.
-- **Der vierte Teil des Testausbaus** (30.11.2026): 7 neue Tests für
-  die Fehlermeldungen und die Dialog-Knöpfe des Transit-Funkens. Ein
-  zu alter Server hat jetzt eine eigene Meldung, und ein unbekannter
-  Fehlercode wird nicht verschluckt.
+- **Stand 02.12.2026:** Oberfläche, Krisen-Erkennung und Inferenz
+  stehen; die Befunde aus dem Testen sind behoben. Der Testausbau
+  gehört nicht in die Roadmap - er steht als EINE Runde im CHANGELOG
+  (statt hier als acht Zwischenmeldungen mit Fehlergeschichten).
 - **Offen:** die Rechtsberatung zur Haftungsformulierung (eine Frage an
   den Betreiber, kein Code) und die Verfeinerung der System-Prompts je
   Modell (mit echten Modellen auf echten Geräten).
@@ -325,63 +260,28 @@ Wünsche stehen noch aus.
 
 ### Behoben (27.11.2026)
 
-- [x] **Im Interessen-Screen stand der Text neben dem Re-Funke-Knopf
-  untereinander – jeder Buchstabe in einer eigenen Zeile.** *Ursache:*
-  Alle drei Aktionen standen in der `trailing`-Leiste einer ListTile.
-  Der Knopf „Re-Funke" ist allein schon 170 Pixel breit – neben dem
-  Text blieb deshalb nur eine Zeichenbreite übrig, und Flutter brach den
-  Text Buchstabe für Buchstabe um. *Lösung:* Die Aktionen stehen jetzt
-  in einer eigenen Zeile unter dem Text (`cooledmatchtile.dart`). Der
-  Text hat die ganze Breite und bricht über zwei bis drei Zeilen um;
-  bei großer Schrift rutschen die Knöpfe auf eine zweite Zeile, statt
-  etwas abzuschneiden.
-- [x] **Die Profilvorschau hatte keinen Hintergrund – man sah durch sie
-  auf den Profil-Screen dahinter.** *Ursache:* Das Blatt war
-  durchsichtig, und der Theme-Hintergrund wird nur im Geburtstags-Fall
-  gemalt. *Lösung:* Das Blatt bekommt die Flächenfarbe der App
-  (`profile_screen.dart`); im Geburtstags-Fall liegt der Theme-Verlauf
-  weiterhin darüber.
-- [x] **Die eigene Tastatur wurde nicht überall angewendet.** *Ursache:*
-  Die drei Werte (Belegung, Stil, Farbe) mussten an jeder Stelle
-  durchgereicht werden – im Dating-Hour-Chat fehlten sie. *Lösung:*
-  Der Composer holt sich die Werte selbst aus den Einstellungen
-  (`secure_composer.dart`). Damit kann keine Stelle sie vergessen;
-  wer sie doch einmal anders will, gibt sie als Parameter mit.
-- [x] **Nebenbefund:** Die Überschrift des Abschnitts „Archivierte
-  Funken" lief auf einem schmalen Telefon (360 Pixel) knapp zwei Pixel
-  über den Rand – Flutter malte die gelb-schwarzen Streifen daneben.
-  Der Titel ist jetzt flexibel (`sectionheader.dart`).
+- [x] **Vier Befunde, alle behoben:** die Re-Funke-Zeile brach
+  Buchstabe für Buchstabe um, die Profilvorschau hatte keinen
+  Hintergrund, die eigene Tastatur wurde im Dating-Hour-Chat nicht
+  angewendet, und die Überschrift „Archivierte Funken" lief über den
+  Rand. Ursache und Lösung je Punkt stehen im CHANGELOG
+  (27.11.2026) - nicht noch einmal hier.
 
 ### Wünsche
 
-- [x] **Der Offline-Knopf nach dem echten Treffen** (Plan 0.11.0,
-  „Begegnung statt Bildschirm"): Wenn BEIDE das Treffen bestätigt haben,
-  kommt der sanfte Vorschlag „Thestia schweigt bis morgen" – die App
-  stellt die Benachrichtigungen bis zum nächsten Morgen (8 Uhr) stumm.
-  Die App feiert damit Abwesenheit statt Bindung zu erzeugen. Die Anrufe
-  kommen trotzdem an (ein Anruf ist eine Einladung, keine Forderung).
-  Der Zustand bleibt auf dem Gerät und ist in den Einstellungen sichtbar
-  (und dort auch vorzeitig zu beenden).
-  *Umsetzung:* `lib/widgets/profile/meet_intent_card.dart` (der Knopf),
-  `lib/services/server/notification_service.dart` (die Stille),
-  `lib/models/settings/app_settings.dart` (der Stand). Ohne Server-
-  änderung: das bestätigte Treffen gibt es schon (`metConfirmed`).
-- [x] **Die App-Tastatur sieht jetzt aus wie die Tastatur des Systems.**
-  Vorher sah sie „nicht ansatzweise so aus wie die normale von Android":
-  die Buchstaben waren klein und fett, alle Tasten sahen gleich aus und
-  sie klebten aneinander. Jetzt: ein grauer Grund, weiße
-  Buchstabentasten, dunklere Funktionstasten, eine farbige Eingabetaste,
-  ein feiner Schatten unter jeder Taste und ein Abstand zwischen den
-  Tasten – plus große, normal gewichtete Buchstaben. Die eigene Farbe
-  des Nutzers bleibt erhalten (der Kontrast wird daraus berechnet).
-- [x] **Zwischen der System-Tastatur und der App-Tastatur umschalten.**
-  Neben dem Eingabefeld steht ein Knopf: die gefüllte Taste ist die
-  eigene Tastatur der App, die offene die des Systems. Wer umschaltet,
-  bekommt ein normales Eingabefeld (mit der Autokorrektur des
-  Systems) – und wer zurückwechselt, sieht wieder die eigene Tastatur.
+- [x] **Der Offline-Knopf nach dem echten Treffen** - erledigt (Details
+  im CHANGELOG, 27.11.2026): beide bestätigen das Treffen, dann
+  schweigt die App bis zum Morgen; Anrufe kommen weiter durch.
+- [x] **Die App-Tastatur sieht aus wie die des Systems** - erledigt
+  (grauer Grund, weiße Buchstabentasten, dunklere Funktionstasten,
+  farbige Eingabetaste, Relief und Abstand; die eigene Farbe bleibt
+  erhalten). Überarbeitet am 02.12.2026: feste Tastenhöhe wie beim
+  System, blanke Leertaste.
+- [x] **Zwischen System- und App-Tastatur umschalten** - erledigt
+  (Knopf neben dem Eingabefeld).
 - [~] **Mehr Animationen.** Angefangen: die eigene Tastatur fährt beim
   Öffnen von unten ein (wie die des Systems). *Offen:* Welche Bewegungen
-  noch – das ist mit dem Betreiber zu klären (die Vorschläge der App:
+  noch - das ist mit dem Betreiber zu klären (die Vorschläge der App:
   das Blenden der Kacheln, die Reaktion auf das Senden, der Wechsel
   zwischen den Reitern).
 

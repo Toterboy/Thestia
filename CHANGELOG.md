@@ -212,7 +212,7 @@ können sich Schnittstellen und Verhalten jederzeit ändern.
   eine *echte* Plattform-Meldung kommt an (Regressionsprobe) und
   Rohbytes werden verworfen und gemeldet. Alle 779 Chat-Tests grün.
 
-### Tests (01.12.2026) – Abdeckung von 86,9 % auf 96,0 %
+### Testabdeckung (01.12.2026) – von 86,9 % auf 96,0 %
 
 - **923 neue Tests, insgesamt 4217 grün** (vorher 3294). Die
   Testabdeckung steigt von 86,9 % auf **96,0 %** (29282 von 30517
@@ -297,29 +297,36 @@ können sich Schnittstellen und Verhalten jederzeit ändern.
   Dateinamen (`geraete.dart`), Schlüssel (`del.geraete`) und die gesperrte
   Schrift (in Großbuchstaben steht das „ss" als „SS")
 
-### Tests (26.11.2026) – Der Testausbau geht weiter
+### Tests (26.11.2026–01.12.2026) – Der Testausbau, eine Runde
 
-- **Neun neue Testdateien für die Wege, die bisher ungetestet waren.**
-  Gemessen an der Abdeckung lagen die größten Lücken beim Server-Weg des
-  Dating Hour, bei „Find your Match", beim Radar von Transit Spark, bei
-  der Warteschlange des P2P-Chats, bei der Umstellung der alten Chat-Boxen
-  auf den Konto-Namensraum, bei der Einreichung der Altersprüfung, bei
-  den Bildern im Speicher und bei der Server-Spiegelung der Einstellungen.
-  Diese Wege sind jetzt einzeln geprüft: jede Aktion ruft die RPC mit dem
-  richtigen Namen und den richtigen Parametern, ein Fehler stört den
-  Nutzer nie, und die Sicherheitsregeln (etwa: die App folgt der
-  Bild-Adresse eines Partners nur auf den eigenen Servern) haben einen
-  eigenen Test.
-- **Zwei sicherheitsrelevante Regeln waren bisher ungetestet und sind
-  es jetzt:** die Bild-Adresse eines Match-Partners folgt die App nur
-  über HTTPS und nur zu den eigenen Servern, und die alte Chat-Box
-  wandert beim Kontowechsel in die Box des Kontos (sonst sähe ein
-  zweites Konto auf demselben Gerät noch den Verlauf des ersten).
-  Beides stand schon so im Code - die Tests halten es nun fest.
-- **Der Kern-Bereich ist abgedeckt:** der „Neu in dieser Version"-Bildschirm
-  (er zeigt die Änderungen, fragt den Geburtstags-Stil ab und führt danach
-  zur Startseite) und der „Update nötig"-Bildschirm (beim Start ist er eine
-  Sperre, während der laufenden App nur ein Hinweis).
+Ein einziger Punkt für acht Runden (Betreiber: "Testausbau als Punkt
+allein reicht"): **neun neue Testdateien plus 185 Einzeltests**, und in
+jeder Runde mindestens ein echter Fund. Die behobenen Fehler stehen in
+ihren eigenen Abschnitten - hier steht nur, was jetzt GEPRÜFT ist:
+
+- **Bisher ungetestete Wege** (26.11., neun Dateien): Dating-Hour-
+  Serverweg, Find your Match, Transit-Radar, P2P-Warteschlange,
+  Konto-Namensraum der alten Chat-Boxen, Altersprüfung-Einreichung,
+  Bilder im Speicher, Server-Spiegelung der Einstellungen - samt der
+  zwei Sicherheitsregeln, die vorher niemand prüfte (die Bild-Adresse
+  eines Partners folgt die App nur über HTTPS und nur zu den eigenen
+  Servern; die alte Chat-Box wandert beim Kontowechsel).
+- **Krisen-Erkennung und llama.cpp** (29.11., 43 Tests): die Testmenge
+  hält den Recall fest (17 Positiv- und 14 Negativfälle), dazu
+  Arbeitsspeicher-Check, fehlende 32-Bit-Bibliothek, Ladefehler,
+  Sync-Date-Zeitwahl, Bundesland-Auflösung, Play-Integrity.
+- **QR-Scanner, Signal-Metadaten, Passkey-Fehler** (29.11., 16 Tests).
+- **Chat-Hintergrundbild** (30.11., 6), **Transit-Funken-Meldungen**
+  (30.11., 7), **Identitäts-Backup-Rundweg** (30.11., 8) und die
+  **Wächter des Passkey-Wegs** (30.11., 13): jede Methode meldet ihren
+  eigenen Fehler, die CAPTCHA-Erkennung unterscheidet echte
+  CAPTCHA-Fehler von allen anderen.
+- **Fuzzing und Kryptografie** (01.12., 89): alle Modelle, die Daten
+  aus fremder Hand lesen, der PreKey-Dienst, die Bildverschlüsselung,
+  die Pin-Logik, der Demo-Anmeldung, die 2FA-Herausforderung und die
+  Relay-Benachrichtigung.
+- **Dating-Hour-Chat** (01.12., 3): die Entscheidung nach den fünf
+  Minuten und der gedrosselte Handshake-Retry.
 
 ### Behoben (27.11.2026) – Drei Fehler aus dem Testen der App
 
@@ -514,25 +521,6 @@ können sich Schnittstellen und Verhalten jederzeit ändern.
   Jetzt wird die genauere Meldung (die den Fingerabdruck des
   Signaturzertifikats nennt) zuerst geprüft.
 
-### Tests (29.11.2026) – Der Testausbau geht weiter (43 neue Tests)
-
-- **Die Krisen-Erkennung ist enger gefasst** – und der Test sagt, warum:
-  „Die Software kann nicht mehr leben" ist kein Krisenhinweis. Ein
-  Fehlalarm, der oft kommt, wird weggedrückt – und damit die ganze
-  Hilfe. Die Testmenge hat jetzt 17 Positiv- und 14 Negativfälle.
-- **Die Engine auf llama.cpp ist testbar** (der Test baut die Brücke
-  nach): der Arbeitsspeicher-Check, die fehlende Bibliothek auf
-  32-Bit-Geräten, der Fehler beim Laden und das Aufräumen.
-- **Die Zeitwahl für ein Sync-Date war ungetestet** (0 Prozent) – jetzt
-  sind es die Vorschläge, der eigene Zeitpunkt (Kalender und Uhr) und
-  der Abbruch.
-- **Die Bundesland-Auflösung** (die entscheidet, welcher Ort öffentlich
-  im Profil steht) und **die Play-Integrity-Prüfung** (der
-  Manipulationsschutz der Verifizierung) sind jetzt geprüft.
-- **Die Passkey-Fehler-Zuordnung** ist jetzt als Tabelle geprüft: jeder
-  bekannte Fehler landet in seiner eigenen Meldung (nicht in der
-  generischen), und die Meldung nennt die Ursache.
-
 ### Behoben (29.11.2026) – Der Scanner stürzte ohne Server ab
 
 - **`SupabaseService.currentUser` warf, statt null zu liefern.** Alle 29
@@ -550,42 +538,12 @@ können sich Schnittstellen und Verhalten jederzeit ändern.
   erreichbar** (Androids Fehlertext enthält „verification failed" - die
   Prüfung stand dahinter).
 
-### Tests (29.11.2026) – Der Testausbau geht weiter (16 neue Tests)
-
-- **Der QR-Scanner ohne Server** (der Weg, der vorher unerreichbar war):
-  der Kontakt wird lokal gemerkt, der eigene Code wird abgewiesen, und
-  beim sechsten kommt der Limit-Dialog mit der Liste der gespeicherten
-  Kontakte - daraus lässt sich einer löschen.
-- **Die Migration der Signal-Metadaten:** eine bestehende Installation
-  verliert ihre Registrierungs-ID nicht (der eigene Schlüssel wäre
-  sonst unbrauchbar), und der eigene Identitätsschlüssel überlebt den
-  Neustart.
-- **Die Passkey-Fehler-Zuordnung** als Tabelle: jeder bekannte Fehler
-  landet in seiner eigenen Meldung (nicht in der generischen), und die
-  Meldung nennt die Ursache.
-
 ### Behoben (30.11.2026) – Ein kaputtes Bild zeigte eine Fehlermeldung statt eines Satzes
 
 - **Der Bild-Decoder durfte werfen.** Beim eigenen Chat-Hintergrund
   ließ eine kaputte Datei den Decoder werfen – der Nutzer sah
   „ImageException: Start Of Image marker not found" statt „Diese Datei
   ist kein unterstütztes Bild". Der Decoder wird jetzt abgefangen.
-
-### Tests (30.11.2026) – Der Testausbau geht weiter (6 neue Tests)
-
-- **Das eigene Chat-Hintergrundbild** war komplett ungetestet: jetzt
-  sind es die Grenze (ein Bild über 8 MB wird abgewiesen – sonst würde
-  eine winzige Datei mit riesigem Bild den Speicher sprengen), ein
-  kaputtes Bild, das Speichern des Bildes und das Löschen.
-
-### Tests (30.11.2026) – Der Testausbau geht weiter (7 neue Tests)
-
-- **Der Transit-Funke**: ein zu alter Server bekommt jetzt eine eigene,
-  verständliche Meldung (statt „Senden fehlgeschlagen"), und ein
-  **neuer, unbekannter Fehlercode** wird im Hinweis mitgeliefert - ohne
-  ihn wäre die Meldung für den Support wertlos. Außerdem sind die
-  beiden Knöpfe im Treffer-Dialog geprüft: „Funken öffnen" führt
-  wirklich in die Funkenliste, „Später" schließt nur den Dialog.
 
 ### Behoben (30.11.2026) – Das Backup ließ sich nicht wiederherstellen
 
@@ -602,87 +560,6 @@ können sich Schnittstellen und Verhalten jederzeit ändern.
   Datei. Sie werden jetzt mit den defensiven JSON-Lesern geprüft und
   als verständlicher Formatfehler abgelehnt - bevor die Identität
   überschrieben wird.
-
-### Tests (30.11.2026) – Der Testausbau geht weiter (8 neue Tests)
-
-- **Der ganze Weg vom Identitäts-Key zum verschlüsselten Backup und
-  zurück** war ungetestet: der Inhalt des Backups, die Wiederherstellung
-  auf derselben und auf einer frischen Installation, ein falsches
-  Passwort, kaputte Feldtypen und ein ungültiger Backup-Code.
-
-### Tests (30.11.2026) – Die Wächter des Passkey-Wegs (13 neue Tests)
-
-- **Die Abweiswege ohne Server:** jede Methode sagt ihren eigenen
-  Fehler statt abzustürzen, `hasRegisteredPasskey` meldet „unbekannt"
-  statt „nein", `countRegistered` liefert null bei Fehlern.
-- **Die CAPTCHA-Erkennung** unterscheidet echte CAPTCHA-Fehler von
-  allen anderen – nur dann darf die App den Sicherheitscheck zeigen.
-- **Die Fehlerübersetzung** gibt für bekannte und unbekannte Fehler
-  einen Schlüssel und einen Text.
-
-### Tests (01.12.2026) – Fuzzing, PreKeys, MFA und Relay (89 neue Tests)
-
-- **Das Fuzzing deckt jetzt alle Modelle ab**, die Daten aus fremder
-  Hand lesen: Treffen-Wunsch, Sync-Date, Jugendschutz-Status,
-  Transit-Funken, Dating-Hour-Planung und die Relay-Zeile. Kein
-  Parser wirft bei kaputten Eingaben.
-- **Der PreKey-Dienst** (E2E-Schlüsselaustausch): der Erfolg (Bundle
-  wird zur Session), der Cache, das Hochladen des eigenen Bundles,
-  die Drosselung auf ein Bundle pro Minute und der Reset.
-- **Die Bildverschlüsselung**: Roundtrip, Manipulationserkennung,
-  der photos-Eintrag (`pfad|schluessel|iv`) und kaputte Einträge.
-- **Die Pin-Logik**: Pin-Listen je Host, Rotationsfenster.
-- **Der Demo-Anmelde-Dienst**: Registrierung speichert nur einen
-  salzigen Hash, Login prüft dagegen, ohne Konto schlägt er fehl.
-- **Die 2FA-Herausforderung**: Code-Prüfung, Fehlermeldungen,
-  der Einfüge-Knopf und der Sonderweg „Code stimmt, Status fehlt".
-- **Die Benachrichtigung im Relay-Eingang**: sie nennt den Partner,
-  der Server-Funke wird wiederhergestellt und gecacht.
-
-### Tests (01.12.2026) – Dating-Hour-Chat: Entscheidung und Relay (3 neue Tests)
-
-- **Die Entscheidung nach den fünf Minuten**: ein Fehler beim Server
-  wird dem Nutzer gemeldet, eine gültige Entscheidung geht durch.
-- **Der Handshake-Retry** ist gedrosselt – er läuft nicht bei jedem
-  Timer-Takt.
-
-## [0.10.2] – Fehlerbehebungen aus dem Alltag und mehr Tests
-(Build 56, 57, 58 und 59, 2026-11-14, 2026-11-22, 2026-11-24 und 2026-11-25)
-
-> **Warum Build 58?** v0.10.2 ist **noch nie veröffentlicht** worden –
-> die letzte öffentliche Fassung ist v0.10.1 (GitHub) bzw. der Play-Store.
-> Deshalb gehört Build 58 zu **v0.10.2** und nicht zu einer neuen
-> Fassung: Nach der Roadmap-Regel („neue Nutzerfunktion = MINOR, Fix =
-> PATCH") sind die drei Änderungen von Build 58 Fehlerbehebungen, und
-> eine PATCH-Fassung, die noch nie draußen war, wird nicht neu
-> nummeriert.
->
-> **Warum Build 57?** v0.10.2 (Build 56) war für die Testabnahme
-> gedacht, aber noch nicht veröffentlicht. Die beiden Befunde des
-> Betreibers – das Impressum und die Funken – sind produktive Fehler;
-> sie gehören in dieselbe, noch nicht veröffentlichte Fassung (Build
-> 57). Die Versionsnummer bleibt v0.10.2 – sie ging noch nirgends raus.
->
-> **Neu in Build 57 (22.11.2026), aus dem Alltag des Betreibers:**
->
-> - **Das Impressum steht jetzt in der App** (war: der Link auf
->   thestia.de öffnete die App selbst, weil die Domain ein verifizierter
->   App-Link ist).
-> - **Die Funkenliste im Interessen-Bereich lädt wieder** (war: der
->   Server lehnte den Aufruf ab).
-> - **Die Entfernung in fremden Profilen** und **mehrere Profile auf
->   einmal** (dieselbe Ursache).
-> - **Musik, Lieblingssong, Lieblings-Künstler und die Gewohnheiten**
->   stehen im öffentlichen Profil – und lassen sich je Punkt einzeln
->   abschalten.
-> - **Blockierte Nutzer und Meldungen** haben im Safety Center je einen
->   eigenen Screen (der Screen war bei vielen Einträgen unbrauchbar).
-> - **Der Geburtstagsstil** färbt die ganze Fläche (vorher nur eine
->   blasse Tönung – der Hintergrund des Geburtstagsthemes war nirgends
->   zu sehen).
-> - **Bilder im Chat** haben runde Ecken und keinen Rahmen mehr.
-> - **Name und Alter** stehen in der Funken-Kachel untereinander (mit
->   dem Re-Funke-Knopf war die Zeile zu eng).
 
 ### Behoben (24.11.2026, Build 58) – Der Sicherheitscheck, die Altersprüfung und die Bild-Meldung
 
