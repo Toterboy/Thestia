@@ -171,13 +171,13 @@ mixin SupabaseDbProfil on SupabaseDbBasis {
     // Deshalb: mit allen Spalten versuchen, bei einem Fehler ohne die
     // neueren Spalten erneut.
     const stufen = <String>[
-      // Alles (Migration 222).
-      'show_distance, notifications_enabled, notify_matches, notify_likes, '
-          'notify_messages, notify_dating_hour, transit_show_name, '
-          'transit_show_name_set, show_music_liked, show_music_disliked, '
-          'show_favorite_song, show_favorite_band, show_habits_smoking, '
-          'show_habits_alcohol, show_habits_drugs',
-      // Ohne die Schalter vom 10./22.11.2026.
+      // Alles (Migration 222 + 230: Vorstellungs-Schalter).
+      'show_intro, show_distance, notifications_enabled, notify_matches, '
+          'notify_likes, notify_messages, notify_dating_hour, '
+          'transit_show_name, transit_show_name_set, show_music_liked, '
+          'show_music_disliked, show_favorite_song, show_favorite_band, '
+          'show_habits_smoking, show_habits_alcohol, show_habits_drugs',
+      // Ohne die Schalter vom 10./22.11.2026 (und ohne show_intro).
       'show_distance, notifications_enabled, notify_matches, notify_likes, '
           'notify_messages, notify_dating_hour, transit_show_name, '
           'transit_show_name_set',

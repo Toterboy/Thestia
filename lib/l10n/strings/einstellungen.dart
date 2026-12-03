@@ -182,6 +182,14 @@ const Map<String, Map<String, String>> stringsEinstellungen = {
     'settings.showHabitsSmoking': 'Rauchen',
     'settings.showMusicDisliked': 'Abgelehnte Musik-Genres',
     'settings.showMusicLiked': 'Gemagte Musik-Genres',
+    // PUNKT 6 der Betreiber-Liste (03.12.2026): "Ob andere die
+    // Vorstellung sehen können" - der Schalter steht vorne im
+    // Untermenü, die Folge steht im Untertitel.
+    'settings.showIntro': 'Vorstellung zeigen',
+    'settings.showIntroSub':
+        'Aus sind Text und Audio deiner Vorstellung für andere '
+        'unsichtbar - auch in den Vorschlägen und im Quiz. Du siehst '
+        'deine eigene Vorstellung weiterhin.',
     'settings.publicProfileFields': 'Was andere über mich sehen',
     'settings.publicProfileFieldsSub':
         'Diese Angaben stehen in deinem öffentlichen Profil. Du '
@@ -525,6 +533,13 @@ const Map<String, Map<String, String>> stringsEinstellungen = {
     'settings.showHabitsSmoking': 'Smoking',
     'settings.showMusicDisliked': 'Music genres I dislike',
     'settings.showMusicLiked': 'Music genres I like',
+    // PUNKT 6 der Betreiber-Liste (03.12.2026): "Ob andere die
+    // Vorstellung sehen können" - der Schalter steht vorne im
+    // Untermenü, die Folge steht im Untertitel.
+    'settings.showIntro': 'Show introduction',
+    'settings.showIntroSub':
+        'Off: your introduction text and audio stay hidden from others '
+        '- in suggestions and in the quiz too. You still see your own.',
     'settings.publicProfileFields': 'What others see about me',
     'settings.publicProfileFieldsSub':
         'These details appear in your public profile. You can switch off '

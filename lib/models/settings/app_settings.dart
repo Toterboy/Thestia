@@ -234,6 +234,14 @@ class AppSettings {
   /// Steht die Gewohnheit "Drogen" im öffentlich Profil?
   final bool showHabitsDrugs;
 
+  /// Zeigen andere meine VORSTELLUNG (Text + Audio)? (Punkt 6 der
+  /// Betreiber-Liste, 03.12.2026)
+  ///
+  /// Der Server entscheidet (Migration 230): aus ist aus - die
+  /// Vorstellung verschwindet aus Profil, Vorschlägen und Quiz. Der
+  /// Eigentümer sieht seine eigene Vorstellung weiterhin.
+  final bool showIntro;
+
   /// Wie die App vor dem Senden nachfragt ("Nachricht überdenken").
   ///
   /// NUTZERWUNSCH (26.11.2026): "In den Einstellungen im Chat bei den
@@ -371,6 +379,7 @@ class AppSettings {
     this.showHabitsSmoking = true,
     this.showHabitsAlcohol = true,
     this.showHabitsDrugs = true,
+    this.showIntro = true,
     this.nachrichtPruefModus = 'aus',
     this.nachrichtPruefSchwelle = 250,
     this.nachrichtPruefAusnahmen = const <String, String>{},
@@ -459,6 +468,7 @@ class AppSettings {
       showHabitsSmoking: boolOf(json, ['showHabitsSmoking']) ?? true,
       showHabitsAlcohol: boolOf(json, ['showHabitsAlcohol']) ?? true,
       showHabitsDrugs: boolOf(json, ['showHabitsDrugs']) ?? true,
+      showIntro: boolOf(json, ['showIntro']) ?? true,
       // "Nachricht überdenken" (26.11.2026): Fehlt der Schlüssel (alte
       // Installation), wird nicht nachgefragt.
       nachrichtPruefModus: _nurText(json, 'nachrichtPruefModus') ?? 'aus',
@@ -538,6 +548,7 @@ class AppSettings {
     'showHabitsSmoking': showHabitsSmoking,
     'showHabitsAlcohol': showHabitsAlcohol,
     'showHabitsDrugs': showHabitsDrugs,
+    'showIntro': showIntro,
     'nachrichtPruefModus': nachrichtPruefModus,
     'nachrichtPruefSchwelle': nachrichtPruefSchwelle,
     'nachrichtPruefAusnahmen': nachrichtPruefAusnahmen,
@@ -613,6 +624,7 @@ class AppSettings {
     bool? showHabitsSmoking,
     bool? showHabitsAlcohol,
     bool? showHabitsDrugs,
+    bool? showIntro,
     String? nachrichtPruefModus,
     int? nachrichtPruefSchwelle,
     Map<String, String>? nachrichtPruefAusnahmen,
@@ -685,6 +697,7 @@ class AppSettings {
       showHabitsSmoking: showHabitsSmoking ?? this.showHabitsSmoking,
       showHabitsAlcohol: showHabitsAlcohol ?? this.showHabitsAlcohol,
       showHabitsDrugs: showHabitsDrugs ?? this.showHabitsDrugs,
+      showIntro: showIntro ?? this.showIntro,
       nachrichtPruefModus: nachrichtPruefModus ?? this.nachrichtPruefModus,
       nachrichtPruefSchwelle:
           nachrichtPruefSchwelle ?? this.nachrichtPruefSchwelle,

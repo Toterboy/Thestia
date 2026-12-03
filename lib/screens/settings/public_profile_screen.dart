@@ -26,10 +26,19 @@ import 'package:thestia/routing/app_routes.dart';
 /// Lieblings-Künstler) und die Gewohnheiten sollen je einzeln
 /// ein- und ausgeschaltet werden können.
 class _OeffentlicherSchalter {
-  const _OeffentlicherSchalter(this.titelKey, this.lesen, this.setzen);
+  const _OeffentlicherSchalter(
+    this.titelKey,
+    this.lesen,
+    this.setzen, {
+    this.subKey,
+  });
 
   /// Der L10n-Key des Titels.
   final String titelKey;
+
+  /// Optionaler L10n-Key des Untertitels - nur dort, wo die Folge
+  /// wichtig ist (Vorstellungs-Schalter).
+  final String? subKey;
 
   /// Liest den aktuellen Stand.
   final bool Function(AppSettings) lesen;
@@ -47,6 +56,16 @@ class PublicProfileScreen extends ConsumerWidget {
     final notifier = ref.read(settingsProvider.notifier);
 
     final schalter = <_OeffentlicherSchalter>[
+      // DER VORSTELLUNGS-SCHALTER (Punkt 6 der Betreiber-Liste,
+      // 03.12.2026): "Ob andere die Vorstellung sehen können" - er
+      // steht VORN, weil die Vorstellung das erste ist, was jemand von
+      // einem anderen sieht. Der Server maskiert (Migration 230).
+      _OeffentlicherSchalter(
+        'settings.showIntro',
+        (a) => a.showIntro,
+        notifier.setShowIntro,
+        subKey: 'settings.showIntroSub',
+      ),
       _OeffentlicherSchalter(
         'settings.showMusicLiked',
         (a) => a.showMusicLiked,
@@ -121,6 +140,12 @@ class PublicProfileScreen extends ConsumerWidget {
                       contentPadding: EdgeInsets.zero,
                       dense: true,
                       title: Text(L10n.t(context, schalterEintrag.titelKey)),
+                      subtitle: schalterEintrag.subKey == null
+                          ? null
+                          : Text(
+                              L10n.t(context, schalterEintrag.subKey!),
+                              style: const TextStyle(fontSize: 11),
+                            ),
                       value: schalterEintrag.lesen(settings),
                       onChanged: (v) => unawaited(schalterEintrag.setzen(v)),
                     ),

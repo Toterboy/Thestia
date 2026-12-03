@@ -387,6 +387,50 @@ void main() {
       );
       await meldungWeg(tester);
     });
+
+    // PUNKT 6 der Betreiber-Liste (03.12.2026): "Ob andere die
+    // Vorstellung sehen können" - der neue Schalter steht vorne im
+    // Untermenü, sein Untertitel nennt die Folge, und er speichert
+    // über denselben Serverpfad wie die sieben anderen.
+    testWidgets('der Vorstellungs-Schalter schaltet um und speichert', (
+      tester,
+    ) async {
+      await zeigeAbschnitt(tester, nurOeffentlichesProfil: true);
+
+      expect(
+        find.text(L10n.tWithoutContext('settings.showIntro')),
+        findsOneWidget,
+        reason: 'Der Schalter muss im Untermenü stehen.',
+      );
+      expect(
+        find.text(L10n.tWithoutContext('settings.showIntroSub')),
+        findsOneWidget,
+        reason: 'Der Untertitel muss die Folge nennen (Verborgenheit).',
+      );
+
+      final schalter = find.ancestor(
+        of: find.text(L10n.tWithoutContext('settings.showIntro')),
+        matching: find.byType(SwitchListTile),
+      );
+      final knopf = find.descendant(
+        of: schalter,
+        matching: find.byType(Switch),
+      );
+      await tester.ensureVisible(knopf);
+      await tester.pump();
+      await tester.tap(knopf);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(
+        container.read(settingsProvider).showIntro,
+        isFalse,
+        reason:
+            'Der Schalter muss greifen - sonst bleibt die Vorstellung '
+            'für andere sichtbar, obwohl der Nutzer sie verborgen hat.',
+      );
+      await meldungWeg(tester);
+    });
   });
 
   group('Die Kachel im Store-Bild', () {

@@ -248,6 +248,29 @@ void main() {
 
       expect(container.read(settingsProvider).showMusicLiked, isFalse);
     });
+
+    // PUNKT 6 (03.12.2026): der Vorstellungs-Schalter geht denselben
+    // Weg - lokal sofort, auf den Server gespiegelt. Hier OHNE
+    // Serverfehler: geprüft wird der abgesendete Wert.
+    test('der Vorstellungs-Schalter wird gespiegelt', () async {
+      final (container, notifier) = baueEinstellungen();
+
+      await notifier.setShowIntro(false);
+      await warteAufSpiegelung();
+
+      expect(
+        container.read(settingsProvider).showIntro,
+        isFalse,
+        reason: 'Ohne lokale Spiegelung würde der Schalter zurückspringen.',
+      );
+      expect(
+        server.schreibvorgaenge.any((s) => s['show_intro'] == false),
+        isTrue,
+        reason:
+            'Der Server muss die Spalte sehen - nur im Gerät wäre die '
+            'Verborgenheit wertlos.',
+      );
+    });
   });
 
   group('Die Server-Schalter', () {
@@ -265,6 +288,7 @@ void main() {
         'show_habits_smoking': false,
         'show_habits_alcohol': false,
         'show_habits_drugs': false,
+        'show_intro': false,
         'notifications_enabled': false,
         'notify_matches': false,
         'notify_likes': false,
@@ -283,6 +307,14 @@ void main() {
       expect(s.showHabitsSmoking, isFalse);
       expect(s.showHabitsAlcohol, isFalse);
       expect(s.showHabitsDrugs, isFalse);
+      expect(
+        s.showIntro,
+        isFalse,
+        reason:
+            'Punkt 6 (03.12.2026): der Vorstellungs-Schalter muss wie '
+            'die anderen vom Server kommen - sonst zeigt das zweite '
+            'Gerät "an", während der Server "aus" hat.',
+      );
       expect(s.notificationsEnabled, isFalse);
       expect(s.notifyMatches, isFalse);
       expect(s.notifyLikes, isFalse);

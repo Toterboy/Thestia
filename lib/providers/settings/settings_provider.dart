@@ -659,6 +659,18 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
     (s, v) => s.copyWith(showHabitsDrugs: v),
   );
 
+  /// Zeigen andere meine Vorstellung (Text + Audio)? (Punkt 6 der
+  /// Betreiber-Liste, 03.12.2026)
+  ///
+  /// DERSSELBE WEG wie die sieben Schalter darüber: der Server maskiert
+  /// die Vorstellung (Migration 230) - aus ist aus, auf jedem Gerät.
+  Future<void> setShowIntro(bool value) => _setPublicSwitch(
+    'show_intro',
+    value,
+    (s) => s.showIntro,
+    (s, v) => s.copyWith(showIntro: v),
+  );
+
   /// Setzt einen der öffentlich Schalter: lokal, in den Cache und auf
   /// dem Server.
   ///
@@ -774,6 +786,14 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
     final showHabitsDrugs = read<bool>('show_habits_drugs');
     if (showHabitsDrugs != null && showHabitsDrugs != next.showHabitsDrugs) {
       next = next.copyWith(showHabitsDrugs: showHabitsDrugs);
+      changed = true;
+    }
+    // PUNKT 6 (03.12.2026): der Vorstellungs-Schalter kommt ebenfalls
+    // vom Server - auf einem zweiten Gerät muss dieselbe Entscheidung
+    // gelten.
+    final showIntro = read<bool>('show_intro');
+    if (showIntro != null && showIntro != next.showIntro) {
+      next = next.copyWith(showIntro: showIntro);
       changed = true;
     }
 
