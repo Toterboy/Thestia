@@ -45,6 +45,25 @@ class _MatchTile extends ConsumerWidget {
   /// Ist der Funke fixiert? Dann steht er oben und trägt eine Nadel.
   final bool pinned;
 
+  /// Die Vorstellungs-Zeile der Kachel (Punkt 7 der Betreiber-Liste,
+  /// 03.12.2026: "Vorstellung in der Funken-Liste ergänzen").
+  ///
+  /// Zeigt den Text der Vorstellung - und wenn nur Audio da ist, den
+  /// Hinweis darauf (Kopfhörer-Symbol). Leer bleibt leer: dann steht
+  /// die Status-/Bio-Zeile allein wie bisher.
+  ///
+  /// PRIVATHEIT: Was hier steht, kommt aus der Server-Projektion der
+  /// Match-Liste - wer die Vorstellung verborgen hat (Punkt 6,
+  /// Migration 230), für den bleibt diese Zeile ebenfalls leer.
+  String _vorstellungsZeile(BuildContext context, UserProfile p) {
+    final text = p.introText.trim();
+    if (text.isNotEmpty) return text;
+    if ((p.introAudioPath ?? '').isNotEmpty) {
+      return L10n.t(context, 'match.introTitle');
+    }
+    return '';
+  }
+
   /// Blockieren aus dem Funken-Menü (NUTZERWUNSCH): Gleicher Dialog und
   /// Ablauf wie im Chat (Bestätigung -> blockUser -> Funken-Tab).
   ///
@@ -161,16 +180,52 @@ class _MatchTile extends ConsumerWidget {
             // KEINE Streaks/Flammen-Zählung (v0.9.0-Feedback).
           ],
         ),
-        subtitle: Text(
-          match.quizPassed
-              ? L10n.t(context, 'interests.photoUnlocked')
-              : showQuizHint
-              ? L10n.t(context, 'interests.quizPending')
-              : p.bio.isNotEmpty
-              ? p.bio
-              : L10n.t(context, 'interests.noBio'),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Die bisherige Zeile: Quiz-Status oder Bio - unverändert.
+            Text(
+              match.quizPassed
+                  ? L10n.t(context, 'interests.photoUnlocked')
+                  : showQuizHint
+                  ? L10n.t(context, 'interests.quizPending')
+                  : p.bio.isNotEmpty
+                  ? p.bio
+                  : L10n.t(context, 'interests.noBio'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            // PUNKT 7 (03.12.2026): die VORSTELLUNG ergänzt - sie ist
+            // das, woran man sich erinnert, nicht die Bio. Kleine
+            // zweite Zeile, einzeilig gekürzt.
+            if (_vorstellungsZeile(context, p).isNotEmpty) ...[
+              const SizedBox(height: 2),
+              Row(
+                children: [
+                  if ((p.introAudioPath ?? '').isNotEmpty) ...[
+                    Icon(
+                      Icons.headphones,
+                      size: 12,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                    const SizedBox(width: 4),
+                  ],
+                  Expanded(
+                    child: Text(
+                      _vorstellungsZeile(context, p),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ],
         ),
         // v0.9.1: Kein Bild-/Status-Icon mehr; die 3 Punkte stehen ganz
         // rechts.

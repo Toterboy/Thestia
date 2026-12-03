@@ -116,12 +116,16 @@ UserProfile person({
   int alter = 30,
   double distanz = 0,
   String bio = 'Liest gern',
+  String introText = '',
+  String? introAudioPath,
 }) => UserProfile(
   id: id,
   name: name,
   bio: bio,
   distanceKm: distanz,
   birthDate: DateTime(DateTime.now().year - alter, 5, 4),
+  introText: introText,
+  introAudioPath: introAudioPath,
 );
 
 /// Ein Funke.
@@ -133,9 +137,17 @@ MatchWithState funke({
   int nachrichten = 0,
   double distanz = 0,
   String bio = 'Liest gern',
+  String introText = '',
+  String? introAudioPath,
 }) => MatchWithState(
   matchId: id,
-  partner: person(name: name, distanz: distanz, bio: bio),
+  partner: person(
+    name: name,
+    distanz: distanz,
+    bio: bio,
+    introText: introText,
+    introAudioPath: introAudioPath,
+  ),
   unlockLevel: unlockLevel,
   failedAttempts: 0,
   createdVia: createdVia,
@@ -296,6 +308,52 @@ void main() {
             'Ohne Bio muss das sichtbar sein - eine leere Zeile '
             'sähe nach einem Fehler aus.',
       );
+    });
+
+    // PUNKT 7 der Betreiber-Liste (03.12.2026): "Vorstellung in der
+    // Funken-Liste ergänzen". Die Bio ist austauschbar, die Vorstellung
+    // ist die Person - deshalb steht sie als zweite Zeile an jeder
+    // Kachel.
+    testWidgets('zeigt die Vorstellung als zweite Zeile', (tester) async {
+      final mitVorstellung = funke(
+        id: 44,
+        name: 'Mira',
+        introText: 'Ich reise gern und koche für Freunde.',
+        introAudioPath: 'intros/mira.m4a',
+      );
+      final nurAudio = funke(
+        id: 45,
+        name: 'Nina',
+        introAudioPath: 'intros/nina.m4a',
+      );
+      await zeigeScreen(
+        tester,
+        funken: [
+          mitVorstellung,
+          nurAudio,
+          funke(id: 46, name: 'Oli'),
+        ],
+      );
+
+      expect(tester.takeException(), isNull);
+      // Die Vorstellung des Textes steht da ...
+      expect(
+        find.text('Ich reise gern und koche für Freunde.'),
+        findsOneWidget,
+        reason:
+            'Ohne die Zeile bleibt die Vorstellung in der Liste unsichtbar.',
+      );
+      // ... die Bio steht unverändert darüber (beide Zeilen).
+      expect(find.text('Liest gern'), findsNWidgets(3));
+      // ... nur-Audio bekommt den Hinweis mit Kopfhörer ...
+      expect(
+        find.text(L10n.tWithoutContext('match.introTitle')),
+        findsOneWidget,
+      );
+      expect(find.byIcon(Icons.headphones), findsNWidgets(2));
+      // ... und ohne Vorstellung bleibt es bei einer Zeile (Oli).
+      final kacheln = tester.widgetList<ListTile>(find.byType(ListTile)).length;
+      expect(kacheln, greaterThanOrEqualTo(3));
     });
 
     testWidgets('ein Funke aus dem Find-your-Match zeigt den '
