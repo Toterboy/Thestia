@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart'
@@ -10,6 +11,7 @@ import 'package:thestia/services/dating_hour/find_your_match_service.dart'
     show findYourMatchServiceProvider;
 import 'package:thestia/services/dating_hour/random_chat_service.dart';
 import 'package:thestia/services/chat/message_envelope.dart';
+import 'package:thestia/services/chat/p2p_chat_service.dart';
 import 'package:thestia/services/chat/relay_poll_backoff.dart';
 import 'package:thestia/services/chat/relay_service.dart';
 import 'package:thestia/services/auth/supabase_service.dart';
@@ -122,9 +124,58 @@ class GlobalRelayInbox with WidgetsBindingObserver {
       _backoff.reset();
       _schedule();
       unawaited(_tick());
+      // PUNKT 9 der Betreiber-Liste (03.12.2026): "P2P auch bei nur
+      // Vordergrund-App". Die Verbindung zum letzten Partner wird beim
+      // Zurückkommen wiederhergestellt (wenn kein Chat offen ist) - erst
+      // dann kommen die Warteschlangen BEIDER Seiten direkt an, statt
+      // auf die nächste Chat-Öffnung zu warten.
+      unawaited(_stelleP2pWiederHer());
     } else {
       _timer?.cancel();
       _timer = null;
+      // PUNKT 9: Im Hintergrund (ohne offenen Chat) trennen - WebRTC
+      // kostet dort nur Akku. Die Zustellung übernimmt das Relay, wenn
+      // die App zurück ist. Bei offenem Chat entscheidet der Screen
+      // selbst (derselbe Zustand wie vor dieser Änderung).
+      if (_ref.read(activeChatIdProvider) == null) {
+        unawaited(_trenneP2p());
+      }
+    }
+  }
+
+  /// Trennt den P2P-Kanal im Hintergrund (Best effort).
+  Future<void> _trenneP2p() async {
+    try {
+      final dienst = _ref.read(p2pChatServiceProvider) as P2PChatService;
+      await dienst.disconnect();
+    } catch (e) {
+      debugPrint('[RelayInbox] P2P-Trennung fehlgeschlagen: $e');
+    }
+  }
+
+  /// Stellt die P2P-Verbindung zum letzten Partner wieder her (nur
+  /// Vordergrund, nur ohne offenen Chat - dort verbindet der Screen).
+  ///
+  /// PUNKT 9: Die Warteschlange des Partners (Bilder, Sprache) und die
+  /// eigene lassen sich sonst erst beim nächsten Chat-Öffnen leeren.
+  /// Best effort: kein Netz, kein Bundle, kein Peer - dann eben über
+  /// Relay, das bleibt der zuverlässige Weg.
+  Future<void> _stelleP2pWiederHer() async {
+    try {
+      if (!appInForeground()) return;
+      if (_ref.read(activeChatIdProvider) != null) return;
+      if (!SupabaseService.isInitialized) return;
+      final dienst = _ref.read(p2pChatServiceProvider) as P2PChatService;
+      if (dienst.isConnected) return; // Der Kanal lebt noch.
+      final peer = dienst.letzterPeerId;
+      final ich = SupabaseService.currentUser?.id;
+      if (peer == null || peer.isEmpty || ich == null || ich.isEmpty) {
+        return;
+      }
+      await dienst.connect(myUserId: ich, peerId: peer);
+      debugPrint('[RelayInbox] P2P zum letzten Partner wieder verbunden.');
+    } catch (e) {
+      debugPrint('[RelayInbox] P2P-Wiederverbindung fehlgeschlagen: $e');
     }
   }
 
@@ -146,6 +197,11 @@ class GlobalRelayInbox with WidgetsBindingObserver {
     if (_busy) return;
     _busy = true;
     try {
+      // PUNKT 9 (03.12.2026): ZUERST die gepufferten Direkt-Eingänge
+      // abholen - die Verbindung blieb im Vordergrund offen, aber kein
+      // Chat-Screen hörte zu. Der Partner schickt direkt (ohne
+      // Relay-Fallback), diese Eingänge gibt es nur hier.
+      await _p2pAbholen();
       // ack: false - der Inbox-Poller ackt SELEKTIV nur routierte Zeilen
       // (sonst würde er Dating-Hour-Zeilen löschen, die ihr Screen noch
       // braucht).
@@ -208,6 +264,81 @@ class GlobalRelayInbox with WidgetsBindingObserver {
     await _ref.read(relayServiceProvider).ackRows(acked);
   }
 
+  /// Holt die gepufferten Direkt-Eingänge des P2P-Dienstes ab.
+  ///
+  /// PUNKT 9 (03.12.2026): Die Verbindung bleibt im Vordergrund auch
+  /// ohne offenen Chat bestehen. Was der Partner direkt schickt (kein
+  /// Relay-Fallback!), landet im Eingangs-Puffer des Dienstes - hier
+  /// wird es geroutet, in die Session gelegt und gemeldet, genau wie
+  /// die Relay-Zeilen. Sprachnachrichten bleiben im Puffer (die
+  /// Datei-Arbeit und die Aufräumung gehören zum Chat-Screen), alles
+  /// nicht Zuordenbare ebenso (derselbe Grundsatz wie beim Relay).
+  Future<void> _p2pAbholen() async {
+    if (!appInForeground()) return;
+    if (_ref.read(activeChatIdProvider) != null) return;
+    if (!SupabaseService.isInitialized) return;
+
+    final dienst = _ref.read(p2pChatServiceProvider) as P2PChatService;
+    final gepuffert = dienst.takeGepufferteEingaenge();
+    if (gepuffert.texte.isEmpty && gepuffert.binaer.isEmpty) return;
+
+    final textRest = <({String peerId, String text})>[];
+    for (final t in gepuffert.texte) {
+      final routed = await _routeVon(t.peerId);
+      if (routed == null) {
+        textRest.add(t); // Nicht zustellbar: zurück in den Puffer.
+        continue;
+      }
+      // DIE HÜLLE AUSPACKEN - derselbe Parser wie am Relay-Eingang
+      // (Befund 02.12.2026: roher Drahttext stand im Chat).
+      final draht = parseEnvelope(t.text);
+      final msg = Message(
+        id: draht.fromNewFormat ? draht.id : Message.newId('p2p'),
+        senderId: t.peerId,
+        receiverId: SupabaseService.currentUser?.id ?? '',
+        text: draht.text,
+        timestamp: DateTime.now(),
+        type: draht.kind == WireKind.icebreaker
+            ? MessageType.icebreaker
+            : MessageType.text,
+      );
+      _ref.read(chatProvider.notifier).addMessage(routed, msg);
+      unawaited(_notifyIncoming(routed, msg));
+    }
+
+    final binaerRest = <GepufferterBinaerEingang>[];
+    for (final b in gepuffert.binaer) {
+      final routed = b.contentType.startsWith('image/')
+          ? await _routeVon(b.peerId)
+          : null;
+      if (routed == null) {
+        // Sprache & unbekannte Typen gehören zum Chat-Screen (Datei +
+        // Aufräumung) oder sind nicht zugeordnet: zurück in den Puffer.
+        binaerRest.add(b);
+        continue;
+      }
+      final msg = Message(
+        id: Message.newId('p2p_bin'),
+        senderId: b.peerId,
+        receiverId: SupabaseService.currentUser?.id ?? '',
+        text: '',
+        timestamp: DateTime.now(),
+        mediaUrl: 'data:image/jpeg;base64,${base64Encode(b.data)}',
+        type: MessageType.image,
+      );
+      _ref.read(chatProvider.notifier).addMessage(routed, msg);
+      unawaited(_notifyIncoming(routed, msg));
+    }
+
+    if (textRest.isNotEmpty) dienst.legeTexteZurueck(textRest);
+    if (binaerRest.isNotEmpty) dienst.legeBinaerZurueck(binaerRest);
+  }
+
+  /// Ein Abhol-Durchlauf für Tests (dieselbe Arbeit wie im [_tick],
+  /// ohne die Poll-Gates darüber).
+  @visibleForTesting
+  Future<void> debugP2pAbholen() => _p2pAbholen();
+
   /// Ein Poll-Durchlauf mit beliebigem Fetch-Ergebnis, ohne Supabase und
   /// ohne Widget-Binding. Nur für Tests - ruft bewusst denselben
   /// Fehlerpfad wie [_tick], damit die Regression dort unten (Fehler
@@ -232,12 +363,16 @@ class GlobalRelayInbox with WidgetsBindingObserver {
 
   /// Ordnet eine Relay-Nachricht einer Chat-Session zu. Liefert die
   /// Session-/Match-ID oder null (= nicht zustellbar, nicht acken).
-  Future<String?> _route(RelayMessage r) async {
+  Future<String?> _route(RelayMessage r) => _routeVon(r.senderId);
+
+  /// dieselbe Zuordnung für P2P-Eingänge (dort kommt der Absender aus
+  /// der Verbindung, nicht aus einer Relay-Zeile) - siehe [_route].
+  Future<String?> _routeVon(String senderId) async {
     // 1) Funken-Match / gespeicherter QR-Kontakt (Partner bekannt)
     //    -> Match-ID (chatProvider-Key).
     final matches = _ref.read(chatProvider);
     for (final m in matches) {
-      if (m.partner.id == r.senderId) {
+      if (m.partner.id == senderId) {
         return m.id;
       }
     }
@@ -256,11 +391,11 @@ class GlobalRelayInbox with WidgetsBindingObserver {
     //
     // JETZT: Der Funke wird einmalig vom Server geholt und lokal
     // wiederhergestellt. Danach ist die Zuordnung möglich.
-    final restored = await _restoreServerMatchFor(r.senderId);
+    final restored = await _restoreServerMatchFor(senderId);
     if (restored != null) return restored;
     // 2) Aktive Zufallschat-Session (Partner == Absender).
     final randomChat = await _resolveActiveRandomChat();
-    if (randomChat != null && randomChat.partnerId == r.senderId) {
+    if (randomChat != null && randomChat.partnerId == senderId) {
       return randomChat.sessionId;
     }
     // Unbekannter Absender (z. B. Dating-Hour-Chats): NICHT acken - der

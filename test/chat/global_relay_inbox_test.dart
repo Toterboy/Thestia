@@ -17,7 +17,13 @@
 //     hat),
 //   * ein Fehler beim Abholen streckt das Intervall (sonst pollt der
 //     Eingang bei totem Netz dauerhaft alle 6 Sekunden),
-//   * im Hintergrund pollt der Eingang nicht, im Vordergrund wieder.
+//   * im Hintergrund pollt der Eingang nicht, im Vordergrund wieder,
+//   * die gepufferten Direkt-Eingänge des P2P-Dienstes werden
+//     abgeholt (Punkt 9, 03.12.2026 - Text, Bild, Sprache bleibt
+//     liegen, Unbekanntes bleibt liegen).
+import 'dart:async';
+import 'dart:typed_data';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -28,6 +34,10 @@ import 'package:thestia/models/chat/message.dart';
 import 'package:thestia/models/profile/user_profile.dart';
 import 'package:thestia/providers/chat/chat_provider.dart';
 import 'package:thestia/services/chat/chat_service.dart';
+import 'package:thestia/services/chat/encryption_service.dart';
+import 'package:thestia/services/chat/p2p_chat_service.dart';
+import 'package:thestia/services/chat/prekey_service.dart';
+import 'package:thestia/services/chat/webrtc_service.dart';
 // Der Präfix: 'appInForeground' gibt es auch im Chat-Provider.
 import 'package:thestia/services/chat/global_relay_inbox.dart' as relay;
 import 'package:thestia/services/chat/relay_service.dart';
@@ -81,10 +91,65 @@ class _Keystore extends SecureProfileStore {
   Future<void> delete() async {}
 }
 
+/// WebRTC-Attrappe für die P2P-Abholung (Punkt 9): nur die
+/// EINGANGS-Streams werden hierher geleitet.
+class _WebrtcEingang extends WebRTCService {
+  _WebrtcEingang() : super(EncryptionService());
+
+  final _text = StreamController<String>.broadcast();
+  final _bin =
+      StreamController<
+        ({Uint8List data, String contentType, Map<String, dynamic>? metadata})
+      >.broadcast();
+
+  @override
+  Stream<String> get incomingMessages => _text.stream;
+
+  @override
+  Stream<({Uint8List data, String contentType, Map<String, dynamic>? metadata})>
+  get incomingBinary => _bin.stream;
+
+  @override
+  Future<void> connect({
+    required String myUserId,
+    required String peerId,
+  }) async {
+    // Kein Signaling im Test - der Dienst soll nur den Peer merken.
+  }
+
+  @override
+  Future<void> createOffer(String peerId) async {}
+
+  void empfangeText(String text) => _text.add(text);
+
+  void empfangeBinaer(Uint8List daten, {String contentType = 'image/jpeg'}) =>
+      _bin.add((data: daten, contentType: contentType, metadata: null));
+
+  Future<void> schliesse() async {
+    await _text.close();
+    await _bin.close();
+  }
+}
+
+/// PreKeys ohne Netz (Punkt 9 - derselbe Grund wie oben).
+class _PrekeysLeicht extends PreKeyService {
+  _PrekeysLeicht() : super(EncryptionService());
+
+  @override
+  Future<void> ensureOwnBundlePublished() async {}
+
+  @override
+  Future<void> ensureSession(String peerId) async {}
+}
+
 void main() {
   late FakeSupabaseServer server;
   late ProviderContainer container;
   late relay.GlobalRelayInbox inbox;
+
+  /// Der P2P-Dienst mit Attrappe (Punkt 9).
+  late _WebrtcEingang p2pWebrtc;
+  late P2PChatService p2pDienst;
 
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
@@ -119,19 +184,25 @@ void main() {
       const UserProfile(id: 'partner-1', name: 'Mira', bio: ''),
     );
 
+    p2pWebrtc = _WebrtcEingang();
+    p2pDienst = P2PChatService(p2pWebrtc, _PrekeysLeicht());
+
     container = ProviderContainer(
       overrides: <Override>[
         localStorageProvider.overrideWithValue(_Speicher()),
         secureProfileStoreProvider.overrideWithValue(_Keystore()),
         chatProvider.overrideWith((ref) => ChatNotifier(service)),
+        p2pChatServiceProvider.overrideWithValue(p2pDienst),
       ],
     );
     inbox = relay.GlobalRelayInbox(container);
   });
 
-  tearDown(() {
+  tearDown(() async {
     inbox.stop();
     container.dispose();
+    await p2pDienst.dispose();
+    await p2pWebrtc.schliesse();
   });
 
   /// Eine Relay-Nachricht vom Partner.
@@ -282,6 +353,125 @@ void main() {
             'Akku und bringt nichts, wenn der Bildschirm aus ist.',
       );
       inbox.stop();
+    });
+  });
+
+  // PUNKT 9 der Betreiber-Liste (03.12.2026): "P2P auch bei nur
+  // Vordergrund-App". Die Verbindung bleibt ohne offenen Chat
+  // bestehen - was der Partner DIREKT schickt (ohne Relay-Fallback!),
+  // landet im Puffer des Dienstes und muss hier abgeholt werden.
+  // Sonst wäre es weg: ohne Zuhörer verwerfen die Broadcast-Streams
+  // still.
+  group('Der P2P-Puffer im Vordergrund', () {
+    late List<String> gemeldet;
+
+    setUp(() {
+      gemeldet = <String>[];
+      relay.GlobalRelayInbox.notifier =
+          ({
+            required int id,
+            String? title,
+            required String body,
+            required String senderId,
+          }) async {
+            gemeldet.add(body);
+          };
+    });
+
+    tearDown(() {
+      relay.GlobalRelayInbox.notifier = null;
+    });
+
+    /// Die Nachrichten des (einzigen) Test-Matches.
+    List<Message> nachrichten() => container
+        .read(chatProvider.notifier)
+        .messagesFor(container.read(chatProvider).first.id);
+
+    test(
+      'ein gepufferter Direkttext landet im Chat und wird gemeldet',
+      () async {
+        await p2pDienst.connect(myUserId: 'ich', peerId: 'partner-1');
+        p2pWebrtc.empfangeText('Direkt statt Relay');
+        // DIE ZUSTELLUNG LÄUFT ASYNCHRON - erst danach abholen.
+        await Future<void>.delayed(Duration.zero);
+        expect(
+          p2pDienst.gepufferterTextZaehler,
+          1,
+          reason: 'Ohne Zuhörer: Puffer.',
+        );
+
+        await inbox.debugP2pAbholen();
+
+        expect(
+          nachrichten().map((m) => m.text),
+          contains('Direkt statt Relay'),
+          reason:
+              'Der globale Eingang muss den Puffer in die Session bringen - '
+              'sonst sieht der Nutzer die Nachricht erst beim nächsten '
+              'Chat-Öffnen und bis dahin keine Meldung.',
+        );
+        expect(p2pDienst.gepufferterTextZaehler, 0);
+        expect(gemeldet, contains('Direkt statt Relay'));
+      },
+    );
+
+    test('ein gepuffertes Bild wird als Bildnachricht zugestellt', () async {
+      await p2pDienst.connect(myUserId: 'ich', peerId: 'partner-1');
+      p2pWebrtc.empfangeBinaer(Uint8List.fromList([137, 80, 78, 71]));
+      await Future<void>.delayed(Duration.zero);
+
+      await inbox.debugP2pAbholen();
+
+      final bilder = nachrichten()
+          .where((m) => m.type == MessageType.image)
+          .toList();
+      expect(bilder, hasLength(1));
+      expect(bilder.first.mediaUrl, startsWith('data:image/jpeg;base64,'));
+    });
+
+    test(
+      'Sprache bleibt im Puffer - die Datei-Arbeit gehört zum Screen',
+      () async {
+        await p2pDienst.connect(myUserId: 'ich', peerId: 'partner-1');
+        p2pWebrtc.empfangeBinaer(
+          Uint8List.fromList([1, 2, 3]),
+          contentType: 'audio/m4a',
+        );
+        await Future<void>.delayed(Duration.zero);
+
+        await inbox.debugP2pAbholen();
+
+        expect(
+          nachrichten().where((m) => m.type == MessageType.voice),
+          isEmpty,
+          reason:
+              'Ohne Chat-Screen gibt es niemanden, der die Tondatei schreibt '
+              'und sie für die Aufräumung registriert - also liegen lassen.',
+        );
+        final wieder = p2pDienst.takeGepufferteEingaenge(mitAudio: true);
+        expect(wieder.binaer, hasLength(1));
+      },
+    );
+
+    test('ein unbekannter Absender bleibt liegen (kein Verlust)', () async {
+      await p2pDienst.connect(myUserId: 'ich', peerId: 'fremd-x');
+      p2pWebrtc.empfangeText('Aus einer anderen Session');
+      await Future<void>.delayed(Duration.zero);
+
+      await inbox.debugP2pAbholen();
+
+      expect(
+        nachrichten(),
+        isEmpty,
+        reason: 'Ohne Zuordnung wird nichts in diesen Chat gelegt.',
+      );
+      expect(
+        p2pDienst.gepufferterTextZaehler,
+        1,
+        reason:
+            'Zurück in den Puffer statt weg - derselbe Grundsatz wie beim '
+            'Relay (der zuständige Screen holt es später ab).',
+      );
     });
   });
 }

@@ -136,6 +136,127 @@ extension _ChatP2p on _ChatDetailScreenState {
     }
   }
 
+  /// Eine eingehende Textnachricht (entpackt) in den Verlauf holen.
+  ///
+  /// PUNKT 9 (03.12.2026): Eigene Methode, weil dieselbe Arbeit auch für
+  /// die gepufferten Eingänge läuft - die Verbindung bleibt jetzt im
+  /// Vordergrund auch ohne offenen Chat bestehen, und was dort ankommt,
+  /// darf nicht verloren gehen.
+  void _nehmeTextNachricht(String text) {
+    if (!mounted) return;
+    final match = ref.read(chatProvider.notifier).getMatchById(widget.matchId);
+    if (match == null) return;
+    // DIE HULLE auspacken (BEFUND 11.11.2026): Die ID kommt vom
+    // SENDER. Damit ist dieselbe Nachricht über P2P und Relay erkennbar
+    // (kein Doppel-Eintrag) und "für alle löschen" erreicht auch die
+    // andere Seite.
+    final draht = parseEnvelope(text);
+    final msgId = draht.fromNewFormat ? draht.id : Message.newId('p2p');
+    if (_seenMessageIds.contains(msgId)) return;
+    _seenMessageIds.add(msgId);
+    final msg = Message(
+      id: msgId,
+      senderId: match.partner.id,
+      receiverId: _myUserId ?? AppConstants.currentUserId,
+      text: draht.text,
+      timestamp: DateTime.now(),
+      type: draht.kind == WireKind.icebreaker
+          ? MessageType.icebreaker
+          : MessageType.text,
+    );
+    ref.read(chatProvider.notifier).addMessage(match.id, msg, ref: ref);
+  }
+
+  /// Eine eingehende Binärnachricht (Bild oder Sprache) in den Verlauf.
+  ///
+  /// Dieselbe Zweitverwendung wie [_nehmeTextNachricht] (Punkt 9): die
+  /// Live-Listener und die Puffer-Abholung arbeiten damit.
+  void _nehmeBinaerNachricht(
+    ({Uint8List data, String contentType, Map<String, dynamic>? metadata})
+    record,
+  ) {
+    if (!mounted) return;
+    final match = ref.read(chatProvider.notifier).getMatchById(widget.matchId);
+    if (match == null) return;
+    final data = record.data;
+    final contentType = record.contentType;
+    final metadata = record.metadata;
+    final msgId = Message.newId('p2p_bin');
+    if (_seenMessageIds.contains(msgId)) return;
+    _seenMessageIds.add(msgId);
+    final empfaenger = _myUserId ?? AppConstants.currentUserId;
+
+    final isVoice = contentType.startsWith('audio/');
+    if (isVoice) {
+      final duration = (metadata?['durationSeconds'] as int?) ?? 0;
+      _writeVoiceFile(msgId, data).then((path) {
+        if (!mounted || path == null) return;
+        final msg = Message(
+          id: msgId,
+          senderId: match.partner.id,
+          receiverId: empfaenger,
+          text: '',
+          timestamp: DateTime.now(),
+          mediaUrl: path,
+          durationSeconds: duration,
+          type: MessageType.voice,
+        );
+        ref.read(chatProvider.notifier).addMessage(match.id, msg, ref: ref);
+      });
+    } else {
+      // Image: base64-data-URI.
+      final mediaUrl = 'data:image/jpeg;base64,${base64Encode(data)}';
+      final msg = Message(
+        id: msgId,
+        senderId: match.partner.id,
+        receiverId: empfaenger,
+        text: '',
+        timestamp: DateTime.now(),
+        mediaUrl: mediaUrl,
+        type: MessageType.image,
+      );
+      ref.read(chatProvider.notifier).addMessage(match.id, msg, ref: ref);
+    }
+  }
+
+  /// Holt die gepufferten Eingänge des P2P-Dienstes ab (Punkt 9).
+  ///
+  /// REIHENFOLGE: erst abonnieren (in [_initP2P]), dann leeren - danach
+  /// läuft jeder Eingang live, nichts doppelt, nichts verloren.
+  ///
+  /// Alles, was einem ANDEREN Partner gehört, wandert zurück in den
+  /// Puffer - dieser Screen zeigt ausschließlich [widget.matchId].
+  void _nehmeGepufferteEingaenge() {
+    final p2p = _p2p;
+    if (p2p == null) return;
+    final match = ref.read(chatProvider.notifier).getMatchById(widget.matchId);
+    if (match == null) return;
+
+    final gepuffert = p2p.takeGepufferteEingaenge(mitAudio: true);
+    final fremdText = <({String peerId, String text})>[];
+    final fremdBinaer = <GepufferterBinaerEingang>[];
+    for (final t in gepuffert.texte) {
+      if (t.peerId != match.partner.id) {
+        fremdText.add(t);
+        continue;
+      }
+      _nehmeTextNachricht(t.text);
+    }
+    for (final b in gepuffert.binaer) {
+      if (b.peerId != match.partner.id) {
+        fremdBinaer.add(b);
+        continue;
+      }
+      _nehmeBinaerNachricht((
+        data: b.data,
+        contentType: b.contentType,
+        metadata: b.metadata,
+      ));
+    }
+    if (fremdText.isNotEmpty) p2p.legeTexteZurueck(fremdText);
+    if (fremdBinaer.isNotEmpty) p2p.legeBinaerZurueck(fremdBinaer);
+  }
+
   /// Baut die echte P2P-Verbindung zum Partner auf und leitet eingehende
   /// (bereits entschlüsselte) Nachrichten in den lokalen Chat-Verlauf.
   Future<void> _initP2P() async {
@@ -191,71 +312,23 @@ extension _ChatP2p on _ChatDetailScreenState {
 
     // Textnachrichten abonnieren. Nachrichten mit Eisbrecher-Präfix werden
     // als gemeinsame mittige Bubble dargestellt (v0.9.1, beide Seiten).
-    _msgSub = _p2p!.incomingMessages.listen((text) {
-      if (!mounted) return;
-      // DIE HULLE auspacken (BEFUND 11.11.2026): Die ID kommt vom
-      // SENDER. Damit ist dieselbe Nachricht über P2P und Relay erkennbar
-      // (kein Doppel-Eintrag) und "für alle löschen" erreicht auch die
-      // andere Seite.
-      final draht = parseEnvelope(text);
-      final msgId = draht.fromNewFormat ? draht.id : Message.newId('p2p');
-      if (_seenMessageIds.contains(msgId)) return;
-      _seenMessageIds.add(msgId);
-      final msg = Message(
-        id: msgId,
-        senderId: match.partner.id,
-        receiverId: _myUserId ?? AppConstants.currentUserId,
-        text: draht.text,
-        timestamp: DateTime.now(),
-        type: draht.kind == WireKind.icebreaker
-            ? MessageType.icebreaker
-            : MessageType.text,
-      );
-      ref.read(chatProvider.notifier).addMessage(match.id, msg, ref: ref);
-    });
+    //
+    // PUNKT 9 (03.12.2026): Die Arbeit steckt in [_nehmeTextNachricht] -
+    // dieselbe Methode holt auch die gepufferten Eingänge ab, die
+    // angefallen, während KEIN Chat-Screen offen war (Vordergrund mit
+    // geschlossenem Chat).
+    _msgSub = _p2p!.incomingMessages.listen(_nehmeTextNachricht);
 
-    // Binärdaten (Bilder, Audio) abonnieren.
-    _binarySub = _p2p!.incomingBinary.listen((record) {
-      final data = record.data;
-      final contentType = record.contentType;
-      final metadata = record.metadata;
-      if (!mounted) return;
-      final msgId = Message.newId('p2p_bin');
-      if (_seenMessageIds.contains(msgId)) return;
-      _seenMessageIds.add(msgId);
+    // Binärdaten (Bilder, Audio) abonnieren - dieselbe Überlegung wie
+    // oben: die Methode [_nehmeBinaerNachricht] gehört beidem.
+    _binarySub = _p2p!.incomingBinary.listen(_nehmeBinaerNachricht);
 
-      final isVoice = contentType.startsWith('audio/');
-      if (isVoice) {
-        final duration = (metadata?['durationSeconds'] as int?) ?? 0;
-        _writeVoiceFile(msgId, data).then((path) {
-          if (!mounted || path == null) return;
-          final msg = Message(
-            id: msgId,
-            senderId: match.partner.id,
-            receiverId: _myUserId!,
-            text: '',
-            timestamp: DateTime.now(),
-            mediaUrl: path,
-            durationSeconds: duration,
-            type: MessageType.voice,
-          );
-          ref.read(chatProvider.notifier).addMessage(match.id, msg, ref: ref);
-        });
-      } else {
-        // Image: base64-data-URI.
-        final mediaUrl = 'data:image/jpeg;base64,${base64Encode(data)}';
-        final msg = Message(
-          id: msgId,
-          senderId: match.partner.id,
-          receiverId: _myUserId!,
-          text: '',
-          timestamp: DateTime.now(),
-          mediaUrl: mediaUrl,
-          type: MessageType.image,
-        );
-        ref.read(chatProvider.notifier).addMessage(match.id, msg, ref: ref);
-      }
-    });
+    // PUNKT 9: Was in der offenen Verbindung ankam, während dieser
+    // Screen NICHT da war, holen wir JETZT ab - erst abonnieren (oben),
+    // dann leeren: danach läuft alles live, nichts doppelt, nichts
+    // verloren. Eingänge eines anderen Partners bleiben im Puffer (sie
+    // gehören zu dessen Chat).
+    _nehmeGepufferteEingaenge();
 
     try {
       await _p2p!.connect(myUserId: _myUserId!, peerId: match.partner.id);

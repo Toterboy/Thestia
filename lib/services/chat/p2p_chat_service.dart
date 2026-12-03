@@ -7,6 +7,17 @@ import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:thestia/services/chat/prekey_service.dart';
 import 'package:thestia/services/chat/webrtc_service.dart';
 
+/// Ein gepufferter Binäreingang (Daten + Inhaltstyp + Metadaten),
+/// mit dem Peer, von dem er kam (Punkt 9: die Verbindung kann
+/// wechseln, bevor jemand abholt - alte Eingänge dürfen dann nicht im
+/// falschen Chat landen).
+typedef GepufferterBinaerEingang = ({
+  String peerId,
+  Uint8List data,
+  String contentType,
+  Map<String, dynamic>? metadata,
+});
+
 /// Orchestriert eine echte Ende-zu-Ende-P2P-Chatverbindung:
 ///   1. E2E-Session zum Partner aufbauen (PreKey-Bundle via Supabase Edge)
 ///   2. Signaling via Supabase Realtime (WebRTCService.connect)
@@ -17,12 +28,8 @@ import 'package:thestia/services/chat/webrtc_service.dart';
 /// Protocol).
 class P2PChatService {
   P2PChatService(this._webrtc, this._prekey) {
-    _incomingSub = _webrtc.incomingMessages.listen(
-      (text) => _messageController.add(text),
-    );
-    _incomingBinarySub = _webrtc.incomingBinary.listen((record) {
-      _binaryController.add(record);
-    });
+    _incomingSub = _webrtc.incomingMessages.listen(_verteilText);
+    _incomingBinarySub = _webrtc.incomingBinary.listen(_verteilBinaer);
     _callControlSub = _webrtc.callControl.listen(
       (payload) => _callControlController.add(payload),
     );
@@ -77,6 +84,133 @@ class P2PChatService {
   /// Eingehende Sprachpakete eines Anrufs (entschlüsselt).
   Stream<({Uint8List data, String contentType, Map<String, dynamic>? metadata})>
   get callAudio => _callAudioController.stream;
+
+  // ---------------------------------------------------------------------
+  // Eingangs-Puffer (PUNKT 9 der Betreiber-Liste, 03.12.2026: "P2P
+  // auch bei nur Vordergrund-App").
+  //
+  // Die Verbindung bleibt jetzt auch OFFEN, wenn kein Chat-Screen
+  // zuhört (App im Vordergrund, Chat geschlossen). Die Broadcast-Streams
+  // würden solche Eingänge still VERWERFEN - der Partner schickt direkt
+  // und fällt nicht auf das Relay zurück, die Nachricht wäre weg.
+  // Deshalb: ohne Zuhörer wird gepuffert (begrenzt), der globale
+  // Eingang (GlobalRelayInbox) bzw. der Chat-Screen holt es über
+  // [takeGepufferteEingaenge] ab.
+  //
+  // Jeder Eintrag trägt den Peer, von dem er kam: die Verbindung kann
+  // wechseln, bevor jemand abholt - alte Eingänge dürfen dann nicht im
+  // falschen Chat landen.
+  // ---------------------------------------------------------------------
+
+  /// Ein gepufferter Texteingang, mit dem Peer, von dem er kam.
+  final List<({String peerId, String text})> _gepufferterText = [];
+
+  /// Ein gepufferter Binäreingang, mit dem Peer, von dem er kam.
+  final List<GepufferterBinaerEingang> _gepufferterBinaer = [];
+
+  /// Begrenzungen (dieselbe Haltung wie die Outbox: lieber die älteste
+  /// verlieren als unbegrenzt Speicher fressen).
+  static const int _maxTextPuffer = 50;
+  static const int _maxBinaerPuffer = 12;
+
+  void _verteilText(String text) {
+    if (_messageController.hasListener) {
+      _messageController.add(text);
+      return;
+    }
+    if (_gepufferterText.length >= _maxTextPuffer) {
+      _gepufferterText.removeAt(0);
+    }
+    _gepufferterText.add((peerId: _outboxPeerId ?? '', text: text));
+    debugPrint(
+      '[P2P] Kein Zuhörer - Text in den Eingangs-Puffer '
+      '(${_gepufferterText.length}).',
+    );
+  }
+
+  void _verteilBinaer(
+    ({Uint8List data, String contentType, Map<String, dynamic>? metadata}) roh,
+  ) {
+    if (_binaryController.hasListener) {
+      _binaryController.add(roh);
+      return;
+    }
+    if (_gepufferterBinaer.length >= _maxBinaerPuffer) {
+      _gepufferterBinaer.removeAt(0);
+    }
+    _gepufferterBinaer.add((
+      peerId: _outboxPeerId ?? '',
+      data: roh.data,
+      contentType: roh.contentType,
+      metadata: roh.metadata,
+    ));
+    debugPrint(
+      '[P2P] Kein Zuhörer - Binär in den Eingangs-Puffer '
+      '(${_gepufferterBinaer.length}).',
+    );
+  }
+
+  /// Holt die gepufferten Eingänge und LEERT den Puffer.
+  ///
+  /// REIHENFOLGE (wichtig): Der Aufrufer abonniert ZUERST die Streams
+  /// und ruft dann take auf - danach läuft jeder Eingang wieder live
+  /// durch den Stream. Nichts kommt doppelt, nichts geht verloren.
+  ///
+  /// [mitAudio]: Sprachnachrichten brauchen eine Datei auf Platte (der
+  /// Chat-Screen schreibt sie und registriert sie für die Aufräumung).
+  /// Der globale Eingang holt deshalb nur Text und Bilder - Audio
+  /// bleibt liegen, bis der Chat geöffnet wird.
+  ({
+    List<({String peerId, String text})> texte,
+    List<GepufferterBinaerEingang> binaer,
+  })
+  takeGepufferteEingaenge({bool mitAudio = false}) {
+    final texte = List<({String peerId, String text})>.of(_gepufferterText);
+    _gepufferterText.clear();
+
+    final binaer = <GepufferterBinaerEingang>[];
+    final bleiben = <GepufferterBinaerEingang>[];
+    for (final e in _gepufferterBinaer) {
+      final istAudio = e.contentType.startsWith('audio/');
+      if (istAudio && !mitAudio) {
+        bleiben.add(e);
+      } else {
+        binaer.add(e);
+      }
+    }
+    _gepufferterBinaer
+      ..clear()
+      ..addAll(bleiben);
+    return (texte: texte, binaer: binaer);
+  }
+
+  /// Wie viele Texteingänge gerade warten (für Tests).
+  @visibleForTesting
+  int get gepufferterTextZaehler => _gepufferterText.length;
+
+  /// Legt zuvor geholte, aber noch nicht zuordenbare Eingänge ZURÜCK in
+  /// den Puffer - derselbe Grundsatz wie beim Relay: nicht zustellbar
+  /// heißt nicht wegwerfen (der zuständige Screen holt sie später ab).
+  void legeTexteZurueck(List<({String peerId, String text})> rueck) {
+    if (rueck.isEmpty) return;
+    final platz = _maxTextPuffer - _gepufferterText.length;
+    if (platz <= 0) return;
+    _gepufferterText.insertAll(0, rueck.take(platz));
+  }
+
+  /// Dasselbe für Binäreingänge (siehe [legeTexteZurueck]).
+  void legeBinaerZurueck(List<GepufferterBinaerEingang> rueck) {
+    if (rueck.isEmpty) return;
+    final platz = _maxBinaerPuffer - _gepufferterBinaer.length;
+    if (platz <= 0) return;
+    _gepufferterBinaer.insertAll(0, rueck.take(platz));
+  }
+
+  /// Der Peer, mit dem zuletzt verbunden wurde (ohne Disconnect).
+  ///
+  /// PUNKT 9: Damit weiß der globale Eingang, wen er nach einem
+  /// App-Start im Vordergrund wieder verbinden kann.
+  String? get letzterPeerId => _outboxPeerId;
 
   bool get isConnected => _webrtc.isConnected;
 
@@ -308,6 +442,8 @@ class P2PChatService {
     await _binaryController.close();
     await _callControlController.close();
     await _callAudioController.close();
+    _gepufferterText.clear();
+    _gepufferterBinaer.clear();
     await disconnect();
   }
 

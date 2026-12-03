@@ -355,7 +355,19 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen>
     _relayPingSub?.cancel();
     _problemSub?.cancel();
     _relayTimer?.cancel();
-    _p2p?.disconnect();
+    // PUNKT 9 der Betreiber-Liste (03.12.2026): "P2P auch bei nur
+    // Vordergrund-App". Vorher trennte HIER das Verlassen den Kanal -
+    // wer den Chat schloss, war SOFORT offline, obwohl die App offen
+    // blieb: die Warteschlange des Partners und seine Bilder kamen erst
+    // wieder, wenn man DEN Chat neu öffnete.
+    //
+    // JETZT: Im Vordergrund bleibt die Verbindung bestehen - der
+    // globale Eingang (GlobalRelayInbox) hört inzwischen mit und
+    // liefert alles ab, was ankommt. Im Hintergrund wird getrennt;
+    // dort kostet WebRTC nur Akku und die Signaling-Kanäle ohnehin.
+    if (!appInForeground()) {
+      _p2p?.disconnect();
+    }
     _ctrl.dispose();
     _recordTimer?.cancel();
     _ampSub?.cancel();
