@@ -11,13 +11,17 @@
 //   * der Like meldet Erfolg, Funke, "schon Funke" oder Fehler,
 //   * das Überspringen nimmt den nächsten Kandidaten,
 //   * der Stift-Knopf öffnet den Editor, und der Editor lässt sich
-//     nicht ohne Text verlassen.
+//     nicht ohne Text verlassen,
+//   * der Zurück-Pfeil fragt bei eigener Eingabe nach (Punkt 10 der
+//     Betreiber-Liste, 03.12.2026 - wie im Profil-Editor), ohne
+//     Eingabe schließt er den Editor weiterhin ohne Frage.
 //
 // WIE DER SERVER ERSETZT WIRD: Der [FakeSupabaseServer] beantwortet die
 // RPCs (z. B. get_find_match_candidates) aus dem RAM.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
@@ -368,6 +372,180 @@ void main() {
         find.text(L10n.tWithoutContext('fymb.choiceTitle')),
         findsOneWidget,
       );
+    });
+  });
+
+  // PUNKT 10 der Betreiber-Liste (03.12.2026): "Generell"-Popup wie
+  // im Profil-Editor - auch für den Find-your-Spark-Vorstellungs-
+  // Editor. Der Zurück-Pfeil schloss den Editor bisher STILL und nahm
+  // die getippte Vorstellung mit (ohne Speichern nicht sichtbar).
+  group('Ungespeicherte Vorstellung', () {
+    /// Baut den Screen MIT Zurück-Weg, wie in der App (per Router
+    /// geschoben - der Auto-Zurück-Pfeil braucht den Stack).
+    Future<void> zeigeMitZurueck(WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final router = GoRouter(
+        initialLocation: '/start',
+        routes: [
+          GoRoute(
+            path: '/start',
+            builder: (ctx, state) => const SizedBox.shrink(),
+          ),
+          GoRoute(
+            path: '/find',
+            builder: (ctx, state) => const FindYourMatchScreen(),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            localStorageProvider.overrideWithValue(_FakeLocalStorage()),
+            secureProfileStoreProvider.overrideWithValue(
+              _FakeSecureProfileStore(),
+            ),
+            profileProvider.overrideWith((ref) {
+              final notifier = ProfileNotifier(
+                ref.watch(localStorageProvider),
+                ref.watch(secureProfileStoreProvider),
+              );
+              notifier.setProfile(
+                const UserProfile(
+                  id: 'ich',
+                  name: 'Lena',
+                  bio: '',
+                  introText: 'Meine Vorstellung',
+                ),
+              );
+              return notifier;
+            }),
+          ],
+          child: MaterialApp.router(routerConfig: router),
+        ),
+      );
+      await tester.pump();
+      router.push('/find');
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    Future<void> warteBisRuhig(WidgetTester tester) async {
+      await tester.pump();
+      try {
+        await tester.pumpAndSettle(const Duration(milliseconds: 50));
+      } catch (_) {
+        for (var i = 0; i < 6; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+      }
+    }
+
+    /// Öffnet den Editor (Stift-Knopf) und trägt Text ein.
+    Future<void> editorOeffnenUndTippen(WidgetTester tester) async {
+      await tester.tap(find.byIcon(Icons.record_voice_over));
+      await warteBisRuhig(tester);
+      expect(find.byType(TextFormField), findsOneWidget);
+      await tester.enterText(find.byType(TextFormField), 'Etwa so will ich');
+      await tester.pump();
+    }
+
+    Future<void> zurueck(WidgetTester tester) async {
+      final pfeil = find.byIcon(Icons.arrow_back);
+      expect(pfeil, findsOneWidget, reason: 'Der Zurück-Pfeil fehlt.');
+      await tester.tap(pfeil);
+      await warteBisRuhig(tester);
+    }
+
+    testWidgets('ohne eigene Eingabe schließt sich der Editor ohne Frage', (
+      tester,
+    ) async {
+      await zeigeMitZurueck(tester);
+      await tester.tap(find.byIcon(Icons.record_voice_over));
+      await warteBisRuhig(tester);
+      expect(find.byType(TextFormField), findsOneWidget);
+
+      await zurueck(tester);
+
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(
+        find.byType(TextFormField),
+        findsNothing,
+        reason:
+            'Die alte Regel bleibt: wer nichts getippt hat, kommt ohne '
+            'Rückfrage raus (Befund 09.11.2026).',
+      );
+      expect(find.byType(FindYourMatchScreen), findsOneWidget);
+    });
+
+    testWidgets('mit eigener Eingabe fragt das Popup nach', (tester) async {
+      await zeigeMitZurueck(tester);
+      await editorOeffnenUndTippen(tester);
+
+      await zurueck(tester);
+
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(
+        find.text(L10n.tWithoutContext('profile.edit.unsavedTitle')),
+        findsOneWidget,
+        reason: 'Dieselbe Überschrift wie im Profil-Editor.',
+      );
+      expect(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text(L10n.tWithoutContext('fym.introUnsavedBody')),
+        ),
+        findsOneWidget,
+        reason: 'Der Fließtext gehört zur Vorstellung.',
+      );
+
+      // Verwerfen: der Editor zu, der Screen bleibt (die alte Regel).
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text(
+            L10n.tWithoutContext('profile.edit.unsavedDiscard'),
+          ),
+        ),
+      );
+      await warteBisRuhig(tester);
+
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.byType(TextFormField), findsNothing);
+      expect(
+        find.byType(FindYourMatchScreen),
+        findsOneWidget,
+        reason: 'Verwerfen schließt nur den Editor, nicht den Screen.',
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Abbrechen behält Editor und Text', (tester) async {
+      await zeigeMitZurueck(tester);
+      await editorOeffnenUndTippen(tester);
+
+      await zurueck(tester);
+      expect(find.byType(AlertDialog), findsOneWidget);
+
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text(L10n.tWithoutContext('common.cancel')),
+        ),
+      );
+      await warteBisRuhig(tester);
+
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(
+        find.byType(TextFormField),
+        findsOneWidget,
+        reason: 'Abbrechen heißt weiter bearbeiten.',
+      );
+      expect(find.text('Etwa so will ich'), findsOneWidget);
     });
   });
 }

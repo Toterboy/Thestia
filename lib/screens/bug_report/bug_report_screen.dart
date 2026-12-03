@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:image/image.dart' as img;
 import 'package:url_launcher/url_launcher.dart';
@@ -35,9 +36,58 @@ class _BugReportScreenState extends ConsumerState<BugReportScreen> {
   bool _isSubmitting = false;
 
   @override
+  void initState() {
+    super.initState();
+    // Reaktives Dirty (Punkt 10): jede Eingabe löst einen Rebuild aus,
+    // damit der PopScope beim Zurücktippen den echten Stand kennt.
+    _descriptionCtrl.addListener(_meldeEingabe);
+  }
+
+  @override
   void dispose() {
     _descriptionCtrl.dispose();
     super.dispose();
+  }
+
+  /// PUNKT 10 der Betreiber-Liste (03.12.2026): "Generell"-Popup wie
+  /// im Profil-Editor - auch für den Bug-Report. Eingetippter Text und
+  /// angehängte Bilder sind Arbeit, die sonst still verloren geht.
+  ///
+  /// Der Listener meldet jede Eingabe an den State: [PopScope.canPop]
+  /// wird beim Bauen gelesen, ohne Rebuild wäre der Zurück-Pfeil beim
+  /// Tippen veraltet (dasselbe Problem wie in "Mit anderen verbinden").
+  void _meldeEingabe() {
+    if (mounted) setState(() {});
+  }
+
+  bool _istDreckig() =>
+      _descriptionCtrl.text.trim().isNotEmpty || _images.isNotEmpty;
+
+  /// Fragt, was mit dem ungesendeten Report passieren soll - dieselben
+  /// drei Wege wie im Profil-Editor. "Absenden" sendet los (und
+  /// schließt erst bei Erfolg).
+  Future<String?> _frageUngespeichert() {
+    return showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(L10n.t(ctx, 'profile.edit.unsavedTitle')),
+        content: Text(L10n.t(ctx, 'bug.unsavedBody')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop('cancel'),
+            child: Text(L10n.t(ctx, 'common.cancel')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop('discard'),
+            child: Text(L10n.t(ctx, 'profile.edit.unsavedDiscard')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop('save'),
+            child: Text(L10n.t(ctx, 'bug.send')),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _pickImage(ImageSource source) async {
@@ -212,151 +262,172 @@ class _BugReportScreenState extends ConsumerState<BugReportScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(L10n.t(context, 'bug.title'))),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              FilledButton.icon(
-                onPressed: () async {
-                  await _launchUrl(
-                    Uri.parse('https://github.com/Toterboy/Thestia/issues'),
-                  );
-                },
-                icon: const Icon(Icons.open_in_browser),
-                label: Text(L10n.t(context, 'bug.github')),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                L10n.t(context, 'bug.githubBody'),
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-              const SizedBox(height: 24),
-              const Divider(),
-              const SizedBox(height: 16),
-              Text(
-                L10n.t(context, 'bug.privateBody'),
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
-              const SizedBox(height: 16),
-              TextFormField(
-                enableIMEPersonalizedLearning: false,
-                autocorrect: false,
-                enableSuggestions: false,
-                controller: _descriptionCtrl,
-                keyboardType: TextInputType.multiline,
-                maxLength: BugReportLimits.maxDescriptionLength,
-                decoration: InputDecoration(
-                  labelText: L10n.t(context, 'bug.descLabel'),
-                  hintText: L10n.t(context, 'common.whatHappened'),
+    return PopScope(
+      // SYSTEM-ZURÜCK UND PFEIL: bei ungesendetem Inhalt wird
+      // nachgefragt, sonst geht es direkt raus (Vorbild Profil-Editor).
+      canPop: !_istDreckig(),
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        // WIE IM VORBILD: den GoRouter VOR dem Dialog sichern, danach
+        // über ihn poppen (Navigator.maybePop() nähme nach dem Dialog
+        // dessen eigene Route als oberste - Befund 03.12.2026).
+        final router = GoRouter.of(context);
+        final wahl = await _frageUngespeichert();
+        if (!context.mounted) return;
+        if (wahl == 'save') {
+          // Absenden schließt den Bildschirm selbst - aber erst, wenn
+          // der Report wirklich raus ist (prüft die Eingaben selbst).
+          await _submitBrevo();
+        } else if (wahl == 'discard') {
+          router.pop();
+        }
+      },
+      child: Scaffold(
+        appBar: AppBar(title: Text(L10n.t(context, 'bug.title'))),
+        body: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Form(
+            key: _formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                FilledButton.icon(
+                  onPressed: () async {
+                    await _launchUrl(
+                      Uri.parse('https://github.com/Toterboy/Thestia/issues'),
+                    );
+                  },
+                  icon: const Icon(Icons.open_in_browser),
+                  label: Text(L10n.t(context, 'bug.github')),
                 ),
-                maxLines: 5,
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return L10n.t(context, 'bug.descMissing');
-                  }
-                  if (value.trim().length < 5) {
-                    return L10n.t(context, 'bug.descShort');
-                  }
-                  if (value.length > BugReportLimits.maxDescriptionLength) {
-                    return L10n.tf(context, 'bug.descLong', {
-                      'n': '${BugReportLimits.maxDescriptionLength}',
-                    });
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: 12),
-              if (_images.isNotEmpty) ...[
-                Text(L10n.t(context, 'bug.preview')),
                 const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (var i = 0; i < _images.length; i++)
-                      Stack(
-                        children: [
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(12),
-                            child: Image.memory(
-                              _images[i],
-                              height: 120,
-                              width: 120,
-                              fit: BoxFit.cover,
+                Text(
+                  L10n.t(context, 'bug.githubBody'),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                const SizedBox(height: 24),
+                const Divider(),
+                const SizedBox(height: 16),
+                Text(
+                  L10n.t(context, 'bug.privateBody'),
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  enableIMEPersonalizedLearning: false,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  controller: _descriptionCtrl,
+                  keyboardType: TextInputType.multiline,
+                  maxLength: BugReportLimits.maxDescriptionLength,
+                  decoration: InputDecoration(
+                    labelText: L10n.t(context, 'bug.descLabel'),
+                    hintText: L10n.t(context, 'common.whatHappened'),
+                  ),
+                  maxLines: 5,
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return L10n.t(context, 'bug.descMissing');
+                    }
+                    if (value.trim().length < 5) {
+                      return L10n.t(context, 'bug.descShort');
+                    }
+                    if (value.length > BugReportLimits.maxDescriptionLength) {
+                      return L10n.tf(context, 'bug.descLong', {
+                        'n': '${BugReportLimits.maxDescriptionLength}',
+                      });
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 12),
+                if (_images.isNotEmpty) ...[
+                  Text(L10n.t(context, 'bug.preview')),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (var i = 0; i < _images.length; i++)
+                        Stack(
+                          children: [
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(12),
+                              child: Image.memory(
+                                _images[i],
+                                height: 120,
+                                width: 120,
+                                fit: BoxFit.cover,
+                              ),
                             ),
-                          ),
-                          Positioned(
-                            top: 4,
-                            right: 4,
-                            child: InkWell(
-                              onTap: () => setState(() {
-                                _images.removeAt(i);
-                              }),
-                              child: Container(
-                                padding: const EdgeInsets.all(4),
-                                decoration: BoxDecoration(
-                                  color: Colors.black.withValues(alpha: 0.6),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Icon(
-                                  Icons.close,
-                                  size: 16,
-                                  color: Colors.white,
+                            Positioned(
+                              top: 4,
+                              right: 4,
+                              child: InkWell(
+                                onTap: () => setState(() {
+                                  _images.removeAt(i);
+                                }),
+                                child: Container(
+                                  padding: const EdgeInsets.all(4),
+                                  decoration: BoxDecoration(
+                                    color: Colors.black.withValues(alpha: 0.6),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Icon(
+                                    Icons.close,
+                                    size: 16,
+                                    color: Colors.white,
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                ],
+                if (_images.length < BugReportLimits.maxImages)
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => _pickImage(ImageSource.gallery),
+                          icon: const Icon(Icons.photo_library),
+                          label: Text(L10n.t(context, 'bug.gallery')),
+                        ),
                       ),
-                  ],
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => _pickImage(ImageSource.camera),
+                          icon: const Icon(Icons.camera_alt),
+                          label: Text(L10n.t(context, 'bug.camera')),
+                        ),
+                      ),
+                    ],
+                  ),
+                const SizedBox(height: 12),
+                Text(
+                  L10n.tf(context, 'bug.limits', {
+                    'images': '${BugReportLimits.maxImages}',
+                    'text': '${BugReportLimits.maxDescriptionLength}',
+                  }),
+                  style: Theme.of(context).textTheme.bodySmall,
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 16),
+                FilledButton(
+                  onPressed: _isSubmitting ? null : _submitBrevo,
+                  child: _isSubmitting
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Text(L10n.t(context, 'bug.send')),
+                ),
               ],
-              if (_images.length < BugReportLimits.maxImages)
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () => _pickImage(ImageSource.gallery),
-                        icon: const Icon(Icons.photo_library),
-                        label: Text(L10n.t(context, 'bug.gallery')),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () => _pickImage(ImageSource.camera),
-                        icon: const Icon(Icons.camera_alt),
-                        label: Text(L10n.t(context, 'bug.camera')),
-                      ),
-                    ),
-                  ],
-                ),
-              const SizedBox(height: 12),
-              Text(
-                L10n.tf(context, 'bug.limits', {
-                  'images': '${BugReportLimits.maxImages}',
-                  'text': '${BugReportLimits.maxDescriptionLength}',
-                }),
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-              const SizedBox(height: 16),
-              FilledButton(
-                onPressed: _isSubmitting ? null : _submitBrevo,
-                child: _isSubmitting
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : Text(L10n.t(context, 'bug.send')),
-              ),
-            ],
+            ),
           ),
         ),
       ),

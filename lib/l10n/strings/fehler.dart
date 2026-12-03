@@ -28,6 +28,8 @@ const Map<String, Map<String, String>> stringsFehler = {
         'weitergeleitet. Sie ist nicht öffentlich einsehbar.',
     'bug.send': 'Absenden',
     'bug.title': 'Bug melden',
+    'bug.unsavedBody':
+        'Dein Bug-Report wurde noch nicht gesendet. Was möchtest du tun?',
     'bugreport.badFormat':
         'Bitte wähle eine Bilddatei im Format jpg, jpeg oder png.',
     'bugreport.defaultSummary': 'Bug Report',
@@ -63,6 +65,8 @@ const Map<String, Map<String, String>> stringsFehler = {
         'It is not publicly visible.',
     'bug.send': 'Send',
     'bug.title': 'Report bug',
+    'bug.unsavedBody':
+        'Your bug report has not been sent yet. What do you want to do?',
     'bugreport.badFormat':
         'Please choose an image file in jpg, jpeg or png format.',
     'bugreport.defaultSummary': 'Bug Report',

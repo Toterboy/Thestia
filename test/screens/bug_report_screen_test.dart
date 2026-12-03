@@ -17,6 +17,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:image/image.dart' as img;
 // Das Plattform-Interface wird von image_picker exportiert, aber nicht
 // weitergereicht - der Test setzt die Attrappe darüber.
@@ -217,6 +218,137 @@ void main() {
         server.funktionsAufrufe.any((c) => c['funktion'] == 'send-bug-report'),
         isTrue,
         reason: 'Der Report muss raus - sonst hat der Nutzer nichts davon.',
+      );
+    });
+  });
+
+  // PUNKT 10 der Betreiber-Liste (03.12.2026): "Generell"-Popup wie
+  // im Profil-Editor - auch für den Bug-Report. Eingetippter Text und
+  // angehängte Bilder sind Arbeit, die sonst still verloren geht.
+  group('Ungespeicherte Änderungen', () {
+    /// Baut den Screen MIT Zurück-Weg (in der App liegt er hinter der
+    /// Reiterleiste und wird per Router geschoben).
+    Future<void> zeigeMitZurueck(WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final router = GoRouter(
+        initialLocation: '/start',
+        routes: [
+          GoRoute(
+            path: '/start',
+            builder: (ctx, state) => const SizedBox.shrink(),
+          ),
+          GoRoute(
+            path: '/bug',
+            builder: (ctx, state) => const BugReportScreen(),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(
+        ProviderScope(child: MaterialApp.router(routerConfig: router)),
+      );
+      await tester.pump();
+      router.push('/bug');
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    Future<void> warteBisRuhig(WidgetTester tester) async {
+      await tester.pump();
+      try {
+        await tester.pumpAndSettle(const Duration(milliseconds: 50));
+      } catch (_) {
+        for (var i = 0; i < 6; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+      }
+    }
+
+    /// Tippt den Auto-Zurück-Pfeil des AppBars.
+    Future<void> zurueck(WidgetTester tester) async {
+      final pfeil = find.byIcon(Icons.arrow_back);
+      expect(pfeil, findsOneWidget, reason: 'Der Zurück-Pfeil fehlt.');
+      await tester.tap(pfeil);
+      await warteBisRuhig(tester);
+    }
+
+    testWidgets('ohne Eingaben geht es direkt zurück', (tester) async {
+      await zeigeMitZurueck(tester);
+      await zurueck(tester);
+
+      expect(find.byType(BugReportScreen), findsNothing);
+      expect(
+        find.byType(AlertDialog),
+        findsNothing,
+        reason: 'Ein leerer Report ist nichts zu verlieren - nicht fragen.',
+      );
+    });
+
+    testWidgets('mit Text fragt das Popup nach', (tester) async {
+      await zeigeMitZurueck(tester);
+      await tester.enterText(find.byType(TextFormField), 'Der Chat Absturz');
+      await tester.pump();
+      await zurueck(tester);
+
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(
+        find.text(L10n.tWithoutContext('profile.edit.unsavedTitle')),
+        findsOneWidget,
+        reason: 'Dieselbe Überschrift wie im Profil-Editor.',
+      );
+      expect(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text(L10n.tWithoutContext('bug.unsavedBody')),
+        ),
+        findsOneWidget,
+        reason: 'Der Fließtext gehört zum Bug-Report.',
+      );
+
+      // Verwerfen: der Screen geht raus.
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text(
+            L10n.tWithoutContext('profile.edit.unsavedDiscard'),
+          ),
+        ),
+      );
+      await warteBisRuhig(tester);
+
+      expect(find.byType(BugReportScreen), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Abbrechen behält den Text und den Screen', (tester) async {
+      await zeigeMitZurueck(tester);
+      await tester.enterText(find.byType(TextFormField), 'Noch nicht fertig');
+      await tester.pump();
+      await zurueck(tester);
+
+      expect(find.byType(AlertDialog), findsOneWidget);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text(L10n.tWithoutContext('common.cancel')),
+        ),
+      );
+      await warteBisRuhig(tester);
+
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(
+        find.byType(BugReportScreen),
+        findsOneWidget,
+        reason: 'Abbrechen heißt weiter bearbeiten.',
+      );
+      expect(
+        find.text('Noch nicht fertig'),
+        findsOneWidget,
+        reason: 'Der Text muss noch da sein - das ist der ganze Zweck.',
       );
     });
   });

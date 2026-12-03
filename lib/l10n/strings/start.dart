@@ -30,6 +30,9 @@ const Map<String, Map<String, String>> stringsStart = {
     'bucket.theirs': 'von {name}',
     'bucket.title': 'Erinnerungsliste',
     'fym.introSaved': 'Vorstellung gespeichert. Viel Spaß beim Kennenlernen!',
+    'fym.introUnsavedBody':
+        'Deine Vorstellung wurde noch nicht gespeichert. Was möchtest du '
+        'tun?',
     'home.discover': 'Leute entdecken',
     'home.discoverSub': 'Lerne Leute über ihre Vorstellung kennen.',
     'home.fallbackName': 'du',
@@ -100,6 +103,8 @@ const Map<String, Map<String, String>> stringsStart = {
     'bucket.theirs': 'by {name}',
     'bucket.title': 'Memory list',
     'fym.introSaved': 'Intro saved. Enjoy getting to know each other!',
+    'fym.introUnsavedBody':
+        'Your intro has not been saved yet. What do you want to do?',
     'home.discover': 'Discover people',
     'home.discoverSub': 'Get to know people through their intro.',
     'home.fallbackName': 'you',

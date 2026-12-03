@@ -45,12 +45,23 @@ class _FindYourMatchScreenState extends ConsumerState<FindYourMatchScreen> {
   String _introText = '';
   String? _introAudioPath;
 
+  /// Der Stand, als der Vorstellungs-Editor geöffnet wurde (Punkt 10
+  /// der Betreiber-Liste: "Generell"-Popup wie im Profil-Editor).
+  ///
+  /// Nur IM offenen Editor gibt es etwas zu verlieren - das Tippen
+  /// darin ist die Arbeit, die sonst still verloren geht, wenn der
+  /// Zurück-Pfeil den Editor schließt.
+  String _anfangText = '';
+  String? _anfangAudio;
+
   @override
   void initState() {
     super.initState();
     final profile = ref.read(profileProvider);
     _introText = profile.introText;
     _introAudioPath = profile.introAudioPath;
+    _anfangText = profile.introText;
+    _anfangAudio = profile.introAudioPath;
     _showIntroSetup = !IntroEditor.isValid(
       text: _introText,
       audioPath: _introAudioPath,
@@ -103,6 +114,53 @@ class _FindYourMatchScreenState extends ConsumerState<FindYourMatchScreen> {
       ),
     );
     await ref.read(findYourMatchProvider.notifier).load();
+  }
+
+  /// Öffnet den Vorstellungs-Editor und merkt sich den Stand, mit dem
+  /// er geöffnet wurde - erst DAVON kann man abweichen (Dirty-Flag).
+  void _oeffneEditor() {
+    setState(() {
+      _showIntroSetup = true;
+      _anfangText = _introText;
+      _anfangAudio = _introAudioPath;
+    });
+  }
+
+  /// Die Eingaben weichen vom Stand beim Öffnen ab?
+  ///
+  /// Reaktiv: Der Editor meldet jede Änderung über [IntroEditor]s
+  /// onChanged - das setState löst den Rebuild aus, sonst wäre
+  /// [PopScope.canPop] beim Zurücktippen veraltet (Befund 03.12.2026,
+  /// "Mit anderen verbinden": ohne Rebuild wird die Änderung still
+  /// verworfen).
+  bool _istDreckig() =>
+      _showIntroSetup &&
+      (_introText != _anfangText || _introAudioPath != _anfangAudio);
+
+  /// Fragt, was mit der ungespeicherten Vorstellung passieren soll -
+  /// dieselben drei Wege wie im Profil-Editor.
+  Future<String?> _frageUngespeicherteVorstellung() {
+    return showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(L10n.t(ctx, 'profile.edit.unsavedTitle')),
+        content: Text(L10n.t(ctx, 'fym.introUnsavedBody')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop('cancel'),
+            child: Text(L10n.t(ctx, 'common.cancel')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop('discard'),
+            child: Text(L10n.t(ctx, 'profile.edit.unsavedDiscard')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop('save'),
+            child: Text(L10n.t(ctx, 'common.save')),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _like(UserProfile profile) async {
@@ -176,7 +234,7 @@ class _FindYourMatchScreenState extends ConsumerState<FindYourMatchScreen> {
             IconButton(
               icon: const Icon(Icons.record_voice_over),
               tooltip: L10n.t(context, 'match.editIntro'),
-              onPressed: () => setState(() => _showIntroSetup = true),
+              onPressed: _oeffneEditor,
             ),
           // Der Knopf steht nur dort, wo er etwas bewirkt: in der
           // WAHL gibt es nichts zu wechseln (BEFUND 09.11.2026:
@@ -202,10 +260,35 @@ class _FindYourMatchScreenState extends ConsumerState<FindYourMatchScreen> {
       // Pop ab und schließt nur den Editor. Der Screen selbst bleibt
       // stehen; erst der nächste Zurück geht eine Ebene weiter.
       body: PopScope(
+        // ZURÜCK IM EDITOR (Punkt 10 der Betreiber-Liste,
+        // 03.12.2026): Solange der Editor offen ist, fängt der Screen
+        // den Pop ab. UNVERÄNDERT ist: ohne eigene Eingabe schließt
+        // sich der Editor direkt (die alte Regel vom 09.11.2026).
+        // NEU: mit eigenen Änderungen wird gefragt - wie im
+        // Profil-Editor, sonst ist die Vorstellung weg.
         canPop: !_showIntroSetup,
-        onPopInvokedWithResult: (didPop, _) {
+        onPopInvokedWithResult: (didPop, _) async {
           if (didPop) return;
-          setState(() => _showIntroSetup = false);
+          if (!_istDreckig()) {
+            setState(() => _showIntroSetup = false);
+            return;
+          }
+          final wahl = await _frageUngespeicherteVorstellung();
+          if (!context.mounted) return;
+          if (wahl == 'save') {
+            // _saveIntro prüft selbst, ob die Vorstellung vollständig
+            // ist, und schließt den Editor bei Erfolg - unvollständig
+            // bleibt der Screen offen (die Meldung kommt von dort).
+            await _saveIntro();
+            if (!mounted) return;
+          } else if (wahl == 'discard') {
+            // Verwerfen: der Editor zu, die alte Vorstellung bleibt.
+            setState(() {
+              _showIntroSetup = false;
+              _introText = _anfangText;
+              _introAudioPath = _anfangAudio;
+            });
+          }
         },
         child: _showIntroSetup
             ? SingleChildScrollView(
@@ -230,10 +313,10 @@ class _FindYourMatchScreenState extends ConsumerState<FindYourMatchScreen> {
                     IntroEditor(
                       initialText: _introText,
                       initialAudioPath: _introAudioPath,
-                      onChanged: (text, audioPath) {
+                      onChanged: (text, audioPath) => setState(() {
                         _introText = text;
                         _introAudioPath = audioPath;
-                      },
+                      }),
                     ),
                     const SizedBox(height: 24),
                     FilledButton.icon(
