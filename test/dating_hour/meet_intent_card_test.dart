@@ -265,6 +265,39 @@ void main() {
       expect(find.text(L10n.tWithoutContext('meet.metBtn')), findsOneWidget);
     });
 
+    testWidgets('die Planungskarte lässt sich wegtippen', (tester) async {
+      await zeigeKarte(
+        tester,
+        stand: <String, dynamic>{
+          'matchId': 7,
+          'eligible': true,
+          'myWants': true,
+          'partnerWants': true,
+          'metConfirmed': false,
+        },
+      );
+
+      expect(
+        find.text(L10n.tWithoutContext('meet.planningTitle')),
+        findsOneWidget,
+      );
+
+      // DER WEG (03.12.2026): ein X in der Kopfzeile - dieselbe
+      // Session-Logik wie "Vielleicht später" bei der Vorschlagskarte.
+      await tester.tap(find.byIcon(Icons.close).first);
+      await tester.pump();
+
+      expect(
+        find.text(L10n.tWithoutContext('meet.planningTitle')),
+        findsNothing,
+        reason:
+            'Die Karte muss weggehen können - sonst steht sie dauerhaft '
+            'im Chat (Betreiber: "lässt sich nicht schließen").',
+      );
+      // Die Erfolgsmeldung bleibt unberührt (sie steht vor dem Zweig).
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('das Treffen bestaetigt -> die Erfolgsmeldung', (tester) async {
       await zeigeKarte(
         tester,

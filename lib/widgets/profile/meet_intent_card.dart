@@ -186,6 +186,18 @@ class _MeetIntentCardState extends ConsumerState<MeetIntentCard> {
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                 ),
+                // WEGTIPPBAR (03.12.2026, Betreiber: "lässt sich nicht
+                // einklappen oder schließen") - dieselbe Session-Logik
+                // wie "Vielleicht später" bei der Vorschlagskarte:
+                // weg ist weg, bis zum nächsten Öffnen des Chats. Die
+                // Erfolgsmeldung (getroffen) bleibt unberührt - sie
+                // steht VOR diesem Zweig.
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  icon: const Icon(Icons.close, size: 18),
+                  tooltip: L10n.t(context, 'meet.later'),
+                  onPressed: () => setState(() => _dismissed = true),
+                ),
               ],
             ),
             const SizedBox(height: 8),

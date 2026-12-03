@@ -428,425 +428,370 @@ extension _ChatDetailScreenBuild on _ChatDetailScreenState {
           ),
           Column(
             children: [
-              // DER NUDGE (Plan 0.11.0): Bei Distanz-Funken den Chat
-              // sanft Richtung Anruf nudgen ("Stimmen verbinden mehr als
-              // Texte"). Einmal je Chat.
-              stimmenNudge,
-              // Das Sync-Date (Plan 0.11.0): die Karte mit dem
-              // gemeinsamen Countdown und dem Anruf-Knopf.
-              syncDateKarte,
-              // Verbindungs-Hinweis (v0.9.1): Abgerundete Karte, eingeklappt
-              // nur "Keine direkte Verbindung", aufklappbar für Details.
-              // Wegtippbar pro Öffnen.
-              if (!_p2pConnected && !_relayHintDismissed)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-                  child: Card(
-                    color: Theme.of(context).colorScheme.secondaryContainer,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    margin: EdgeInsets.zero,
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(16),
-                      onTap: () =>
-                          _setzeState(() => _relayExpanded = !_relayExpanded),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Row(
-                              children: [
-                                Icon(
-                                  _relayExpanded
-                                      ? Icons.expand_less
-                                      : Icons.cloud_sync_outlined,
-                                  size: 16,
-                                  color: Theme.of(
-                                    context,
-                                  ).colorScheme.onSecondaryContainer,
+              // KOPF MIT DECKEL (03.12.2026, Betreiber: "man kann die
+              // Buttons nicht drücken, um es vorzuschlagen" / "das
+              // Popup lässt sich nicht einklappen"): Die Kopf-Karten
+              // standen fest in der Column - wuchsen sie über den
+              // Bildschirm, bekam die Nachrichtenliste 0 Höhe und die
+              // unteren Knöpfe waren abgeschnitten. Jetzt hat der Kopf
+              // eine Deckel-Höhe (45 % des Bildschirms) und scrollt
+              // intern - die Buttons sind immer erreichbar.
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.sizeOf(context).height * 0.45,
+                ),
+                child: SingleChildScrollView(
+                  physics: const ClampingScrollPhysics(),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // DER NUDGE (Plan 0.11.0): Bei Distanz-Funken den Chat
+                      // sanft Richtung Anruf nudgen ("Stimmen verbinden mehr als
+                      // Texte"). Einmal je Chat.
+                      stimmenNudge,
+                      // Das Sync-Date (Plan 0.11.0): die Karte mit dem
+                      // gemeinsamen Countdown und dem Anruf-Knopf.
+                      syncDateKarte,
+                      // Verbindungs-Hinweis (v0.9.1): Abgerundete Karte, eingeklappt
+                      // nur "Keine direkte Verbindung", aufklappbar für Details.
+                      // Wegtippbar pro Öffnen.
+                      if (!_p2pConnected && !_relayHintDismissed)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+                          child: Card(
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.secondaryContainer,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            margin: EdgeInsets.zero,
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(16),
+                              onTap: () => _setzeState(
+                                () => _relayExpanded = !_relayExpanded,
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 8,
                                 ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    _relayExpanded
-                                        ? L10n.t(context, 'chat.relayBanner')
-                                        : L10n.t(
-                                            context,
-                                            'chat.relayBannerShort',
-                                          ),
-                                    style: Theme.of(context).textTheme.bodySmall
-                                        ?.copyWith(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Icon(
+                                          _relayExpanded
+                                              ? Icons.expand_less
+                                              : Icons.cloud_sync_outlined,
+                                          size: 16,
                                           color: Theme.of(
                                             context,
                                           ).colorScheme.onSecondaryContainer,
                                         ),
-                                  ),
-                                ),
-                                IconButton(
-                                  visualDensity: VisualDensity.compact,
-                                  icon: const Icon(Icons.close, size: 16),
-                                  tooltip: L10n.t(context, 'common.close'),
-                                  color: Theme.of(
-                                    context,
-                                  ).colorScheme.onSecondaryContainer,
-                                  onPressed: () => _setzeState(
-                                    () => _relayHintDismissed = true,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            // Technische Diagnose (nur aufgeklappt): hilft zu
-                            // erkennen, wo der Aufbau hängt (Signaling vs.
-                            // ICE/NAT). Automatischer Neuversuch läuft.
-                            if (_relayExpanded)
-                              Padding(
-                                padding: const EdgeInsets.only(
-                                  left: 24,
-                                  top: 2,
-                                ),
-                                child: StreamBuilder(
-                                  stream: _p2p?.iceConnectionState,
-                                  builder: (context, snap) {
-                                    // Der letzte Zustand wird zusätzlich
-                                    // direkt vom Service geholt: der
-                                    // Broadcast-Stream wiederholt nichts,
-                                    // wer sich erst später anmeldet, sah
-                                    // sonst gar nichts (die Zeile stand
-                                    // dauerhaft auf "-").
-                                    final ice =
-                                        (_p2p?.lastIceConnectionState ??
-                                                snap.data)
-                                            ?.toString()
-                                            .split('.')
-                                            .last ??
-                                        '-';
-                                    final err = _lastP2pError;
-                                    // Das letzte interne Problem (z. B.
-                                    // 'Das Senden der Signaling-Nachricht
-                                    // ist fehlgeschlagen'). Es kommt aus
-                                    // dem WebRTC-Service und ist im
-                                    // Release-Build genauso sichtbar wie
-                                    // im Debug-Build.
-                                    final problem = _lastP2pProblem;
-                                    final zeilen = <String>[
-                                      L10n.tf(context, 'chat.connDiag', {
-                                        'ice': ice,
-                                      }),
-                                      if (err != null)
-                                        L10n.tf(context, 'chat.connError', {
-                                          'error': err,
-                                        }),
-                                      if (problem != null)
-                                        L10n.tf(context, 'chat.connProblem', {
-                                          'problem': problem,
-                                        }),
-                                    ];
-                                    return Text(
-                                      zeilen.join('\n'),
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .labelSmall
-                                          ?.copyWith(
-                                            color: Theme.of(
-                                              context,
-                                            ).colorScheme.onSecondaryContainer,
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: Text(
+                                            _relayExpanded
+                                                ? L10n.t(
+                                                    context,
+                                                    'chat.relayBanner',
+                                                  )
+                                                : L10n.t(
+                                                    context,
+                                                    'chat.relayBannerShort',
+                                                  ),
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .bodySmall
+                                                ?.copyWith(
+                                                  color: Theme.of(context)
+                                                      .colorScheme
+                                                      .onSecondaryContainer,
+                                                ),
                                           ),
-                                    );
-                                  },
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              // Altersdifferenz-Hinweis (v0.9.1, Jugendschutz): Ab 10 Jahren
-              // Unterschied warnen, Profile können falsche Angaben enthalten.
-              // Tap führt ins Safety Center.
-              if (myAge > 0 &&
-                  partnerAge > 0 &&
-                  (myAge - partnerAge).abs() >= 10)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
-                  child: Card(
-                    color: Colors.orange.shade100,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    margin: EdgeInsets.zero,
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(16),
-                      onTap: () => context.push(AppRoutes.safetyCenter),
-                      child: Padding(
-                        padding: const EdgeInsets.all(10),
-                        child: Row(
-                          children: [
-                            Icon(
-                              Icons.warning_amber_rounded,
-                              size: 20,
-                              color: Colors.orange.shade900,
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                L10n.tf(context, 'chat.ageGapHint', {
-                                  'my': '$myAge',
-                                  'other': '$partnerAge',
-                                }),
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: Colors.orange.shade900,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              // Herzensstärken (Idee 1): Erinnerungs-Karte (ein Moment pro
-              // Chat-Öffnung, wegwischbar).
-              if (milestone != null)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
-                  child: Card(
-                    color: Theme.of(context).colorScheme.tertiaryContainer,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    margin: EdgeInsets.zero,
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Icon(
-                            Icons.favorite,
-                            size: 20,
-                            color: Theme.of(
-                              context,
-                            ).colorScheme.onTertiaryContainer,
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  '${L10n.t(context, 'milestone.title')} · '
-                                  '${L10n.t(context, milestone.titleKey)}',
-                                  style: Theme.of(context).textTheme.labelLarge
-                                      ?.copyWith(
-                                        fontWeight: FontWeight.bold,
-                                        color: Theme.of(
-                                          context,
-                                        ).colorScheme.onTertiaryContainer,
-                                      ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  L10n.tf(context, milestone.bodyKey, {
-                                    'date': milestone.formattedDate(
-                                      Localizations.localeOf(
-                                        context,
-                                      ).languageCode,
+                                        ),
+                                        IconButton(
+                                          visualDensity: VisualDensity.compact,
+                                          icon: const Icon(
+                                            Icons.close,
+                                            size: 16,
+                                          ),
+                                          tooltip: L10n.t(
+                                            context,
+                                            'common.close',
+                                          ),
+                                          color: Theme.of(
+                                            context,
+                                          ).colorScheme.onSecondaryContainer,
+                                          onPressed: () => _setzeState(
+                                            () => _relayHintDismissed = true,
+                                          ),
+                                        ),
+                                      ],
                                     ),
-                                  }),
-                                  style: Theme.of(context).textTheme.bodySmall
-                                      ?.copyWith(
-                                        color: Theme.of(
-                                          context,
-                                        ).colorScheme.onTertiaryContainer,
+                                    // Technische Diagnose (nur aufgeklappt): hilft zu
+                                    // erkennen, wo der Aufbau hängt (Signaling vs.
+                                    // ICE/NAT). Automatischer Neuversuch läuft.
+                                    if (_relayExpanded)
+                                      Padding(
+                                        padding: const EdgeInsets.only(
+                                          left: 24,
+                                          top: 2,
+                                        ),
+                                        child: StreamBuilder(
+                                          stream: _p2p?.iceConnectionState,
+                                          builder: (context, snap) {
+                                            // Der letzte Zustand wird zusätzlich
+                                            // direkt vom Service geholt: der
+                                            // Broadcast-Stream wiederholt nichts,
+                                            // wer sich erst später anmeldet, sah
+                                            // sonst gar nichts (die Zeile stand
+                                            // dauerhaft auf "-").
+                                            final ice =
+                                                (_p2p?.lastIceConnectionState ??
+                                                        snap.data)
+                                                    ?.toString()
+                                                    .split('.')
+                                                    .last ??
+                                                '-';
+                                            final err = _lastP2pError;
+                                            // Das letzte interne Problem (z. B.
+                                            // 'Das Senden der Signaling-Nachricht
+                                            // ist fehlgeschlagen'). Es kommt aus
+                                            // dem WebRTC-Service und ist im
+                                            // Release-Build genauso sichtbar wie
+                                            // im Debug-Build.
+                                            final problem = _lastP2pProblem;
+                                            final zeilen = <String>[
+                                              L10n.tf(
+                                                context,
+                                                'chat.connDiag',
+                                                {'ice': ice},
+                                              ),
+                                              if (err != null)
+                                                L10n.tf(
+                                                  context,
+                                                  'chat.connError',
+                                                  {'error': err},
+                                                ),
+                                              if (problem != null)
+                                                L10n.tf(
+                                                  context,
+                                                  'chat.connProblem',
+                                                  {'problem': problem},
+                                                ),
+                                            ];
+                                            return Text(
+                                              zeilen.join('\n'),
+                                              style: Theme.of(context)
+                                                  .textTheme
+                                                  .labelSmall
+                                                  ?.copyWith(
+                                                    color: Theme.of(context)
+                                                        .colorScheme
+                                                        .onSecondaryContainer,
+                                                  ),
+                                            );
+                                          },
+                                        ),
                                       ),
+                                  ],
                                 ),
-                              ],
-                            ),
-                          ),
-                          IconButton(
-                            icon: const Icon(Icons.close, size: 16),
-                            tooltip: L10n.t(context, 'milestone.dismiss'),
-                            onPressed: () async {
-                              // Dismiss je Match+Moment (Prefs).
-                              final key =
-                                  '${serverId ?? widget.matchId.hashCode}:${milestone.type}';
-                              await bestEffort('toList', () async {
-                                final storage = ref.read(localStorageProvider);
-                                final raw = await storage.getString(
-                                  _ChatDetailScreenState._milestoneDismissedKey,
-                                );
-                                final dismissed =
-                                    (jsonDecode(raw ?? '[]') as List)
-                                        .map((e) => '$e')
-                                        .toSet()
-                                      ..add(key);
-                                await storage.saveString(
-                                  _ChatDetailScreenState._milestoneDismissedKey,
-                                  jsonEncode(dismissed.toList()),
-                                );
-                                _milestoneDismissed = dismissed;
-                              });
-                              if (mounted) _setzeState(() {});
-                            },
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              if (!isPhotosVisible)
-                BlindPhotoPlaceholder(
-                  label: L10n.t(context, 'chat.photosAfterSpark'),
-                ),
-              // Freundschafts-Badge + Typ-Umschalter (Idee 3): Dezent als Chip
-              // unter dem Verbindungs-Hinweis; Popup zum Umschalten.
-              if (serverMatch?.isFriends == true)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: ActionChip(
-                      avatar: Icon(
-                        Icons.group_outlined,
-                        size: 16,
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
-                      label: Text(
-                        L10n.t(context, 'friends.badge'),
-                        style: Theme.of(context).textTheme.labelMedium
-                            ?.copyWith(
-                              color: Theme.of(context).colorScheme.primary,
-                              fontWeight: FontWeight.bold,
-                            ),
-                      ),
-                      onPressed: () async {
-                        final serverId = int.tryParse(widget.matchId);
-                        if (serverId == null) return;
-                        final messenger = ScaffoldMessenger.of(context);
-                        final l10nHint = L10n.t(context, 'friends.toggleHint');
-                        await bestEffort(
-                          'findYourMatchServiceProvider.setMatchKind',
-                          () async {
-                            await ref
-                                .read(findYourMatchServiceProvider)
-                                .setMatchKind(serverId, friends: false);
-                            if (!mounted) return;
-                            messenger.showSnackBar(
-                              SnackBar(
-                                content: Text(l10nHint),
-                                behavior: SnackBarBehavior.floating,
-                              ),
-                            );
-                            _setzeState(() {});
-                          },
-                        );
-                      },
-                    ),
-                  ),
-                ),
-              // Kein Meet-Intent für Freunde-Sucher (v0.9.0: "keine Dates").
-              if (!noDates)
-                MeetIntentCard(
-                  matchId: widget.matchId,
-                  partnerName: partner.name,
-                ),
-              syncDateKarte,
-              // Vorstellung des Partners (Text + Audio): Beide Seiten können
-              // die Vorstellung im Chat anhören (v0.9.0-Feedback - die Person,
-              // die den Funke erhalten hat, hörte sie bisher nur im
-              // "Erhalten"-Tab). Blendet sich nach der ersten eigenen
-              // Nachricht aus (v0.9.1).
-              if (!hasSentMessage &&
-                  (partner.introText.isNotEmpty ||
-                      partner.introAudioPath != null))
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
-                  child: Card(
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(12),
-                      // Volle Vorstellung im Profil-Screen (Text + Audio).
-                      // Die Karten-Vorschau bleibt kompakt (2 Zeilen), ein Tap
-                      // öffnet die ausführliche Ansicht.
-                      onTap: () =>
-                          context.push(AppRoutes.profileDetailPath(partner.id)),
-                      child: Padding(
-                        padding: const EdgeInsets.all(10),
-                        child: Row(
-                          children: [
-                            const Icon(
-                              Icons.record_voice_over_outlined,
-                              size: 20,
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                partner.introText.isNotEmpty
-                                    ? partner.introText
-                                    : L10n.t(context, 'chat.introTitle'),
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: Theme.of(context).textTheme.bodySmall,
                               ),
                             ),
-                            const Icon(Icons.chevron_right, size: 18),
-                            if (partner.introAudioPath != null)
-                              IntroAudioPlayer(targetUserId: partner.id),
-                          ],
+                          ),
                         ),
-                      ),
-                    ),
-                  ),
-                ),
-              // Ideen-Rad (v0.8.0, Test): wählt aus den bestehenden Date-
-              // Kategorien einen Vorschlag, der als Nachricht gesendet wird -
-              // beide bestätigt im Chat. Für Freunde-Sucher ausgeblendet
-              // (v0.9.0: "keine Dates vorschlagen"). Erst nach 50-70
-              // Nachrichten pro Chat sichtbar und ausblendbar (v0.9.1).
-              if (showIdeaWheel)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: _showMeetIdeaWheel,
-                          icon: const Icon(Icons.casino_outlined, size: 18),
-                          label: Text(L10n.t(context, 'chat.ideaWheelBtn')),
+                      // Altersdifferenz-Hinweis (v0.9.1, Jugendschutz): Ab 10
+                      // Jahren Unterschied warnen, Tap führt ins Safety
+                      // Center. Der Aufbau steht in chatkopfkarten.dart.
+                      if (myAge > 0 &&
+                          partnerAge > 0 &&
+                          (myAge - partnerAge).abs() >= 10)
+                        _baueAltersHinweis(context, myAge, partnerAge),
+                      // Herzensstärken (Idee 1): Erinnerungs-Karte (ein Moment
+                      // pro Chat-Öffnung, wegwischbar) - Aufbau steht in
+                      // chatkopfkarten.dart.
+                      if (milestone != null)
+                        _baueErinnerungsKarte(context, milestone, serverId),
+                      if (!isPhotosVisible)
+                        BlindPhotoPlaceholder(
+                          label: L10n.t(context, 'chat.photosAfterSpark'),
                         ),
-                      ),
-                      IconButton(
-                        visualDensity: VisualDensity.compact,
-                        icon: const Icon(Icons.close, size: 18),
-                        tooltip: L10n.t(context, 'chat.ideaHide'),
-                        onPressed: _hideIdeaWheel,
-                      ),
+                      // Freundschafts-Badge + Typ-Umschalter (Idee 3): Dezent als Chip
+                      // unter dem Verbindungs-Hinweis; Popup zum Umschalten.
+                      if (serverMatch?.isFriends == true)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: ActionChip(
+                              avatar: Icon(
+                                Icons.group_outlined,
+                                size: 16,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
+                              label: Text(
+                                L10n.t(context, 'friends.badge'),
+                                style: Theme.of(context).textTheme.labelMedium
+                                    ?.copyWith(
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.primary,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                              ),
+                              onPressed: () async {
+                                final serverId = int.tryParse(widget.matchId);
+                                if (serverId == null) return;
+                                final messenger = ScaffoldMessenger.of(context);
+                                final l10nHint = L10n.t(
+                                  context,
+                                  'friends.toggleHint',
+                                );
+                                await bestEffort(
+                                  'findYourMatchServiceProvider.setMatchKind',
+                                  () async {
+                                    await ref
+                                        .read(findYourMatchServiceProvider)
+                                        .setMatchKind(serverId, friends: false);
+                                    if (!mounted) return;
+                                    messenger.showSnackBar(
+                                      SnackBar(
+                                        content: Text(l10nHint),
+                                        behavior: SnackBarBehavior.floating,
+                                      ),
+                                    );
+                                    _setzeState(() {});
+                                  },
+                                );
+                              },
+                            ),
+                          ),
+                        ),
+                      // Kein Meet-Intent für Freunde-Sucher (v0.9.0: "keine Dates").
+                      if (!noDates)
+                        MeetIntentCard(
+                          matchId: widget.matchId,
+                          partnerName: partner.name,
+                        ),
+                      // DIE ZWEITE SYNC-DATE-KARTE WEG (03.12.2026, Betreiber:
+                      // "zu viele Popups, wenn man in einen Chat reingeht"):
+                      // sie stand HIER ein zweites Mal - dieselbe Karte, zwei
+                      // Instanzen, zwei ref.listen, zwei Sperren-Setzer. Die
+                      // einzige Instanz steht oben unter dem Nudge.
+                      // Vorstellung des Partners (Text + Audio): Beide Seiten können
+                      // die Vorstellung im Chat anhören (v0.9.0-Feedback - die Person,
+                      // die den Funke erhalten hat, hörte sie bisher nur im
+                      // "Erhalten"-Tab). Blendet sich nach der ersten eigenen
+                      // Nachricht aus (v0.9.1).
+                      if (!hasSentMessage &&
+                          (partner.introText.isNotEmpty ||
+                              partner.introAudioPath != null))
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
+                          child: Card(
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(12),
+                              // Volle Vorstellung im Profil-Screen (Text + Audio).
+                              // Die Karten-Vorschau bleibt kompakt (2 Zeilen), ein Tap
+                              // öffnet die ausführliche Ansicht.
+                              onTap: () => context.push(
+                                AppRoutes.profileDetailPath(partner.id),
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.all(10),
+                                child: Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.record_voice_over_outlined,
+                                      size: 20,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        partner.introText.isNotEmpty
+                                            ? partner.introText
+                                            : L10n.t(
+                                                context,
+                                                'chat.introTitle',
+                                              ),
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: Theme.of(
+                                          context,
+                                        ).textTheme.bodySmall,
+                                      ),
+                                    ),
+                                    const Icon(Icons.chevron_right, size: 18),
+                                    if (partner.introAudioPath != null)
+                                      IntroAudioPlayer(
+                                        targetUserId: partner.id,
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      // Ideen-Rad (v0.8.0, Test): wählt aus den bestehenden Date-
+                      // Kategorien einen Vorschlag, der als Nachricht gesendet wird -
+                      // beide bestätigt im Chat. Für Freunde-Sucher ausgeblendet
+                      // (v0.9.0: "keine Dates vorschlagen"). Erst nach 50-70
+                      // Nachrichten pro Chat sichtbar und ausblendbar (v0.9.1).
+                      if (showIdeaWheel)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  onPressed: _showMeetIdeaWheel,
+                                  icon: const Icon(
+                                    Icons.casino_outlined,
+                                    size: 18,
+                                  ),
+                                  label: Text(
+                                    L10n.t(context, 'chat.ideaWheelBtn'),
+                                  ),
+                                ),
+                              ),
+                              IconButton(
+                                visualDensity: VisualDensity.compact,
+                                icon: const Icon(Icons.close, size: 18),
+                                tooltip: L10n.t(context, 'chat.ideaHide'),
+                                onPressed: _hideIdeaWheel,
+                              ),
+                            ],
+                          ),
+                        ),
+                      // Kontext-Icebreaker (v0.8.0): gemeinsame Interessen als
+                      // Gesprächseinstieg. Im Menü deaktivierbar.
+                      if (icebreakerEnabled && sharedInterest != null)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: ActionChip(
+                              avatar: const Icon(
+                                Icons.lightbulb_outline,
+                                size: 18,
+                              ),
+                              label: Text(
+                                'Gemeinsam: $sharedInterest',
+                                style: const TextStyle(fontSize: 12),
+                              ),
+                              onPressed: () =>
+                                  _sendContextIcebreaker(sharedInterest),
+                            ),
+                          ),
+                        ),
                     ],
                   ),
                 ),
-              // Kontext-Icebreaker (v0.8.0): gemeinsame Interessen als
-              // Gesprächseinstieg. Im Menü deaktivierbar.
-              if (icebreakerEnabled && sharedInterest != null)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: ActionChip(
-                      avatar: const Icon(Icons.lightbulb_outline, size: 18),
-                      label: Text(
-                        'Gemeinsam: $sharedInterest',
-                        style: const TextStyle(fontSize: 12),
-                      ),
-                      onPressed: () => _sendContextIcebreaker(sharedInterest),
-                    ),
-                  ),
-                ),
+              ),
               Expanded(
                 child: messages.isEmpty
                     ? Center(child: Text(L10n.t(context, 'chat.empty')))

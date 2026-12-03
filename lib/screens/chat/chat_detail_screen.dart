@@ -62,6 +62,7 @@ import 'package:thestia/widgets/chat/sync_date_antizipation.dart';
 import 'package:thestia/widgets/chat/sync_date_card.dart';
 import 'package:thestia/widgets/chat/sync_date_zeitwahl.dart';
 import 'package:thestia/models/dating_hour/sync_date.dart';
+import 'package:thestia/providers/dating_hour/meet_intent_provider.dart';
 import 'package:thestia/providers/dating_hour/sync_date_provider.dart';
 import 'package:thestia/widgets/chat/nachricht_ueberdenken.dart';
 import 'package:thestia/models/settings/nachricht_ueberdenken.dart';
@@ -97,6 +98,7 @@ part 'parts/chatdetailaufbau.dart';
 part 'parts/chateingabe.dart';
 part 'parts/chatdetailsyncdate.dart';
 part 'parts/chatdetailstimmen.dart';
+part 'parts/chatkopfkarten.dart';
 
 /// Präfix für geteilte Eisbrecher-Fragen im Textkanal (v0.9.1): Beide Seiten
 /// stellen solche Nachrichten als gemeinsame mittige Bubble dar.
@@ -263,6 +265,19 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen>
       unawaited(_loadQuizGate());
       unawaited(_loadIdeaWheelHidden());
       unawaited(_maybeShowBackgroundHint());
+      // TREFFEN-STAND FRISCH BEIM ÖFFNEN (03.12.2026, Betreiber:
+      // "beim einen Gerät 'Schön, dass ihr euch getroffen habt' und
+      // beim anderen noch 'Du möchtest dich treffen'"): beide
+      // Family-Provider laden NUR im Konstruktor - ohne reload bliebe
+      // der beim ersten Öffnen geholte Stand bis zum App-Neustart.
+      // OHNE SUPABASE KEIN RELOAD: die Provider-Kette endet am
+      // Supabase.instance (Tests ohne Login dürften sonst crashten).
+      if (SupabaseService.isInitialized) {
+        unawaited(
+          ref.read(meetIntentProvider(widget.matchId).notifier).reload(),
+        );
+        unawaited(ref.read(syncDateProvider(widget.matchId).notifier).reload());
+      }
     });
 
     // Relay-Polling (5 s, Fix "Nachrichten kommen nicht an"): Der Partner
@@ -305,6 +320,15 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen>
       // Rückkehr in den Chat: ggf. sofort neu verbinden statt bis zum
       // nächsten Timer-Takt zu warten (Drossel greift trotzdem).
       unawaited(_retryHandshakeThrottled());
+      // DERSELBE STAND BEI RÜCKKEHR: der Partner kann inzwischen
+      // "Bin dabei" gedrückt haben - ohne Neuladen sähe dieser Chat
+      // weiter den alten Zustand.
+      if (SupabaseService.isInitialized) {
+        unawaited(
+          ref.read(meetIntentProvider(widget.matchId).notifier).reload(),
+        );
+        unawaited(ref.read(syncDateProvider(widget.matchId).notifier).reload());
+      }
     }
   }
 
