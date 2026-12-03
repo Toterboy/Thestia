@@ -159,6 +159,20 @@ const Map<String, Map<String, String>> stringsEinstellungen = {
     'settings.saveFailed':
         'Die Einstellung konnte nicht gespeichert werden. Bitte einmal neu versuchen.',
     'settings.showDistance': 'Entfernung anzeigen',
+    // PUNKT 5 der Betreiber-Liste (03.12.2026): Der Schalter konnte
+    // an sein, ohne dass der Server Koordinaten hatte - die Anzeige
+    // blieb dann dauerhaft leer. Diese vier Texte machen das sichtbar
+    // und heilbar.
+    'settings.distanceLocationFailed':
+        'Der Standort konnte nicht geholt werden. Erlaube der App den '
+        'Standort und versuch es bitte noch einmal.',
+    'settings.distanceLocationSaved':
+        'Gespeichert - ab 5 km Entfernung sehen andere deine grobe '
+        'Entfernung.',
+    'settings.distanceNoLocation':
+        'Ohne gespeicherten Standort bleibt deine Entfernung für andere '
+        'unsichtbar - auch wenn der Schalter an ist.',
+    'settings.distanceSaveLocation': 'Standort jetzt speichern',
     // NUTZERWUNSCH (22.11.2026): Die Punkte und die Gewohnheiten
     // einzeln für das öffentliche Profil an- und auschalten.
     'settings.showFavoriteBand': 'Lieblings-Künstler',
@@ -489,6 +503,19 @@ const Map<String, Map<String, String>> stringsEinstellungen = {
     'privacy.title': 'Privacy & account',
     'settings.saveFailed': 'The setting could not be saved. Please try again.',
     'settings.showDistance': 'Show distance',
+    // PUNKT 5 der Betreiber-Liste (03.12.2026): Der Schalter konnte
+    // an sein, ohne dass der Server Koordinaten hatte - die Anzeige
+    // blieb dann dauerhaft leer. Diese vier Texte machen das sichtbar
+    // und heilbar.
+    'settings.distanceLocationFailed':
+        'The location could not be retrieved. Allow location access and '
+        'please try again.',
+    'settings.distanceLocationSaved':
+        'Saved - from 5 km onwards others see your rough distance.',
+    'settings.distanceNoLocation':
+        'Without a saved location your distance stays invisible to '
+        'others - even with the switch on.',
+    'settings.distanceSaveLocation': 'Save location now',
     // NUTZERWUNSCH (22.11.2026): Die Punkte und die Gewohnheiten
     // einzeln für das öffentliche Profil an- und auschalten.
     'settings.showFavoriteBand': 'Favourite artist',

@@ -8,9 +8,14 @@ import 'package:thestia/l10n/app_strings.dart';
 import 'package:thestia/models/profile/profile_visibility.dart';
 import 'package:thestia/providers/profile/profile_provider.dart';
 import 'package:thestia/providers/settings/settings_provider.dart';
+import 'package:thestia/providers/settings/standort_anzeige_provider.dart';
 import 'package:thestia/routing/app_routes.dart';
+import 'package:thestia/services/auth/supabase_service.dart';
+import 'package:thestia/services/profile/location_verification_service.dart';
+import 'package:thestia/services/server/supabase_database_service.dart';
 import 'package:thestia/utils/location/age_safety_rules.dart';
 import 'package:thestia/widgets/common/selectable_tile.dart';
+import 'package:thestia/widgets/settings/location_disclosure.dart';
 
 /// Schwarzfläche für den Entfernungs-Schalter.
 ///
@@ -20,7 +25,7 @@ import 'package:thestia/widgets/common/selectable_tile.dart';
 /// Erscheinungsbildern nicht aufällt.
 const Color _abgesetzterKasten = Color(0xFF17141C);
 
-class PrivacySectionCard extends ConsumerWidget {
+class PrivacySectionCard extends ConsumerStatefulWidget {
   const PrivacySectionCard({super.key, this.readOnly = false, this.maxHeight});
 
   final bool readOnly;
@@ -30,19 +35,32 @@ class PrivacySectionCard extends ConsumerWidget {
   /// der App (unbegrenzt).
   final double? maxHeight;
 
+  @override
+  ConsumerState<PrivacySectionCard> createState() => _PrivacySectionCardState();
+}
+
+/// Der Zustand des Abschnitts: er braucht die Standort-Prüfung und das
+/// Nachholen für den Entfernungs-Schalter (Punkt 5 der Betreiber-Liste).
+class _PrivacySectionCardState extends ConsumerState<PrivacySectionCard> {
+  /// Ob der Server eine eigene Koordinatenzeile hat - und ob gerade
+  /// danach gesucht wird. Der Wert kommt aus [standortAufServerProvider].
+  bool _standortSpeichert = false;
+
+  /// Fehlermeldung der letzten Standort-Speicher-Aktion (null = keiner).
+  String? _standortFehler;
+
   /// Wechselt die Sichtbarkeit - inklusive Rückfrage vor dem Pausieren.
   ///
   /// Eigene Methode statt eines async-Closures im `onChanged`: der
   /// Parameter dort ist ein `ValueChanged`, also `void Function(T?)`.
   /// Ein `async`-Literal passt nur über Kontextableitung, und die geht
-  /// durch `readOnly ? null : ...` verloren. Außerdem gehört in einen
-  /// Callback kein `await` - der Aufrufer kann nicht darauf warten.
+  /// durch `widget.readOnly ? null : ...` verloren. Außerdem gehört in
+  /// einen Callback kein `await` - der Aufrufer kann nicht darauf warten.
   Future<void> _handleVisibility(
     BuildContext context,
-    WidgetRef ref,
     ProfileVisibility? val,
   ) async {
-    if (readOnly) return;
+    if (widget.readOnly) return;
 
     final settings = ref.read(settingsProvider);
     if (val == null || val == settings.profileVisibility) return;
@@ -94,11 +112,80 @@ class PrivacySectionCard extends ConsumerWidget {
     }
   }
 
+  /// Speichert den Standort auf dem Server, damit die Entfernungs-Anzeige
+  /// WIRKT (Punkt 5 der Betreiber-Liste: "Entfernung wird nicht
+  /// angezeigt obwohl Feature an" - ohne Koordinatenzeile liefert
+  /// `profile_distance_km` dauerhaft null).
+  ///
+  /// Reihenfolge wie im Profil-Editor: Offenlegung (Google Play),
+  /// Berechtigung, Position auf dem 5-km-Raster, Speichern. Jeder
+  /// Schritt, der nichts liefert, endet mit einer verständlichen
+  /// Meldung statt mit einem stillen Nichts.
+  Future<void> _standortSpeichern() async {
+    setState(() {
+      _standortSpeichert = true;
+      _standortFehler = null;
+    });
+
+    try {
+      if (!await ensureLocationDisclosure(context, ref)) {
+        if (mounted) {
+          setState(() => _standortSpeichert = false);
+        }
+        return;
+      }
+      final dienst = ref.read(locationVerificationServiceProvider);
+      final position = await dienst.getCurrentLocation();
+      if (!mounted) return;
+      if (position == null) {
+        setState(() {
+          _standortSpeichert = false;
+          _standortFehler = L10n.t(context, 'settings.distanceLocationFailed');
+        });
+        return;
+      }
+      if (await dienst.isLocationSuspicious(position)) {
+        setState(() {
+          _standortSpeichert = false;
+          _standortFehler = L10n.t(context, 'settings.distanceLocationFailed');
+        });
+        return;
+      }
+
+      await SupabaseDatabaseService(
+        SupabaseService.client,
+      ).saveOwnLocation(position.latitude, position.longitude);
+      if (!mounted) return;
+      setState(() => _standortSpeichert = false);
+      // Frisch prüfen: der Hinweis verschwindet, sobald die Zeile da ist.
+      ref.invalidate(standortAufServerProvider);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(L10n.t(context, 'settings.distanceLocationSaved')),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } catch (e) {
+      debugPrint('[PrivacySection] Standort speichern fehlgeschlagen: $e');
+      if (!mounted) return;
+      setState(() {
+        _standortSpeichert = false;
+        _standortFehler = L10n.t(context, 'settings.distanceLocationFailed');
+      });
+    }
+  }
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final settings = ref.watch(settingsProvider);
     final notifier = ref.read(settingsProvider.notifier);
     final scheme = Theme.of(context).colorScheme;
+
+    // PUNKT 5 (03.12.2026): Ist der Server-Koordinatenstand bekannt
+    // und fehlt die Zeile, sieht man das im Hinweis unter dem
+    // Entfernungs-Schalter.
+    final standort = ref.watch(standortAufServerProvider);
+    final standortFehlt = standort.value == false;
 
     // MINDERJÄHRIGE (16-17): die grobe Entfernung dürfen sie nicht
     // anzeigen (Betreiber-Entscheidung 02.11.2026).
@@ -145,8 +232,7 @@ class PrivacySectionCard extends ConsumerWidget {
                     'settings.visHiddenSub',
                   ),
                 },
-                onChanged: (val) =>
-                    unawaited(_handleVisibility(context, ref, val)),
+                onChanged: (val) => unawaited(_handleVisibility(context, val)),
               ),
             const SizedBox(height: 8),
 
@@ -207,8 +293,98 @@ class PrivacySectionCard extends ConsumerWidget {
               value: entfernungGesperrt ? false : settings.showDistance,
               onChanged: entfernungGesperrt
                   ? null
-                  : (v) => notifier.setShowDistance(v),
+                  : (v) {
+                      unawaited(notifier.setShowDistance(v));
+                      // Frisch prüfen: Beim Einschalten kann der Server
+                      // die Koordinatenzeile (noch) nicht haben - der
+                      // Hinweis darunter sagt es sofort.
+                      if (v) ref.invalidate(standortAufServerProvider);
+                      if (!v) {
+                        setState(() => _standortFehler = null);
+                      }
+                    },
             ),
+            // PUNKT 5 der Betreiber-Liste (03.12.2026): "Entfernung
+            // wird nicht angezeigt obwohl Feature an" - der Schalter
+            // war an, aber dem Server fehlte die Koordinatenzeile in
+            // profile_locations (geschrieben wird sie nur am Ende der
+            // Einrichtung und beim Speichern des Profil-Editors). Ohne
+            // die Zeile liefert profile_distance_km dauerhaft null.
+            // Der Hinweis macht das sichtbar, der Knopf heilt es.
+            if (settings.showDistance && standortFehlt && !widget.readOnly)
+              Container(
+                width: double.infinity,
+                margin: const EdgeInsets.only(top: 8),
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                decoration: BoxDecoration(
+                  color: scheme.errorContainer,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: scheme.outlineVariant),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          Icons.location_off_outlined,
+                          size: 18,
+                          color: scheme.onErrorContainer,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            L10n.t(context, 'settings.distanceNoLocation'),
+                            style: TextStyle(
+                              fontSize: 12,
+                              height: 1.35,
+                              color: scheme.onErrorContainer,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (_standortFehler != null) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        _standortFehler!,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: scheme.onErrorContainer,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.tonalIcon(
+                        onPressed: _standortSpeichert
+                            ? null
+                            : () => unawaited(_standortSpeichern()),
+                        icon: _standortSpeichert
+                            ? SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: scheme.onPrimaryContainer,
+                                ),
+                              )
+                            : Icon(
+                                Icons.my_location,
+                                size: 18,
+                                color: scheme.onPrimaryContainer,
+                              ),
+                        label: Text(
+                          L10n.t(context, 'settings.distanceSaveLocation'),
+                          style: const TextStyle(fontSize: 13),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             const SizedBox(height: 16),
             // NUTZERWUNSCH (22.11.2026): "Man soll diese Punkte und die
             // Gewohnheiten einzeln fürs öffentliche Profil an und aus
@@ -232,7 +408,7 @@ class PrivacySectionCard extends ConsumerWidget {
                 style: const TextStyle(fontSize: 12),
               ),
               trailing: const Icon(Icons.chevron_right),
-              onTap: readOnly
+              onTap: widget.readOnly
                   ? null
                   : () => context.push(AppRoutes.publicProfile),
             ),
@@ -246,8 +422,8 @@ class PrivacySectionCard extends ConsumerWidget {
       ),
     );
 
-    if (maxHeight == null) return karte;
-    return SizedBox(height: maxHeight, child: karte);
+    if (widget.maxHeight == null) return karte;
+    return SizedBox(height: widget.maxHeight, child: karte);
   }
 }
 

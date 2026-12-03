@@ -42,6 +42,33 @@ mixin SupabaseDbSetup on SupabaseDbBasis {
     });
   }
 
+  /// Liegt dem Server bereits eine eigene Koordinatenzeile?
+  ///
+  /// BEFUND (03.12.2026, Betreiber-Liste Punkt 5: "Entfernung wird
+  /// nicht angezeigt obwohl Feature an"): BEIDE Testkonten hatten
+  /// `profiles.show_distance = true`, aber KEINE Zeile in
+  /// `profile_locations`. Ohne Koordinaten liefert
+  /// `profile_distance_km` dauerhaft null - die Anzeige bleibt leer,
+  /// obwohl der Schalter an ist. Diese Abfrage macht den Zustand
+  /// sichtbar, damit die App ihn selbst heilen kann.
+  ///
+  /// Liest ausschließlich die EIGENE Zeile (RLS: Eigentümer). Wirft
+  /// bei Netzfehlern - der Aufrufer wertet das als "unbekannt".
+  Future<bool> hasOwnLocation() async {
+    final userId = _currentUser?.id;
+    if (userId == null) return false;
+
+    final row = await _client
+        .from('profile_locations')
+        .select('user_id')
+        .eq('user_id', userId)
+        .maybeSingle();
+    // PostgREST liefert bei keinem Treffer [] -> null. Der Test-Fake
+    // liefert stattdessen ein leeres Objekt - beides heißt hier:
+    // nichts gespeichert.
+    return row != null && row.isNotEmpty;
+  }
+
   /// Aktualisiert das eigene Profil in der Supabase-Datenbank.
   ///
   /// Robust gegenüber unvollständigen Migrationen (v0.8.1): Liefert

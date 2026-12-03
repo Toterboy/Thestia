@@ -162,6 +162,33 @@ void main() {
       );
       expect(server.zeilen['profile_locations']?['lat'], 52.52);
     });
+
+    test('die eigene Koordinatenzeile wird erkannt (Punkt 5)', () async {
+      // OHNE Zeile sagt die App "fehlt" - genau das war der Befund:
+      // beide Testkonten hatten show_distance an, aber keine Zeile,
+      // und profile_distance_km lieferte dauerhaft null.
+      expect(
+        await db.hasOwnLocation(),
+        isFalse,
+        reason: 'Ohne geschriebene Zeile darf nichts vermutet werden.',
+      );
+
+      await db.saveOwnLocation(52.52, 13.405);
+
+      expect(
+        await db.hasOwnLocation(),
+        isTrue,
+        reason: 'Nach dem Speichern muss der Server die Zeile haben.',
+      );
+      // Die Abfrage liest nur - sie schreibt nichts nach.
+      expect(
+        server.schreibvorgaenge
+            .where((s) => s['tabelle'] == 'profile_locations')
+            .length,
+        1,
+        reason: 'hasOwnLocation ist eine reine Lese-Abfrage.',
+      );
+    });
   });
 
   group('Die Praeferenzen und die Schalter', () {

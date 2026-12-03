@@ -9,6 +9,7 @@ import 'package:thestia/models/settings/nachricht_ueberdenken.dart';
 import 'package:thestia/models/settings/tastatur_einstellungen.dart';
 import 'package:thestia/models/profile/profile_visibility.dart';
 import 'package:thestia/services/storage/local_storage.dart';
+import 'package:thestia/services/profile/location_verification_service.dart';
 import 'package:thestia/services/server/supabase_database_service.dart';
 import 'package:thestia/services/auth/supabase_service.dart';
 import 'package:thestia/utils/chat/chat_backgrounds.dart';
@@ -16,6 +17,7 @@ import 'package:thestia/utils/common/constants.dart';
 import 'package:thestia/utils/common/best_effort.dart';
 
 part 'settings_nachrichtpruefung.dart';
+part 'settings_standort.dart';
 part 'settings_tastatur.dart';
 part 'settings_ui_prefs.dart';
 
@@ -820,6 +822,18 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
         SupabaseService.client,
       ).fetchOwnSwitches();
       await applyServerSwitches(row);
+      // PUNKT 5 der Betreiber-Liste (03.12.2026): "Entfernung wird
+      // nicht angezeigt obwohl Feature an" - beide Testkonten hatten
+      // den Schalter an, aber dem Server fehlte die Koordinatenzeile.
+      // Ist der Schalter hier an, holt die App den Standort gleich
+      // selbst nach (nur bei längst erteilter Berechtigung, sonst
+      // zeigt der Datenschutz-Screen den Knopf dafür).
+      unawaited(
+        heileStandortFuerEntfernungsAnzeige(
+          _ref,
+          schalterAn: state.showDistance,
+        ),
+      );
     } catch (e) {
       if (kDebugMode) {
         debugPrint('[Settings] Server-Schalter nicht lesbar: $e');

@@ -31,6 +31,7 @@ import 'package:thestia/models/profile/profile_visibility.dart';
 import 'package:thestia/models/profile/user_profile.dart';
 import 'package:thestia/providers/profile/profile_provider.dart';
 import 'package:thestia/providers/settings/settings_provider.dart';
+import 'package:thestia/providers/settings/standort_anzeige_provider.dart';
 import 'package:thestia/services/storage/local_storage.dart';
 import 'package:thestia/services/storage/secure_storage.dart';
 import 'package:thestia/screens/settings/public_profile_screen.dart';
@@ -61,6 +62,10 @@ void main() {
   /// [alter] entscheidet über die Sperre der Entfernungs-Anzeige: die App
   /// kennt nur das deklarierte Alter, also wird hier das Geburtsdatum
   /// gestellt.
+  ///
+  /// PUNKT 5 (03.12.2026): [standortAufServer] stellt den Server-Ko-
+  /// ordinatenstand dar (null = keine Prüfung, wie ohne Supabase),
+  /// [schalterAn] schaltet den Entfernungs-Schalter vor dem Bauen ein.
   Future<void> zeigeAbschnitt(
     WidgetTester tester, {
     bool readOnly = false,
@@ -70,6 +75,8 @@ void main() {
     // eigenen Untermenü (PublicProfileScreen) - wer sie testet, baut
     // DAS, sonst stehen sie nicht im Baum.
     bool nurOeffentlichesProfil = false,
+    bool? standortAufServer,
+    bool schalterAn = false,
   }) async {
     await tester.binding.setSurfaceSize(const Size(390, 1400));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -79,6 +86,10 @@ void main() {
       overrides: <Override>[
         localStorageProvider.overrideWithValue(TestSpeicher()),
         secureProfileStoreProvider.overrideWithValue(TestKeystore()),
+        if (standortAufServer != null)
+          standortAufServerProvider.overrideWith(
+            (ref) async => standortAufServer,
+          ),
         profileProvider.overrideWith((ref) {
           final profil = TestProfil();
           profil.setProfile(
@@ -88,6 +99,9 @@ void main() {
         }),
       ],
     );
+    if (schalterAn) {
+      await container.read(settingsProvider.notifier).setShowDistance(true);
+    }
 
     await tester.pumpWidget(
       UncontrolledProviderScope(
@@ -279,6 +293,68 @@ void main() {
             'trotzdem angezeigt.',
       );
       await meldungWeg(tester);
+    });
+
+    // PUNKT 5 der Betreiber-Liste (03.12.2026): "Entfernung wird nicht
+    // angezeigt obwohl Feature an" - der Schalter war an, aber dem
+    // Server fehlte die Koordinatenzeile. Ab jetzt sagt der Abschnitt
+    // das - und bietet das Nachholen an.
+    testWidgets('fehlt die Koordinatenzeile, steht der Hinweis da', (
+      tester,
+    ) async {
+      await zeigeAbschnitt(
+        tester,
+        alter: 31,
+        standortAufServer: false,
+        schalterAn: true,
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(
+        find.text(L10n.tWithoutContext('settings.distanceNoLocation')),
+        findsOneWidget,
+        reason:
+            'Ohne Koordinatenzeile wirkt der Schalter sonst wirkungslos - '
+            'der Nutzer muss sehen, WARUM keine Entfernung ankommt.',
+      );
+      expect(
+        find.text(L10n.tWithoutContext('settings.distanceSaveLocation')),
+        findsOneWidget,
+        reason: 'Es braucht einen Knopf, der den Standort nachholt.',
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('liegt die Zeile vor, bleibt der Hinweis aus', (tester) async {
+      await zeigeAbschnitt(
+        tester,
+        alter: 31,
+        standortAufServer: true,
+        schalterAn: true,
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(
+        find.text(L10n.tWithoutContext('settings.distanceNoLocation')),
+        findsNothing,
+        reason: 'Wer gespeichert hat, soll keinen Warnhinweis sehen.',
+      );
+    });
+
+    testWidgets('ohne angeschalteten Schalter gibt es keinen Hinweis', (
+      tester,
+    ) async {
+      await zeigeAbschnitt(tester, alter: 31, standortAufServer: false);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(
+        find.text(L10n.tWithoutContext('settings.distanceNoLocation')),
+        findsNothing,
+        reason: 'Aus ist aus - der Hinweis würde nur verwirren.',
+      );
     });
   });
 
