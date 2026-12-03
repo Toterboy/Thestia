@@ -1,17 +1,22 @@
 // Das Versand-Budget der Chat-Bilder und Sprachnachrichten.
 //
 // ANLASS (03.12.2026, Betreiber-Liste Punkt 4: "Bilder in Chats laden
-// nicht richtig"): Die Gegenseite verwirft jede E2E-Hülle über 512 KB
-// (base64 des verschlüsselten Bildes + Überkopf + JSON). Ein
-// 2048-px-Foto liegt locker darüber - der Empfänger verwarf es STILL,
-// der Absender sah seine Vorschau. Aus der Nutzersicht: das Bild lädt
-// beim Partner nicht.
+// nicht richtig"): Die Gegenseite verwirft jede E2E-Hülle über 512 KB -
+// ein 2048-px-Foto liegt locker darüber, der Empfänger verwarf es
+// STILL. DIE LÖSUNG: große Nachrichten werden geteilt
+// (nachrichtenteilung.dart) - die 512-KB-Grenze gilt nur noch pro
+// Rahmen. DIE NACHLAGE DES BETREIBERS am selben Tag: "Sprachnachrichten,
+// Nachrichten und Bilder sollen nicht limitiert werden (zumindest nicht
+// so schnell - viel später)." DESHALB ist die einzige verbliebene
+// Nachrichten-Grenze [maxChatNachrichtBytes] (20 MB).
 //
 // WAS HIER GEPRÜFT WIRD:
-//   * die Schätzung der Hülle ist konservativ und die Umkehrung passt,
+//   * die Schätzung EINES Rahmens ist konservativ und die Umkehrung
+//     passt (das ist der Baustein der Teilung),
+//   * die weite Nachrichten-Grenze (20 MB) und die Sprach-Minuten-Rechnung,
 //   * ein passendes Bild kommt unverändert zurück (kein zweites
 //     Re-Encodieren),
-//   * ein zu großes Bild wird verkleinert und passt DANACH sicher,
+//   * erst jenseits der 20 MB wird verkleinert - und dann sicher,
 //   * eine unmögliche Grenze liefert null statt eines stillen Verlusts,
 //   * beide Sendewege (Bild, Sprache) hängen am Budget.
 import 'dart:io';
@@ -74,10 +79,19 @@ void main() {
         schatzeChatHuelleBytes(grenzwert + 64),
         greaterThanOrEqualTo(maxSignalEnvelopeBytes),
       );
-      // Die Sprachnachricht-Rechnung daraus: rund unter einer Minute
-      // bei 64 kbit/s - genug für normale Sprachnachrichten.
-      final sekunden = grenzwert * 8 ~/ 64000;
-      expect(sekunden, inInclusiveRange(40, 55));
+      // DIE TEILUNG startet weit vor der Rahmen-Grenze: jeder Rahmen
+      // bleibt unter der Hälfte der Hülle (maxChunkRohbytes) - mit
+      // Spielraum für Metadaten.
+      expect(maxChunkRohbytes, lessThan(grenzwert));
+      expect(passtInChatBudget(maxChunkRohbytes), isTrue);
+      // Die NACHRICHTEN-Grenze liegt viel weiter weg (Betreiber:
+      // "viel später"): 20 MB, rund 40 Minuten Sprache bei 64 kbit/s.
+      expect(maxChatNachrichtBytes, 20 * 1024 * 1024);
+      expect(maxChatNachrichtBytes, greaterThan(maxSignalEnvelopeBytes));
+      expect(
+        maxChatNachrichtBytes ~/ 8000 ~/ 60 ~/ 10 * 10,
+        inInclusiveRange(30, 60),
+      );
     });
   });
 
@@ -98,25 +112,22 @@ void main() {
       );
     });
 
-    test('ein zu großes Bild wird verkleinert und passt danach', () async {
+    test('jenseits der Grenze wird verkleinert und passt danach', () async {
       final gross = rausBild(300, 200);
-      // Die Hälfte der eigenen Schätzung als Grenze: sicher zu groß.
-      final grenze = schatzeChatHuelleBytes(gross.length) ~/ 2;
-      expect(
-        passtInChatBudget(gross.length, maxEnvelopeBytes: grenze),
-        isFalse,
-      );
+      // Die Hälfte der Rohgröße als Grenze: sicher zu groß. (In der
+      // Wirklichkeit greift erst jenseits der 20 MB - hier wird die
+      // Grenze klein gestellt, damit der Weg überhaupt durchlaufen wird.)
+      final grenze = gross.length ~/ 2;
+      expect(gross.length, greaterThan(grenze));
 
-      final raus = await passeBildInChatBudget(gross, maxEnvelopeBytes: grenze);
+      final raus = await passeBildInChatBudget(gross, maxRohbytes: grenze);
 
       expect(raus, isNotNull, reason: 'Das Bild muss irgendwie passbar sein.');
       expect(raus!.length, lessThan(gross.length));
       expect(
-        passtInChatBudget(raus.length, maxEnvelopeBytes: grenze),
-        isTrue,
-        reason:
-            'Danach passt es GARANTIERT - sonst würde die Gegenseite es '
-            'weiterhin still verwerfen.',
+        raus.length,
+        lessThanOrEqualTo(grenze),
+        reason: 'Danach passt es GARANTIERT unter die Nachrichten-Grenze.',
       );
       // Und es ist noch ein echtes Bild (JPEG-Signatur).
       expect(raus[0], 0xFF);
@@ -128,7 +139,7 @@ void main() {
         img.encodeJpg(img.Image(width: 8, height: 8), quality: 80),
       );
 
-      final raus = await passeBildInChatBudget(klein, maxEnvelopeBytes: 400);
+      final raus = await passeBildInChatBudget(klein, maxRohbytes: 10);
 
       expect(
         raus,
@@ -165,23 +176,32 @@ void main() {
       );
     });
 
-    test('Sprachnachrichten prüfen dasselbe Budget', () {
+    test('Sprachnachrichten hängen an der weiten Nachrichten-Grenze', () {
       final quelle = File(
         'lib/screens/chat/parts/chatsprache.dart',
       ).readAsStringSync();
 
-      expect(quelle, contains('passtInChatBudget('));
+      // Die frühe 512-KB-Kappung ist WEG (Betreiber: "nicht so schnell
+      // limitiert") - übrig bleibt die 20-MB-Grenze der Nachricht.
+      expect(quelle, contains('maxChatNachrichtBytes'));
+      expect(
+        quelle,
+        isNot(contains('passtInChatBudget(')),
+        reason:
+            'Die Rahmen-Grenze darf die Sprachnachricht nicht mehr '
+            'abwürgen - die Teilung übernimmt das.',
+      );
       expect(
         quelle,
         contains('chat.voiceTooLong'),
         reason:
-            'Eine zu lange Sprachnachricht muss eine Meldung bekommen - '
-            'still verwerfen ist der Fehler, den es nicht mehr gibt.',
+            'Erst jenseits der 20 MB gibt es eine Meldung - still '
+            'verwerfen ist der Fehler, den es nicht mehr gibt.',
       );
-      // DER WECHSEL: erst prüfen, dann senden (der erste Treffer für
-      // sendBinary steht im Kommentar oben - deshalb der volle Aufruf).
+      // ERST prüfen, DANN senden (der erste Treffer für sendBinary
+      // steht im Kommentar - deshalb der volle Aufruf).
       expect(
-        quelle.indexOf('passtInChatBudget('),
+        quelle.indexOf('maxChatNachrichtBytes'),
         lessThan(quelle.indexOf('await _p2p?.sendBinary(')),
       );
     });

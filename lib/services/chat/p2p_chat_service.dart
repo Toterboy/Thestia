@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 
 import 'package:thestia/services/chat/prekey_service.dart';
+import 'package:thestia/services/chat/nachrichtenteilung.dart';
+import 'package:thestia/services/chat/signal_envelope.dart';
 import 'package:thestia/services/chat/webrtc_service.dart';
 
 /// Ein gepufferter Binäreingang (Daten + Inhaltstyp + Metadaten),
@@ -109,9 +111,17 @@ class P2PChatService {
   final List<GepufferterBinaerEingang> _gepufferterBinaer = [];
 
   /// Begrenzungen (dieselbe Haltung wie die Outbox: lieber die älteste
-  /// verlieren als unbegrenzt Speicher fressen).
-  static const int _maxTextPuffer = 50;
+  /// verlieren als unbegrenzt Speicher fressen). Der TEXT-Puffer deckelt
+  /// wie die Outbox bei 200 - Nachrichten sollen nicht limitiert werden,
+  /// solange es sich vermeiden lässt (Betreiber 03.12.2026).
+  static const int _maxTextPuffer = 200;
   static const int _maxBinaerPuffer = 12;
+
+  /// Wieder-Zusammensetzung geteilter Nachrichten (Punkt "nicht
+  /// limitiert werden"): Teile-Rahmen laufen hier zusammen, BEVOR sie
+  /// jemand sieht - Live-Zuhörer wie Puffer-Abholer bekommen immer die
+  /// ganze Nachricht.
+  final TeilungsEmpfaenger _teilungsEmpfaenger = TeilungsEmpfaenger();
 
   void _verteilText(String text) {
     if (_messageController.hasListener) {
@@ -131,8 +141,30 @@ class P2PChatService {
   void _verteilBinaer(
     ({Uint8List data, String contentType, Map<String, dynamic>? metadata}) roh,
   ) {
+    // TEILUNG (03.12.2026, "nicht so schnell limitiert"): Große
+    // Nachrichten kommen als Rahmen an. Hier laufen sie zusammen, BEVOR
+    // irgendein Zuhörer sie sieht - sonst würde der Live-Listener den
+    // ersten Teil als ganzes Bild missverstehen. Solange etwas fehlt,
+    // gibt es hier nichts weiter (die Gruppe liegt im Empfänger).
+    final ZusammengesetzterRahmen? ziel;
+    final gruppe = roh.metadata?[chunkGroupKey];
+    if (gruppe is String) {
+      ziel = _teilungsEmpfaenger.nimm(gruppe, roh);
+    } else {
+      ziel = (
+        data: roh.data,
+        contentType: roh.contentType,
+        metadata: roh.metadata,
+      );
+    }
+    if (ziel == null) return; // Teil-Rahmen: noch nicht vollständig.
+
     if (_binaryController.hasListener) {
-      _binaryController.add(roh);
+      _binaryController.add((
+        data: ziel.data,
+        contentType: ziel.contentType,
+        metadata: ziel.metadata,
+      ));
       return;
     }
     if (_gepufferterBinaer.length >= _maxBinaerPuffer) {
@@ -140,9 +172,9 @@ class P2PChatService {
     }
     _gepufferterBinaer.add((
       peerId: _outboxPeerId ?? '',
-      data: roh.data,
-      contentType: roh.contentType,
-      metadata: roh.metadata,
+      data: ziel.data,
+      contentType: ziel.contentType,
+      metadata: ziel.metadata,
     ));
     debugPrint(
       '[P2P] Kein Zuhörer - Binär in den Eingangs-Puffer '

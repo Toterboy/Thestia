@@ -136,38 +136,40 @@ bool _withinBudget((int, int) dims) {
 // nicht richtig".
 //
 // DIE URSACHE: Die Gegenseite verwirft jede E2E-Hülle über
-// [maxSignalEnvelopeBytes] (512 KB). Die Hülle enthält das Bild als
-// base64 (Faktor 4/3) PLUS Verschlüsselungs-Überkopf PLUS JSON - ein
-// 2048-px-Foto bei Qualität 70 liegt locker darüber. Der Empfänger
-// verwirft dann still (Meldezeile in der Diagnose), der Absender sieht
-// seine Vorschau trotzdem: für den Nutzer sieht es so aus, als würde
-// das Bild beim Partner nicht laden.
+// [maxSignalEnvelopeBytes] (512 KB) - ein 2048-px-Foto liegt mit
+// base64 und Verschlüsselungs-Überkopf locker darüber. Der Absender
+// sah seine Vorschau, der Empfänger bekam nichts.
 //
-// DESHALB: Beim Senden wird das Bild in das Budget GEZWUNGEN - erst
-// die Qualität senken, dann verkleinern, bis die geschätzte Hülle
-// sicher passt. Der Empfänger-Check bleibt unangetastet (er ist ein
-// Schutz), nur der Absender hält sich jetzt daran.
+// DIE LÖSUNG (Betreiber noch am selben Tag: "Bilder sollen nicht
+// limitiert werden - viel später"): Die großen Nachrichten werden
+// JETZT GETEILT (siehe `nachrichtenteilung.dart`) - die 512-KB-Grenze
+// gilt nur noch pro Rahmen. Hier bleibt allein die weite Gesamt-Grenze
+// [maxChatNachrichtBytes] (20 MB): erst die wird überschritten, wenn
+// das Bild verkleinert wird - bei normalen Fotos nie.
 // ===========================================================================
 
-/// Geschätzte Größe der E2E-Hülle für [bildBytes] Rohdaten.
+/// Geschätzte Größe EINER E2E-Hülle für [bildBytes] Rohdaten.
 ///
 /// Rechnung: base64 = 4/3 der Bytes, das Signal-Paket legt rund 128 Byte
 /// Überkopf (IV, HMAC, Header) drauf, die JSON-Hülle selbst rund
 /// 256 Byte. Der Schätzwert liegt bewusst ein wenig ÜBER der Wahrheit -
-/// lieber ein etwas zu kleines Bild als eine verworfene Nachricht.
+/// lieber ein etwas zu kleiner Rahmen als eine verworfene Nachricht.
 int schatzeChatHuelleBytes(int bildBytes) {
   final cipher = bildBytes + 128;
   final base64 = 4 * ((cipher + 2) ~/ 3);
   return base64 + 256;
 }
 
-/// Passt das Rohbyte in die Hülle der Gegenseite?
+/// Passt das Rohbyte in EINEN Rahmen der Gegenseite?
+///
+/// Das ist die Rahmen-Prüfung (für die Teilung), NICHT die Grenze der
+/// Nachricht - die liegt bei [maxChatNachrichtBytes].
 bool passtInChatBudget(
   int bildBytes, {
   int maxEnvelopeBytes = maxSignalEnvelopeBytes,
 }) => schatzeChatHuelleBytes(bildBytes) < maxEnvelopeBytes;
 
-/// Das größte Rohbyte, das sicher in die Hülle passt (mit Rand).
+/// Das größte Rohbyte, das sicher in EINEN Rahmen passt (mit Rand).
 ///
 /// Umkehrung von [schatzeChatHuelleBytes] -16 Byte Sicherheitsrand,
 /// damit die Schätzung mit den echten Überkopf-Zahlen niemals knapp
@@ -177,36 +179,36 @@ int maxRohbytesFuerChatHuelle(int maxEnvelopeBytes) {
   return cipher - 128 - 16;
 }
 
-/// Erzwingt das Versand-Budget für ein Chat-Bild.
+/// Erzwingt das Gesamt-Budget für ein Chat-Bild.
 ///
-/// Der NORMALFALL ist der schnelle Weg ohne jede Rechenarbeit: passt das
-/// Bild ohnehin, kommen die Bytes unverändert zurück. Nur ein zu
-/// großes Bild wird in einem Hintergrund-Isolate umgearbeitet - erst
-/// die JPEG-Qualität senken, dann verkleinern, bis die geschätzte Hülle
-/// sicher unter [maxEnvelopeBytes] bleibt.
+/// Der NORMALFALL ist der schnelle Weg ohne jede Rechenarbeit: unter
+/// [maxRohbytes] (20 MB) kommen die Bytes unverändert zurück - Größe
+/// ist dank Teilung kein Thema mehr. Erst ein absurd großes Bild wird
+/// in einem Hintergrund-Isolate umgearbeitet - erst die JPEG-Qualität
+/// senken, dann verkleinern.
 ///
 /// Rückgabe `null` = nicht darstellbar (nicht dekodierbar oder auch in
 /// acht Stufen zu groß) - der Aufrufer meldet das dem Nutzer, statt ein
-/// Bild zu senden, das die Gegenseite verwirft.
+/// Bild zu senden, das die Gegenseite verwerfen würde.
 Future<Uint8List?> passeBildInChatBudget(
   Uint8List bytes, {
-  int maxEnvelopeBytes = maxSignalEnvelopeBytes,
+  int maxRohbytes = maxChatNachrichtBytes,
   int jpegQuality = 70,
 }) {
   if (bytes.isEmpty || bytes.length > kMaxScrubBytes) {
     return Future<Uint8List?>.value();
   }
-  if (passtInChatBudget(bytes.length, maxEnvelopeBytes: maxEnvelopeBytes)) {
+  if (bytes.length <= maxRohbytes) {
     // Der Normalfall: unverändert weiterreichen (kein zweites
     // Re-Encodieren, kein Isolat-Sprung).
     return Future<Uint8List?>.value(bytes);
   }
-  return compute(_passeChatBudgetSync, (bytes, maxEnvelopeBytes, jpegQuality));
+  return compute(_passeChatBudgetSync, (bytes, maxRohbytes, jpegQuality));
 }
 
 /// Reine (isolate-sichere) Arbeitsfunktion ohne Flutter-Bezug.
 Uint8List? _passeChatBudgetSync((Uint8List, int, int) args) {
-  final (bytes, grenze, startQualitaet) = args;
+  final (bytes, grenzeRoh, startQualitaet) = args;
   try {
     if (bytes.isEmpty || bytes.length > kMaxScrubBytes) return null;
 
@@ -230,7 +232,7 @@ Uint8List? _passeChatBudgetSync((Uint8List, int, int) args) {
               interpolation: img.Interpolation.average,
             );
       final raus = img.encodeJpg(arbeit, quality: qualitaet);
-      if (passtInChatBudget(raus.length, maxEnvelopeBytes: grenze)) {
+      if (raus.length <= grenzeRoh) {
         return Uint8List.fromList(raus);
       }
       // Erst Qualität senken (kaum sichtbar), dann verkleinern

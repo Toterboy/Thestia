@@ -48,11 +48,49 @@ mixin WebRtcDatenkanal on WebRtcBasis {
   }
 
   /// Sendet Binärdaten (Bild, Audio) verschlüsselt.
+  ///
+  /// TEILUNG (Betreiber 03.12.2026: "Sprachnachrichten, Nachrichten und
+  /// Bilder sollen nicht limitiert werden - viel später"): Eine große
+  /// Nachricht wird in Rahmen zerlegt, die einzeln unter
+  /// [maxSignalEnvelopeBytes] bleiben. Damit gilt die alte Grenze nur
+  /// noch pro Rahmen - die Nachricht selbst darf bis
+  /// [maxChatNachrichtBytes] groß sein. Klein Nachrichten bleiben ein
+  /// einziger Rahmen (unverändertes Draht-Format).
   Future<void> sendBinary(
     Uint8List data, {
     String contentType = 'application/octet-stream',
     Map<String, dynamic>? metadata,
   }) async {
+    // Früh prüfen: das ist die Grenze der NACHRICHT (20 MB), nicht des
+    // Rahmens - wer sie überschreitet, bekommt einen Fehler statt eines
+    // still abgeschnittenen Rests.
+    if (data.length > maxChatNachrichtBytes) {
+      throw StateError('Nachricht zu groß (${data.length} Bytes)');
+    }
+    if (_dataChannel == null ||
+        _dataChannel!.state != RTCDataChannelState.RTCDataChannelOpen) {
+      throw StateError('DataChannel nicht verbunden');
+    }
+
+    final teile = zerlegeNachricht(
+      data,
+      gruppe: neueTeilungsId(),
+      metadata: metadata,
+    );
+    for (final teil in teile) {
+      // Pro Teil DER Kanal-Check: bricht der Kanal mitten drin ab,
+      // wirft das mit StateError - der P2P-Dienst puffert die GANZE
+      // Nachricht dann ein und sendet sie beim nächsten Öffnen erneut.
+      await _sendeRahmen(teil.daten, contentType, teil.metadata);
+    }
+  }
+
+  /// Sendet EINEN (passend großen) verschlüsselten Rahmen.
+  Future<void> _sendeRahmen(
+    Uint8List data,
+    String contentType,
+    Map<String, dynamic>? metadata,
+  ) async {
     if (_dataChannel == null ||
         _dataChannel!.state != RTCDataChannelState.RTCDataChannelOpen) {
       throw StateError('DataChannel nicht verbunden');

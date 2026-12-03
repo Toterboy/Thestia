@@ -26,6 +26,31 @@ import 'package:thestia/utils/common/json_leser.dart';
 /// Die größte Hülle, die der Dienst annimmt (512 KB).
 const int maxSignalEnvelopeBytes = 512 * 1024;
 
+/// Die größte Roh-Nachricht (Bild, Sprache, alles zusammen): 20 MB.
+///
+/// BEFUND (03.12.2026, Betreiber): "Sprachnachrichten, Nachrichten und
+/// Bilder sollen nicht limitiert werden (zumindest nicht so schnell -
+/// viel später)." DESHALB die TEILUNG: Große Nutzlasten werden in
+/// Rahmen zerlegt, die einzeln unter [maxSignalEnvelopeBytes] bleiben -
+/// diese Grenze ist ein Schutz pro Rahmen (DoS, SCTP-Laufwerk), nicht
+/// mehr die Grenze der Nachricht. Erst 20 MB sind zu viel für eine
+/// einzelne Nachricht (≈ 40 Minuten Sprache bei 64 kbit/s, jedes Foto
+/// mühelos).
+const int maxChatNachrichtBytes = 20 * 1024 * 1024;
+
+/// Der größte ROH-Rahmen, bevor geteilt wird (256 KB).
+///
+/// base64 (4/3) + Verschlüsselungs-Überkopf + JSON ≈ 350 KB Hülle -
+/// damit bleibt jeder Rahmen sicher unter [maxSignalEnvelopeBytes], mit
+/// Spielraum für Metadaten.
+const int maxChunkRohbytes = 256 * 1024;
+
+/// Metadaten-Schlüssel der Teilung (Sender setzt sie, Empfänger wertet
+/// sie aus und nimmt sie danach wieder raus).
+const String chunkGroupKey = 'chunkGroup';
+const String chunkIndexKey = 'chunkIndex';
+const String chunkCountKey = 'chunkCount';
+
 /// Die höchste Zahl der Metadaten-Einträge (Audit S3).
 ///
 /// DER GRUND: Der Peer darf den nicht beliebig groß machen - sonst

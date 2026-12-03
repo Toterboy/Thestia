@@ -81,10 +81,11 @@ extension _ChatBilder on _ChatDetailScreenState {
       // melde-basiert (showImageReportDialog -> Edge Function report-image).
       //
       // PUNKT 4 (03.12.2026, "Bilder in Chats laden nicht richtig"):
-      // Nach dem Scrubbing wird das Bild in das Versand-Budget der
-      // Gegenseite GEZWUNGEN (siehe passeBildInChatBudget) - ihre
-      // 512-KB-Grenze war der Grund, warum große Fotos still verworfen
-      // wurden, während der Absender seine Vorschau sah.
+      // Die 512-KB-Grenze der Gegenseite war der Grund, warum große Fotos
+      // still verworfen wurden. Große Nachrichten werden JETZT GETEILT
+      // (nachrichtenteilung.dart) - hier wird nur noch die weite
+      // Gesamt-Grenze von 20 MB geprüft (Betreiber: "nicht so schnell
+      // limitiert - viel später").
       final roh = await stripImageMetadata(
         Uint8List.fromList(rawBytes),
         jpegQuality: 70,

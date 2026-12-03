@@ -157,12 +157,15 @@ void main() {
 
     test('der Puffer ist begrenzt - die älteste Nachricht weicht', () async {
       await verbinden();
-      for (var i = 0; i < 55; i++) {
+      // Die Grenze liegt bei 200 Einträgen - wie die Outbox.
+      // Betreiber (03.12.2026): "Nachrichten sollen nicht
+      // limitiert werden (zumindest nicht so schnell)".
+      for (var i = 0; i < 205; i++) {
         webrtc.empfangeText('Nr $i');
       }
       await Future<void>.delayed(Duration.zero);
 
-      expect(dienst.gepufferterTextZaehler, 50);
+      expect(dienst.gepufferterTextZaehler, 200);
       final geholt = dienst.takeGepufferteEingaenge();
       expect(geholt.texte.first.text, 'Nr 5');
       expect(

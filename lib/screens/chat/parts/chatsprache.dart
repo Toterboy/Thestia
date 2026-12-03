@@ -295,20 +295,21 @@ extension _ChatSprache on _ChatDetailScreenState {
           return;
         }
 
-        // PUNKT 4 (03.12.2026): DERSSELBE FEHLER WIE BEI BILDERN - eine
-        // lange Sprachnachricht sprengt die 512-KB-Hülle der Gegenseite
-        // und wird dort STILL verworfen, während der Absender seine
-        // Vorschau sieht. Ehrlich statt still: sagen, dass sie zu lang
-        // ist - und die Aufnahme nicht so tun, als sei sie unterwegs.
-        if (!passtInChatBudget(bytes.length)) {
+        // PUNKT 4 (03.12.2026, NACHLAGE DES BETREIBERS: "Sprach-
+        // nachrichten sollen nicht limitiert werden - viel später"):
+        // Die alte 512-KB-Grenze ist GEGANGEN - große Nachrichten
+        // werden geteilt (nachrichtenteilung.dart). Übrig bleibt allein
+        // die weite Gesamt-Grenze von 20 MB (≈ 40 Minuten bei
+        // 64 kbit/s) - erst die wird abgelehnt, mit klarer Meldung,
+        // statt dass die Gegenseite den Rest still verwirft.
+        if (bytes.length > maxChatNachrichtBytes) {
           await file.delete();
-          final sekunden =
-              maxRohbytesFuerChatHuelle(maxSignalEnvelopeBytes) * 8 ~/ 64000;
+          final minuten = (maxChatNachrichtBytes ~/ 8000 ~/ 60 ~/ 10) * 10;
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text(
-                  L10n.tf(context, 'chat.voiceTooLong', {'s': '$sekunden'}),
+                  L10n.tf(context, 'chat.voiceTooLong', {'min': '$minuten'}),
                 ),
                 behavior: SnackBarBehavior.floating,
               ),

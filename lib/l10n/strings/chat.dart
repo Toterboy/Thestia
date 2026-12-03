@@ -261,8 +261,8 @@ const Map<String, Map<String, String>> stringsChat = {
     'chat.voiceStartFailed': 'Aufnahme konnte nicht gestartet werden: {error}',
     'chat.voiceStopSend': 'Aufnahme beenden & senden',
     'chat.voiceTooLong':
-        'Die Sprachnachricht ist zu lang für den Direktkanal (maximal '
-        'etwa {s} Sekunden). Bitte nimm eine kürzere auf.',
+        'Die Sprachnachricht ist zu lang (mehr als etwa {min} Minuten). '
+        'Bitte nimm eine kürzere auf.',
     'chat.voiceTooShort': 'Aufnahme zu kurz (< 1 s), verworfen.',
     'chat.attach': 'Foto oder Sprachnachricht anhängen',
     'chat.voiceTooltip': 'Sprachnachricht',
@@ -570,8 +570,8 @@ const Map<String, Map<String, String>> stringsChat = {
     'chat.voiceStartFailed': 'Recording could not be started: {error}',
     'chat.voiceStopSend': 'Stop recording & send',
     'chat.voiceTooLong':
-        'The voice message is too long for the direct channel (about '
-        '{s} seconds at most). Please record a shorter one.',
+        'The voice message is too long (more than about {min} minutes). '
+        'Please record a shorter one.',
     'chat.voiceTooShort': 'Recording too short (< 1 s), discarded.',
     'chat.attach': 'Attach photo or voice message',
     'chat.voiceTooltip': 'Voice message',
