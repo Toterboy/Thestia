@@ -44,6 +44,7 @@ import 'package:thestia/screens/chat/bucket_list_sheet.dart'
     show BucketListSheet;
 import 'package:thestia/services/dating_hour/quiz_service.dart';
 import 'package:thestia/services/chat/relay_service.dart';
+import 'package:thestia/services/chat/signal_envelope.dart';
 import 'package:thestia/services/server/supabase_database_service.dart';
 import 'package:thestia/services/auth/supabase_service.dart';
 import 'package:thestia/data/icebreaker_catalog.dart';

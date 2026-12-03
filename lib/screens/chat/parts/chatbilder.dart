@@ -79,10 +79,17 @@ extension _ChatBilder on _ChatDetailScreenState {
       // KEIN automatischer NSFW-Scan beim Senden (Betreiber-Entscheidung):
       // Chat-Bilder bleiben unangetastet E2E. Prüfung ausschließlich
       // melde-basiert (showImageReportDialog -> Edge Function report-image).
-      final bytes = await stripImageMetadata(
+      //
+      // PUNKT 4 (03.12.2026, "Bilder in Chats laden nicht richtig"):
+      // Nach dem Scrubbing wird das Bild in das Versand-Budget der
+      // Gegenseite GEZWUNGEN (siehe passeBildInChatBudget) - ihre
+      // 512-KB-Grenze war der Grund, warum große Fotos still verworfen
+      // wurden, während der Absender seine Vorschau sah.
+      final roh = await stripImageMetadata(
         Uint8List.fromList(rawBytes),
         jpegQuality: 70,
       );
+      final bytes = roh == null ? null : await passeBildInChatBudget(roh);
       if (bytes == null) {
         if (mounted) _setzeState(() => _uploadingImage = false);
         if (mounted) {
@@ -115,7 +122,16 @@ extension _ChatBilder on _ChatDetailScreenState {
       });
 
       // E2E-verschlüsselt über den DataChannel senden.
-      await _p2p?.sendBinary(
+      //
+      // PUNKT 4 (03.12.2026): Ohne Dienst war das Bild STILL verloren -
+      // `_p2p?.sendBinary` tat dann gar nichts, die eigene Vorschau
+      // erschien aber. Jetzt fliegt der Fehler in den bestehenden
+      // Fehler-Dialog mit "Noch einmal".
+      final p2p = _p2p;
+      if (p2p == null) {
+        throw StateError('P2P-Dienst nicht bereit');
+      }
+      await p2p.sendBinary(
         Uint8List.fromList(bytes),
         contentType: 'image/jpeg',
       );

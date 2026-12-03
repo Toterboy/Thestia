@@ -25,6 +25,7 @@ library;
 
 import 'package:flutter/foundation.dart';
 import 'package:image/image.dart' as img;
+import 'package:thestia/services/chat/signal_envelope.dart';
 import 'package:thestia/utils/common/best_effort.dart';
 
 /// Maximale Eingabegröße für das Scrubbing (24 MB).
@@ -129,3 +130,124 @@ bool _withinBudget((int, int) dims) {
   }
   return width * height <= kMaxScrubPixels;
 }
+
+// ===========================================================================
+// PUNKT 4 der Betreiber-Liste (03.12.2026): "Bilder in Chats laden
+// nicht richtig".
+//
+// DIE URSACHE: Die Gegenseite verwirft jede E2E-Hülle über
+// [maxSignalEnvelopeBytes] (512 KB). Die Hülle enthält das Bild als
+// base64 (Faktor 4/3) PLUS Verschlüsselungs-Überkopf PLUS JSON - ein
+// 2048-px-Foto bei Qualität 70 liegt locker darüber. Der Empfänger
+// verwirft dann still (Meldezeile in der Diagnose), der Absender sieht
+// seine Vorschau trotzdem: für den Nutzer sieht es so aus, als würde
+// das Bild beim Partner nicht laden.
+//
+// DESHALB: Beim Senden wird das Bild in das Budget GEZWUNGEN - erst
+// die Qualität senken, dann verkleinern, bis die geschätzte Hülle
+// sicher passt. Der Empfänger-Check bleibt unangetastet (er ist ein
+// Schutz), nur der Absender hält sich jetzt daran.
+// ===========================================================================
+
+/// Geschätzte Größe der E2E-Hülle für [bildBytes] Rohdaten.
+///
+/// Rechnung: base64 = 4/3 der Bytes, das Signal-Paket legt rund 128 Byte
+/// Überkopf (IV, HMAC, Header) drauf, die JSON-Hülle selbst rund
+/// 256 Byte. Der Schätzwert liegt bewusst ein wenig ÜBER der Wahrheit -
+/// lieber ein etwas zu kleines Bild als eine verworfene Nachricht.
+int schatzeChatHuelleBytes(int bildBytes) {
+  final cipher = bildBytes + 128;
+  final base64 = 4 * ((cipher + 2) ~/ 3);
+  return base64 + 256;
+}
+
+/// Passt das Rohbyte in die Hülle der Gegenseite?
+bool passtInChatBudget(
+  int bildBytes, {
+  int maxEnvelopeBytes = maxSignalEnvelopeBytes,
+}) => schatzeChatHuelleBytes(bildBytes) < maxEnvelopeBytes;
+
+/// Das größte Rohbyte, das sicher in die Hülle passt (mit Rand).
+///
+/// Umkehrung von [schatzeChatHuelleBytes] -16 Byte Sicherheitsrand,
+/// damit die Schätzung mit den echten Überkopf-Zahlen niemals knapp
+/// danebenliegt.
+int maxRohbytesFuerChatHuelle(int maxEnvelopeBytes) {
+  final cipher = ((maxEnvelopeBytes - 256) * 3) ~/ 4 - 2;
+  return cipher - 128 - 16;
+}
+
+/// Erzwingt das Versand-Budget für ein Chat-Bild.
+///
+/// Der NORMALFALL ist der schnelle Weg ohne jede Rechenarbeit: passt das
+/// Bild ohnehin, kommen die Bytes unverändert zurück. Nur ein zu
+/// großes Bild wird in einem Hintergrund-Isolate umgearbeitet - erst
+/// die JPEG-Qualität senken, dann verkleinern, bis die geschätzte Hülle
+/// sicher unter [maxEnvelopeBytes] bleibt.
+///
+/// Rückgabe `null` = nicht darstellbar (nicht dekodierbar oder auch in
+/// acht Stufen zu groß) - der Aufrufer meldet das dem Nutzer, statt ein
+/// Bild zu senden, das die Gegenseite verwirft.
+Future<Uint8List?> passeBildInChatBudget(
+  Uint8List bytes, {
+  int maxEnvelopeBytes = maxSignalEnvelopeBytes,
+  int jpegQuality = 70,
+}) {
+  if (bytes.isEmpty || bytes.length > kMaxScrubBytes) {
+    return Future<Uint8List?>.value();
+  }
+  if (passtInChatBudget(bytes.length, maxEnvelopeBytes: maxEnvelopeBytes)) {
+    // Der Normalfall: unverändert weiterreichen (kein zweites
+    // Re-Encodieren, kein Isolat-Sprung).
+    return Future<Uint8List?>.value(bytes);
+  }
+  return compute(_passeChatBudgetSync, (bytes, maxEnvelopeBytes, jpegQuality));
+}
+
+/// Reine (isolate-sichere) Arbeitsfunktion ohne Flutter-Bezug.
+Uint8List? _passeChatBudgetSync((Uint8List, int, int) args) {
+  final (bytes, grenze, startQualitaet) = args;
+  try {
+    if (bytes.isEmpty || bytes.length > kMaxScrubBytes) return null;
+
+    final decoder = img.findDecoderForData(bytes);
+    if (decoder == null) return null;
+    final dimensions = _probeDimensions(decoder, bytes);
+    if (!_withinBudget(dimensions)) return null;
+
+    final bild = decoder.decode(bytes);
+    if (bild == null) return null;
+    if (!_withinBudget((bild.width, bild.height))) return null;
+
+    var qualitaet = startQualitaet;
+    var faktor = 1.0;
+    for (var versuch = 0; versuch < 8; versuch++) {
+      final arbeit = faktor > 0.999
+          ? bild
+          : img.copyResize(
+              bild,
+              width: _sicher((bild.width * faktor).round()),
+              interpolation: img.Interpolation.average,
+            );
+      final raus = img.encodeJpg(arbeit, quality: qualitaet);
+      if (passtInChatBudget(raus.length, maxEnvelopeBytes: grenze)) {
+        return Uint8List.fromList(raus);
+      }
+      // Erst Qualität senken (kaum sichtbar), dann verkleinern
+      // (sichtbar, aber besser als eine nie ankommende Nachricht).
+      if (qualitaet > 40) {
+        qualitaet -= 12;
+      } else {
+        faktor *= 0.7;
+      }
+    }
+    return null;
+  } catch (_) {
+    // Ein Decoder-Absturz darf das Isolat nicht töten - fail-closed:
+    // nichts Senden ist besser als ein Bild, das die Gegenseite verwirft.
+    return null;
+  }
+}
+
+/// Hält einen positiven Wert minimal bei 1 (copyResize mag 0 nicht).
+int _sicher(int wert) => wert < 1 ? 1 : wert;

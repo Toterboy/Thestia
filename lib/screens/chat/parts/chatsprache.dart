@@ -295,6 +295,28 @@ extension _ChatSprache on _ChatDetailScreenState {
           return;
         }
 
+        // PUNKT 4 (03.12.2026): DERSSELBE FEHLER WIE BEI BILDERN - eine
+        // lange Sprachnachricht sprengt die 512-KB-Hülle der Gegenseite
+        // und wird dort STILL verworfen, während der Absender seine
+        // Vorschau sieht. Ehrlich statt still: sagen, dass sie zu lang
+        // ist - und die Aufnahme nicht so tun, als sei sie unterwegs.
+        if (!passtInChatBudget(bytes.length)) {
+          await file.delete();
+          final sekunden =
+              maxRohbytesFuerChatHuelle(maxSignalEnvelopeBytes) * 8 ~/ 64000;
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  L10n.tf(context, 'chat.voiceTooLong', {'s': '$sekunden'}),
+                ),
+                behavior: SnackBarBehavior.floating,
+              ),
+            );
+          }
+          return;
+        }
+
         // E2E-verschlüsselt via P2P-DataChannel senden (inkl. Duration).
         await _p2p?.sendBinary(
           Uint8List.fromList(bytes),
