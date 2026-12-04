@@ -301,6 +301,11 @@
     }
     .lichtbox[open] { display: flex; }
     .lichtbox::backdrop { background: rgba(10, 8, 16, .88); }
+    /* Scroll-Sperre (04.12.2026, Betreiber: "zwei Scrollstreifen
+       rechts"): Während die Lichtbox offen ist, scrollt die Seite
+       dahinter nicht mehr - übrig bleibt EIN Streifen (der der
+       Lichtbox). Die Klasse setzt das JavaScript beim Öffnen. */
+    html.lichtbox-offen, html.lichtbox-offen body { overflow: hidden; }
     .lichtbox-rahmen {
       position: relative; width: 100%; height: 100%;
       display: flex; align-items: center; justify-content: center;
@@ -313,13 +318,18 @@
       align-items: center; gap: 10px;
     }
     .lichtbox-figur img {
-      display: block; width: auto; max-width: 100%;
+      display: block; width: auto; height: auto; max-width: 100%;
       max-height: calc(100vh - 160px);
       border-radius: var(--radius-s); box-shadow: var(--shadow);
       background: var(--card); cursor: zoom-in;
     }
     .lichtbox-figur img.gezoomt {
-      max-width: none; width: 190%; max-height: none; cursor: zoom-out;
+      /* 04.12.2026 (Befund): vorher `width: 190%` OHNE height -
+         die Breiten-/Höhen-Attribute des Bild-Tags hielten die Höhe fest,
+         das Bild wurde in die Breite gezogen. Jetzt auto auf
+         beiden Achsen: das Seitenverhältnis kommt aus dem Bild. */
+      width: auto; height: auto; max-width: none; max-height: none;
+      cursor: zoom-out;
     }
     .lichtbox-figur figcaption {
       font-size: .9rem; line-height: 1.45; text-align: center;
@@ -350,6 +360,18 @@
     }
     .lichtbox-knopf.zurueck:hover,
     .lichtbox-knopf.vor:hover { transform: translateY(-50%) scale(1.07); }
+
+    /* ==== BALD (04.12.2026): die App steht in keinem Store ====== */
+    .held-knopf[aria-disabled="true"] {
+      opacity: .75; cursor: default; pointer-events: none;
+      text-decoration: none;
+    }
+    .bald-keks {
+      display: inline-block; margin-left: 8px; padding: 2px 9px;
+      border-radius: 999px; background: var(--accent); color: #fff;
+      font-size: .74rem; font-weight: 700; letter-spacing: .03em;
+      vertical-align: middle;
+    }
 
     /* ==== ENTHÜLL-ANIMATION (02.12.2026) =========================== */
     .js-anim .anim { opacity: 0; transform: translateY(16px); }
@@ -1094,8 +1116,14 @@
         verschl&uuml;sselt, dein Standort bleibt bei dir.
       </p>
       <div class="held-knopfe">
-        <a class="held-knopf primary" href="https://play.google.com/store/apps/details?id=com.thestia.app">Im Play Store</a>
-        <a class="held-knopf" href="https://f-droid.org/packages/com.thestia.app/">Bei F-Droid</a>
+        <!-- Die App steht in keinem der beiden Stores (04.12.2026,
+             Betreiber: "dort muss 'Bald' stehen, da es die App dort ja
+             noch nicht gibt"). Die Links kommen zurück, sobald sie dort
+             steht:
+             https://play.google.com/store/apps/details?id=com.thestia.app
+             https://f-droid.org/packages/com.thestia.app/ -->
+        <span class="held-knopf primary bald" aria-disabled="true">Im Play Store <span class="bald-keks">Bald</span></span>
+        <span class="held-knopf bald" aria-disabled="true">Bei F-Droid <span class="bald-keks">Bald</span></span>
         <a class="held-knopf" href="https://github.com/Toterboy/Thestia">Quellcode auf GitHub</a>
       </div>
     </div>
@@ -1297,6 +1325,8 @@
       function oeffne(nr) {
         zeige(nr);
         kasten.showModal();
+        // Scroll-Sperre der Seite (siehe CSS .lichtbox-offen).
+        document.documentElement.classList.add('lichtbox-offen');
       }
 
       for (var i = 0; i < knoepfe.length; i++) {
@@ -1329,6 +1359,7 @@
         bild.classList.toggle('gezoomt');
       });
       kasten.addEventListener('close', function () {
+        document.documentElement.classList.remove('lichtbox-offen');
         if (aktuell >= 0 && knoepfe[aktuell]) knoepfe[aktuell].focus();
       });
     })();
