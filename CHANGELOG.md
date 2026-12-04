@@ -7,14 +7,25 @@ und folgt der [Semantic Versioning Specification (SemVer)](https://semver.org/la
 Solange die Versionsnummer mit `0.` beginnt (Initial Development Phase nach SemVer §4),
 können sich Schnittstellen und Verhalten jederzeit ändern.
 
-## [0.12.0] – Was andere sehen, was ankommt (Build 77, 2026-12-04)
+## [0.11.0] – Was andere sehen, was ankommt (Build 77, 2026-12-04)
 
-> **Warum eine neue Nummer?** Dieselbe Roadmap-Regel wie beim v0.11.0:
-> diese Runde bringt neue Nutzerfunktionen UND ändert die
-> Datenverarbeitung für Nutzende (Vorstellungs-Schalter auf dem Server)
-> – also MINOR. Build 77 ist der erste Build mit dem gesamten Stand der
-> Betreiber-Liste vom 02./03.12.2026. Migration 230 ist live
-> angewandt; alle 4477 Tests, die Gates und die Live-Prüfungen sind grün.
+> **Warum bleibt die Nummer 0.11.0?** Eigentlich sagt die Roadmap-
+> Regel: „Neue Nutzerfunktion = **MINOR**" – und diese Runde bringt
+> neue Funktionen UND eine Änderung der Datenverarbeitung für
+> Nutzende (Vorstellungs-Schalter auf dem Server). **Abweichung,
+> hiermit begründet** (ROADMAP: „Eine Abweichung von der Regel wird im
+> CHANGELOG begründet"): Der Name **0.12 ist öffentlich für die
+> Web-App reserviert** – die Website verspricht „Mit der nächsten
+> großen Fassung (Version 0.12) kommt Thestia als Web-App", und davon
+> ist in dieser Runde nichts umgesetzt. Zusätzlich ist die v0.11.0
+> noch nie veröffentlicht worden (letztes GitHub-Release: v0.10.1).
+> Deshalb läuft diese Runde als **Build 77 der v0.11.0** weiter –
+> die Build-Nummer steigt lückenlos, der VersionName bleibt. Der
+> Betreiber hat so am 04.12.2026 entschieden.
+>
+> Build 77 bringt den gesamten Stand der Betreiber-Liste vom
+> 02./03.12.2026 aufs Gerät; die Migration 230 ist live angewandt.
+> Alle 4477 Tests, die Gates und die Live-Prüfungen sind grün.
 
 ### Hinzugefügt
 
