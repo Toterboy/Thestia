@@ -232,6 +232,12 @@ class ChatBackgroundPicker extends ConsumerWidget {
     // Reihen, wie Muster da sind, und keine mehr. Auf einem kleinen
     // Bildschirm nimmt die Dialog höhe den verfügbaren Platz
     // (60 Prozent) - dort wird gescrollt, weil es nicht anders geht.
+    //
+    // FALLGRENZE (04.12.2026, gefunden im Screenshot-Lauf 5.3): Ein
+    // `clamp(160.0, hoehe * 0.6)` WIRFT, sobald das obere Limit unter
+    // den unteren rutscht (Bildschirm unter ~267 px - Screenshot-Harness
+    // und Android im geteilten Fenster). Jetzt greift die Mindesthöhe
+    // nur, wenn auch Platz dafür ist; sonst gilt der verfügbare Platz.
     final bildschirm = MediaQuery.sizeOf(context);
     final breite = festeBreite ?? bildschirm.width * 0.72;
     const spalten = 3;
@@ -241,7 +247,10 @@ class ChatBackgroundPicker extends ConsumerWidget {
     final kachelHoehe = kachelBreite / seitenverhaeltnis;
     final reihen = (ids.length / spalten).ceil();
     final noetigeHoehe = reihen * kachelHoehe + (reihen - 1) * abstand;
-    final hoehe = noetigeHoehe.clamp(160.0, bildschirm.height * 0.6);
+    final verfuegbar = bildschirm.height * 0.6;
+    final hoehe = verfuegbar >= 160.0
+        ? noetigeHoehe.clamp(160.0, verfuegbar)
+        : noetigeHoehe.clamp(0.0, verfuegbar);
 
     return SizedBox(height: hoehe, width: festeBreite, child: raster);
   }

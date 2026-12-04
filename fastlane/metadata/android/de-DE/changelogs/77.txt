@@ -1,0 +1,7 @@
+Vorstellung selbst steuern - und große Nachrichten kommen an
+
+Unter "Was andere über mich sehen" entscheidet ein Schalter jetzt über die eigene Vorstellung: Aus bleibt sie für andere unsichtbar, auch in den Vorschlägen.
+
+Große Fotos und lange Sprachnachrichten kommen jetzt an - der Direktkanal warf alles über 512 KB still weg (möglich sind bis 20 MB).
+
+Die Entferungsanzeige holt fehlende Koordinaten selbst nach, und beim Verlassen eines Formulars wird nach ungespeicherten Änderungen gefragt.

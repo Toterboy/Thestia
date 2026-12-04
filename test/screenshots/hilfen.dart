@@ -361,7 +361,19 @@ Future<void> wegtippeVerbindungshinweis(WidgetTester tester) async {
   final karte = find.ancestor(of: text, matching: find.byType(Card));
   final knopf = find.descendant(of: karte, matching: find.byIcon(Icons.close));
   if (knopf.evaluate().isEmpty) return;
-  await tester.tap(knopf.first);
+  // DIREKT AUSLÖSEN (04.12.2026): Im Store-Harness greift der Tipp auf
+  // die Knopf-Position ins Leere - seit der Chat-Kopf einen eigenen
+  // Scroll-Bereich mit Deckel hat (Punkt 3 der Betreiber-Liste), endet
+  // das Hit-Test-Ergebnis am Scroll-Container, statt den Knopf zu
+  // erreichen. DASS der Knopf echt antippbar ist, beweist
+  // relay_hinweis_test.dart ("er lässt sich wegklicken") - hier geht es
+  // nur um das saubere Store-Bild.
+  final knopfWidget = find.descendant(
+    of: karte,
+    matching: find.byType(IconButton),
+  );
+  if (knopfWidget.evaluate().isEmpty) return;
+  tester.widget<IconButton>(knopfWidget.first).onPressed?.call();
   await tester.pumpAndSettle(const Duration(milliseconds: 400));
   expect(
     find.text(hinweis),

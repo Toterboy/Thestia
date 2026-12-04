@@ -7,6 +7,84 @@ und folgt der [Semantic Versioning Specification (SemVer)](https://semver.org/la
 Solange die Versionsnummer mit `0.` beginnt (Initial Development Phase nach SemVer §4),
 können sich Schnittstellen und Verhalten jederzeit ändern.
 
+## [0.12.0] – Was andere sehen, was ankommt (Build 77, 2026-12-04)
+
+> **Warum eine neue Nummer?** Dieselbe Roadmap-Regel wie beim v0.11.0:
+> diese Runde bringt neue Nutzerfunktionen UND ändert die
+> Datenverarbeitung für Nutzende (Vorstellungs-Schalter auf dem Server)
+> – also MINOR. Build 77 ist der erste Build mit dem gesamten Stand der
+> Betreiber-Liste vom 02./03.12.2026. Migration 230 ist live
+> angewandt; alle 4477 Tests, die Gates und die Live-Prüfungen sind grün.
+
+### Hinzugefügt
+
+- **Die Vorstellung ist abschaltbar** (`show_intro`, Migration 230):
+  Unter „Was andere über mich sehen" entscheidet ein Schalter, ob Text
+  und Audio der Vorstellung für andere sichtbar sind – der SERVER
+  maskiert (Profil, Vorschläge, Chat-Partner, Quiz), der Eigene sieht
+  seine eigene Vorstellung weiterhin. Default an, Bestandskonten
+  unverändert.
+- **Ungespeicherte-Änderungen-Popup** auch bei „Mit anderen
+  verbinden", im Bug-Report und im Find-your-Spark-Editor – exakt wie
+  im Profil-Editor (Verwerfen / Abbrechen / Senden).
+- **Standort-Selbstheilung für die Entferungsanzeige**: fehlt dem
+  Server die Koordinatenzeile, holt die App den Standort beim Start
+  nach (nur bei bereits erteilter Berechtigung) und zeigt im
+  Datenschutz einen Hinweis mit „Standort jetzt speichern".
+- **Die Vorstellung steht in der Funken-Liste** – als zweite Zeile
+  jeder Kachel (Text, sonst der Hinweis auf die Audio-Vorstellung).
+- **P2P auch bei nur Vordergrund-App**: die Direktverbindung bleibt
+  beim Schließen des Chats bestehen; Eingänge ohne Zuhörer werden
+  gepuffert und vom globalen Eingang zugestellt (inkl. Meldung), im
+  Hintergrund wird getrennt, beim Zurückkommen neu verbunden.
+- **Große Nachrichten werden geteilt statt gekappt**: jeder Rahmen
+  bleibt unter 512 KB, eine Nachricht darf bis **20 MB** sein (≈ 40
+  Minuten Sprache) – Bilder und Sprachnachrichten haben keine frühe
+  Grenze mehr (Betreiber: „nicht so schnell limitiert – viel später").
+
+### Behoben
+
+- **Bilder in Chats „laden nicht richtig"**: die Gegenseite verwarf
+  jede Hülle über 512 KB STILL – ein 2048-px-Foto lag locker darüber,
+  der Absender sah seine Vorschau, der Empfänger bekam nichts. Sprache
+  über ~49 Sekunden wurde ebenso abgelehnt.
+- **Die Entferungsanzeige wirkte nicht**: beide Testkonten hatten den
+  Schalter an, aber KEINE Koordinatenzeile in `profile_locations` –
+  `profile_distance_km` lieferte dauerhaft null.
+- **Chat-Karten**: die Sync-Date-Karte stand doppelt im Baum, der Kopf
+  wuchs ohne Deckel über den Bildschirm (Buttons unerreichbar), die
+  Treffen-Planung ließ sich nicht schließen, und die Treffen-Stände
+  wurden nie neu geladen (die „getroffen"-Asymmetrie).
+- **Roh-Format-Nachrichten** (`_T2_|m_…_1|…`) standen im Chat: der
+  globale Relay-Eingang packt die Hülle jetzt aus wie Chat- und
+  P2P-Pfad.
+- **Zurück-Dialog ohne Datenverlust**: veraltetes `canPop` (Änderungen
+  wurden ohne Nachfrage verworfen) und das Overlay-Rennen beim
+  Speichern/Verwerfen.
+- **Website**: Lichtbox zentriert mit Bildunterschrift-Trenner, kein
+  Strich im Ausblick.
+
+### Website
+
+- Screenshots vergrößerbar (Lichtbox, `screenshots/gross/`), sanfte
+  Animationen, Ausblick auf v0.12; Infomaniak als Auftragsverarbeiter
+  im Datenschutz; die alten Namen „Wisp" und „WispDating" sind aus
+  allen sichtbaren Stellen entfernt.
+
+### UI-Runde
+
+- Untermenüs ausgelagert („Was andere über mich sehen"), Sanctuary-Kachel
+  auf „Mein Profil" sichtbar, eigene Tastatur/Präferenzen, Transit-Ränder
+  vereinheitlicht, Slogan entfernt, Eingabeleiste und Vorschau
+  nachgeschärft.
+
+### Entwickler
+
+- 4477 Tests grün; neue Teile `chatkopfkarten.dart`,
+  `settings_standort.dart`, `standort_anzeige_provider.dart`,
+  `nachrichtenteilung.dart`; die 1000-Zeilen-Grenze gilt weiterhin für
+  App-Code und Testdateien.
+
 ## [0.11.0] – Die Nachricht überdenken (Build 75, 2026-12-01)
 
 > **Warum eine neue Nummer?** Die Roadmap-Regel sagt: „Neue

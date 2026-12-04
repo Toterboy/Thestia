@@ -1,0 +1,7 @@
+Control your intro - and big messages now arrive
+
+Under "What others see about me" a switch now controls your own introduction: off keeps it hidden from others, including in the suggestions.
+
+Large photos and long voice messages now arrive - the direct channel used to silently drop anything over 512 KB (up to 20 MB works now).
+
+The distance display fetches missing coordinates itself, and leaving a form asks about unsaved changes.
