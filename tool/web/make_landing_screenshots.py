@@ -7,7 +7,7 @@ Server nicht. Im Quelltext des Verzeichnisses lagen sie auch nicht:
 die Bilder waren nie erzeugt worden.
 
 QUELLE: die Store-Screenshots in der KACHELN-Variante (9x16,
-1080x1920) aus releases/testapk/screenshots/marketing/9x16-kacheln/
+2160x3840) aus releases/testapk/screenshots/marketing/9x16-kacheln/
 (bzw. .../en/9x16-kacheln/ für Englisch). Das ist die Variante OHNE
 nachgeahmte Statusleiste - der Test in test/web_pages_test.dart
 verlangt genau das ("Die Galerie zeigt die Kacheln, nicht den
@@ -63,14 +63,24 @@ QUALITAET = 82
 
 # Die GROSSANSICHT für die Lichtbox (02.12.2026, Betreiber: "Auf der
 # Website soll man die Screenshots groß machen können, damit man die
-# genauer sehen kann"). Dieselben Kacheln in der vollen Store-Breite -
-# die Datei landet UNTERHALB der Publish-Obergrenze von 200 KB
-# (tool/checks/check_web_payload.py); bis sie passt, wird die
+# genauer sehen kann"; 05.12.2026: "zu wenig hochaufgelöst, bei der
+# Vergrößerung fällt auf").
+#
+# Die Quelle ist seit dem dpr-6-Render 2160x3840 - die Großansicht
+# nimmt diese Breite 1:1, ohne dass der Lichtbox-Zoom hochskaliert
+# (1080 px wären bei Browser-Zoom/Retina genau die weiche Ansicht,
+# die der Betreiber bemerkt hat).
+#
+# PAYLOAD: die Datei wird NICHT beim Seitenaufruf geladen (`data-gross`,
+# src erst beim Klick) und unter `/screenshots/*` mit max-age=86400
+# gecacht - deshalb gilt hier die eigene Grenze `MAX_DATEI_GROSS` aus
+# `tool/checks/check_web_payload.py`, nicht die 200 KB der automatisch
+# geladenen Galerie-Kacheln. Bis die Datei passt, wird die
 # Qualität gesenkt.
-GROSS_BREITE = 1080
-GROSS_MAX = 195 * 1024
+GROSS_BREITE = 2160
+GROSS_MAX = 440 * 1024
 GROSS_Q_START = 84
-GROSS_Q_MIN = 58
+GROSS_Q_MIN = 54
 
 SPRACHEN = [
     ('de-DE', PUBLISH / 'screenshots'),

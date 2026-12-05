@@ -28,8 +28,9 @@ void main() {
   // WAS HIER GEPRÜFT WIRD - statisch, denn echtes JS-Verhalten
   // bräuchte einen Browsertest, den es in diesem Projekt nicht gibt:
   //   * die Lichtbox ist in beiden Sprachen vollständig eingebaut,
-  //   * jede Kachel zeigt auf eine vorhandene Großansicht unter der
-  //     Publish-Grenze von 200 KB,
+  //   * jede Kachel zeigt auf eine vorhandene Bilddatei - Galerie-
+  //     Kacheln unter 200 KB, Großansichten unter 450 KB (Grenze
+  //     MAX_DATEI_GROSS in tool/checks/check_web_payload.py),
   //   * das Dialog-Bild trägt ALT und KEIN statisches src (sonst
   //     wandert es in die Reihenfolge-Prüfung und auf der englischen
   //     Seite stünden deutsche Bilder),
@@ -129,33 +130,52 @@ void main() {
       }
     });
 
-    test('jede Kachel zeigt auf eine vorhandene Bilddatei unter 200 KB', () {
+    test('jede Kachel und jede Großansicht zeigt auf eine vorhandene '
+        'Bilddatei unter ihrer Grenze', () {
       for (final name in beideSeiten) {
         // Die Pfade sind RELATIV zur Seite (auf /en/ die englischen
         // Bilder) - dieselbe Regel wie bei den Kacheln selbst.
         final basis = name.startsWith('en/') ? 'en/' : '';
         final html = File('${assets.path}/$name').readAsStringSync();
-        final ziele = <String>[
-          ...RegExp(
-            'src="(screenshots/[^"]+)"',
-          ).allMatches(html).map((m) => m.group(1)!),
-          ...RegExp(
-            'data-gross="([^"]+)"',
-          ).allMatches(html).map((m) => m.group(1)!),
-        ];
+        final kacheln = RegExp(
+          'src="(screenshots/[^"]+)"',
+        ).allMatches(html).map((m) => m.group(1)!).toList();
+        final gross = RegExp(
+          'data-gross="([^"]+)"',
+        ).allMatches(html).map((m) => m.group(1)!).toList();
         expect(
-          ziele.length,
+          kacheln.length + gross.length,
           16,
           reason: '$name: acht Kacheln plus acht Großansichten.',
         );
-        for (final ziel in ziele) {
+        // GALERIE-KACHELN: werden mit der Seite geladen (loading=lazy),
+        // bleiben deshalb unter der Publish-Grenze von 200 KB
+        // (tool/checks/check_web_payload.py MAX_DATEI).
+        for (final ziel in kacheln) {
           final bild = File('${assets.path}/$basis$ziel');
           expect(bild.existsSync(), isTrue, reason: 'Bild fehlt: $ziel');
           final kb = bild.lengthSync() / 1024;
           expect(
             kb,
             lessThan(200),
-            reason: '$ziel wiegt $kb KB - über der Publish-Grenze.',
+            reason: '$ziel wiegt $kb KB - ueber der Publish-Grenze.',
+          );
+        }
+        // `GROSSANSICHTEN`: erst per Klick geladen (`data-gross`), deshalb
+        // eigene, höhere Grenze - 450 KB, weil die Quelle seit dem
+        // dpr-6-Render 2160 px breit ist und der Zoom auf Retina ohne
+        // die Pixel unscharf bleibt (05.12.2026). Gleicher Wert wie
+        // MAX_DATEI_GROSS im Payload-Prüfer.
+        for (final ziel in gross) {
+          final bild = File('${assets.path}/$basis$ziel');
+          expect(bild.existsSync(), isTrue, reason: 'Bild fehlt: $ziel');
+          final kb = bild.lengthSync() / 1024;
+          expect(
+            kb,
+            lessThan(450),
+            reason:
+                '$ziel wiegt $kb KB - ueber der Grenze fuer '
+                'Großansichten (450 KB).',
           );
         }
       }

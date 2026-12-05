@@ -8,7 +8,7 @@ mehr wie ein echtes Gerät aussieht.
 
 Geprüft wird:
 
-  1. Seitenverhältnis der Quelle: 20:9 (1080x2400). Ein gerenderter
+  1. Seitenverhältnis der Quelle: 20:9 (2160x4800 bei dpr 6). Ein gerenderter
      Bildschirm, der auf 16:9 gequetscht wurde, sieht auf jedem
      modernen Gerät falsch aus.
   2. Statusleisten-Reserve: im oberen Band von 24 dp darf KEIN
@@ -93,9 +93,12 @@ LAEUFE = [
 # Insets aus dem committeten Modul lesen, nicht hart verdrahten.
 INSET_DART = (ROOT / 'test' / 'screenshots' / 'support' /
               'store_screenshot_insets.dart')
-DPR = 3                      # 1080 / 360 dp
-SRC_H = 2400
-SRC_W = 1080
+# dpr 6 (04.12.2026): der Render läuft mit dpr 6, weil die
+# Web-Lichtbox die Kachel-Ausschnitte zoomt und bei dpr 3 die App-
+# Inhalte beim Vergrößern unscharf wurden. Logisch bleibt es 360x800 dp.
+DPR = 6                      # 2160 / 360 dp
+SRC_H = 4800
+SRC_W = 2160
 LOGICAL_H = SRC_H // DPR     # 800 dp
 
 
@@ -201,9 +204,10 @@ def count_indicators(im, top, left, right, status_dp):
     px = im.load()
     width = right - left
     # dp -> physische px des Quell-Screens, dann auf die Kachel skaliert.
-    # Der Faktor 3 ist der Sprung von dp zu Pixeln (1080 px / 360 dp) und
-    # darf nicht fehlen: ohne ihn war das Band um den Faktor 3 zu klein
-    # (14 px statt 42) und die Symbole fielen aus dem Suchfenster.
+    # Der Faktor 6 ist der Sprung von dp zu Pixeln (2160 px / 360 dp bei
+    # dpr 6) und darf nicht fehlen: ohne ihn war das Band um den Faktor
+    # zu klein (14 px statt 42) und die Symbole fielen aus dem
+    # Suchfenster.
     scale = width / float(SRC_W)
     band_h = max(4, int(status_dp * (SRC_W / (SRC_W // DPR)) * scale))
     band_top = top + int(band_h * 0.10)

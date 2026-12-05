@@ -216,8 +216,11 @@ https://auth.thestia.de/*
 #
 # Ein Tag ist hier richtig: die Bilder aendern sich nur, wenn die App
 # sichtbar umgebaut wird - und dann soll der Browser sie nicht monatelang
-# aus dem Cache zeigen. Sie sind klein (45-65 KB je Bild), ein langer
-# Cache bringt also wenig und riskiert veraltete Bilder.
+# aus dem Cache zeigen. Die Galerie-Kacheln sind klein (60-100 KB je
+# Bild); die Großansichten der Lichtbox wiegen bis 450 KB, werden aber
+# erst per Klick geladen (data-gross) und sind darum ebenfalls hier
+# gecacht. Ein langer Cache bringt fuer beide wenig und riskiert
+# veraltete Bilder.
 /screenshots/*
   Cache-Control: public, max-age=86400
 # Die englische Galerie liegt unter /en/screenshots/ (die Bildpfade

@@ -290,7 +290,7 @@ void main() {
   storeV091ShotsShot('01_willkommen', () => const WelcomeScreen());
   if (enabled) {
     testWidgets('export 03_entdecken Kacheln', (tester) async {
-      // Die View bleibt 1080x2400 bei dpr 3, also logisch 360x800 - die
+      // Die View bleibt 2160x4800 bei dpr 6, also logisch 360x800 - die
       // Größe, in der die App die Kachel auf einem Telefon zeigt.
       // Auflösung kommt nicht über eine größere logische View: dann
       // bricht der Text nicht mehr um, die Kachel wird flacher (88 statt
@@ -331,9 +331,11 @@ void main() {
         // NICHT über die Kachel selbst: ein Finder-Capture auf ein
         // einzelnes Widget schreibt LOGISCHE Pixel (312 px breite
         // Kachel in einer 360x800-PNG), der Capture der ganzen View
-        // schreibt physische (1080x2400). Genau diese 312 px wurden
+        // schreibt physische (2160x4800). Genau diese 312 px wurden
         // in compose_modes() auf 830 px hochskaliert - Faktor 2,66,
-        // das war die Pixeligkeit in 03_entdecken.
+        // das war die Pixeligkeit in 03_entdecken. Mit dpr 6 liefert
+        // der Capture die Kachel dagegen mit 1872 physischen Pixeln -
+        // die Komposition skaliert sie herunter, statt hoch.
         //
         // Die Datei enthält also die ganze View mit Scaffold-Rand um
         // die Kachel. make_store_screenshots.py schneidet sie über

@@ -326,9 +326,17 @@
     .lichtbox-figur img.gezoomt {
       /* 04.12.2026 (Befund): vorher `width: 190%` OHNE height -
          die Breiten-/Höhen-Attribute des Bild-Tags hielten die Höhe fest,
-         das Bild wurde in die Breite gezogen. Jetzt auto auf
-         beiden Achsen: das Seitenverhältnis kommt aus dem Bild. */
-      width: auto; height: auto; max-width: none; max-height: none;
+         das Bild wurde in die Breite gezogen. height: auto bleibt, damit
+         das Seitenverhältnis aus dem Bild kommt.
+         05.12.2026 (Betreiber: "zu wenig hochaufgeloest, bei der
+         Vergrößerung faellt auf"): Feste Breite von 1080 px statt
+         auto. Die Quelle ist 2160 px breit (dpr-6-Render) - bei
+         width: auto würde der Browser sie auf die natürliche
+         CSS-Breite (2160) auslegen und auf Retina/Browser-Zoom wieder
+         hochskalieren, also GENAU so weich wie vorher. 1080 px
+         Anzeige aus 2160 px Quelle = auf dpr 2 exakt 1:1 scharf, bei
+         Browser-Zoom 200% ebenso. */
+      width: 1080px; height: auto; max-width: none; max-height: none;
       cursor: zoom-out;
     }
     .lichtbox-figur figcaption {
@@ -1183,7 +1191,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
       </button>
       <figure class="lichtbox-figur">
-        <img id="lichtbox-bild" alt="Blind Date mit Substanz (Großansicht)" width="1080" height="1920">
+        <img id="lichtbox-bild" alt="Blind Date mit Substanz (Großansicht)" width="2160" height="3840">
         <figcaption id="lichtbox-text">Blind Date mit Substanz - Persönlichkeit vor Aussehen</figcaption>
       </figure>
       <button type="button" class="lichtbox-knopf vor" id="lichtbox-vor"

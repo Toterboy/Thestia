@@ -48,11 +48,27 @@ String storeV091ShotsT(String de, String en) => lang == 'en' ? en : de;
 const String rootDe = 'store_v091';
 const String rootEn = 'store_v091_en';
 String get root => lang == 'en' ? rootEn : rootDe;
+// HD-Render (04.12.2026, Betreiber: "Die Screenshots auf der Website
+// sind zu wenig hochaufgelöst - bei der Vergrößerung fällt das auf").
+//
+// physisch 2160x4800 bei dpr 6 - also UNVERÄNDERT logisch 360x800 dp.
+// Die Auflösung kommt wie bisher ausschließlich über dpr, nicht über
+// die logische View: eine größere logische View würde den Textumbruch
+// verändern und die Kacheln verändern (siehe store_v091_shots_test).
+//
+// Warum 6 und nicht 4: die Web-Lichtbox zoomt auf die natürliche
+// Bildgröße. Der App-Inhalt in den Kacheln kommt nur aus diesem Render
+// - ein Composer, der 2160 breit zeichnet, hat bei dpr 4 (1440) nur
+// Hochskalierungen zu bieten, also genau die Weichzeichnung, die der
+// Betreiber bemerkt hat. dpr 6 liefert pro Kartenausschnitt die volle
+// Detailmenge, und die Store-Ausgaben (1080x1920) profitieren ebenfalls:
+// sie werden aus der höher aufgelösten Quelle heruntergerechnet
+// (echtes Downsampling) - also schärfer, nicht schlechter.
 const sizes = <String, ({Size size, double dpr})>{
-  'phone': (size: Size(1080, 2400), dpr: 3.0),
+  'phone': (size: Size(2160, 4800), dpr: 6.0),
 };
-const Size storeV091ShotsPhone = Size(1080, 2400);
-const double storeV091ShotsDpr = 3.0;
+const Size storeV091ShotsPhone = Size(2160, 4800);
+const double storeV091ShotsDpr = 6.0;
 String get outTiles => '$root/tiles';
 String get outCards => '$root/cards';
 SharedPreferences? sharedPrefsOrNull;

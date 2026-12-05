@@ -67,8 +67,28 @@ SEITEN = ['datenschutz.html', 'impressum.html', 'kinderschutz.html',
 # sinnvoller Zuwachs nicht auffällt, ein Unfall aber schon.
 MAX_SEITE = 120 * 1024
 
-# Obergrenze je Datei im Publish-Verzeichnis.
+# Obergrenze je Datei im Publish-Verzeichnis (ALLES außer den
+# Lichtbox-Großansichten). Der Grund: 200 KB schützt die Seite vor
+# unbeabsichtigtem Wachstum, nicht vor geplanten Ausnahmen.
 MAX_DATEI = 200 * 1024
+
+# Obergrenze für die `GROSSANSICHTEN` der Lichtbox (`screenshots/gross/`).
+#
+# WARUM HÖHER ALS 200 KB (05.12.2026, Betreiber: "Screenshots zu
+# wenig hochaufgelöst - bei der Vergrößerung fällt auf"): Die
+# Lichtbox zoomt auf die natürliche Bildgröße. Eine 1080-px-Quelle
+# ist bei Retina (dpr 2) und Browser-Zoom bereits hochskaliert und
+# damit unscharf - genau der Befund. Die Quelle ist deshalb auf
+# 2160 px (dpr-6-Render) verdoppelt, und die Datei wiegt dadurch
+# mehr als 200 KB.
+#
+# Warum das hier erlaubt ist: die Großansicht wird NICHT beim
+# Seitenaufruf geladen (`data-gross`, src wird erst beim Klick gesetzt),
+# sondern kostet genau einen Klick-Benutzer Bandbreite - und sie liegt
+# unter /screenshots/* mit max-age=86400 im Cache. Die 200-KB-Grenze
+# oben gilt weiterhin für alles, was die Seite automatisch lädt
+# (Galerie-Kacheln, HTML, Skripte).
+MAX_DATEI_GROSS = 450 * 1024
 
 # Die Pflichtseiten - genau die, die Play verlangt.
 PFLICHT_PFADE = ['/datenschutz', '/impressum', '/kinderschutz',
@@ -121,9 +141,12 @@ def main() -> int:
         groesse = p.stat().st_size
         gesamt += groesse
         rel = p.relative_to(ASSETS).as_posix()
-        if groesse > MAX_DATEI:
+        # Lichtbox-Großansichten haben ihre eigene (höhere) Grenze -
+        # siehe MAX_DATEI_GROSS oben. Alles andere bleibt bei 200 KB.
+        grenze = MAX_DATEI_GROSS if '/gross/' in rel else MAX_DATEI
+        if groesse > grenze:
             flag('%s: %d Byte - groesser als %d Byte' % (
-                rel, groesse, MAX_DATEI))
+                rel, groesse, grenze))
         print('   %8d B  %s' % (groesse, rel))
     print('   %8d B  SUMME' % gesamt)
 

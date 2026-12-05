@@ -340,8 +340,13 @@ def rounded_mask(size, radius, supersample=4):
     return m.resize((w, h), Image.LANCZOS)
 
 
-# Gerätemasse, in den Pixeln des 1080x2400-Quellrendings (mit `scale`
-# skaliert).
+# Gerätemasse, in den Pixeln des FRÜHEREN 1080x2400-Quellrenderings
+# (mit `scale` skaliert).
+#
+# ACHTUNG: Die Konstanten gehören zu phone_mockup()/fit_scale(), die
+# seit v0.9.2 keinen Aufrufer mehr haben - sie bleiben nur, weil der
+# Kommentar die Werte erklärt. Der aktuelle Render läuft mit dpr 6
+# (2160x4800), die Massen galten also dem alten Maßstab.
 #
 # v0.9.2: Die Werte korrigiert. Vorher BEZEL=36, das sind 3.3% der
 # Bildbreite - bei einem echten Pixel-class Gerät liegt der Rand bei
@@ -352,7 +357,8 @@ BEZEL = 12
 PAD = 40
 CAM_R = 11
 
-# System-UI in dp (Source-Render ist 360x800 dp bei dpr 3).
+# System-UI in dp (Source-Render ist 360x800 dp, physisch 2160x4800
+# bei dpr 6).
 # Der App-Render reserviert seit dem SafeArea-Fix genau diese Insets -
 # sie werden hier als echte Elemente gezeichnet, damit der Screen wie
 # ein Gerät und nicht wie ein Bild aussieht.
@@ -1475,7 +1481,7 @@ def draw_lines(draw, xy, text, font, fill, line_gap, anchor_x, y, align='center'
 
 
 def badge_pill(bg, text, cx, top, font_path=FONT_BOLD, size=34, pad_x=72,
-               pad_y=17, align='center'):
+               pad_y=17, align='center', outline=2):
     """Transparentes Abzeichen-Pill MIT Text (alpha-korrekt geblendet).
 
     Wichtig: ImageDraw auf einem RGBA-Bild ERSETZT die Pixel inkl. Alpha -
@@ -1498,7 +1504,7 @@ def badge_pill(bg, text, cx, top, font_path=FONT_BOLD, size=34, pad_x=72,
     y0 = int(top)
     d.rounded_rectangle([x0, y0, x0 + w, y0 + h], radius=h // 2,
                         fill=(255, 255, 255, 52),
-                        outline=(255, 255, 255, 130), width=2)
+                        outline=(255, 255, 255, 130), width=outline)
     tx = cx - tw / 2 if align == 'center' else x0 + pad_x
     d.text((tx - bb[0], y0 + pad_y - bb[1]), text, font=font,
            fill=(255, 255, 255, 250))
@@ -1649,20 +1655,22 @@ def _place_tiles(bg, tiles, y, avail_h, max_w, gap, x=None, center_w=0):
 
 
 # System-Insets im App-Export: 24 dp Statusleiste oben, 24 dp
-# Gesture-Navigation unten, gerendert mit dpr 3. Das sind die Werte aus
+# Gesture-Navigation unten, gerendert mit dpr 6 (2160x4800 - die
+# Auflösung, die die Web-Großansicht braucht). Das sind die Werte aus
 # test/screenshots/support/store_screenshot_insets.dart.
 #
-# SICHERHEITSHALBER NICHT einfach 72 px abgeschnitten. Gemessen beginnt
-# der Inhalt bei 01_willkommen exakt auf y=72, bei 04_anpassen und
-# 05_eisbrecher aber auf y=62 - die Bildschirme mit AppBar verbrauchen
-# das Inset anders. Ein fester Schnitt von 72 px hat dort 10 px aus der
+# SICHERHEITSHALBER NICHT einfach 144 px abgeschnitten. Gemessen beginnt
+# der Inhalt bei 01_willkommen exakt auf y=144, bei 04_anpassen und
+# 05_eisbrecher aber auf y=124 - die Bildschirme mit AppBar verbrauchen
+# das Inset anders. Ein fester Schnitt von 144 px hat dort 20 px aus der
 # AppBar geschnitten, der Titel "Erscheinungsbild" stand abgeschnitten
 # im Bild. Deshalb wird die Kante gemessen, soweit sie messbar ist.
 STORE_INSET_DP = 24.0
-EXPORT_DPR = 3.0
-# Sicherheitsabstand zur gemessenen Kante. Ohne ihn fällt die Karte mit
-# der Flanke an den Inhalt.
-CONTENT_MARGIN_PX = 8
+EXPORT_DPR = 6.0
+# Sicherheitsabstand zur gemessenen Kante, in physischen Pixeln. Er
+# muss der Auflösung folgen (8 px bei dpr 3 = 2,7 dp, also 16 px bei
+# dpr 6) - sonst rückt die Kachel näher an den Text als beabsichtigt.
+CONTENT_MARGIN_PX = 16
 
 # Mindestzahl abweichender Stichproben, damit eine Zeile als Inhalt
 # gilt. ABSOLUT, nicht als Anteil: bei 120 Stichproben wäre ein Anteil
@@ -1771,11 +1779,11 @@ def _place_card(bg, card, y, avail_h, max_w, center_w=0, x=None):
 
 
 def compose_card(shot: Image.Image, headline: str, subline: str, badge: str,
-                dark: bool = False):
-    """9:16: EIN Inhaltsblock als Kachel auf dem Markenverlauf.
+                 dark: bool = False, W: int = 1080, H: int = 1920):
+    """9:16: EIN Inhaltsblock als Kachel auf dem Verlauf.
 
     Das Gegenstück zu compose_9x16 für die Variante OHNE Gerät und
-    OHNE Statusleiste: glecher Verlauf, gleiche Kopfzeile, gleiche
+    OHNE Statusleiste: gleicher Verlauf, gleiche Kopfzeile, gleiche
     Badge-Pille - aber der Inhalt liegt als einzelne Kachel auf dem
     Verlauf, genau wie die fünf Moduskacheln in compose_modes.
 
@@ -1783,26 +1791,30 @@ def compose_card(shot: Image.Image, headline: str, subline: str, badge: str,
     heruntergerechnet. Er wird NICHT nachgebaut: ein nachgebautes Layout
     driftet von der App, das war beim SegmentedButton-Fall die Ursache
     für ein falsches Bild.
+
+    W und H sind variabel (04.12.2026): die Web-Großansicht der
+    Lichtbox läuft mit 2160x3840, damit das Zoomen schärfer bleibt.
+    Alles skaliert proportional zur Basis 1080x1920 - dieselbe Logik
+    wie compose_card_wqhd.
     """
-    W, H = 1080, 1920
+    skala = min(W / 1080.0, H / 1920.0)
     verlauf = gradient((W, H), 40)
     if dark:
         verlauf = darken(verlauf)
     bg = verlauf.convert('RGBA')
     draw = ImageDraw.Draw(bg)
 
-    f_head = ImageFont.truetype(FONT_BOLD, 62)
-    f_sub = ImageFont.truetype(FONT_REG, 30)
-    y = 104
-    y = draw_lines(draw, None, headline, f_head, (255, 255, 255, 255), 14,
-                   W // 2, y)
-    y += 20
-    y = draw_lines(draw, None, subline, f_sub, (255, 255, 255, 226), 10,
-                   W // 2, y)
+    f_head = ImageFont.truetype(FONT_BOLD, max(28, int(62 * skala)))
+    f_sub = ImageFont.truetype(FONT_REG, max(16, int(30 * skala)))
+    y = int(104 * skala)
+    y = draw_lines(draw, None, headline, f_head, (255, 255, 255, 255),
+                   max(10, int(14 * skala)), W // 2, y)
+    y += max(12, int(20 * skala))
+    y = draw_lines(draw, None, subline, f_sub, (255, 255, 255, 226),
+                   max(8, int(10 * skala)), W // 2, y)
 
-    margin = 60
-    gap = 28
-    badge_top = H - 136
+    margin = int(60 * skala)
+    badge_top = H - int(136 * skala)
     # KEIN Insets-Crop (04.11.2026).
     #
     # Der Crop schnitt an der ERSTEN Inhaltszeile ab - mitten durch
@@ -1812,11 +1824,16 @@ def compose_card(shot: Image.Image, headline: str, subline: str, badge: str,
     # vollständig; die leeren Insets-Streifen oben und unten sind
     # Teil des Screens (dort steht die Statusleiste).
     card = shot.convert('RGB')
-    _place_card(bg, card, y + 34, badge_top - y - 70, W - 2 * margin,
+    _place_card(bg, card, y + max(16, int(34 * skala)),
+                badge_top - y - int(70 * skala), W - 2 * margin,
                 center_w=W)
 
-    badge_pill(bg, badge, W // 2, badge_top)
-    return round_corners(bg, 56)
+    badge_pill(bg, badge, W // 2, badge_top,
+               size=max(18, int(34 * skala)),
+               pad_x=max(24, int(72 * skala)),
+               pad_y=max(6, int(17 * skala)),
+               outline=max(2, int(round(2 * skala))))
+    return round_corners(bg, max(24, int(56 * skala)))
 
 
 def compose_card_wqhd(shot: Image.Image, headline: str, subline: str,
@@ -1863,10 +1880,12 @@ def compose_card_wqhd(shot: Image.Image, headline: str, subline: str,
 
 
 CARDS = ROOT / 'test' / 'screenshots' / 'store_v091' / 'cards'
-# Der Screenshot-Export läuft mit dpr 3. Die Rechtecke in den
-# rects_*.json sind LOGISCH, die PNGs sind physisch - ohne diesen
-# Faktor würde jedes Rechteck um den Faktor 3 daneben liegen.
-CARDS_DPR = 3.0
+# Die Rechtecke in den rects_*.json sind LOGISCH (360 dp breit), die
+# PNGs sind physisch. Der Faktor wird pro BILD aus der PNG-Breite
+# gebildet (04.12.2026: der Render läuft in HD bei dpr 6, damit die
+# Web-Großansicht beim Zoomen schärfer bleibt - ein festes 3.0 hätte
+# die Kacheln um die Hälfte daneben geschnitten).
+CARD_LOGICAL_W = 360.0
 
 # Innenabstand um die Kacheln herum, in LOGISCHEN Pixeln. Siehe
 # load_cards: das vermessene Rechteck klebt am Widget und verliert
@@ -1955,9 +1974,9 @@ def load_cards(screen, default_src=None, margin=0.0, cards_dir=CARDS):
         w += 2 * margin
         t -= margin / 3.0
         h += margin + margin / 3.0
-        box = (int(round(l * CARDS_DPR)), int(round(t * CARDS_DPR)),
-               int(round((l + w) * CARDS_DPR)),
-               int(round((t + h) * CARDS_DPR)))
+        s = img.size[0] / CARD_LOGICAL_W
+        box = (int(round(l * s)), int(round(t * s)),
+               int(round((l + w) * s)), int(round((t + h) * s)))
         box = (max(0, box[0]), max(0, box[1]),
                min(img.size[0], box[2]), min(img.size[1], box[3]))
         if box[2] <= box[0] or box[3] <= box[1]:
@@ -2080,7 +2099,8 @@ def _place_grid(bg, cards, y, avail_h, max_w, cols=2, gap=24, min_gap=18,
 
 
 def compose_cards(cards, headline: str, subline: str, badge: str,
-                  heading=None, cols=1, dark: bool = False):
+                  heading=None, cols=1, dark: bool = False,
+                  W: int = 1080, H: int = 1920):
     """9:16: beliebig viele echte Kacheln untereinander auf dem Verlauf.
 
     Der Aufbau ist der von compose_modes, nur mit den Kacheln, die der
@@ -2088,28 +2108,33 @@ def compose_cards(cards, headline: str, subline: str, badge: str,
     nicht mit dem Screen selbst. "Überspringen", die AppBar und der
     große Herz-Kopf des Anmeldescreens gehören nicht dazu, und
     deshalb sind sie auch nicht dabei.
+
+    W und H sind variabel (04.12.2026): die Web-Großansicht der
+    Lichtbox läuft mit 2160x3840, damit das Zoomen schärfer bleibt.
+    Alles skaliert proportional zur Basis 1080x1920 - dieselbe Logik
+    wie compose_card_wqhd.
     """
-    W, H = 1080, 1920
+    skala = min(W / 1080.0, H / 1920.0)
     verlauf = gradient((W, H), 40)
     if dark:
         verlauf = darken(verlauf)
     bg = verlauf.convert('RGBA')
     draw = ImageDraw.Draw(bg)
 
-    f_head = ImageFont.truetype(FONT_BOLD, 62)
-    f_sub = ImageFont.truetype(FONT_REG, 30)
-    y = 104
-    y = draw_lines(draw, None, headline, f_head, (255, 255, 255, 255), 14,
-                   W // 2, y)
-    y += 20
-    y = draw_lines(draw, None, subline, f_sub, (255, 255, 255, 226), 10,
-                   W // 2, y)
+    f_head = ImageFont.truetype(FONT_BOLD, max(28, int(62 * skala)))
+    f_sub = ImageFont.truetype(FONT_REG, max(16, int(30 * skala)))
+    y = int(104 * skala)
+    y = draw_lines(draw, None, headline, f_head, (255, 255, 255, 255),
+                   max(10, int(14 * skala)), W // 2, y)
+    y += max(12, int(20 * skala))
+    y = draw_lines(draw, None, subline, f_sub, (255, 255, 255, 226),
+                   max(8, int(10 * skala)), W // 2, y)
 
-    margin = 60
-    gap = 28
-    badge_top = H - 136
-    top = y + 34
-    avail_h = badge_top - y - 70
+    margin = int(60 * skala)
+    gap = max(8, int(28 * skala))
+    badge_top = H - int(136 * skala)
+    top = y + max(16, int(34 * skala))
+    avail_h = badge_top - y - int(70 * skala)
 
     imgs = [c for _n, c in cards]
     head_h = 0
@@ -2120,6 +2145,7 @@ def compose_cards(cards, headline: str, subline: str, badge: str,
         head_h = int(head.height * (W - 2 * margin) / width)
         head = head.resize((W - 2 * margin, head_h), Image.LANCZOS)
 
+    min_gap = max(8, int(18 * skala))
     if cols > 1:
         # Überschrift und Raster als EINEN Block mittig setzen. Nur das
         # Raster zu mitteln ließ die Überschrift oben kleben und ein
@@ -2129,22 +2155,27 @@ def compose_cards(cards, headline: str, subline: str, badge: str,
         # vom verfügbaren Raum - vorher mitteln wäre zirkulär. Deshalb
         # wird die Höhe einmal vorab berechnet (reines Rechnen, ohne zu
         # zeichnen) und der Block danach einmal verschoben.
-        probe = _grid_metrics(imgs, avail_h, W - 2 * margin, cols, gap, 18)
+        probe = _grid_metrics(imgs, avail_h, W - 2 * margin, cols, gap,
+                              min_gap)
         block = head_h + (gap if heading else 0) + probe['block_h']
         start = top + max(0, (avail_h - block) / 2.0)
         if head is not None:
             _paste_card(bg, head, margin, start)
         _place_grid(bg, imgs, start + head_h + (gap if heading else 0),
-                    avail_h, W - 2 * margin, cols=cols, gap=gap, min_gap=18,
-                    center_w=W)
+                    avail_h, W - 2 * margin, cols=cols, gap=gap,
+                    min_gap=min_gap, center_w=W)
     else:
         if head is not None:
             _paste_card(bg, head, margin, top)
             top += head_h + gap
         _place_tiles(bg, imgs, top, avail_h, W - 2 * margin, gap, center_w=W)
 
-    badge_pill(bg, badge, W // 2, badge_top)
-    return round_corners(bg, 56)
+    badge_pill(bg, badge, W // 2, badge_top,
+               size=max(18, int(34 * skala)),
+               pad_x=max(24, int(72 * skala)),
+               pad_y=max(6, int(17 * skala)),
+               outline=max(2, int(round(2 * skala))))
+    return round_corners(bg, max(24, int(56 * skala)))
 
 
 def compose_modes(tiles, headline: str, subline: str, badge: str):
@@ -2853,7 +2884,9 @@ def _baue_sprache(profil):
             # beschreibt.
             #
             # Der Anker ist die MITTE der System-Kachel in der
-            # Segmentzeile (x = 540, y = 1080 im 2400er Render). Von
+            # Segmentzeile (x = 1080, y = 2160 im 4800er Render bei
+            # dpr 6 - der Anker selbst ist als Bruch angegeben und
+            # damit auflösungsunabhängig). Von
             # dort läuft die Linie nach rechts oben und nach links
             # unten - also genau "von unten links nach oben rechts".
             shot = split_screen(shot, Image.open(dunkel_src), winkel=-30.3,
@@ -2917,11 +2950,15 @@ def _baue_sprache(profil):
                            ('01_willkommen', '02_aktuelles', '03_chat', '05_anpassen') else 0.0,
                            cards_dir=profil['cards'])
         if cards and name != '06_hell_dunkel':
+            # HD (04.12.2026): die Kacheln sind die Quelle der
+            # Web-Großansicht - 2160x3840 statt 1080x1920, damit der
+            # Zoom in der Lichtbox nicht weich wird. Store-Ausgaben
+            # bleiben unberührt (die kommen aus compose_9x16).
             k = compose_cards(cards, headline, subline, badge,
                               heading=profil['heading_eisbrecher']
                               if name == '07_eisbrecher' else None,
                               cols=2 if name == '07_eisbrecher' else 1,
-                              dark=dunkel)
+                              dark=dunkel, W=2160, H=3840)
             save_png(k, profil['out_9x16_kacheln'] / f'{name}.png')
             kw = compose_card_wqhd(shot, headline, subline, badge,
                                    dark=dunkel)
@@ -2931,7 +2968,8 @@ def _baue_sprache(profil):
                   'Widgets)')
             continue
 
-        k = compose_card(shot, headline, subline, badge, dark=dunkel)
+        k = compose_card(shot, headline, subline, badge, dark=dunkel,
+                         W=2160, H=3840)
         kw = compose_card_wqhd(shot, headline, subline, badge, dark=dunkel)
         save_png(k, profil['out_9x16_kacheln'] / f'{name}.png')
         save_png(kw, profil['out_wqhd_kacheln'] / f'{name}.png')
