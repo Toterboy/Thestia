@@ -16,6 +16,7 @@ import 'package:thestia/utils/chat/chat_backgrounds.dart';
 import 'package:thestia/utils/common/constants.dart';
 import 'package:thestia/utils/common/best_effort.dart';
 
+part 'settings_ki.dart';
 part 'settings_nachrichtpruefung.dart';
 part 'settings_standort.dart';
 part 'settings_tastatur.dart';

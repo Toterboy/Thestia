@@ -21,9 +21,11 @@ import 'package:thestia/l10n/app_strings.dart';
 import 'package:thestia/models/sanctuary/sanctuary_empfehlung.dart';
 import 'package:thestia/providers/sanctuary/sanctuary_inferenz_provider.dart';
 import 'package:thestia/providers/sanctuary/sanctuary_provider.dart';
+import 'package:thestia/providers/settings/settings_provider.dart';
 import 'package:thestia/services/sanctuary/sanctuary_krise.dart';
 import 'package:thestia/services/sanctuary/sanctuary_modell_service.dart';
 import 'package:thestia/widgets/common/buttons.dart';
+import 'package:thestia/widgets/profile/ai_badge.dart';
 import 'package:thestia/widgets/sanctuary/sanctuary_krise_banner.dart';
 
 /// Die Dateiauswahl für den Import.
@@ -194,6 +196,10 @@ class _SanctuaryScreenState extends ConsumerState<SanctuaryScreen> {
     final modelle = ref.watch(sanctuaryModelleProvider);
     final inferenz = ref.watch(sanctuaryInferenzProvider);
 
+    // Die KI-Zusatzfunktionen (0.11.0): nur die Extras hängen an diesem
+    // Regler - die Sicherheitsprüfungen der App laufen unabhängig davon.
+    final kiExtras = ref.watch(settingsProvider).kiExtrasEnabled;
+
     // Das gewählte Modell (das neueste, solange der Nutzer keines
     // auswählt).
     final gewaehlt = _modellFuer(modelle);
@@ -219,166 +225,200 @@ class _SanctuaryScreenState extends ConsumerState<SanctuaryScreen> {
         children: [
           const _Pflichtbanner(),
           const SizedBox(height: 16),
-          Text(
-            L10n.t(context, 'sanctuary.reflexionTitel'),
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          const SizedBox(height: 4),
-          Text(
-            L10n.t(context, 'sanctuary.reflexionHinweis'),
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _feld,
-            minLines: 3,
-            maxLines: 8,
-            textInputAction: TextInputAction.newline,
-            // Datenschutz (06.12.2026): Der Sanctuary-Raum ist bewusst
-            // ohne Speicher und ohne Konto. Auch die Tastatur darf hier
-            // nichts lernen - sonst wäre die Eingabe das einzige Teil,
-            // das Spuren hinterlässt.
-            enableIMEPersonalizedLearning: false,
-            enableSuggestions: false,
-            autocorrect: false,
-            decoration: InputDecoration(
-              hintText: L10n.t(context, 'sanctuary.reflexionFeld'),
-              border: const OutlineInputBorder(),
-            ),
-          ),
-          if (krise != null) ...[
-            const SizedBox(height: 16),
-            SanctuaryKriseBanner(
-              krise: krise,
-              aufGedrueckt: notifier.verbergen,
-            ),
-          ],
-          const SizedBox(height: 16),
-          if (modelle.isEmpty)
-            Text(
-              L10n.t(context, 'sanctuary.keinModell'),
-              style: Theme.of(context).textTheme.bodySmall,
-            )
-          else
-            Text(
-              L10n.tf(context, 'sanctuary.modellGewaehlt', {
-                'modell': gewaehlt?.name ?? '',
-              }),
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: PrimaryButton(
-                  label: L10n.t(context, 'sanctuary.starten'),
-                  icon: const Icon(Icons.play_arrow),
-                  loading: inferenz.laeuft,
-                  onPressed: kannStarten ? _starten : null,
+          if (!kiExtras) ...[
+            // Der Regler in den Einstellungen ist zu: nur die Extras
+            // sind weg, das Pflichtbanner bleibt.
+            const _KiAusHinweis(),
+          ] else ...[
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    L10n.t(context, 'sanctuary.reflexionTitel'),
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
                 ),
-              ),
-              if (inferenz.laeuft) ...[
                 const SizedBox(width: 8),
-                SecondaryButton(
-                  label: L10n.t(context, 'sanctuary.abbrechen'),
-                  onPressed: _abbrechen,
-                ),
+                // KENNZEICHNUNG (0.11.0): die Reflexion läuft über ein
+                // lokales Modell - das steht sichtbar am Titel.
+                const AiBadge.localCompact(),
               ],
-            ],
-          ),
-          if (inferenz.fehler != null) ...[
-            const SizedBox(height: 12),
+            ),
+            const SizedBox(height: 4),
             Text(
-              inferenz.fehler!,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: Theme.of(context).colorScheme.error,
+              L10n.t(context, 'sanctuary.reflexionHinweis'),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _feld,
+              minLines: 3,
+              maxLines: 8,
+              textInputAction: TextInputAction.newline,
+              // Datenschutz (06.12.2026): Der Sanctuary-Raum ist bewusst
+              // ohne Speicher und ohne Konto. Auch die Tastatur darf hier
+              // nichts lernen - sonst wäre die Eingabe das einzige Teil,
+              // das Spuren hinterlässt.
+              enableIMEPersonalizedLearning: false,
+              enableSuggestions: false,
+              autocorrect: false,
+              decoration: InputDecoration(
+                hintText: L10n.t(context, 'sanctuary.reflexionFeld'),
+                border: const OutlineInputBorder(),
               ),
             ),
-          ],
-          if (inferenz.antwort.isNotEmpty) ...[
+            if (krise != null) ...[
+              const SizedBox(height: 16),
+              SanctuaryKriseBanner(
+                krise: krise,
+                aufGedrueckt: notifier.verbergen,
+              ),
+            ],
             const SizedBox(height: 16),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      L10n.t(context, 'sanctuary.antwort'),
-                      style: Theme.of(context).textTheme.titleSmall,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(inferenz.antwort),
-                    const SizedBox(height: 8),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton(
-                        onPressed: _verwerfen,
-                        child: Text(L10n.t(context, 'sanctuary.verwerfen')),
-                      ),
-                    ),
-                  ],
+            if (modelle.isEmpty)
+              Text(
+                L10n.t(context, 'sanctuary.keinModell'),
+                style: Theme.of(context).textTheme.bodySmall,
+              )
+            else
+              Text(
+                L10n.tf(context, 'sanctuary.modellGewaehlt', {
+                  'modell': gewaehlt?.name ?? '',
+                }),
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: PrimaryButton(
+                    label: L10n.t(context, 'sanctuary.starten'),
+                    icon: const Icon(Icons.play_arrow),
+                    loading: inferenz.laeuft,
+                    onPressed: kannStarten ? _starten : null,
+                  ),
+                ),
+                if (inferenz.laeuft) ...[
+                  const SizedBox(width: 8),
+                  SecondaryButton(
+                    label: L10n.t(context, 'sanctuary.abbrechen'),
+                    onPressed: _abbrechen,
+                  ),
+                ],
+              ],
+            ),
+            if (inferenz.fehler != null) ...[
+              const SizedBox(height: 12),
+              Text(
+                inferenz.fehler!,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.error,
                 ),
               ),
-            ),
-          ],
-          const SizedBox(height: 24),
-          Text(
-            L10n.t(context, 'sanctuary.modelleTitel'),
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          const SizedBox(height: 8),
-          if (modelle.isEmpty)
-            Text(
-              L10n.t(context, 'sanctuary.modelleLeer'),
-              style: Theme.of(context).textTheme.bodySmall,
-            )
-          else
-            for (final modell in modelle)
-              _ModellKarte(
-                modell: modell,
-                loeschen: _loeschen,
-                gewaehlt: gewaehlt?.pfad == modell.pfad,
-                auswaehlen: () => setState(() => _gewaehltesModell = modell),
+            ],
+            if (inferenz.antwort.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        L10n.t(context, 'sanctuary.antwort'),
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(inferenz.antwort),
+                      const SizedBox(height: 8),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton(
+                          onPressed: _verwerfen,
+                          child: Text(L10n.t(context, 'sanctuary.verwerfen')),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
-          const SizedBox(height: 12),
-          PrimaryButton(
-            label: L10n.t(context, 'sanctuary.modellImportieren'),
-            icon: const Icon(Icons.file_download_outlined),
-            loading: _importiert,
-            onPressed: _importieren,
-          ),
-          const SizedBox(height: 8),
-          Text(
-            L10n.t(context, 'sanctuary.modellImportHinweis'),
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-          const SizedBox(height: 24),
-          Text(
-            L10n.t(context, 'sanctuary.katalogTitel'),
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          const SizedBox(height: 4),
-          Text(
-            L10n.t(context, 'sanctuary.katalogHinweis'),
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-          const SizedBox(height: 12),
-          _Katalog(
-            stufe: SanctuaryKatalog.stufe1,
-            titel: L10n.t(context, 'sanctuary.stufe1'),
-          ),
-          const SizedBox(height: 12),
-          _Katalog(
-            stufe: SanctuaryKatalog.stufe2,
-            titel: L10n.t(context, 'sanctuary.stufe2'),
-          ),
-          const SizedBox(height: 24),
-          Text(
-            L10n.t(context, 'sanctuary.inferenzOffen'),
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-          const SizedBox(height: 24),
+            ],
+            const SizedBox(height: 24),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    L10n.t(context, 'sanctuary.modelleTitel'),
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                // KENNZEICHNUNG (0.11.0): importierte GGUF-Modelle sind
+                // eigene lokale KI - gekennzeichnet, wo sie stehen.
+                const AiBadge.localCompact(),
+              ],
+            ),
+            const SizedBox(height: 8),
+            if (modelle.isEmpty)
+              Text(
+                L10n.t(context, 'sanctuary.modelleLeer'),
+                style: Theme.of(context).textTheme.bodySmall,
+              )
+            else
+              for (final modell in modelle)
+                _ModellKarte(
+                  modell: modell,
+                  loeschen: _loeschen,
+                  gewaehlt: gewaehlt?.pfad == modell.pfad,
+                  auswaehlen: () => setState(() => _gewaehltesModell = modell),
+                ),
+            const SizedBox(height: 12),
+            PrimaryButton(
+              label: L10n.t(context, 'sanctuary.modellImportieren'),
+              icon: const Icon(Icons.file_download_outlined),
+              loading: _importiert,
+              onPressed: _importieren,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              L10n.t(context, 'sanctuary.modellImportHinweis'),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 24),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    L10n.t(context, 'sanctuary.katalogTitel'),
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                const AiBadge.localCompact(),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              L10n.t(context, 'sanctuary.katalogHinweis'),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 12),
+            _Katalog(
+              stufe: SanctuaryKatalog.stufe1,
+              titel: L10n.t(context, 'sanctuary.stufe1'),
+            ),
+            const SizedBox(height: 12),
+            _Katalog(
+              stufe: SanctuaryKatalog.stufe2,
+              titel: L10n.t(context, 'sanctuary.stufe2'),
+            ),
+            const SizedBox(height: 24),
+            Text(
+              L10n.t(context, 'sanctuary.inferenzOffen'),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 24),
+          ],
         ],
       ),
     );
@@ -390,6 +430,49 @@ class _SanctuaryScreenState extends ConsumerState<SanctuaryScreen> {
       context: context,
       showDragHandle: true,
       builder: (context) => const _HilfeSheet(),
+    );
+  }
+}
+
+/// Der Hinweis, wenn die KI-Zusatzfunktionen ausgeschaltet sind.
+///
+/// DER WEG: Der Regler in den Einstellungen schaltet nur die Extras ab
+/// (Reflexions-Chat, Import eigener Modelle). Die Sicherheits-KI der
+/// App - Video-Verifikation und Bild-Vorprüfung - bleibt an: sie ist
+/// kein Extra, sondern Schutz für alle. Der Hinweis sagt genau das,
+/// statt die KI einfach verschwinden zu lassen.
+class _KiAusHinweis extends StatelessWidget {
+  const _KiAusHinweis();
+
+  @override
+  Widget build(BuildContext context) {
+    final thema = Theme.of(context);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  Icons.memory_outlined,
+                  color: thema.colorScheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    L10n.t(context, 'sanctuary.kiAusTitel'),
+                    style: thema.textTheme.titleMedium,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(L10n.t(context, 'sanctuary.kiAusText')),
+          ],
+        ),
+      ),
     );
   }
 }

@@ -87,6 +87,41 @@ verifiziert:
 - SSR-Net u. ä. Kleinstmodelle ohne klare Lizenz wurden aus
   Lizenzgründen nicht evaluiert.
 
+## Modell-Lagebericht (06.12.2026): gibt es Besseres?
+
+Recherche-Stand für den Betreiberwunsch "ein besseres Modell für die
+Verifikation, das nicht wirklich größer ist, aber zuverlässiger":
+
+**Alters-Verifikation (age_estimator.onnx):**
+- **MobileAgeNet** (CVPR Workshop 2026, Würzburg): 3,2 Mio. Parameter,
+  mittlerer Altersfehler 4,65 Jahre auf UTKFace, für Mobil gebaut
+  (ONNX-Export ohne messbaren Verlust, 14 ms auf dem Gerät). PASST
+  von der Größe - aber: die Gewichte sind bisher NICHT veröffentlicht
+  (nur das Trainings-Framework NN-LEmur). Sobald sie vorliegen:
+  testen (18-Jahre-Schwelle! Geräte-Laufzeit) und dann wechseln.
+- **FaceAge ClientScan** (2026): mittlerer Altersfehler 3,56 Jahre -
+  Rekord, ONNX liegt vor - aber 307 Mio. Parameter (über 1 GB):
+  deutlich größer, fällt raus.
+- **Der Benchmark-Punkt (arXiv 2602.07815):** Für die 18-Jahre-Grenze
+  zählt nicht der Durchschnittsfehler, sondern die Rate der
+  Minderjährigen, die als Erwachsene durchrutschen. Die liegt bei
+  kleinen Modellen bei 39 bis 100 Prozent (SSR-Net 100 Prozent,
+  InsightFace 86 Prozent) - nur MiVOLO (zu groß) und Cloud-Modelle
+  sind besser. Ein Wechsel auf irgendein "kleines" Modell würde die
+  18-Prüfung also SCHLECHTER machen.
+- **Fazit:** FairFace + Mehrframe-Median + manuelle Prüfung bleibt
+  der sichere Weg. Ein Wechsel erst mit veröffentlichten Gewichten
+  UND Geräte-Prüfung (echte Gesichter!).
+
+**NSFW-Bildprüfung (image-safety-classifier-xs.onnx):**
+- Es gibt die größere Schwester **image-safety-classifier-s**
+  (6,1 statt 3,5 Mio. Parameter, 97,99 statt 97,76 Prozent Genauigkeit,
+  gleiche Familie, gleiches Vertragsgespräch). Sie ist mit rund 24 MB
+  (fp32) doppelt so groß wie die heutige (12,5 MB) - die fp16-Variante
+  wäre gleich groß, läuft aber auf der CPU des Mobilgeräts nicht
+  verlässlich. Offene Entscheidung des Betreibers: knapp 11 MB mehr
+  APK für den Sprung in der Genauigkeit.
+
 ## Ehrlichkeitshinweis
 
 On-Device-KI ist ein Triage-Filter, kein Beweis: Modifizierte Clients

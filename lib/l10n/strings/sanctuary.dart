@@ -39,6 +39,12 @@ const Map<String, Map<String, String>> stringsSanctuary = {
         'die Datei holst du dir selbst (Browser, Dateimanager oder PC), '
         'im Format .gguf.',
     'sanctuary.katalogTitel': 'Empfohlene Modelle',
+    'sanctuary.kiAusTitel': 'KI-Zusatzfunktionen sind ausgeschaltet',
+    'sanctuary.kiAusText':
+        'Du hast die KI-Zusatzfunktionen in den Einstellungen '
+        'ausgeschaltet - Reflexions-Chat und eigene Modelle sind damit '
+        'weg. Die Sicherheitsprüfungen der App bleiben unabhängig '
+        'davon an.',
     'sanctuary.kriseHoch':
         'Es klingt, als ginge es dir gerade sehr schlecht. Bitte rede mit '
         'jemandem - die Nummern unten sind sofort erreichbar.',
@@ -133,6 +139,11 @@ const Map<String, Map<String, String>> stringsSanctuary = {
         'The app downloads nothing. These models are a suggestion - get the '
         'file yourself (browser, file manager or PC), as a .gguf file.',
     'sanctuary.katalogTitel': 'Recommended models',
+    'sanctuary.kiAusTitel': 'AI extras are switched off',
+    'sanctuary.kiAusText':
+        'You switched off AI extras in settings - reflection chat and '
+        'own models are gone with it. The app\'s safety checks stay on '
+        'regardless.',
     'sanctuary.kriseHoch':
         'It sounds like things are very hard for you right now. Please talk '
         'to someone - the numbers below are reachable right away.',

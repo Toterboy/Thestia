@@ -84,6 +84,12 @@ const Map<String, Map<String, String>> stringsEinstellungen = {
         '(passwortverschlüsselt, AES-256-GCM). Nur damit kannst du nach '
         'Gerätewechsel wieder verschlüsselt chatten. Verlust von Backup '
         'UND Passwort ist unwiederbringlich.',
+    'settings.kiExtras': 'KI-Zusatzfunktionen',
+    'settings.kiExtrasSub':
+        'Reflexions-Chat und eigene Modelle im Sanctuary. Die '
+        'Sicherheitsprüfungen (Video-Verifikation, Bild-Vorprüfung) '
+        'bleiben immer an.',
+    'settings.kiSection': 'KI',
     'settings.language': 'Sprache',
     'settings.localDataNote':
         'Deine Daten werden nur lokal auf diesem Gerät gespeichert. Es '
@@ -441,6 +447,11 @@ const Map<String, Map<String, String>> stringsEinstellungen = {
         '(password-encrypted, AES-256-GCM). Only with it can you chat '
         'encrypted again after switching devices. Losing both backup AND '
         'password is irreversible.',
+    'settings.kiExtras': 'AI extras',
+    'settings.kiExtrasSub':
+        'Reflection chat and own models in the Sanctuary. Safety checks '
+        '(video verification, image pre-check) always stay on.',
+    'settings.kiSection': 'AI',
     'settings.language': 'Language',
     'settings.localDataNote':
         'Your data is stored only locally on this device. No unnecessary '

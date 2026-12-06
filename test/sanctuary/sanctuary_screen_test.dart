@@ -22,9 +22,44 @@ import 'package:thestia/widgets/common/buttons.dart';
 
 import 'package:thestia/providers/sanctuary/sanctuary_inferenz_provider.dart';
 import 'package:thestia/providers/sanctuary/sanctuary_provider.dart';
+import 'package:thestia/providers/settings/settings_provider.dart';
 import 'package:thestia/screens/sanctuary/sanctuary_screen.dart';
 import 'package:thestia/services/sanctuary/sanctuary_engine.dart';
 import 'package:thestia/services/sanctuary/sanctuary_modell_service.dart';
+import 'package:thestia/services/storage/local_storage.dart';
+import 'package:thestia/widgets/profile/ai_badge.dart';
+
+/// Der schnelle Zwischenspeicher für die Einstellungen (der Screen
+/// fragt den KI-Regler ab).
+class _Speicher implements LocalStorage {
+  final Map<String, String> _daten = <String, String>{};
+
+  @override
+  Future<void> saveString(String key, String value) async =>
+      _daten[key] = value;
+
+  @override
+  Future<String?> getString(String key) async => _daten[key];
+
+  @override
+  Future<void> saveBool(String key, bool value) async =>
+      _daten[key] = value.toString();
+
+  @override
+  Future<bool?> getBool(String key) async =>
+      _daten[key] == null ? null : _daten[key] == 'true';
+
+  @override
+  Future<void> remove(String key) async => _daten.remove(key);
+
+  @override
+  Future<void> saveInt(String key, int value) async =>
+      _daten[key] = value.toString();
+
+  @override
+  Future<int?> getInt(String key) async =>
+      _daten[key] == null ? null : int.tryParse(_daten[key]!);
+}
 
 /// Die nachgebaute Engine (ohne llama.cpp).
 class _FakeEngine implements SanctuaryEngine {
@@ -118,6 +153,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: <Override>[
+          localStorageProvider.overrideWithValue(_Speicher()),
           sanctuaryModellServiceProvider.overrideWithValue(dienst),
           sanctuaryEngineProvider.overrideWithValue(engine ?? _FakeEngine()),
         ],
@@ -327,6 +363,65 @@ void main() {
 
       expect(engine.geladen, isTrue, reason: 'Das Modell wurde geladen.');
       expect(find.text('Das klingt schwer.'), findsOneWidget);
+      await meldungWeg(tester);
+    });
+  });
+
+  group('Die KI-Kennzeichnung und der KI-Regler', () {
+    testWidgets('der Sanctuary trägt die KI-Kennzeichnung', (tester) async {
+      await baueScreen(tester);
+
+      expect(
+        find.byType(AiBadge),
+        findsWidgets,
+        reason:
+            'Alles, was KI ist, trägt das Badge - die Reflexion, die '
+            'Modelle und der Katalog. Auch die lokalen Modelle sind '
+            'KI und müssen gekennzeichnet sein.',
+      );
+
+      // Und die Kennzeichnung sagt auch, WO die KI läuft: hier
+      // überall auf dem Gerät.
+      await scrolleZu(tester, find.text('Deine Modelle'));
+      expect(find.text('On-Device-KI'), findsWidgets);
+    });
+
+    testWidgets('ausgeschaltete Extras weichen auf den Hinweis aus', (
+      tester,
+    ) async {
+      await baueScreen(tester);
+      expect(find.text('Modell importieren'), findsOneWidget);
+
+      // Der Regler aus den Einstellungen - ohne Neuaufbau des Screens.
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(SanctuaryScreen)),
+      );
+      await container.read(settingsProvider.notifier).setKiExtrasEnabled(false);
+      await tester.pump();
+
+      expect(
+        find.text('KI-Zusatzfunktionen sind ausgeschaltet'),
+        findsOneWidget,
+        reason:
+            'Der Nutzer muss sehen, WARUM die KI weg ist - still '
+            'verschwinden darf sie nicht.',
+      );
+      expect(find.text('Modell importieren'), findsNothing);
+      expect(find.text('Was beschäftigt dich?'), findsNothing);
+      expect(find.text('Noch kein Modell importiert.'), findsNothing);
+      expect(
+        find.text('Reflexion starten'),
+        findsNothing,
+        reason:
+            'Mit ausgeschalteten Extras läuft keine KI-Inferenz - '
+            'die Sicherheitsprüfungen der App bleiben davon unberührt.',
+      );
+
+      // Und wieder an: alles kommt zurück.
+      await container.read(settingsProvider.notifier).setKiExtrasEnabled(true);
+      await tester.pump();
+      expect(find.text('Was beschäftigt dich?'), findsOneWidget);
+      expect(find.text('Modell importieren'), findsOneWidget);
       await meldungWeg(tester);
     });
   });

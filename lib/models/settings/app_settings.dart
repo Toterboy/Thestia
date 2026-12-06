@@ -130,6 +130,16 @@ class AppSettings {
   /// Interessen; vom Nutzer deaktivierbar.
   final bool contextIcebreakerEnabled;
 
+  /// KI-Zusatzfunktionen (0.11.0): der Reflexions-Chat und der Import
+  /// eigener lokaler Modelle im Sanctuary.
+  ///
+  /// DER WEG: Der Regler schaltet bewusst NUR die Extras ab. Die
+  /// Sicherheits-KI - Video-Verifikation (Alter) und die lokale
+  /// Bild-Vorprüfung - bleibt immer an: sie ist kein Extra, sondern
+  /// Schutz für alle. Die Kennzeichnung der KI-Features (AiBadge)
+  /// bleibt auch bei ausgeschalteten Extras sichtbar.
+  final bool kiExtrasEnabled;
+
   /// Chat-Hintergrund (v0.9.1): none, Muster oder custom (eigenes Bild).
   /// Serverseitig in ui_prefs gespiegelt.
   final String chatBackground;
@@ -363,6 +373,7 @@ class AppSettings {
     this.paused = false,
     this.habitsDealbreaker = false,
     this.contextIcebreakerEnabled = true,
+    this.kiExtrasEnabled = true,
     this.chatBackground = 'none',
     this.chatBackgroundPath,
     this.signupWelcomeSeen = false,
@@ -455,6 +466,7 @@ class AppSettings {
       habitsDealbreaker: boolOf(json, ['habitsDealbreaker']) ?? false,
       contextIcebreakerEnabled:
           boolOf(json, ['contextIcebreakerEnabled']) ?? true,
+      kiExtrasEnabled: boolOf(json, ['kiExtrasEnabled']) ?? true,
       chatBackground: _nurText(json, 'chatBackground') ?? 'none',
       chatBackgroundPath: _nurText(json, 'chatBackgroundPath'),
       signupWelcomeSeen: boolOf(json, ['signupWelcomeSeen']) ?? false,
@@ -541,6 +553,7 @@ class AppSettings {
     'paused': paused,
     'habitsDealbreaker': habitsDealbreaker,
     'contextIcebreakerEnabled': contextIcebreakerEnabled,
+    'kiExtrasEnabled': kiExtrasEnabled,
     'chatBackground': chatBackground,
     'chatBackgroundPath': chatBackgroundPath,
     'signupWelcomeSeen': signupWelcomeSeen,
@@ -623,6 +636,7 @@ class AppSettings {
     bool? paused,
     bool? habitsDealbreaker,
     bool? contextIcebreakerEnabled,
+    bool? kiExtrasEnabled,
     String? chatBackground,
     Object? chatBackgroundPath = _chatBackgroundPathUnset,
     bool? signupWelcomeSeen,
@@ -690,6 +704,7 @@ class AppSettings {
       habitsDealbreaker: habitsDealbreaker ?? this.habitsDealbreaker,
       contextIcebreakerEnabled:
           contextIcebreakerEnabled ?? this.contextIcebreakerEnabled,
+      kiExtrasEnabled: kiExtrasEnabled ?? this.kiExtrasEnabled,
       chatBackground: chatBackground ?? this.chatBackground,
       chatBackgroundPath:
           identical(chatBackgroundPath, _chatBackgroundPathUnset)

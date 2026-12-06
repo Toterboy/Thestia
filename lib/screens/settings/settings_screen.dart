@@ -427,6 +427,27 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 16),
+          // DIE KI (0.11.0): nur die Zusatzfunktionen sind ein Regler -
+          // die Sicherheitsprüfungen (Video-Verifikation, Bild-
+          // Vorprüfung) laufen immer und sind hier bewusst NICHT
+          // abschaltbar.
+          _SectionTitle(L10n.t(context, 'settings.kiSection')),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: SwitchListTile.adaptive(
+                title: Text(L10n.t(context, 'settings.kiExtras')),
+                subtitle: Text(L10n.t(context, 'settings.kiExtrasSub')),
+                value: settings.kiExtrasEnabled,
+                onChanged: (v) {
+                  ref.read(settingsProvider.notifier).setKiExtrasEnabled(v);
+                  _persistUiPrefs(ref);
+                },
+                contentPadding: EdgeInsets.zero,
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
           _SectionTitle(L10n.t(context, 'settings.e2e')),
           Card(
             child: Padding(

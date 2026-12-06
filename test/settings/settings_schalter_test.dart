@@ -274,4 +274,40 @@ void main() {
       );
     });
   });
+
+  group('Die KI-Zusatzfunktionen', () {
+    testWidgets('der Regler schaltet die Extras ab', (tester) async {
+      await zeigeScreen(tester);
+      await scrolleZuSchalter(tester, 'settings.kiExtras');
+
+      final schalter = find.widgetWithText(
+        SwitchListTile,
+        L10n.tWithoutContext('settings.kiExtras'),
+      );
+      expect(schalter, findsOneWidget);
+      expect(
+        tester.widget<SwitchListTile>(schalter).value,
+        isTrue,
+        reason: 'Die KI-Zusatzfunktionen sind im Standard an.',
+      );
+
+      await tester.tap(schalter);
+      await tester.pump();
+      // DER ENTPRELL-TIMER: Das Merken der Voreinstellungen wartet 1,5 s -
+      // der Timer muss noch laufen, sonst steht er am Testende offen.
+      await tester.pump(const Duration(milliseconds: 1600));
+
+      expect(tester.takeException(), isNull);
+      expect(
+        container.read(settingsProvider).kiExtrasEnabled,
+        isFalse,
+        reason:
+            'Der Regler schaltet die KI-Zusatzfunktionen ab - und nur die. '
+            'Die Sicherheitsprüfungen (Video-Verifikation, Bild-'
+            'Vorprüfung) sind hier bewusst nicht abschaltbar.',
+      );
+      // DER BILDSCHIRM WIRD ABGEBAUT: sonst bleibt ein Timer stehen.
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  });
 }

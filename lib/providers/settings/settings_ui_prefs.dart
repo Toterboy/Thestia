@@ -73,6 +73,7 @@ void scheduleUiPrefsServerSync(AppSettings settings) {
             'tastaturStil': settings.tastaturStil,
             'tastaturFarbe': settings.tastaturFarbe,
             'tastaturHoehe': settings.tastaturHoehe,
+            'kiExtrasEnabled': settings.kiExtrasEnabled,
           },
         });
       } catch (e) {
@@ -202,6 +203,11 @@ extension SettingsUiPrefsServer on SettingsNotifier {
     final tastaturHoehe = read<int>('tastaturHoehe');
     if (tastaturHoehe != null && tastaturHoehe != next.tastaturHoehe) {
       next = next.copyWith(tastaturHoehe: tastaturHoehe);
+      changed = true;
+    }
+    final kiExtras = read<bool>('kiExtrasEnabled');
+    if (kiExtras != null && kiExtras != next.kiExtrasEnabled) {
+      next = next.copyWith(kiExtrasEnabled: kiExtras);
       changed = true;
     }
 

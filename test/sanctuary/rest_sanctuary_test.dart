@@ -45,6 +45,39 @@ import 'package:thestia/providers/sanctuary/sanctuary_provider.dart';
 import 'package:thestia/screens/sanctuary/sanctuary_screen.dart';
 import 'package:thestia/services/sanctuary/sanctuary_engine.dart';
 import 'package:thestia/services/sanctuary/sanctuary_modell_service.dart';
+import 'package:thestia/services/storage/local_storage.dart';
+
+/// Der schnelle Zwischenspeicher für die Einstellungen (der Screen
+/// fragt den KI-Regler ab).
+class _Speicher implements LocalStorage {
+  final Map<String, String> _daten = <String, String>{};
+
+  @override
+  Future<void> saveString(String key, String value) async =>
+      _daten[key] = value;
+
+  @override
+  Future<String?> getString(String key) async => _daten[key];
+
+  @override
+  Future<void> saveBool(String key, bool value) async =>
+      _daten[key] = value.toString();
+
+  @override
+  Future<bool?> getBool(String key) async =>
+      _daten[key] == null ? null : _daten[key] == 'true';
+
+  @override
+  Future<void> remove(String key) async => _daten.remove(key);
+
+  @override
+  Future<void> saveInt(String key, int value) async =>
+      _daten[key] = value.toString();
+
+  @override
+  Future<int?> getInt(String key) async =>
+      _daten[key] == null ? null : int.tryParse(_daten[key]!);
+}
 
 /// Die Dateiauswahl als Ersatz: liefert einen festen Pfad oder bricht ab.
 class _FakeDateiWaehler extends FileSelectorPlatform {
@@ -184,6 +217,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: <Override>[
+          localStorageProvider.overrideWithValue(_Speicher()),
           sanctuaryModellServiceProvider.overrideWithValue(dienst),
           sanctuaryEngineProvider.overrideWithValue(engine ?? _FakeEngine()),
         ],
