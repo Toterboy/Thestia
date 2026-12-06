@@ -234,6 +234,13 @@ class _SanctuaryScreenState extends ConsumerState<SanctuaryScreen> {
             minLines: 3,
             maxLines: 8,
             textInputAction: TextInputAction.newline,
+            // Datenschutz (06.12.2026): Der Sanctuary-Raum ist bewusst
+            // ohne Speicher und ohne Konto. Auch die Tastatur darf hier
+            // nichts lernen - sonst wäre die Eingabe das einzige Teil,
+            // das Spuren hinterlässt.
+            enableIMEPersonalizedLearning: false,
+            enableSuggestions: false,
+            autocorrect: false,
             decoration: InputDecoration(
               hintText: L10n.t(context, 'sanctuary.reflexionFeld'),
               border: const OutlineInputBorder(),

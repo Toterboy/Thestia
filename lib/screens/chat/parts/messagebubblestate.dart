@@ -439,37 +439,52 @@ class _MessageBubbleState extends State<_MessageBubble> {
   void _showFullscreenImage(BuildContext context, Message msg) {
     showDialog<void>(
       context: context,
-      builder: (ctx) => _SwipeToClose(
-        child: Dialog(
-          backgroundColor: Colors.black,
-          insetPadding: const EdgeInsets.all(16),
-          child: Stack(
-            children: [
-              Center(
-                child: SizedBox(
-                  width: double.infinity,
-                  height: 320,
-                  // NUTZERWUNSCH (22.11.2026): "Keinen Rand um Bilder im
-                  // Chat" - der farbige Verlauf war ein Rahmen um das
-                  // Bild. Jetzt steht das Bild direkt auf dem schwarzen
-                  // Dialog-Hintergrund.
-                  child: _ChatImage(
-                    mediaUrl: msg.mediaUrl ?? '',
-                    fit: BoxFit.contain,
+      builder: (ctx) => PopScope(
+        // BEFUND (06.12.2026, Betreiber: "Wenn Bild geöffnet und zurück
+        // swipe, dann im Hintergrund zurück, aber Bild noch da").
+        //
+        // Der Befund vom 09.11.2026 war NUR im View-Once-Pfad gefixt
+        // (dort gibt es ein PopScope). Dieser Pfad hier blieb ungeschützt:
+        // der Zurück-Wisch des Systems poppte den Dialog NICHT, sondern
+        // die Seite dahinter - das Bild blieb sichtbar.
+        //
+        // Jetzt wie im View-Once-Pfad: der Pop ist erlaubt und schließt
+        // das Bild. Das Bild braucht hier keinen Sichtbarkeits-Merker
+        // (keine Einmal-Ansicht), der Handler bleibt leer.
+        canPop: true,
+        onPopInvokedWithResult: (didPop, _) {},
+        child: _SwipeToClose(
+          child: Dialog(
+            backgroundColor: Colors.black,
+            insetPadding: const EdgeInsets.all(16),
+            child: Stack(
+              children: [
+                Center(
+                  child: SizedBox(
                     width: double.infinity,
                     height: 320,
+                    // NUTZERWUNSCH (22.11.2026): "Keinen Rand um Bilder im
+                    // Chat" - der farbige Verlauf war ein Rahmen um das
+                    // Bild. Jetzt steht das Bild direkt auf dem schwarzen
+                    // Dialog-Hintergrund.
+                    child: _ChatImage(
+                      mediaUrl: msg.mediaUrl ?? '',
+                      fit: BoxFit.contain,
+                      width: double.infinity,
+                      height: 320,
+                    ),
                   ),
                 ),
-              ),
-              Positioned(
-                top: 8,
-                right: 8,
-                child: IconButton(
-                  icon: const Icon(Icons.close, color: Colors.white),
-                  onPressed: () => Navigator.of(ctx).pop(),
+                Positioned(
+                  top: 8,
+                  right: 8,
+                  child: IconButton(
+                    icon: const Icon(Icons.close, color: Colors.white),
+                    onPressed: () => Navigator.of(ctx).pop(),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

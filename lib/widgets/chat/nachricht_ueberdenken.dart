@@ -72,6 +72,11 @@ class _NachrichtPruefDialogState extends State<NachrichtPruefDialog> {
               minLines: 1,
               autofocus: true,
               onChanged: (_) => setState(() {}),
+              // Datenschutz (06.12.2026): Die Tastatur soll aus dieser
+              // Eingabe nichts lernen - wie überall sonst in der App.
+              enableIMEPersonalizedLearning: false,
+              enableSuggestions: false,
+              autocorrect: false,
               decoration: InputDecoration(
                 hintText: L10n.t(context, 'chat.nachrichtPruefFeld'),
                 border: const OutlineInputBorder(),
