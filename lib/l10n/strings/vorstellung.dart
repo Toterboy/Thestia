@@ -50,9 +50,6 @@ const Map<String, Map<String, String>> stringsVorstellung = {
     'interests.hideOneBtn': 'Aus Liste entfernen',
     'interests.hideSelected': 'Ausblenden ({n})',
     'interests.likeBack': 'Zurück liken',
-    'interests.likeBackDone':
-        'Dein Like ist bei {name}. Ein Funke entsteht, sobald sie dich '
-        'auch mag.',
     'interests.likeDaysAgo': 'Vor {days} Tagen gesendet',
     'interests.likeDeclined': 'Like von {name} abgelehnt.',
     'interests.likeIgnored': '{name} ist ausgeblendet.',
@@ -87,7 +84,6 @@ const Map<String, Map<String, String>> stringsVorstellung = {
     'interests.savedTitle': 'Gespeicherte Profile',
     'interests.sparkAccepted':
         'Ein Funke mit {name} ist entstanden! Ihr könnt direkt chatten.',
-    'interests.sparkConfirmBtn': 'Funke bestätigen',
     'interests.sparksLoadFailed':
         'Die Funken konnten nicht geladen werden. Bitte Netz prüfen und neu laden.',
     'interests.sparksSub':
@@ -287,7 +283,6 @@ const Map<String, Map<String, String>> stringsVorstellung = {
     'interests.savedTitle': 'Saved profiles',
     'interests.sparkAccepted':
         'A spark with {name} was created! You can chat right away.',
-    'interests.sparkConfirmBtn': 'Confirm spark',
     'interests.sparksLoadFailed':
         'The sparks could not be loaded. Please check your connection and try again.',
     'interests.sparksSub':

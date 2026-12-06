@@ -18,7 +18,7 @@
 //   * ein erhaltener Like zeigt Distanz, Intro-Audio und den
 //     Funke-Hinweis,
 //   * ein Tipp auf die Person öffnet ihr Profil,
-//   * "Funke bestätigen" meldet den Funke (mit der Animation),
+//   * "Zurück liken" meldet den Funke (mit der Animation),
 //   * beim Start öffnet sich der Reiter "Erhalten",
 //   * beim Ziehen und nach App-Rückkehr wird neu geladen,
 //   * das Blockieren lässt sich abbrechen.
@@ -413,7 +413,7 @@ void main() {
       );
     });
 
-    testWidgets('Funke bestätigen meldet den Funke', (tester) async {
+    testWidgets('Zurück liken meldet den Funke', (tester) async {
       final dienst = await zeigeScreen(
         tester,
         startReiter: 1,
@@ -431,7 +431,7 @@ void main() {
       await tester.tap(
         find.widgetWithText(
           FilledButton,
-          L10n.tWithoutContext('interests.sparkConfirmBtn'),
+          L10n.tWithoutContext('interests.likeBack'),
         ),
       );
       await pumpFrames(tester);

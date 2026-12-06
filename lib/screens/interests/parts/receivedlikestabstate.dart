@@ -283,7 +283,7 @@ class _ReceivedLikesTabState extends ConsumerState<_ReceivedLikesTab>
                       onPressed: busy ? null : () => _ignoreLike(like),
                     ),
                     const SizedBox(width: 8),
-                    // FUNKE BESTÄTIGEN.
+                    // ZURÜCK LIKEN.
                     //
                     // BEFUND (09.11.2026, Betreiber): "Zurück liken und
                     // Funke bestätigen läuft doch aufs selbe hinaus."
@@ -308,6 +308,17 @@ class _ReceivedLikesTabState extends ConsumerState<_ReceivedLikesTab>
                     // Der Knopf ist deshalb weg. Zwei Knöpfe, die dasselbe
                     // tun, sind schlimmer als einer: der Nutzer muss
                     // raten, welcher der richtige ist.
+                    //
+                    // BEFUND (06.12.2026, Betreiber): "Zurückliken und
+                    // Funke bestätigen ist ja im Prinzip dasselbe. Es soll
+                    // auf jeden Fall nur eins davon sein." Der verbliebene
+                    // Knopf heißt jetzt "Zurück liken" - so wie es die
+                    // Handlung auch beschreibt: man gibt sein Like zurück,
+                    // und bei einem beidseitigen Like entsteht daraus der
+                    // Funke (Migration 197). "Funke bestätigen" klang nach
+                    // einer eigenen Entscheidung, die es hier aber nicht
+                    // gibt.
+                    //
                     // BEFUND (09.11.2026, Betreiber): "Man kann nicht bei
                     // der selben Person einen Funken haben und ihn dann
                     // noch bestätigen können."
@@ -347,9 +358,7 @@ class _ReceivedLikesTabState extends ConsumerState<_ReceivedLikesTab>
                             busy: busy,
                             child: const Icon(Icons.favorite),
                           ),
-                          label: Text(
-                            L10n.t(context, 'interests.sparkConfirmBtn'),
-                          ),
+                          label: Text(L10n.t(context, 'interests.likeBack')),
                         ),
                       ),
                   ],

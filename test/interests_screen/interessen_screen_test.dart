@@ -332,7 +332,7 @@ void main() {
       await tester.tap(find.text('Erhalten'));
       await pumpFrames(tester);
 
-      await tester.tap(find.text('Funke bestätigen'));
+      await tester.tap(find.text('Zurück liken'));
       await pumpFrames(tester);
 
       // Der Server wurde wirklich informiert ...
@@ -341,7 +341,7 @@ void main() {
       expect(
         service.beantwortet.first.accept,
         isTrue,
-        reason: 'Der Knopf heisst "Funke bestätigen" - das ist ein Annehmen.',
+        reason: 'Der Knopf heisst "Zurück liken" - das ist ein Annehmen.',
       );
 
       // ... und die Gegenseite sieht die Funke-Animation.

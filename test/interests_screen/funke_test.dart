@@ -357,7 +357,7 @@ void main() {
 
       await tester.tap(find.text('Erhalten'));
       await pumpFrames(tester);
-      await tester.tap(find.text('Funke bestätigen'));
+      await tester.tap(find.text('Zurück liken'));
       await pumpFrames(tester);
 
       expect(tester.takeException(), isNull);
