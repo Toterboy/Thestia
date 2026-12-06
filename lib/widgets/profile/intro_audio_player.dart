@@ -190,10 +190,22 @@ class _IntroAudioPlayerState extends ConsumerState<IntroAudioPlayer> {
     // Zeile. In der schmalen Kachel im Interessen-Screen war die
     // Zeile breiter als der Platz - und die Zeile lief über (Overflow).
     //
-    // JETZT: Der Knopf steht allein, der Balken DARUNTER - und er ist
-    // nur sichtbar, wenn tatsächlich etwas läuft. Vorher standen
-    // "--:--" und ein leerer Balken dauerhaft da.
-    final laeuft = _playing || _position > Duration.zero;
+    // JETZT: Der Knopf steht allein, der Balken DARUNTER.
+    //
+    // BEFUND (06.12.2026, Betreiber): "Bei Vorstellung anhören soll eine
+    // Zeitanzeige sein ... wenn du das Zeit noch nicht gestartet hast,
+    // zum Beispiel dann halt 0:00 von ... drei Minuten zwanzig."
+    //
+    // Die Anzeige war bisher an die Wiedergabe gekoppelt (`laeuft` =
+    // _playing oder Position > 0) und damit vor dem Start unsichtbar.
+    // Nützlich ist aber die Gesamtdauer VORHER: man soll sehen können,
+    // wie lang die Aufnahme ist, bevor man sie startet.
+    //
+    // Jetzt sichtbar, sobald die Dauer geladen ist - dann steht dort
+    // "0:00 / 3:20" statt erst nach dem Antippen. Die alte Regel
+    // ("--:--" und ein leerer Balken dauerhaft) galt für den Zustand,
+    // dass die Dauer noch UNBEKANNT ist - der bleibt ausgespart.
+    final zeigeZeit = dauer != null;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -215,7 +227,7 @@ class _IntroAudioPlayerState extends ConsumerState<IntroAudioPlayer> {
                 : L10n.t(context, 'intro.listen'),
           ),
         ),
-        if (laeuft) ...[
+        if (zeigeZeit) ...[
           const SizedBox(height: 8),
           SizedBox(
             width: _balkenBreite,
@@ -226,16 +238,14 @@ class _IntroAudioPlayerState extends ConsumerState<IntroAudioPlayer> {
                 ClipRRect(
                   borderRadius: BorderRadius.circular(3),
                   child: LinearProgressIndicator(
-                    value: dauer == null ? null : anteil,
+                    value: anteil,
                     minHeight: 4,
                     backgroundColor: scheme.surfaceContainerHighest,
                   ),
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  dauer == null
-                      ? '--:--'
-                      : '${_zeit(_position)} / ${_zeit(dauer)}',
+                  '${_zeit(_position)} / ${_zeit(dauer)}',
                   style: TextStyle(
                     fontSize: 11,
                     color: scheme.onSurfaceVariant,

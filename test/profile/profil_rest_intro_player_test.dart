@@ -12,9 +12,12 @@
 // braucht zu lange" überhaupt trennbar.
 //
 // WAS HIER GEPRÜFT WIRD:
-//   * beim Abspielen erscheint der Fortschrittsbalken mit den Zeiten,
-//   * Stopp beendet die Wiedergabe und räumt den Balken ab,
-//   * das Ende der Aufnahme setzt den Knopf zurück,
+//   * die Zeitanzeige zeigt Stand und Länge der Aufnahme, auch vor dem
+//     Start (NUTZERWUNSCH 06.12.2026: "wenn du das Zeit noch nicht
+//     gestartet hast, zum Beispiel dann halt 0:00 von ... drei Minuten
+//     zwanzig"),
+//   * Stopp beendet die Wiedergabe,
+//   * das Ende der Aufnahme setzt den Stand zurück,
 //   * ein hängender Server meldet nach dem Zeitlimit eine verständliche
 //     Meldung statt eines endlosen Lade-Kreises.
 import 'dart:async';
@@ -218,7 +221,7 @@ void main() {
   }
 
   group('Die Wiedergabe', () {
-    testWidgets('beim Abspielen zeigt der Balken die Zeiten', (tester) async {
+    testWidgets('die Zeitanzeige zeigt Stand und Länge', (tester) async {
       final dienst = _FalscherDienst('https://example.supabase.co/intro.m4a');
       await bauePlayer(tester, dienst: dienst);
 
@@ -259,7 +262,7 @@ void main() {
       );
     });
 
-    testWidgets('das Ende der Aufnahme setzt alles zurück', (tester) async {
+    testWidgets('das Ende der Aufnahme setzt den Stand zurück', (tester) async {
       await bauePlayer(
         tester,
         dienst: _FalscherDienst('https://example.supabase.co/intro.m4a'),
@@ -280,10 +283,11 @@ void main() {
       );
       expect(
         find.textContaining(' / 0:12'),
-        findsNothing,
+        findsOneWidget,
         reason:
-            'Nach dem Ende ist der Balken weg - der Stand wird '
-            'zurückgesetzt.',
+            'Nach dem Ende bleibt die Zeitanzeige sichtbar - die Länge '
+            'der Aufnahme bleibt interessant, auch wenn sie zu Ende ist '
+            '(0:00 / 0:12). Nur der Stand wird zurückgesetzt.',
       );
     });
   });
