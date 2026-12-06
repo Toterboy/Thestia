@@ -348,7 +348,20 @@ Future<void> pump(
     MediaQuery(
       // Nur für Screens, die sonst über den unteren Rand hinauslaufen
       // (Entdecken-Liste): echtes UI, kompakter gesetzt.
-      data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
+      //
+      // ACHTUNG (06.12.2026): `MediaQueryData(textScaler: …)` setzt ALLE
+      // anderen Felder auf ihren Default zurück - devicePixelRatio wurde
+      // dadurch 1.0 statt 6 und size (0,0) statt 360x800. AppLogo rechnet
+      // `cacheWidth = size * devicePixelRatio` und dekodierte das Logo
+      // deshalb auf nur 170 px, zog es dann in eine 1020-px-Box - das war
+      // die unscharfe Darstellung auf den Screenshots (Betreiber:
+      // "Applogo/Icon auf den Screenshots ist unscharf"). Deshalb werden
+      // die echten Werte aus dem View übernommen und NUR textScaler gesetzt.
+      data: MediaQueryData(
+        size: size / dpr,
+        devicePixelRatio: dpr,
+        textScaler: TextScaler.linear(textScale),
+      ),
       child: harness(child, prefs, extra: extra, dark: dark),
     ),
   );
