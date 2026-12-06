@@ -66,8 +66,8 @@ void main() {
     await SharedPreferences.getInstance();
   });
 
-  /// Die Tastatur im Test. [zeichen] sammelt die getippten Zeichen,
-  /// [hoehen] die gemeldeten Höhen, [loeschen] zählt die Löschtasten.
+  /// Die Tastatur im Test. Die Listen sammeln die getippten Zeichen,
+  /// die gemeldeten Höhen und die gezählten Löschtasten.
   Widget hause({
     double hoehe = SecureKeyboard.standardTasteHoehe,
     List<String>? zeichen,

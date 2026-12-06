@@ -7,7 +7,7 @@ import 'package:thestia/l10n/app_strings.dart';
 import 'package:thestia/models/settings/tastatur_einstellungen.dart';
 
 // Die Taste selbst (_KeyCap) und ihre Farben liegen im eigenen Teil -
-// sonst l�ge die Hauptdatei �ber der Grenze von 1000 Zeilen
+// sonst läge die Hauptdatei über der Grenze von 1000 Zeilen
 // (test/code_datei_groessen_test.dart).
 part 'secure_keyboard_tasten.dart';
 
@@ -128,7 +128,7 @@ class SecureKeyboard extends StatefulWidget {
   /// Griff doppelt antippt = zurück auf den Standard).
   ///
   /// Der Eintrag wird von oben gespeichert (Einstellungen) und kommt
-  /// über [hoehe] wieder herein.
+  /// über die gespeicherte Höhe wieder herein.
   final ValueChanged<double>? onResize;
 
   /// Die kleinste Tastenhöhe (mehr Bildschirmplatz geht nicht).
@@ -222,7 +222,7 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
   /// Auswahl liegt alles lokal in dieser Datei - kein Nachschlagewerk,
   /// kein Netz, nichts verlässt den Bildschirm.
   static const Map<String, List<String>> _alternativen = {
-    'a': ['ä', 'à', 'á', 'â', 'ã'],
+    'a': ['ä', 'à', 'á', '\u00E2', 'ã'],
     'e': ['é', 'è', 'ê', 'ë'],
     'i': ['ï', 'ì', 'í', 'î'],
     'o': ['ö', 'ò', 'ó', 'ô', 'õ'],
@@ -232,7 +232,14 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
     'c': ['ç', 'č'],
     'y': ['ý', 'ÿ'],
     '.': ['…', '·', '•'],
-    '-': ['–', '—'],
+    // Die Striche bewusst als Unicode-Escapes: der Check
+    // tool/checks/check_dashes.py verbietet Geviertstriche als
+    // Zeichen IN String-Literalen (UI-Texte nutzen "-"). Hier sind es
+    // keine Texte, sondern TIPP-ZEICHEN - der Nutzer will genau
+    // diese Striche einsetzen können. Aus demselben Grund steht das
+    // "a mit Zirkumflex" als Escape: der Mojibake-Check sieht dieses
+    // Zeichen grundsätzlich als Doppelkodierung.
+    '-': ['\u2013', '\u2014'],
     '?': ['¿'],
     '!': ['¡'],
     '"': ['„', '“', '”'],

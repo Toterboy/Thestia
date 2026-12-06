@@ -153,7 +153,7 @@ class _KeyCapState extends State<_KeyCap> {
           // den Tasten etwas Luft - ohne sie kleben die Tasten
           // aneinander und die Tastatur sieht aus wie eine Tabelle.
           // Vertikal gibt der Abstand jetzt die Zeilenluft (die Höhe
-          // der Taste selbst steht in [hoehe]).
+          // der Taste selbst steht als Parameter daneben).
           padding: const EdgeInsets.symmetric(horizontal: 3),
           child: Listener(
             // Halten (0.11.0): die Löschen-Taste löscht im Takt weiter,
