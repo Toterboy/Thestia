@@ -7,6 +7,7 @@ import 'package:thestia/models/profile/user_profile.dart';
 import 'package:thestia/providers/dating_hour/find_your_match_browse_provider.dart';
 import 'package:thestia/providers/profile/profile_provider.dart';
 import 'package:thestia/utils/location/age_safety_rules.dart';
+import 'package:thestia/widgets/profile/profile_widgets.dart';
 import 'package:thestia/widgets/settings/age_range_sliders.dart';
 
 /// "Find your Spark" - STÖBERN NACH INTERESSENS-KATEGORIE.
@@ -79,7 +80,9 @@ class _FindYourMatchCategoryScreenState
   Widget build(BuildContext context) {
     final state = ref.watch(findYourMatchBrowseProvider);
     final notifier = ref.read(findYourMatchBrowseProvider.notifier);
-    final blickAlter = ref.watch(profileProvider).age ?? 18;
+    final eigenesProfil = ref.watch(profileProvider);
+    final blickAlter = eigenesProfil.age ?? 18;
+    final eigeneInteressen = eigenesProfil.interests;
     final grenzeMin = AgeSafetyRules.minFilterAge(blickAlter);
     final grenzeMax = AgeSafetyRules.maxFilterAge(blickAlter);
 
@@ -167,6 +170,7 @@ class _FindYourMatchCategoryScreenState
                       final profil = state.kandidaten[i];
                       return _KandidatKarte(
                         profil: profil,
+                        eigeneInteressen: eigeneInteressen,
                         onLike: () => _like(profil),
                       );
                     },
@@ -234,9 +238,14 @@ class _EmptyHint extends StatelessWidget {
 /// Eine Karte mit einem Kandidaten: Name, Alter, Vorstellungstext,
 /// Interessen - und der Like-Knopf.
 class _KandidatKarte extends StatelessWidget {
-  const _KandidatKarte({required this.profil, required this.onLike});
+  const _KandidatKarte({
+    required this.profil,
+    required this.eigeneInteressen,
+    required this.onLike,
+  });
 
   final UserProfile profil;
+  final List<String> eigeneInteressen;
   final VoidCallback onLike;
 
   @override
@@ -282,17 +291,43 @@ class _KandidatKarte extends StatelessWidget {
             ],
             if (profil.interests.isNotEmpty) ...[
               const SizedBox(height: 10),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  for (final interesse in profil.interests)
-                    Chip(
-                      label: Text(interesse),
-                      visualDensity: VisualDensity.compact,
-                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    ),
-                ],
+              Builder(
+                builder: (context) {
+                  // Interessen-Abgleich: gemeinsame Interessen mit dem
+                  // eigenen Profil hervorheben ("beide mögen Pop").
+                  final gemeinsam = profil.interests
+                      .where(eigeneInteressen.contains)
+                      .toList();
+                  final andere = profil.interests
+                      .where((i) => !eigeneInteressen.contains(i))
+                      .toList();
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (gemeinsam.isNotEmpty) ...[
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.favorite,
+                              size: 16,
+                              color: scheme.primary,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              L10n.t(context, 'profile.detail.commonWithYou'),
+                              style: Theme.of(context).textTheme.labelLarge
+                                  ?.copyWith(color: scheme.primary),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        InterestChips(interests: gemeinsam, highlighted: true),
+                        const SizedBox(height: 12),
+                      ],
+                      if (andere.isNotEmpty) InterestChips(interests: andere),
+                    ],
+                  );
+                },
               ),
             ],
           ],

@@ -8,6 +8,7 @@ import 'package:thestia/providers/profile/profile_provider.dart';
 import 'package:thestia/services/server/supabase_database_service.dart';
 import 'package:thestia/services/auth/supabase_service.dart';
 import 'package:thestia/widgets/profile/intro_audio_player.dart';
+import 'package:thestia/widgets/profile/profile_widgets.dart';
 import 'package:thestia/routing/app_router.dart';
 import 'package:thestia/widgets/profile/intro_editor.dart';
 import 'package:thestia/l10n/app_strings.dart';
@@ -225,6 +226,17 @@ class _FindYourMatchScreenState extends ConsumerState<FindYourMatchScreen> {
     final candidates = ref.watch(findYourMatchProvider);
     final notifier = ref.read(findYourMatchProvider.notifier);
     final current = candidates.isEmpty ? null : candidates.first;
+
+    // Interessen-Abgleich: gemeinsame Interessen mit dem eigenen Profil
+    // hervorheben ("beide mögen Pop").
+    final eigeneInteressen = ref.watch(profileProvider).interests;
+    final alleInteressen = current?.interests ?? const <String>[];
+    final gemeinsameInteressen = alleInteressen
+        .where(eigeneInteressen.contains)
+        .toList();
+    final andereInteressen = alleInteressen
+        .where((i) => !eigeneInteressen.contains(i))
+        .toList();
 
     return Scaffold(
       appBar: AppBar(
@@ -493,7 +505,7 @@ class _FindYourMatchScreenState extends ConsumerState<FindYourMatchScreen> {
                                   style: const TextStyle(color: Colors.grey),
                                 ),
                               const SizedBox(height: 16),
-                              if (current.interests.isNotEmpty) ...[
+                              if (alleInteressen.isNotEmpty) ...[
                                 Text(
                                   L10n.t(context, 'match.interestsTitle'),
                                   style: const TextStyle(
@@ -501,18 +513,42 @@ class _FindYourMatchScreenState extends ConsumerState<FindYourMatchScreen> {
                                   ),
                                 ),
                                 const SizedBox(height: 8),
-                                Wrap(
-                                  spacing: 6,
-                                  runSpacing: 6,
-                                  children: current.interests
-                                      .map(
-                                        (i) => Chip(
-                                          label: Text(i),
-                                          visualDensity: VisualDensity.compact,
+                                if (gemeinsameInteressen.isNotEmpty) ...[
+                                  Row(
+                                    children: [
+                                      Icon(
+                                        Icons.favorite,
+                                        size: 16,
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.primary,
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Text(
+                                        L10n.t(
+                                          context,
+                                          'profile.detail.commonWithYou',
                                         ),
-                                      )
-                                      .toList(),
-                                ),
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .labelLarge
+                                            ?.copyWith(
+                                              color: Theme.of(
+                                                context,
+                                              ).colorScheme.primary,
+                                            ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 8),
+                                  InterestChips(
+                                    interests: gemeinsameInteressen,
+                                    highlighted: true,
+                                  ),
+                                  const SizedBox(height: 12),
+                                ],
+                                if (andereInteressen.isNotEmpty)
+                                  InterestChips(interests: andereInteressen),
                               ],
                             ],
                           ),
