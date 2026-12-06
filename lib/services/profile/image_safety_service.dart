@@ -39,9 +39,14 @@ class ImageSafetyResult {
   }
 }
 
-/// Lokale On-Device-Bildmoderation (v0.8.0) mit dem Modell
-/// `image-safety-classifier-xs.onnx` (OwenElliott/image-safety-classifier-xs,
-/// Hugging Face) via ONNX Runtime.
+/// Lokale On-Device-Bildmoderation (v0.8.0, Modell-Upgrade v0.11.0) mit
+/// dem Modell `image-safety-classifier-s.onnx` (OwenElliott/
+/// image-safety-classifier-s, Hugging Face, MIT) via ONNX Runtime.
+///
+/// DAS UPGRADE (06.12.2026): die größere Schwester derselben Familie
+/// (6,1 statt 3,5 Mio. Parameter, 97,99 statt 97,76 Prozent Genauigkeit).
+/// Gleicher Vertrag: Eingang 224x224, Ausgang [NSFL, NSFW, SFW] - die
+/// Reihenfolge ist in beiden Modellen identisch (label_names).
 ///
 /// ARCHITEKTUR-REGELN:
 ///  - Die Analyse läuft AUSSCHLIESSLICH nach einer manuellen Bild-Meldung
@@ -70,7 +75,7 @@ class ImageSafetyService {
   static ImageSafetyResult? Function(Uint8List bytes)? classifyOverride;
 
   static const String _assetPath =
-      'assets/models/image-safety-classifier-xs.onnx';
+      'assets/models/image-safety-classifier-s.onnx';
   static const int _inputSize = 224;
 
   OrtSession? _session;

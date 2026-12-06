@@ -173,7 +173,7 @@ tool/.web_pages_js_check*.js
 # Altersschaetzer-Modell (81 MB): bewusst NICHT im Repo, Aufnahme ist eine
 # bewusste Betreiber-Entscheidung (9f843fa). Ohne diese Zeile wuerde ein
 # `git add -A` das Modell in das oeffentliche Repo ziehen. Die beiden
-# kleineren Modelle (image-safety-classifier-xs, face_detector) bleiben
+# kleineren Modelle (image-safety-classifier-s, face_detector) bleiben
 # drin - On-Device-Moderation soll nachvollziehbar sein.
 assets/models/age_estimator.onnx
 

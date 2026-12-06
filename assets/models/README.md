@@ -2,12 +2,22 @@
 
 Dieser Ordner enthält lokale KI-Modelle für Thestia.
 
-## image-safety-classifier-xs.onnx (NSFW-Bildmoderation, v0.8.0)
+## image-safety-classifier-s.onnx (NSFW-Bildmoderation, v0.8.0, Modell v0.11.0)
 
-Die Datei `image-safety-classifier-xs.onnx` (OwenElliott/
-image-safety-classifier-xs, Hugging Face) gehört HIER hinein und wird
-in `pubspec.yaml` als Asset gebündelt.
+Die Datei `image-safety-classifier-s.onnx` (OwenElliott/
+image-safety-classifier-s, Hugging Face, **MIT-Lizenz**) gehört HIER
+hinein und wird in `pubspec.yaml` als Asset gebündelt.
 
+- DAS UPGRADE (06.12.2026, Betreiberwunsch "besser, nicht wirklich
+  größer"): die größere Schwester derselben Familie - 6,1 statt 3,5
+  Mio. Parameter, 97,99 statt 97,76 Prozent Genauigkeit, rund 23 MB
+  statt 12,5 MB. Gleicher Vertrag: Eingang, Ausgang und die
+  Reihenfolge `[NSFL, NSFW, SFW]` sind in beiden Modellen identisch
+  (per `label_names` beider Repos geprüft).
+- WICHTIG beim Ersetzen: die Datei kam mit ir_version 10 - die
+  gebündelte Runtime kann maximal 9. Byte 1 ist auf 9 gepatcht
+  (genau wie beim Vorgänger), sonst fällt die Prüfung STILL aus
+  (der Test auf IR 9 sichert das ab).
 - Eingang: 224x224 RGB, Float32, NCHW (Name in der Regel `input`)
 - Ausgang: 3 Wahrscheinlichkeiten in der Reihenfolge `[NSFL, NSFW, SFW]`
 - Nutzung: AUSSCHLIESSLICH lokale Vorprüfung nach manueller Bild-Meldung
@@ -113,14 +123,11 @@ Verifikation, das nicht wirklich größer ist, aber zuverlässiger":
   der sichere Weg. Ein Wechsel erst mit veröffentlichten Gewichten
   UND Geräte-Prüfung (echte Gesichter!).
 
-**NSFW-Bildprüfung (image-safety-classifier-xs.onnx):**
-- Es gibt die größere Schwester **image-safety-classifier-s**
-  (6,1 statt 3,5 Mio. Parameter, 97,99 statt 97,76 Prozent Genauigkeit,
-  gleiche Familie, gleiches Vertragsgespräch). Sie ist mit rund 24 MB
-  (fp32) doppelt so groß wie die heutige (12,5 MB) - die fp16-Variante
-  wäre gleich groß, läuft aber auf der CPU des Mobilgeräts nicht
-  verlässlich. Offene Entscheidung des Betreibers: knapp 11 MB mehr
-  APK für den Sprung in der Genauigkeit.
+**NSFW-Bildprüfung (image-safety-classifier-s.onnx):**
+- UMGESETZT (06.12.2026): Der Wechsel auf **image-safety-classifier-s**
+  (6,1 statt 3,5 Mio. Parameter, 97,99 statt 97,76 Prozent Genauigkeit)
+  ist gemacht - rund 11 MB mehr APK. Die fp16-Variante wäre gleich
+  groß, läuft aber auf der CPU des Mobilgeräts nicht verlässlich.
 
 ## Ehrlichkeitshinweis
 

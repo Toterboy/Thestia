@@ -137,7 +137,7 @@ dependencies:
   # Bildverarbeitung für Moderation (Placeholder für ML-Kit)
   image: 4.13.1
   # NSFW on-device (v0.8.0): lokale Inferenz des Bild-Sicherheits-Modells
-  # (image-safety-classifier-xs, ONNX-Format) - nur bei manueller Meldung.
+  # (image-safety-classifier-s, ONNX-Format) - nur bei manueller Meldung.
   onnxruntime: 1.4.1
 
   # Path Provider für Dateipfade

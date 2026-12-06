@@ -76,7 +76,7 @@ ALLOWED_TRACKED = {
     # Beanstandung und wird damit bei jeder späteren echten Lücke
     # übergangen.
     'assets/models/face_detector.onnx',
-    'assets/models/image-safety-classifier-xs.onnx',
+    'assets/models/image-safety-classifier-s.onnx',
 }
 
 # ---------------------------------------------------------------

@@ -18,7 +18,7 @@ void main() {
   test('NSFW-Modell: Asset, IR-Header und Inferenz', () async {
     // 1) Asset gebündelt und nicht leer.
     final data = await rootBundle.load(
-      'assets/models/image-safety-classifier-xs.onnx',
+      'assets/models/image-safety-classifier-s.onnx',
     );
     final modelBytes = data.buffer.asUint8List(
       data.offsetInBytes,
@@ -30,7 +30,7 @@ void main() {
       modelBytes.length,
       greaterThan(1000000),
       reason:
-          'Modell muss gebündelt sein (~12 MB) - sonst deaktiviert '
+          'Modell muss gebündelt sein (~23 MB) - sonst deaktiviert '
           'sich der NSFW-Check still.',
     );
 
