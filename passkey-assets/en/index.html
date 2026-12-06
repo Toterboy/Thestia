@@ -261,7 +261,15 @@
        rechts"): Während die Lichtbox offen ist, scrollt die Seite
        dahinter nicht mehr - übrig bleibt EIN Streifen (der der
        Lichtbox). Die Klasse setzt das JavaScript beim Öffnen. */
-    html.lichtbox-offen, html.lichtbox-offen body { overflow: hidden; }
+    /* Scroll lock while the lightbox is open (see the German page).
+       06.12.2026: `scrollbar-gutter: stable` on the body keeps the
+       page scrollbar's space reserved even with `overflow: hidden`,
+       so the dialog (width: 100vw) became WIDER than the visible
+       area and its right edge - including the lightbox scrollbar -
+       was clipped by the body. */
+    html.lichtbox-offen, html.lichtbox-offen body {
+      overflow: hidden; scrollbar-gutter: auto;
+    }
     .lichtbox-rahmen {
       position: relative; width: 100%; height: 100%;
       display: flex; align-items: center; justify-content: center;

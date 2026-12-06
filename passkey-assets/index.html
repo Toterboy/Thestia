@@ -304,8 +304,17 @@
     /* Scroll-Sperre (04.12.2026, Betreiber: "zwei Scrollstreifen
        rechts"): Während die Lichtbox offen ist, scrollt die Seite
        dahinter nicht mehr - übrig bleibt EIN Streifen (der der
-       Lichtbox). Die Klasse setzt das JavaScript beim Öffnen. */
-    html.lichtbox-offen, html.lichtbox-offen body { overflow: hidden; }
+       Lichtbox). Die Klasse setzt das JavaScript beim Öffnen.
+       06.12.2026 (Betreiber: "Scrollleiste rechts etwas abgeschnitten"):
+       `scrollbar-gutter: stable` am Body hält den Platz der Seiten-
+       leiste frei, auch wenn `overflow: hidden` greift. Der Dialog
+       mit width: 100vw ist dann BREITER als der sichtbare Bereich -
+       sein rechter Rand (und damit die Scrollleiste der Lichtbox)
+       wurde vom Body abgeschnitten. Der Gutter wird während der
+       Lichtbox nicht reserviert, dann passt 100vw wieder exakt. */
+    html.lichtbox-offen, html.lichtbox-offen body {
+      overflow: hidden; scrollbar-gutter: auto;
+    }
     .lichtbox-rahmen {
       position: relative; width: 100%; height: 100%;
       display: flex; align-items: center; justify-content: center;
