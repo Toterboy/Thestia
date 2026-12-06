@@ -72,6 +72,7 @@ void scheduleUiPrefsServerSync(AppSettings settings) {
             'tastaturBelegung': settings.tastaturBelegung,
             'tastaturStil': settings.tastaturStil,
             'tastaturFarbe': settings.tastaturFarbe,
+            'tastaturHoehe': settings.tastaturHoehe,
           },
         });
       } catch (e) {
@@ -196,6 +197,11 @@ extension SettingsUiPrefsServer on SettingsNotifier {
     final tastaturFarbe = read<int>('tastaturFarbe');
     if (tastaturFarbe != null && tastaturFarbe != next.tastaturFarbe) {
       next = next.copyWith(tastaturFarbe: tastaturFarbe);
+      changed = true;
+    }
+    final tastaturHoehe = read<int>('tastaturHoehe');
+    if (tastaturHoehe != null && tastaturHoehe != next.tastaturHoehe) {
+      next = next.copyWith(tastaturHoehe: tastaturHoehe);
       changed = true;
     }
 

@@ -367,6 +367,15 @@ class _SecureComposerState extends ConsumerState<SecureComposer> {
                   layout: layout,
                   stil: stil,
                   farbe: farbe,
+                  // Die Tastenhöhe (0.11.0): ziehbar über den Griff,
+                  // gespeichert in den Einstellungen.
+                  hoehe:
+                      (settings.tastaturHoehe ??
+                              SecureKeyboard.standardTasteHoehe)
+                          .toDouble(),
+                  onResize: (h) => ref
+                      .read(settingsProvider.notifier)
+                      .setTastaturHoehe(h.round()),
                   onCharacter: _insert,
                   onBackspace: _backspace,
                   onEnter: _enter,

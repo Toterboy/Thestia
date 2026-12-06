@@ -102,6 +102,9 @@ const Map<String, Map<String, String>> stringsGrundlagen = {
     'keyboard.enter': 'Enter',
     'keyboard.hide': 'Tastatur ausblenden',
     'keyboard.paste': 'Einfügen',
+    'keyboard.resize': 'Größe ändern',
+    'keyboard.size': 'Tastaturgröße',
+    'keyboard.sizeReset': 'Standard',
 
     'chat.block': 'Nutzer blockieren',
     'keyboard.shift': 'Groß- und Kleinschreibung',
@@ -305,6 +308,9 @@ const Map<String, Map<String, String>> stringsGrundlagen = {
     'keyboard.enter': 'Enter',
     'keyboard.hide': 'Hide keyboard',
     'keyboard.paste': 'Paste',
+    'keyboard.resize': 'Resize',
+    'keyboard.size': 'Keyboard size',
+    'keyboard.sizeReset': 'Reset',
 
     'chat.block': 'Block user',
     'keyboard.shift': 'Upper and lower case',

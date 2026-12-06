@@ -1,0 +1,203 @@
+// Die Taste der eigenen Tastatur (0.11.0).
+//
+// DER WEG: Die Datei ist ein eigener Teil, weil die Hauptdatei sonst
+// über der Grenze von 1000 Zeilen läge (test/code_datei_groessen_test.dart).
+part of 'secure_keyboard.dart';
+
+/// Die Farben der Tastatur (0.11.0).
+///
+/// DER WEG: Die Tastatur holt ihre Farben nicht selbst aus dem Theme -
+/// sie bekommt sie von oben (der Einstellung). So verändert sie das
+/// Theme der anderen Bildschirme nicht.
+class _TastaturFarben {
+  const _TastaturFarben({
+    required this.hintergrund,
+    required this.taste,
+    required this.aktion,
+    required this.aktiv,
+    required this.text,
+    required this.aktivText,
+    required this.enter,
+    required this.enterText,
+  });
+
+  /// Der Hintergrund der Tastatur.
+  final Color hintergrund;
+
+  /// Die Farbe einer Taste.
+  final Color taste;
+
+  /// Die Farbe einer Funktionstaste (Umschaltung, Ziffern, Löschen).
+  final Color aktion;
+
+  /// Die Farbe einer aktiven Taste (Umschaltung).
+  final Color aktiv;
+
+  /// Der Text auf den Tasten.
+  final Color text;
+
+  /// Der Text auf einer aktiven Taste.
+  final Color aktivText;
+
+  /// Die Farbe der Eingabetaste.
+  final Color enter;
+
+  /// Der Text auf der Eingabetaste.
+  final Color enterText;
+}
+
+/// Eine einzelne Taste. Die [flex] bestimmt, wie breit sie wird
+/// (die Leertaste ist breiter als ein Buchstabe).
+class _KeyCap extends StatefulWidget {
+  const _KeyCap({
+    required this.child,
+    required this.onTap,
+    required this.label,
+    required this.farben,
+    required this.hoehe,
+    this.flex = 1,
+    this.active = false,
+    this.aktion = false,
+    this.enter = false,
+    this.onLongPress,
+    this.repeatOnHold = false,
+  });
+
+  final Widget child;
+  final VoidCallback? onTap;
+
+  /// Vorlesetext für den Screenreader (Barrierefreiheit).
+  final String label;
+
+  final int flex;
+
+  /// Hervorgehobene Taste (aktive Umschaltung).
+  final bool active;
+
+  /// Eine Funktionstaste (Umschaltung, Ziffern, Löschen).
+  final bool aktion;
+
+  /// Die Eingabetaste (sie ist die Akzentfarbe).
+  final bool enter;
+
+  /// Die Farben der Tastatur (kommen von oben - die Tastatur hängt
+  /// sich nicht selbst um).
+  final _TastaturFarben Function(BuildContext context) farben;
+
+  /// Die Höhe dieser Taste (0.11.0 ziehbar über den Griff - Standard
+  /// 46 Pixel wie die Systemtastatur).
+  final double hoehe;
+
+  /// Langdruck: bekommt den Kontext der Taste selbst (für die
+  /// Alternativ-Auswahl über der Taste).
+  final void Function(BuildContext context)? onLongPress;
+
+  /// Halten wiederholt [onTap] (die Löschen-Taste wie beim System).
+  final bool repeatOnHold;
+
+  @override
+  State<_KeyCap> createState() => _KeyCapState();
+}
+
+class _KeyCapState extends State<_KeyCap> {
+  /// Die Startverzögerung, bevor das Halten zu wiederholen beginnt.
+  static const _halteVerzoegerung = Duration(milliseconds: 400);
+
+  /// Das Tempo der Wiederholung beim Halten.
+  static const _halteTempo = Duration(milliseconds: 60);
+
+  Timer? _halteStart;
+  Timer? _halteWiederholung;
+
+  /// Halten beginnt: nach der Verzögerung läuft [onTap] im Takt.
+  void _starteWiederholung() {
+    if (!widget.repeatOnHold || widget.onTap == null) return;
+    _stoppeWiederholung();
+    _halteStart = Timer(_halteVerzoegerung, () {
+      _halteWiederholung = Timer.periodic(_halteTempo, (_) {
+        widget.onTap?.call();
+      });
+    });
+  }
+
+  void _stoppeWiederholung() {
+    _halteStart?.cancel();
+    _halteStart = null;
+    _halteWiederholung?.cancel();
+    _halteWiederholung = null;
+  }
+
+  @override
+  void dispose() {
+    _stoppeWiederholung();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = widget.farben(context);
+    final flaeche = widget.enter
+        ? palette.enter
+        : widget.aktion
+        ? palette.aktion
+        : widget.active
+        ? palette.aktiv
+        : palette.taste;
+    return Expanded(
+      flex: widget.flex,
+      child: Semantics(
+        button: true,
+        label: widget.label,
+        child: Padding(
+          // DER ABSTAND (27.11.2026): Die Systemtastatur lässt zwischen
+          // den Tasten etwas Luft - ohne sie kleben die Tasten
+          // aneinander und die Tastatur sieht aus wie eine Tabelle.
+          // Vertikal gibt der Abstand jetzt die Zeilenluft (die Höhe
+          // der Taste selbst steht in [hoehe]).
+          padding: const EdgeInsets.symmetric(horizontal: 3),
+          child: Listener(
+            // Halten (0.11.0): die Löschen-Taste löscht im Takt weiter,
+            // solange der Finger liegt - wie beim System. Der [Listener]
+            // liegt außerhalb der Geste-Erkennung, damit Tippen und
+            // Langdruck ungestört bleiben.
+            onPointerDown: (_) => _starteWiederholung(),
+            onPointerUp: (_) => _stoppeWiederholung(),
+            onPointerCancel: (_) => _stoppeWiederholung(),
+            child: SizedBox(
+              // DIE FESTE HÖHE (02.12.2026): 46 Pixel wie beim System -
+              // vorher wuchs die Taste mit ihrem Inhalt, Buchstaben-
+              // und Symbolzeilen hatten unterschiedliche Höhen, und die
+              // Tastatur wirkte zusammenhanglos ("grauenhaft"). Jetzt
+              // steht jede Taste auf derselben Grundlinie. Die Höhe ist
+              // seit 0.11.0 ziehbar (der Griff über der Tastatur).
+              height: widget.hoehe,
+              child: Material(
+                color: flaeche,
+                // Etwas rundere Ecken als vorher (8 -> 10): die Tasten
+                // sind jetzt höher, mit 8 wirkten sie gedrückt.
+                borderRadius: BorderRadius.circular(10),
+                // DER SCHATTEN: Die Tasten der Systemtastatur stehen
+                // reliefartig - vorher elevation 1 bei 25 % Schwarz,
+                // was bei der neuen Höhe verpuffte.
+                elevation: 2,
+                shadowColor: Colors.black.withValues(alpha: 0.3),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: widget.onTap,
+                  // Langdruck (0.11.0): die Alternativ-Zeichen über der
+                  // Taste (ä, é, ß, die Striche, ...). Der Kontext der
+                  // Taste selbst wandert mit - darüber wird die Auswahl
+                  // positioniert.
+                  onLongPress: widget.onLongPress == null
+                      ? null
+                      : () => widget.onLongPress!(context),
+                  child: Center(child: widget.child),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

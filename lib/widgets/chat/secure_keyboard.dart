@@ -1,7 +1,15 @@
+import 'dart:async';
+
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import 'package:thestia/l10n/app_strings.dart';
 import 'package:thestia/models/settings/tastatur_einstellungen.dart';
+
+// Die Taste selbst (_KeyCap) und ihre Farben liegen im eigenen Teil -
+// sonst l�ge die Hauptdatei �ber der Grenze von 1000 Zeilen
+// (test/code_datei_groessen_test.dart).
+part 'secure_keyboard_tasten.dart';
 
 /// Die eigene Bildschirmtastatur der App (v0.10.1).
 ///
@@ -46,9 +54,11 @@ class SecureKeyboard extends StatefulWidget {
     this.onEnter,
     this.onHide,
     this.onPaste,
+    this.onResize,
     this.layout,
     this.stil,
     this.farbe,
+    this.hoehe = 46,
     super.key,
   });
 
@@ -107,6 +117,29 @@ class SecureKeyboard extends StatefulWidget {
   /// dabei nichts.
   final VoidCallback? onPaste;
 
+  /// Die Höhe einer Taste in Pixeln (0.11.0, Standard 46).
+  ///
+  /// Der Nutzer kann sie mit dem Griff über der Tastatur ziehen -
+  /// kleiner heißt mehr Bildschirmplatz. Die Grenzen liegen bei
+  /// [minTasteHoehe] und [maxTasteHoehe].
+  final double hoehe;
+
+  /// Die neue Tastenhöhe, wenn der Nutzer am Griff zieht (oder den
+  /// Griff doppelt antippt = zurück auf den Standard).
+  ///
+  /// Der Eintrag wird von oben gespeichert (Einstellungen) und kommt
+  /// über [hoehe] wieder herein.
+  final ValueChanged<double>? onResize;
+
+  /// Die kleinste Tastenhöhe (mehr Bildschirmplatz geht nicht).
+  static const double minTasteHoehe = 32;
+
+  /// Die größte Tastenhöhe.
+  static const double maxTasteHoehe = 64;
+
+  /// Die Standard-Tastenhöhe (46 Pixel wie die Systemtastatur).
+  static const double standardTasteHoehe = 46;
+
   @override
   State<SecureKeyboard> createState() => _SecureKeyboardState();
 }
@@ -153,6 +186,156 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
 
   /// Emoji-Auswahl.
   bool _emoji = false;
+
+  /// Die Höhe einer Taste - ziehbar über den Griff (0.11.0).
+  late double _tastenHoehe;
+
+  /// Die offene Alternativ-Auswahl des Langdrucks (0.11.0).
+  OverlayEntry? _alternativenEintrag;
+
+  @override
+  void initState() {
+    super.initState();
+    _tastenHoehe = _begrenze(widget.hoehe);
+  }
+
+  @override
+  void didUpdateWidget(SecureKeyboard alt) {
+    super.didUpdateWidget(alt);
+    // Die Höhe kommt von oben (Einstellungen) - nur übernehmen, wenn
+    // sie sich wirklich geändert hat, sonst würde ein Griff-Zug
+    // überschrieben.
+    if (alt.hoehe != widget.hoehe) {
+      _tastenHoehe = _begrenze(widget.hoehe);
+    }
+  }
+
+  /// Die Tastenhöhe auf die Grenzen ziehen (32 bis 64 Pixel).
+  static double _begrenze(double hoehe) => hoehe
+      .clamp(SecureKeyboard.minTasteHoehe, SecureKeyboard.maxTasteHoehe)
+      .toDouble();
+
+  /// Die Alternativ-Zeichen für den Langdruck (0.11.0).
+  ///
+  /// Wie bei der Systemtastatur: lange auf "a" gedrückt zeigt "ä" und
+  /// die weiteren Varianten, lange auf "-" zeigt die Striche. Die
+  /// Auswahl liegt alles lokal in dieser Datei - kein Nachschlagewerk,
+  /// kein Netz, nichts verlässt den Bildschirm.
+  static const Map<String, List<String>> _alternativen = {
+    'a': ['ä', 'à', 'á', 'â', 'ã'],
+    'e': ['é', 'è', 'ê', 'ë'],
+    'i': ['ï', 'ì', 'í', 'î'],
+    'o': ['ö', 'ò', 'ó', 'ô', 'õ'],
+    'u': ['ü', 'ù', 'ú', 'û'],
+    's': ['ß', 'ś', 'š'],
+    'n': ['ñ', 'ń'],
+    'c': ['ç', 'č'],
+    'y': ['ý', 'ÿ'],
+    '.': ['…', '·', '•'],
+    '-': ['–', '—'],
+    '?': ['¿'],
+    '!': ['¡'],
+    '"': ['„', '“', '”'],
+    "'": ['‘', '’'],
+  };
+
+  /// Die Alternativ-Zeichen zu einer Taste (leer = keine Auswahl).
+  List<String> _alternativenFuer(String basis) {
+    final alts = _alternativen[basis.toLowerCase()];
+    if (alts == null) return const [];
+    if (basis == basis.toLowerCase()) return alts;
+    // Bei Großbuchstaben die Varianten mit - wo es ein einzelnes
+    // Zeichen gibt (das "ß" bleibt: "SS" wäre ein Doppelzeichen).
+    return [
+      for (final alt in alts)
+        alt.toUpperCase().length == 1 ? alt.toUpperCase() : alt,
+    ];
+  }
+
+  /// Zeigt die Alternativ-Zeichen über der Taste (Langdruck).
+  void _zeigeAlternativen(BuildContext taste, String basis) {
+    final alts = _alternativenFuer(basis);
+    if (alts.isEmpty) return;
+    _versteckeAlternativen();
+
+    // Die Position der Taste holen, die Auswahl darüber legen - an
+    // den Bildschirmrand geklemmt, damit nichts abgeschnitten wird.
+    final box = taste.findRenderObject()! as RenderBox;
+    final position = box.localToGlobal(Offset.zero);
+    final bildschirm = MediaQuery.sizeOf(taste);
+    const kachel = 48.0;
+    final popupBreite = alts.length * kachel;
+    final x = (position.dx + box.size.width / 2 - popupBreite / 2).clamp(
+      4.0,
+      (bildschirm.width - popupBreite - 4).clamp(4.0, bildschirm.width),
+    );
+    // Über der Taste; wenn oben kein Platz ist, darunter.
+    var y = position.dy - kachel - 8;
+    if (y < 4) y = position.dy + box.size.height + 4;
+
+    late final OverlayEntry eintrag;
+    eintrag = OverlayEntry(
+      builder: (context) => GestureDetector(
+        // Durchsichtig: ein Tippen auf eine Taste darunter schließt
+        // die Auswahl UND tippt die Taste - wie beim System.
+        behavior: HitTestBehavior.translucent,
+        onTap: _versteckeAlternativen,
+        child: Stack(
+          children: [
+            Positioned(
+              left: x,
+              top: y,
+              child: Material(
+                elevation: 8,
+                color: _farben(context).aktion,
+                borderRadius: BorderRadius.circular(10),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final alt in alts)
+                      InkWell(
+                        onTap: () {
+                          widget.onCharacter(alt);
+                          _versteckeAlternativen();
+                        },
+                        borderRadius: BorderRadius.circular(10),
+                        child: SizedBox(
+                          width: kachel,
+                          height: kachel,
+                          child: Center(
+                            child: Text(
+                              alt,
+                              style: TextStyle(
+                                fontSize: 22,
+                                color: _farben(context).text,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    _alternativenEintrag = eintrag;
+    Overlay.of(taste).insert(eintrag);
+  }
+
+  /// Die Auswahl schließen (und aus dem Overlay entfernen).
+  void _versteckeAlternativen() {
+    _alternativenEintrag?.remove();
+    _alternativenEintrag = null;
+  }
+
+  @override
+  void dispose() {
+    _versteckeAlternativen();
+    super.dispose();
+  }
 
   /// Deutsche QWERTZ-Belegung: das "y" steht unten, das "z" oben.
   ///
@@ -346,22 +529,31 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
     child: Row(children: children),
   );
 
-  Widget _charCap(String c) => _KeyCap(
-    label: c,
-    farben: _farben,
-    onTap: () => widget.onCharacter(c),
-    child: Text(
-      c,
-      style: TextStyle(
-        // DIE SCHRIFT (27.11.2026): Die Buchstaben der Systemtastatur
-        // sind groß und normal gewichtet - vorher waren sie klein und
-        // fett, das sah nach Tabelle aus.
-        fontSize: 22,
-        fontWeight: FontWeight.w400,
-        color: _farben(context).text,
+  Widget _charCap(String c) {
+    final alts = _alternativenFuer(c);
+    return _KeyCap(
+      label: c,
+      farben: _farben,
+      hoehe: _tastenHoehe,
+      onTap: () => widget.onCharacter(c),
+      // Langdruck zeigt die Alternativ-Zeichen (ä, é, ß, ...) - nur wo
+      // es überhaupt welche gibt.
+      onLongPress: alts.isEmpty
+          ? null
+          : (taste) => _zeigeAlternativen(taste, c),
+      child: Text(
+        c,
+        style: TextStyle(
+          // DIE SCHRIFT (27.11.2026): Die Buchstaben der Systemtastatur
+          // sind groß und normal gewichtet - vorher waren sie klein und
+          // fett, das sah nach Tabelle aus.
+          fontSize: 22,
+          fontWeight: FontWeight.w400,
+          color: _farben(context).text,
+        ),
       ),
-    ),
-  );
+    );
+  }
 
   Widget _actionCap({
     required IconData icon,
@@ -369,12 +561,15 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
     required VoidCallback? onTap,
     bool active = false,
     bool enter = false,
+    bool repeat = false,
   }) {
     final palette = _farben(context);
     return _KeyCap(
       label: label,
       farben: _farben,
+      hoehe: _tastenHoehe,
       onTap: onTap,
+      repeatOnHold: repeat,
       active: active,
       // Die Funktionstasten (Umschaltung, Ziffern, Löschen) haben ihre
       // eigene Farbe - wie beim System. Die Eingabetaste ist die
@@ -424,6 +619,54 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
     ),
   );
 
+  /// Der Griff über der Tastatur (0.11.0).
+  ///
+  /// Der Wunsch des Betreibers: "ziehbar, mehr Bildschirmplatz". Hoch-
+  /// oder runterziehen ändert die Tastenhöhe (32 bis 64 Pixel),
+  /// doppelt tippen setzt zurück auf den Standard. Der Zug wird beim
+  /// Loslassen gespeichert - die Tastatur selbst bleibt privat, es
+  /// verlässt nur die Zahl den Bildschirm, kein Text.
+  Widget _griff(BuildContext context) {
+    final griffFarbe = _farben(context).text.withValues(alpha: 0.4);
+    return Semantics(
+      button: true,
+      label: L10n.t(context, 'keyboard.resize'),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        // Der Zug soll SOFORT am Finger kleben: mit dem Standard
+        // ("start") würde der erste Zentimeter verschluckt, bis die
+        // Geste als Ziehen anerkannt ist.
+        dragStartBehavior: DragStartBehavior.down,
+        onVerticalDragUpdate: (details) {
+          // Nach oben ziehen = größer (wie beim System).
+          setState(() {
+            _tastenHoehe = _begrenze(_tastenHoehe - details.delta.dy);
+          });
+        },
+        onVerticalDragEnd: (_) => widget.onResize?.call(_tastenHoehe),
+        onDoubleTap: () {
+          setState(() {
+            _tastenHoehe = SecureKeyboard.standardTasteHoehe;
+          });
+          widget.onResize?.call(_tastenHoehe);
+        },
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Center(
+            child: Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: griffFarbe,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final rows = <Widget>[];
@@ -468,6 +711,7 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
               icon: Icons.backspace_outlined,
               label: L10n.t(context, 'keyboard.backspace'),
               onTap: widget.onBackspace,
+              repeat: true,
             ),
             _actionCap(
               icon: Icons.keyboard_return,
@@ -500,6 +744,7 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
               icon: Icons.backspace_outlined,
               label: L10n.t(context, 'keyboard.backspace'),
               onTap: widget.onBackspace,
+              repeat: true,
             ),
             _actionCap(
               icon: Icons.keyboard_return,
@@ -541,6 +786,7 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
           flex: 4,
           label: L10n.t(context, 'keyboard.space'),
           farben: _farben,
+          hoehe: _tastenHoehe,
           onTap: () => widget.onCharacter(' '),
           // SICHTBAR LEER wie beim System (02.12.2026): Auf der
           // breitesten Taste stand das Wort "Leertaste" gedruckt -
@@ -557,138 +803,9 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
         top: false,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(4, 4, 4, 4),
-          child: Column(mainAxisSize: MainAxisSize.min, children: rows),
-        ),
-      ),
-    );
-  }
-}
-
-/// Die Farben der Tastatur (0.11.0).
-///
-/// DER WEG: Die Tastatur holt ihre Farben nicht selbst aus dem Theme -
-/// sie bekommt sie von oben (der Einstellung). So verändert sie das
-/// Theme der anderen Bildschirme nicht.
-class _TastaturFarben {
-  const _TastaturFarben({
-    required this.hintergrund,
-    required this.taste,
-    required this.aktion,
-    required this.aktiv,
-    required this.text,
-    required this.aktivText,
-    required this.enter,
-    required this.enterText,
-  });
-
-  /// Der Hintergrund der Tastatur.
-  final Color hintergrund;
-
-  /// Die Farbe einer Taste.
-  final Color taste;
-
-  /// Die Farbe einer Funktionstaste (Umschaltung, Ziffern, Löschen).
-  final Color aktion;
-
-  /// Die Farbe einer aktiven Taste (Umschaltung).
-  final Color aktiv;
-
-  /// Der Text auf den Tasten.
-  final Color text;
-
-  /// Der Text auf einer aktiven Taste.
-  final Color aktivText;
-
-  /// Die Farbe der Eingabetaste.
-  final Color enter;
-
-  /// Der Text auf der Eingabetaste.
-  final Color enterText;
-}
-
-/// Eine einzelne Taste. Die [flex] bestimmt, wie breit sie wird
-/// (die Leertaste ist breiter als ein Buchstabe).
-class _KeyCap extends StatelessWidget {
-  const _KeyCap({
-    required this.child,
-    required this.onTap,
-    required this.label,
-    required this.farben,
-    this.flex = 1,
-    this.active = false,
-    this.aktion = false,
-    this.enter = false,
-  });
-
-  final Widget child;
-  final VoidCallback? onTap;
-
-  /// Vorlesetext für den Screenreader (Barrierefreiheit).
-  final String label;
-
-  final int flex;
-
-  /// Hervorgehobene Taste (aktive Umschaltung).
-  final bool active;
-
-  /// Eine Funktionstaste (Umschaltung, Ziffern, Löschen).
-  final bool aktion;
-
-  /// Die Eingabetaste (sie ist die Akzentfarbe).
-  final bool enter;
-
-  /// Die Farben der Tastatur (kommen von oben - die Tastatur hängt
-  /// sich nicht selbst um).
-  final _TastaturFarben Function(BuildContext context) farben;
-
-  /// Die feste Höhe jeder Taste (Systemtastatur: rund 46 dp).
-  static const double _tasteHoehe = 46;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = farben(context);
-    final flaeche = enter
-        ? palette.enter
-        : aktion
-        ? palette.aktion
-        : active
-        ? palette.aktiv
-        : palette.taste;
-    return Expanded(
-      flex: flex,
-      child: Semantics(
-        button: true,
-        label: label,
-        child: Padding(
-          // DER ABSTAND (27.11.2026): Die Systemtastatur lässt zwischen
-          // den Tasten etwas Luft - ohne sie kleben die Tasten
-          // aneinander und die Tastatur sieht aus wie eine Tabelle.
-          // Vertikal gibt der Abstand jetzt die Zeilenluft (die Höhe
-          // der Taste selbst steht in [_tasteHoehe]).
-          padding: const EdgeInsets.symmetric(horizontal: 3),
-          child: SizedBox(
-            // DIE FESTE HÖHE (02.12.2026): 46 Pixel wie beim System -
-            // vorher wuchs die Taste mit ihrem Inhalt, Buchstaben-
-            // und Symbolzeilen hatten unterschiedliche Höhen, und die
-            // Tastatur wirkte zusammenhanglos ("grauenhaft"). Jetzt
-            // steht jede Taste auf derselben Grundlinie.
-            height: _tasteHoehe,
-            child: Material(
-              color: flaeche,
-              // Etwas rundere Ecken als vorher (8 -> 10): die Tasten
-              // sind jetzt höher, mit 8 wirkten sie gedrückt.
-              borderRadius: BorderRadius.circular(10),
-              // DER SCHATTEN: Die Tasten der Systemtastatur stehen
-              // reliefartig - vorher elevation 1 bei 25 % Schwarz,
-              // was bei der neuen Höhe verpuffte.
-              elevation: 2,
-              shadowColor: Colors.black.withValues(alpha: 0.3),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                onTap: onTap,
-                child: Center(child: child),
-              ),
-            ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [_griff(context), ...rows],
           ),
         ),
       ),

@@ -291,6 +291,13 @@ class AppSettings {
   /// nur benutzt, wenn [tastaturStil] auf "eigeneFarbe" steht.
   final int? tastaturFarbe;
 
+  /// Die Höhe einer Taste der eigenen Tastatur (0.11.0) in Pixeln.
+  ///
+  /// Null bedeutet "Standard" (46 Pixel wie die Systemtastatur). Der
+  /// Nutzer zieht den Griff über der Tastatur kleiner (mehr
+  /// Bildschirmplatz) oder größer - die Grenzen liegen bei 32 und 64.
+  final int? tastaturHoehe;
+
   /// Die Einstellung "Nachricht überdenken" in der Form, in der die
   /// Oberfläche sie braucht.
   ///
@@ -386,6 +393,7 @@ class AppSettings {
     this.tastaturBelegung = 'wieApp',
     this.tastaturStil = 'wieApp',
     this.tastaturFarbe,
+    this.tastaturHoehe,
   });
 
   /// Standard-Einstellungen für einen neuen Nutzer.
@@ -478,6 +486,7 @@ class AppSettings {
       tastaturBelegung: _nurText(json, 'tastaturBelegung') ?? 'wieApp',
       tastaturStil: _nurText(json, 'tastaturStil') ?? 'wieApp',
       tastaturFarbe: intOf(json, ['tastaturFarbe']),
+      tastaturHoehe: intOf(json, ['tastaturHoehe']),
     );
   }
 
@@ -555,6 +564,7 @@ class AppSettings {
     'tastaturBelegung': tastaturBelegung,
     'tastaturStil': tastaturStil,
     'tastaturFarbe': tastaturFarbe,
+    'tastaturHoehe': tastaturHoehe,
   };
 
   /// Immutabele Kopie mit veränderten Werten.
@@ -574,6 +584,10 @@ class AppSettings {
   /// Sentinel für [tastaturFarbe]: null bedeutet "Farbe löschen"
   /// (zurück auf keine eigene Farbe).
   static const _tastaturFarbeUnset = Object();
+
+  /// Sentinel für [tastaturHoehe]: null bedeutet "Höhe löschen"
+  /// (zurück auf den Standard).
+  static const _tastaturHoeheUnset = Object();
 
   /// Sentinel für [ruhemodusBis]: null bedeutet "der Ruhemodus ist
   /// vorbei" (der Nutzer hat ihn beendet).
@@ -631,6 +645,7 @@ class AppSettings {
     String? tastaturBelegung,
     String? tastaturStil,
     Object? tastaturFarbe = _tastaturFarbeUnset,
+    Object? tastaturHoehe = _tastaturHoeheUnset,
     Object? ruhemodusBis = _ruhemodusBisUnset,
   }) {
     return AppSettings(
@@ -708,6 +723,9 @@ class AppSettings {
       tastaturFarbe: identical(tastaturFarbe, _tastaturFarbeUnset)
           ? this.tastaturFarbe
           : tastaturFarbe as int?,
+      tastaturHoehe: identical(tastaturHoehe, _tastaturHoeheUnset)
+          ? this.tastaturHoehe
+          : tastaturHoehe as int?,
     );
   }
 }

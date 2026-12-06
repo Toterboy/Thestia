@@ -29,4 +29,10 @@ extension TastaturSettings on SettingsNotifier {
   Future<void> setTastaturFarbe(int? farbe) async {
     await setzeTastaturWerte(farbe: farbe, farbeSetzen: true);
   }
+
+  /// Die Höhe einer Taste (32 bis 64 Pixel); null = zurück auf den
+  /// Standard (46 Pixel).
+  Future<void> setTastaturHoehe(int? hoehe) async {
+    await setzeTastaturWerte(hoehe: hoehe, hoeheSetzen: true);
+  }
 }

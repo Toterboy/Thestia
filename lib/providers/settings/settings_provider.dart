@@ -907,11 +907,14 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
     String? stil,
     int? farbe,
     bool farbeSetzen = false,
+    int? hoehe,
+    bool hoeheSetzen = false,
   }) async {
     state = state.copyWith(
       tastaturBelegung: belegung,
       tastaturStil: stil,
       tastaturFarbe: farbeSetzen ? farbe : state.tastaturFarbe,
+      tastaturHoehe: hoeheSetzen ? hoehe : state.tastaturHoehe,
     );
     await _persist();
   }

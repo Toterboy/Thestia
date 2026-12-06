@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:thestia/l10n/app_strings.dart';
 import 'package:thestia/models/settings/tastatur_einstellungen.dart';
 import 'package:thestia/providers/settings/settings_provider.dart';
+import 'package:thestia/widgets/chat/secure_keyboard.dart';
 
 /// Die Einstellungen der eigenen Tastatur (0.11.0).
 ///
@@ -84,6 +85,42 @@ class TastaturEinstellungen extends ConsumerWidget {
               ),
             ],
           ),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          L10n.t(context, 'keyboard.size'),
+          style: Theme.of(context).textTheme.bodyMedium,
+        ),
+        Row(
+          children: <Widget>[
+            // Die Tastenhöhe (0.11.0): kleiner = mehr Bildschirmplatz.
+            // Der Regler ist nur der zweite Weg - am Griff über der
+            // Tastatur geht es direkt im Chat.
+            Expanded(
+              child: Slider(
+                value:
+                    (settings.tastaturHoehe ??
+                            SecureKeyboard.standardTasteHoehe)
+                        .toDouble()
+                        .clamp(
+                          SecureKeyboard.minTasteHoehe,
+                          SecureKeyboard.maxTasteHoehe,
+                        )
+                        .toDouble(),
+                min: SecureKeyboard.minTasteHoehe,
+                max: SecureKeyboard.maxTasteHoehe,
+                divisions: 8,
+                label:
+                    '${settings.tastaturHoehe ?? SecureKeyboard.standardTasteHoehe}',
+                onChanged: (v) => notifier.setTastaturHoehe(v.round()),
+              ),
+            ),
+            IconButton(
+              tooltip: L10n.t(context, 'keyboard.sizeReset'),
+              icon: const Icon(Icons.restart_alt),
+              onPressed: () => notifier.setTastaturHoehe(null),
+            ),
+          ],
         ),
         const SizedBox(height: 12),
         Text(
