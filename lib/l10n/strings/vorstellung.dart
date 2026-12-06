@@ -247,9 +247,7 @@ const Map<String, Map<String, String>> stringsVorstellung = {
     'interests.hideOneBtn': 'Remove from list',
     'interests.hideSelected': 'Hide ({n})',
     'interests.likeBack': 'Like back',
-    'interests.likeBackDone':
-        'Your like reached {name}. A spark forms as soon as they like you '
-        'too.',
+
     'interests.likeDaysAgo': 'Sent {days} days ago',
     'interests.likeDeclined': 'Like from {name} declined.',
     'interests.likeIgnored': '{name} is hidden.',
