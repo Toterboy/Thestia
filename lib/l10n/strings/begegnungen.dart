@@ -133,14 +133,17 @@ const Map<String, Map<String, String>> stringsBegegnungen = {
     'meet.metBtn': 'Wir haben uns getroffen',
     'meet.metTitle': 'Schön, dass ihr euch getroffen habt! 🎉',
     // Der Ruhemodus nach dem Treffen (Plan 0.11.0).
+    // TEXT (07.12.2026, Betreiberbefund): Der Knopf klang gestelzt
+    // (die App wurde dabei personifiziert), und der Grußsatz zum
+    // Treffen passte zeitlich nicht - er kam nach dem Treffen. Jetzt
+    // schlicht und richtig zeitlich: der Knopf sagt, was er tut.
     'meet.ruheBody':
-        'Thestia schweigt bis morgen - keine Benachrichtigungen, kein '
-        'Drängen. Genießt die Zeit zusammen.',
-    'meet.ruheBtn': 'Thestia schweigt bis morgen',
+        'Bis morgen werden keine Benachrichtigungen mehr geschickt '
+        'und nicht nachgefragt.',
+    'meet.ruheBtn': 'Thestia bis morgen stummschalten',
     'meet.ruheTitle': 'Ruhemodus an',
     'meet.ruheEndBtn': 'Ruhe beenden',
-    'meet.ruheAktiv':
-        'Thestia schweigt gerade (bis {zeit}) - keine Benachrichtigungen.',
+    'meet.ruheAktiv': 'Stumm bis {zeit} - es kommen keine Benachrichtigungen.',
     'meet.noThanks': 'Doch lieber nicht',
     'meet.noteHint': 'Notiz (z. B. "Samstag, 15 Uhr, Café X")',
     'meet.planningTitle': 'Ihr wollt euch treffen! 🎉',
@@ -326,14 +329,11 @@ const Map<String, Map<String, String>> stringsBegegnungen = {
     'meet.metBtn': 'We have met',
     'meet.metTitle': 'Great that you met! 🎉',
     // The quiet mode after the meeting (plan 0.11.0).
-    'meet.ruheBody':
-        'Thestia stays quiet until tomorrow - no notifications, no '
-        'nagging. Enjoy the time together.',
-    'meet.ruheBtn': 'Thestia stays quiet until tomorrow',
+    'meet.ruheBody': 'Until tomorrow: no more notifications and no nudges.',
+    'meet.ruheBtn': 'Mute Thestia until tomorrow',
     'meet.ruheTitle': 'Quiet mode on',
     'meet.ruheEndBtn': 'End the quiet',
-    'meet.ruheAktiv':
-        'Thestia is quiet right now (until {zeit}) - no notifications.',
+    'meet.ruheAktiv': 'Muted until {zeit} - no notifications will arrive.',
     'meet.noThanks': 'Rather not',
     'meet.noteHint': 'Note (e.g. "Saturday, 3pm, café X")',
     'meet.planningTitle': 'You want to meet! 🎉',
