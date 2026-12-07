@@ -55,16 +55,47 @@ class LocationVerificationService {
       if (!granted) return null;
     }
 
+    final frisch = await frischerFix();
+    if (frisch != null) return aufRaster(frisch);
+
+    // OHNE DAUER-GPS (07.12.2026, Betreiber: "Standort kann nicht
+    // richtig gespeichert werden. Speicherung sinnvoll, wenn GPS
+    // nicht dauerhaft aktiv."): Kommt gerade kein frischer Fix
+    // zustande (GPS aus, im Haus, Zeitlimit), zählt die zuletzt
+    // bekannte Position. Auch sie wird auf das 5-km-Raster gesetzt -
+    // die Privatsphäre-Regel bleibt dieselbe.
+    final bekannt = await letzterStand();
+    return bekannt == null ? null : aufRaster(bekannt);
+  }
+
+  /// Der frische Fix (bis 10 Sekunden).
+  ///
+  /// AUSGELAGERT, damit der Test ihn ersetzen kann - der Plugin-Kanal
+  /// des Geräts ist im Test nicht da.
+  @visibleForTesting
+  Future<Position?> frischerFix() async {
     try {
-      final position = await Geolocator.getCurrentPosition(
+      return await Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(
           accuracy: LocationAccuracy.medium,
           timeLimit: Duration(seconds: 10),
         ),
       );
-      return aufRaster(position);
     } catch (e) {
-      debugPrint('[LocationVerification] Fehler beim Standortabruf: $e');
+      debugPrint('[LocationVerification] Kein frischer Fix: $e');
+      return null;
+    }
+  }
+
+  /// Die zuletzt bekannte Position (ohne GPS-Aktivierung).
+  ///
+  /// AUSGELAGERT wie [frischerFix].
+  @visibleForTesting
+  Future<Position?> letzterStand() async {
+    try {
+      return await Geolocator.getLastKnownPosition();
+    } catch (e) {
+      debugPrint('[LocationVerification] Auch kein letzter Stand: $e');
       return null;
     }
   }
