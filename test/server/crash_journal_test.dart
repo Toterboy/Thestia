@@ -21,16 +21,24 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:thestia/services/server/crash_journal.dart';
 
+import '../support/plugin_mocks.dart';
+
 void main() {
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
     SharedPreferences.setMockInitialValues(<String, Object>{});
     await SharedPreferences.getInstance();
+    // VERSCHLÜSSELTE ABLAGE (07.12.2026): das Journal liegt jetzt im
+    // Keystore-Speicher - der Test braucht dessen Plugin-Mock.
+    mockKeystore();
   });
 
   setUp(() async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     await SharedPreferences.getInstance();
+    // VERSCHLÜSSELTE ABLAGE (07.12.2026): das Journal liegt jetzt im
+    // Keystore-Speicher - der Test braucht dessen Plugin-Mock.
+    mockKeystore();
   });
 
   group('Die Redigierung', () {

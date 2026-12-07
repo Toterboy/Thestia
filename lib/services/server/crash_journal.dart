@@ -3,6 +3,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:thestia/services/storage/local_storage.dart';
 
 /// Lokales Crash-Journal (v0.8.0, datenschutzfreundlich):
 ///
@@ -51,21 +52,36 @@ class CrashJournal {
   /// Deshalb wird jetzt vor dem Speichern redigiert. Was NICHT
   /// redigiert wird: der Fehlertyp und die Stackform (Zeilennummern,
   /// Klassen) - denn nur damit ist der Absturz überhaupt zuzuordnen.
+  /// Verschlüsselter Zugang zum Speicher.
+  ///
+  /// VERSCHLÜSSELT (07.12.2026, Betreiber: "Alle Daten sollen überall
+  /// verschlüsselt sein und auch die Speicherung soll verschlüsselt
+  /// stattfinden."): Der Absturz-Bericht kann Text-Fetzen enthalten -
+  /// er liegt ab jetzt im Keystore-Speicher, nicht mehr im Klartext
+  /// der SharedPreferences. Alte Klartext-Werte werden mitgenommen.
+  static Future<LocalStorage> _speicher() async {
+    final storage = SecurePreferencesStorage();
+    final prefs = await SharedPreferences.getInstance();
+    await storage.migrateStringFrom(prefs, _key);
+    await storage.migrateStringFrom(prefs, '${_key}_stack');
+    return storage;
+  }
+
   static Future<void> capture(Object error, StackTrace? stack) async {
     // Journal ist best-effort - niemals wegen eines Journals crashen.
     await bestEffort('_redigiere.substring', () async {
-      final prefs = await SharedPreferences.getInstance();
+      final storage = await _speicher();
       final stackText = (stack?.toString() ?? '')
           .split('\n')
           .take(12)
           .join('\n');
-      await prefs.setString(
+      await storage.saveString(
         _key,
         _redigiere(
           error.toString(),
         ).substring(0, _redigiere(error.toString()).length.clamp(0, 400)),
       );
-      await prefs.setString(
+      await storage.saveString(
         '${_key}_stack',
         _redigiere(
           stackText,
@@ -128,8 +144,8 @@ class CrashJournal {
   /// Liefert die Kurzbeschreibung des letzten Absturzes oder `null`.
   static Future<String?> readLastCrash() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      return prefs.getString(_key);
+      final storage = await _speicher();
+      return await storage.getString(_key);
     } catch (_) {
       return null;
     }
@@ -142,9 +158,9 @@ class CrashJournal {
   /// Nach dem Behandeln aufräumen (bestätigt oder verworfen).
   static Future<void> clear() async {
     await bestEffort('remove', () async {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.remove(_key);
-      await prefs.remove('${_key}_stack');
+      final storage = await _speicher();
+      await storage.remove(_key);
+      await storage.remove('${_key}_stack');
     });
   }
 }
