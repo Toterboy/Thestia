@@ -320,7 +320,31 @@ void main() {
       );
     });
 
-    testWidgets('der Moduswechsel bringt die Wahl zurück', (tester) async {
+    testWidgets('ein Kandidat mit Text-Vorstellung zeigt den Text', (
+      tester,
+    ) async {
+      server.rpcAntworten['get_find_match_candidates'] = <dynamic>[
+        _kandidat(
+          id: 'kandidat-1',
+          name: 'Mira',
+          vorstellung: 'Ich reise gern und koche gern.',
+          audio: null,
+        ),
+      ];
+      await zeigeScreen(tester);
+      await zeigeKandidaten(tester);
+
+      expect(
+        find.text('Ich reise gern und koche gern.'),
+        findsOneWidget,
+        reason:
+            'Betreiberbefund (07.12.2026): "die Vorstellungen von '
+            'anderen werden nicht angezeigt" - die Karte zeigt den '
+            'Text der Vorstellung, sobald der Server ihn liefert.',
+      );
+    });
+
+    testWidgets('der Zurück-Pfeil bringt die Wahl zurück', (tester) async {
       server.rpcAntworten['get_find_match_candidates'] = <dynamic>[
         _kandidat(id: 'kandidat-1', name: 'Mira'),
       ];
@@ -328,7 +352,12 @@ void main() {
       await zeigeKandidaten(tester);
 
       expect(find.text(L10n.tWithoutContext('fymb.choiceTitle')), findsNothing);
-      await tester.tap(find.byIcon(Icons.swap_horiz));
+      // BEFUND (07.12.2026): der Wechsel-Knopf rechts ist weg - der
+      // Zurück geht eine Ebene zurück (Deck -> Wahl). Im Test gibt es
+      // keine AppBar-Zurück-Taste (der Screen ist dort die Startseite),
+      // deshalb derselbe Weg wie dort: Navigator.maybePop.
+      final nav = tester.state<NavigatorState>(find.byType(Navigator));
+      await nav.maybePop();
       await tester.pump();
 
       expect(tester.takeException(), isNull);
@@ -336,8 +365,8 @@ void main() {
         find.text(L10n.tWithoutContext('fymb.choiceTitle')),
         findsOneWidget,
         reason:
-            'Der Wechsel muss die Wahl zurückbringen - sonst sieht man '
-            'nur noch Kandidaten und kommt nicht an die Kategorien.',
+            'Der Zurück-Pfeil geht nur EINE Ebene zurück: vom Deck in '
+            'die Wahl - nicht gleich raus aus Find your Spark.',
       );
     });
 

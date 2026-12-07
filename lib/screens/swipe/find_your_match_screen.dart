@@ -248,15 +248,10 @@ class _FindYourMatchScreenState extends ConsumerState<FindYourMatchScreen> {
               tooltip: L10n.t(context, 'match.editIntro'),
               onPressed: _oeffneEditor,
             ),
-          // Der Knopf steht nur dort, wo er etwas bewirkt: in der
-          // WAHL gibt es nichts zu wechseln (BEFUND 09.11.2026:
-          // "Der Pfeile Button bei Find your Spark macht nichts").
-          if (!_showIntroSetup && !_showChoice)
-            IconButton(
-              icon: const Icon(Icons.swap_horiz),
-              tooltip: L10n.t(context, 'fymb.switchMode'),
-              onPressed: () => setState(() => _showChoice = true),
-            ),
+          // BEFUND (07.12.2026, Betreiber): "Der Button mit den beiden
+          // Pfeilen rechts weg." Der Wechsel-Knopf (swap_horiz) ist
+          // damit raus - der Zurück-Pfeil links geht eine Ebene zurück
+          // (Deck -> Wahl) und übernimmt seine Aufgabe.
         ],
       ),
       // DER ZURÜCK-WEG (BEFUND 09.11.2026, Betreiber): "Der
@@ -272,15 +267,19 @@ class _FindYourMatchScreenState extends ConsumerState<FindYourMatchScreen> {
       // Pop ab und schließt nur den Editor. Der Screen selbst bleibt
       // stehen; erst der nächste Zurück geht eine Ebene weiter.
       body: PopScope(
-        // ZURÜCK IM EDITOR (Punkt 10 der Betreiber-Liste,
-        // 03.12.2026): Solange der Editor offen ist, fängt der Screen
-        // den Pop ab. UNVERÄNDERT ist: ohne eigene Eingabe schließt
-        // sich der Editor direkt (die alte Regel vom 09.11.2026).
-        // NEU: mit eigenen Änderungen wird gefragt - wie im
-        // Profil-Editor, sonst ist die Vorstellung weg.
-        canPop: !_showIntroSetup,
+        // ZURÜCK IN EBENEN (07.12.2026, Betreiber: "der Pfeil links soll
+        // nur einen statt zwei Screens zurück gehen"):
+        //   * Editor offen -> der Pop schließt den Editor,
+        //   * Deck offen -> der Pop geht ZURÜCK IN DIE WAHL,
+        //   * Wahl sichtbar -> der Pop verlässt den Screen.
+        canPop: _showChoice && !_showIntroSetup,
         onPopInvokedWithResult: (didPop, _) async {
           if (didPop) return;
+          if (!_showIntroSetup) {
+            // Deck -> Wahl: eine Ebene zurück.
+            setState(() => _showChoice = true);
+            return;
+          }
           if (!_istDreckig()) {
             setState(() => _showIntroSetup = false);
             return;

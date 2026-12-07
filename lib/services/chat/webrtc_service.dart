@@ -85,8 +85,9 @@ abstract class WebRtcBasis {
 
   /// Sichert, dass der Signal-Kanal eines Paars offen ist (Signal-Teil).
   ///
-  /// [praesenz]: true = nicht warten (der Kanal wird im Hintergrund
-  /// offen, kein Zeitgeber bleibt stehen - wichtig für Tests).
+  /// Beim Präsenz-Aufbau wird nicht gewartet: der Kanal wird im
+  /// Hintergrund offen, kein Zeitgeber bleibt stehen (wichtig für
+  /// Tests und für das schnelle Nachziehen vieler Kanäle).
   Future<void> _kanalSichern(
     String myUserId,
     String peerId, {

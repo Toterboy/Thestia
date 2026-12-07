@@ -72,7 +72,7 @@ class P2pLebenszyklus extends WidgetsBindingObserver {
       ).praezenzStarten(myUserId: myId, peerIds: peerIds.toList());
     } catch (e) {
       if (kDebugMode) {
-        debugPrint('[P2P-Praesenz] Die Kanäle bleiben zu: $e');
+        debugPrint('[P2P-Präsenz] Die Kanäle bleiben zu: $e');
       }
     }
   }
