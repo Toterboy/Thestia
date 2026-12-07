@@ -54,6 +54,10 @@ const Map<String, Map<String, String>> stringsChat = {
     'chat.callStatusRingingIn': 'Eingehender Anruf…',
     'chat.callStatusRingingOut': 'Es klingelt…',
     'chat.callStatusUnreachable': 'Keine direkte Verbindung möglich',
+    'chat.callTurnHinweis':
+        'Das lag nicht an der anderen Person: In manchen Netzen '
+        'braucht die App einen Relay-Server (TURN), den es noch nicht '
+        'gibt. Später nochmal versuchen.',
     'chat.callUnmuted': 'Mikrofon',
     'chat.callVoiceFailed': 'Sprachpaket konnte nicht gesendet werden.',
     'chat.camera': 'Kamera',
@@ -80,8 +84,8 @@ const Map<String, Map<String, String>> stringsChat = {
     'chat.deleteForAllNotPossible': 'Das geht nur bei Chats mit einem Funke.',
     'chat.deleteForAllTitle': 'Nachricht löschen?',
     'chat.deletedNotice': 'Diese Nachricht wurde gelöscht.',
-    'chat.e2eReady': 'Ende-zu-Ende verschlüsselt (Signal-Protokoll via P2P)',
-    'chat.e2eWaiting': 'E2E-Verbindung wird aufgebaut.',
+    'chat.verbindungE2E': 'Über den Server verschlüsselt (E2E)',
+    'chat.verbindungP2P': 'Direkte Verbindung (P2P, Ende-zu-Ende)',
     'chat.empty': 'Schreib die erste Nachricht! 😊',
     // Die eigene Tastatur (v0.10.1): die Systemtastatur sieht nichts.
     'keyboard.letters': 'Buchstaben',
@@ -372,6 +376,10 @@ const Map<String, Map<String, String>> stringsChat = {
     'chat.callStatusRingingIn': 'Incoming call…',
     'chat.callStatusRingingOut': 'Ringing…',
     'chat.callStatusUnreachable': 'No direct connection possible',
+    'chat.callTurnHinweis':
+        'This was not on the other person: In some networks the app '
+        'would need a relay server (TURN), which does not exist yet. '
+        'Try again later.',
     'chat.callUnmuted': 'Microphone',
     'chat.callVoiceFailed': 'Voice packet could not be sent.',
     'chat.camera': 'Camera',
@@ -398,8 +406,8 @@ const Map<String, Map<String, String>> stringsChat = {
     'chat.deleteForAllNotPossible': 'This only works in chats with a spark.',
     'chat.deleteForAllTitle': 'Delete message?',
     'chat.deletedNotice': 'This message was deleted.',
-    'chat.e2eReady': 'End-to-end encrypted (Signal protocol via P2P)',
-    'chat.e2eWaiting': 'E2E connection is being established.',
+    'chat.verbindungE2E': 'Encrypted via the server (E2E)',
+    'chat.verbindungP2P': 'Direct connection (P2P, end-to-end)',
     'chat.empty': 'Write the first message! 😊',
     // The app's own keyboard (v0.10.1): the system keyboard sees nothing.
     'keyboard.letters': 'Letters',

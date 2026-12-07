@@ -19,7 +19,7 @@
 //   * ein Eisbrecher über Relay bleibt ein Eisbrecher,
 //   * Dubletten erscheinen NUR EINMAL, fremde Absender gar nicht,
 //   * ein gescheitelter Handshake-Versuch landet in der Diagnose,
-//   * ein gelungener Handshake schaltet das E2E-Badge um.
+//   * ein gelungener Handshake schaltet die Verbindungs-Anzeige um.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
@@ -237,7 +237,7 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(
-        find.byTooltip(L10n.tWithoutContext('chat.e2eReady')),
+        find.byTooltip(L10n.tWithoutContext('chat.verbindungP2P')),
         findsOneWidget,
         reason:
             'Wenn der Kanal offen ist, muss das E2E-Badge auf "bereit" '

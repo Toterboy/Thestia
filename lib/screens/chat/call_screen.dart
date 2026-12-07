@@ -636,6 +636,26 @@ class _CallScreenState extends ConsumerState<CallScreen> {
                         fontFeatures: const [FontFeature.tabularFigures()],
                       ),
             ),
+            // TURN-HINWEIS (07.12.2026, Betreiberbefund): "P2P soll
+            // funktionieren, wenn telefoniert wird - Hinweis wegen
+            // TURN einbauen, da es das nicht gibt aktuell." Ohne
+            // Relay-Server (TURN) kommen Direktanrufe in manchen
+            // Netzen nicht durch - der Hinweis sagt ehrlich, dass es
+            // nicht an der anderen Person liegt.
+            if (_status == CallStatus.unreachable)
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 32,
+                  vertical: 8,
+                ),
+                child: Text(
+                  L10n.t(context, 'chat.callTurnHinweis'),
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
             // DIE AUFNAHMEZEIT: Während einer Aufnahme stand sie nirgends
             // (der Statustext wird im verbundenen Zustand nicht gezeigt).
             if (isConnected && _recording)

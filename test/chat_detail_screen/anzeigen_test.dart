@@ -30,9 +30,7 @@ void main() {
   });
 
   group('Die E2E-Anzeige in der Kopfzeile', () {
-    testWidgets('sie steht da und zeigt "noch nicht verbunden"', (
-      tester,
-    ) async {
+    testWidgets('sie steht da und zeigt den Weg ("E2E")', (tester) async {
       // EINE ECHTE UNTERHALTUNG: Sonst zeigt der Bildschirm "Chat nicht
       // gefunden" - und die Kopfzeile gar nicht.
       final chat = chatMitNachricht();
@@ -42,14 +40,16 @@ void main() {
         chat.notifier,
       );
 
+      expect(find.text('E2E'), findsOneWidget);
       expect(
         find.byIcon(Icons.lock_open),
-        findsOneWidget,
+        findsNothing,
         reason:
-            'Ohne direkte Verbindung ist der Chat NICHT verschluesselt '
-            'uebertragen - das Icon muss das zeigen.',
+            'BEIDE Wege sind Ende-zu-Ende verschluesselt - ein offenes '
+            'Schloss war irrefuehrend, und die Farben verrieten die '
+            'Anwesenheit (Betreiberbefund 07.12.2026).',
       );
-      expect(find.text('E2E'), findsOneWidget);
+      expect(find.byIcon(Icons.lock), findsWidgets);
     });
   });
 

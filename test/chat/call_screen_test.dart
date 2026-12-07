@@ -234,6 +234,22 @@ void main() {
       );
     });
 
+    testWidgets('ohne Verbindung erklärt der TURN-Hinweis die Lage', (
+      tester,
+    ) async {
+      await zeige(tester, verbindungSchlaegtFehl: true);
+
+      expect(
+        find.text(L10n.tWithoutContext('chat.callTurnHinweis')),
+        findsOneWidget,
+        reason:
+            'Betreiberbefund (07.12.2026): "Hinweis wegen TURN einbauen, '
+            'da es das nicht gibt aktuell." Ohne Relay-Server kommen '
+            'Direktanrufe in manchen Netzen nicht durch - der Nutzer '
+            'soll erfahren, dass es nicht an der anderen Person liegt.',
+      );
+    });
+
     testWidgets('der ausgehende Anruf klingelt beim Partner', (tester) async {
       final p2p = await zeige(tester);
 

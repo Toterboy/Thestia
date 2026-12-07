@@ -105,9 +105,7 @@ void main() {
   });
 
   group('Der Empfang ueber die Direktverbindung', () {
-    testWidgets('das E2E-Abzeichen zeigt die offene Verbindung', (
-      tester,
-    ) async {
+    testWidgets('die Verbindungs-Anzeige zeigt den Weg (P2P)', (tester) async {
       final chat = chatMitNachricht();
       late FakeWebRTCService webrtc;
 
@@ -124,11 +122,12 @@ void main() {
       );
       addTearDown(() => webrtc.schliessen());
 
-      // VORHER: noch keine Verbindung - das Abzeichen warnt.
+      // VORHER: noch keine Direktverbindung - die Anzeige sagt "E2E".
       expect(
-        find.byTooltip(L10n.tWithoutContext('chat.e2eWaiting')),
+        find.byTooltip(L10n.tWithoutContext('chat.verbindungE2E')),
         findsOneWidget,
       );
+      expect(find.text('E2E'), findsOneWidget);
 
       // Der Datenkanal geht auf.
       webrtc.verbinde();
@@ -137,12 +136,14 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(
-        find.byTooltip(L10n.tWithoutContext('chat.e2eReady')),
+        find.byTooltip(L10n.tWithoutContext('chat.verbindungP2P')),
         findsOneWidget,
         reason:
-            'Der Nutzer muss sehen, dass die Nachrichten jetzt direkt und '
-            'verschluesselt gehen - vorher lief alles ueber den Server.',
+            'Der Nutzer muss sehen, dass die Nachrichten jetzt direkt '
+            'gehen - die Anzeige nennt den WEG (P2P), nicht wer gerade '
+            'online ist (Betreiberbefund 07.12.2026).',
       );
+      expect(find.text('P2P'), findsOneWidget);
     });
 
     testWidgets('eine eingehende Nachricht erscheint im Chat', (tester) async {
