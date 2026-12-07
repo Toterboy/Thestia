@@ -150,19 +150,37 @@ void main() {
       expect(sammel.zeichen, ['q', 'w']);
     });
 
-    testWidgets('die Umschaltung bleibt auf der Buchstabenebene', (
-      tester,
-    ) async {
-      await zeige(tester);
+    testWidgets(
+      'die Umschaltung bleibt beim Ebenenwechsel, gilt aber nur einmal',
+      (tester) async {
+        await zeige(tester);
 
-      await tester.tap(find.byIcon(Icons.arrow_upward));
-      await tester.pump();
+        await tester.tap(find.byIcon(Icons.arrow_upward));
+        await tester.pump();
 
-      // Die Taste ist aktiv - und die Buchstaben sind groß.
-      expect(find.text('Q'), findsOneWidget);
-      await tester.tap(find.byIcon(Icons.numbers));
-      await tester.pump();
-      expect(find.text('Q'), findsOneWidget);
-    });
+        // Die Taste ist aktiv - und die Buchstaben sind groß.
+        expect(find.text('Q'), findsOneWidget);
+
+        // Auf die Zeichenebene und zurück: die Umschaltung bleibt
+        // gesetzt - wer sie gesetzt hat, hat sie noch nicht verbraucht.
+        await tester.tap(find.byIcon(Icons.numbers));
+        await tester.pump();
+        await tester.tap(find.byIcon(Icons.abc));
+        await tester.pump();
+        expect(find.text('Q'), findsOneWidget);
+
+        // ABER nur einmal (Betreiberwunsch 07.12.2026): nach dem
+        // Buchstaben ist die Umschaltung verbraucht.
+        await tester.tap(find.text('Q'));
+        await tester.pump();
+        expect(
+          find.text('q'),
+          findsOneWidget,
+          reason:
+              'Shift gilt nur einmal ("mit shift Taste nur einmal groß") - '
+              'danach springt die Tastatur zurück auf klein.',
+        );
+      },
+    );
   });
 }

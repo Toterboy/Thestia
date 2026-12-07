@@ -55,6 +55,7 @@ class SecureKeyboard extends StatefulWidget {
     this.onHide,
     this.onPaste,
     this.onResize,
+    this.aktuellerText,
     this.layout,
     this.stil,
     this.farbe,
@@ -131,6 +132,14 @@ class SecureKeyboard extends StatefulWidget {
   /// über die gespeicherte Höhe wieder herein.
   final ValueChanged<double>? onResize;
 
+  /// Der Text, der schon im Feld steht (für die Großschreibung).
+  ///
+  /// BETREIBERWUNSCH (07.12.2026): "nach Punkt und Leerzeichen den
+  /// ersten Buchstaben groß" - dafür muss die Tastatur den bisherigen
+  /// Text kennen. Es geht nur der Textstand in die Tastatur, und der
+  /// bleibt auf dem Gerät.
+  final String Function()? aktuellerText;
+
   /// Die kleinste Tastenhöhe (mehr Bildschirmplatz geht nicht).
   static const double minTasteHoehe = 32;
 
@@ -160,18 +169,14 @@ enum SecureKeyboardLayout {
 
 /// Die Tasten einer Belegung.
 class _Belegung {
-  const _Belegung({
-    required this.buchstaben,
-    required this.extra,
-    required this.zeichen,
-  });
+  const _Belegung({required this.buchstaben, required this.zeichen});
 
-  /// Die drei Buchstabenreihen.
+  /// Die drei Reihen der Buchstabenebene.
+  ///
+  /// ISO-DE (07.12.2026, Betreiberwunsch "klassisches ISO DE Layout"):
+  /// die Umlaute stehen am Ende ihrer Reihe (ü oben rechts, ö/ä in der
+  /// Mitte), ß unten rechts - nicht in einer Extraleiste.
   final List<List<String>> buchstaben;
-
-  /// Die Tasten neben den Buchstaben: bei QWERTZ die Umlaute, bei
-  /// QWERTY die Satzzeichen.
-  final List<String> extra;
 
   /// Die Zahlen- und Zeichenebene.
   final List<List<String>> zeichen;
@@ -351,11 +356,10 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
   /// Sonderzeichen-Menü.
   static const _Belegung _qwertz = _Belegung(
     buchstaben: <List<String>>[
-      <String>['q', 'w', 'e', 'r', 't', 'z', 'u', 'i', 'o', 'p'],
-      <String>['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l'],
-      <String>['y', 'x', 'c', 'v', 'b', 'n', 'm'],
+      <String>['q', 'w', 'e', 'r', 't', 'z', 'u', 'i', 'o', 'p', 'ü'],
+      <String>['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', 'ö', 'ä'],
+      <String>['y', 'x', 'c', 'v', 'b', 'n', 'm', ',', '.', 'ß'],
     ],
-    extra: <String>['ä', 'ö', 'ü', 'ß'],
     zeichen: <List<String>>[
       <String>['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'],
       <String>['!', '"', '§', r'$', '%', '&', '/', '(', ')', '='],
@@ -367,10 +371,9 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
   static const _Belegung _qwerty = _Belegung(
     buchstaben: <List<String>>[
       <String>['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
-      <String>['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l'],
-      <String>['z', 'x', 'c', 'v', 'b', 'n', 'm'],
+      <String>['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', "'"],
+      <String>['z', 'x', 'c', 'v', 'b', 'n', 'm', ',', '.', '-'],
     ],
-    extra: <String>[',', '.', "'", '-'],
     zeichen: <List<String>>[
       <String>['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'],
       <String>['!', '"', '#', r'$', '%', '&', "'", '(', ')', '*'],
@@ -459,8 +462,6 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
   List<List<String>> _grossZeilen(List<List<String>> zeilen) =>
       zeilen.map((zeile) => zeile.map(_gross).toList()).toList();
 
-  List<String> _grossKeys(List<String> tasten) => tasten.map(_gross).toList();
-
   /// Die häufigsten Emoji für den Chat.
   ///
   /// Ohne Emoji wäre der Chat um einiges steifer - sie gehören für
@@ -523,6 +524,33 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
     '🎂',
   ];
 
+  /// Tippt ein Zeichen - mit Umschaltung und Auto-Großschreibung.
+  ///
+  /// BETREIBERWUNSCH (07.12.2026): "mit shift Taste nur einmal groß
+  /// statt nur klein oder nur groß" und "Auto Groß erst nach Punkt und
+  /// danach Leerzeichen". Die Umschaltung gilt deshalb nur für den
+  /// nächsten Buchstaben, und NACH ". " setzt die Tastatur die
+  /// Großschreibung selbst. Am Textanfang bleibt sie bewusst aus -
+  /// die Regel des Betreibers ist "erst nach Punkt und danach
+  /// Leerzeichen".
+  void _tippeZeichen(String c) {
+    final text = widget.aktuellerText?.call() ?? '';
+    // AUTO-GROSS: erst nach Punkt + Leerzeichen (die Reihenfolge
+    // zählt: direkt nach dem Punkt bleibt es noch klein).
+    final satzAnfang = text.endsWith('. ');
+    final gross = _upperCase || satzAnfang;
+    widget.onCharacter(gross ? _gross(c) : c);
+    // SHIFT EINMAL: nach dem nächsten Buchstaben geht die Umschaltung
+    // von selbst zurück. Nur Buchstaben zählen - wer mit Umschaltung
+    // ein Zeichen setzt, behält sie für den nächsten Buchstaben.
+    if (_upperCase && _istBuchstabe(c)) {
+      setState(() => _upperCase = false);
+    }
+  }
+
+  /// Ist das Zeichen ein Buchstabe (Groß-/Kleinschreibung möglich)?
+  static bool _istBuchstabe(String c) => c.toLowerCase() != c.toUpperCase();
+
   /// Eine Tastaturzeile.
   ///
   /// FESTE TASTENHÖHE (02.12.2026, Betreiber: "Die eigene
@@ -542,7 +570,7 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
       label: c,
       farben: _farben,
       hoehe: _tastenHoehe,
-      onTap: () => widget.onCharacter(c),
+      onTap: () => _tippeZeichen(c),
       // Langdruck zeigt die Alternativ-Zeichen (ä, é, ß, ...) - nur wo
       // es überhaupt welche gibt.
       onLongPress: alts.isEmpty
@@ -569,12 +597,14 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
     bool active = false,
     bool enter = false,
     bool repeat = false,
+    int flex = 1,
   }) {
     final palette = _farben(context);
     return _KeyCap(
       label: label,
       farben: _farben,
       hoehe: _tastenHoehe,
+      flex: flex,
       onTap: onTap,
       repeatOnHold: repeat,
       active: active,
@@ -633,42 +663,63 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
   /// doppelt tippen setzt zurück auf den Standard. Der Zug wird beim
   /// Loslassen gespeichert - die Tastatur selbst bleibt privat, es
   /// verlässt nur die Zahl den Bildschirm, kein Text.
+  ///
+  /// 0.11.0 sitzt rechts daneben der Ausblenden-Knopf - in der
+  /// Fußzeile war kein Platz mehr, dort steht jetzt die mittige
+  /// Leertaste (Betreiberwunsch 07.12.2026).
   Widget _griff(BuildContext context) {
     final griffFarbe = _farben(context).text.withValues(alpha: 0.4);
     return Semantics(
       button: true,
       label: L10n.t(context, 'keyboard.resize'),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        // Der Zug soll SOFORT am Finger kleben: mit dem Standard
-        // ("start") würde der erste Zentimeter verschluckt, bis die
-        // Geste als Ziehen anerkannt ist.
-        dragStartBehavior: DragStartBehavior.down,
-        onVerticalDragUpdate: (details) {
-          // Nach oben ziehen = größer (wie beim System).
-          setState(() {
-            _tastenHoehe = _begrenze(_tastenHoehe - details.delta.dy);
-          });
-        },
-        onVerticalDragEnd: (_) => widget.onResize?.call(_tastenHoehe),
-        onDoubleTap: () {
-          setState(() {
-            _tastenHoehe = SecureKeyboard.standardTasteHoehe;
-          });
-          widget.onResize?.call(_tastenHoehe);
-        },
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          child: Center(
-            child: Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: griffFarbe,
-                borderRadius: BorderRadius.circular(2),
+      child: SizedBox(
+        height: 30,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              // Der Zug soll SOFORT am Finger kleben: mit dem Standard
+              // ("start") würde der erste Zentimeter verschluckt, bis die
+              // Geste als Ziehen anerkannt ist.
+              dragStartBehavior: DragStartBehavior.down,
+              onVerticalDragUpdate: (details) {
+                // Nach oben ziehen = größer (wie beim System).
+                setState(() {
+                  _tastenHoehe = _begrenze(_tastenHoehe - details.delta.dy);
+                });
+              },
+              onVerticalDragEnd: (_) => widget.onResize?.call(_tastenHoehe),
+              onDoubleTap: () {
+                setState(() {
+                  _tastenHoehe = SecureKeyboard.standardTasteHoehe;
+                });
+                widget.onResize?.call(_tastenHoehe);
+              },
+              child: Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: griffFarbe,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
               ),
             ),
-          ),
+            if (widget.onHide != null)
+              Positioned(
+                right: 0,
+                top: 0,
+                bottom: 0,
+                child: IconButton(
+                  visualDensity: VisualDensity.compact,
+                  icon: const Icon(Icons.keyboard_hide_outlined, size: 20),
+                  tooltip: L10n.t(context, 'keyboard.hide'),
+                  onPressed: widget.onHide,
+                ),
+              ),
+          ],
         ),
       ),
     );
@@ -685,89 +736,82 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
         : _qwerty;
 
     if (_emoji) {
-      // Die Emoji-Auswahl ersetzt die Buchstaben - unten bleibt die
-      // Leiste mit Leertaste, Löschen und der Umschaltung zurück.
+      // Die Emoji-Auswahl ersetzt die Buchstabenebenen - unten bleibt
+      // die gemeinsame Fußzeile.
       rows.add(_emojiPanel(context));
+    } else if (_symbols) {
+      // Die Zahlen- und Zeichenebene. BEFUND (07.12.2026): vorher
+      // standen Buchstaben UND Zeichen untereinander (sechs Reihen) -
+      // das war der "nicht korrekte" Aufbau.
+      final zeilen = belegung.zeichen;
+      for (var i = 0; i < zeilen.length; i++) {
+        final letzte = i == zeilen.length - 1;
+        rows.add(
+          _row(<Widget>[
+            for (final z in zeilen[i]) _charCap(z),
+            // Das Löschen sitzt am rechten Rand der letzten Reihe -
+            // wie bei der Systemtastatur.
+            if (letzte)
+              _actionCap(
+                icon: Icons.backspace_outlined,
+                label: L10n.t(context, 'keyboard.backspace'),
+                onTap: widget.onBackspace,
+                repeat: true,
+              ),
+          ]),
+        );
+      }
     } else {
+      // ISO-DE (Betreiberwunsch 07.12.2026): die Umlaute stehen am
+      // Reihenende (ü oben rechts, ö/ä in der Mitte, ß unten rechts),
+      // Umschalten links und Löschen rechts rahmen die dritte Reihe -
+      // genau wie bei der Systemtastatur.
       final buchstaben = _upperCase
           ? _grossZeilen(belegung.buchstaben)
           : belegung.buchstaben;
-
-      for (final zeile in buchstaben) {
-        rows.add(_row(<Widget>[for (final z in zeile) _charCap(z)]));
-      }
-
-      if (_symbols) {
-        for (final zeile in belegung.zeichen) {
-          rows.add(_row(<Widget>[for (final z in zeile) _charCap(z)]));
-        }
-        rows.add(
-          _row(<Widget>[
-            _actionCap(
-              icon: Icons.abc,
-              label: L10n.t(context, 'keyboard.letters'),
-              onTap: () => setState(() => _symbols = false),
-            ),
-            if (widget.onPaste != null)
+      for (var i = 0; i < buchstaben.length; i++) {
+        if (i == buchstaben.length - 1) {
+          rows.add(
+            _row(<Widget>[
               _actionCap(
-                icon: Icons.content_paste_outlined,
-                label: L10n.t(context, 'keyboard.paste'),
-                onTap: widget.onPaste,
+                icon: Icons.arrow_upward,
+                label: L10n.t(context, 'keyboard.shift'),
+                active: _upperCase,
+                onTap: () => setState(() => _upperCase = !_upperCase),
               ),
-            _actionCap(
-              icon: Icons.backspace_outlined,
-              label: L10n.t(context, 'keyboard.backspace'),
-              onTap: widget.onBackspace,
-              repeat: true,
-            ),
-            _actionCap(
-              icon: Icons.keyboard_return,
-              label: L10n.t(context, 'keyboard.enter'),
-              onTap: widget.onEnter,
-              // DIE EINGABETASTE: Sie ist die Akzentfarbe - wie bei der
-              // Tastatur des Systems (27.11.2026).
-              enter: true,
-            ),
-          ]),
-        );
-      } else {
-        rows.add(
-          _row(<Widget>[
-            _actionCap(
-              icon: Icons.arrow_upward,
-              label: L10n.t(context, 'keyboard.shift'),
-              active: _upperCase,
-              onTap: () => setState(() => _upperCase = !_upperCase),
-            ),
-            _actionCap(
-              icon: Icons.numbers,
-              label: L10n.t(context, 'keyboard.symbols'),
-              onTap: () => setState(() => _symbols = true),
-            ),
-            for (final z
-                in _upperCase ? _grossKeys(belegung.extra) : belegung.extra)
-              _charCap(z),
-            _actionCap(
-              icon: Icons.backspace_outlined,
-              label: L10n.t(context, 'keyboard.backspace'),
-              onTap: widget.onBackspace,
-              repeat: true,
-            ),
-            _actionCap(
-              icon: Icons.keyboard_return,
-              label: L10n.t(context, 'keyboard.enter'),
-              onTap: widget.onEnter,
-              // DIE EINGABETASTE: Sie ist die Akzentfarbe - wie bei der
-              // Tastatur des Systems (27.11.2026).
-              enter: true,
-            ),
-          ]),
-        );
+              for (final z in buchstaben[i]) _charCap(z),
+              _actionCap(
+                icon: Icons.backspace_outlined,
+                label: L10n.t(context, 'keyboard.backspace'),
+                onTap: widget.onBackspace,
+                repeat: true,
+              ),
+            ]),
+          );
+        } else {
+          rows.add(_row(<Widget>[for (final z in buchstaben[i]) _charCap(z)]));
+        }
       }
     }
 
+    // DIE GEMEINSAME FUSSZEILE (alle Ansichten): links Modus und
+    // Emoji, in der Mitte die Leertaste, rechts Einfügen und Enter.
+    // BETREIBERWUNSCH (07.12.2026): "die Leertaste soll mittig sein" -
+    // links zwei Tasten, rechts zwei Tasten. Fehlt das Einfügen,
+    // bekommt Enter die zweite Spalte, damit die Mitte hält.
     rows.add(
       _row(<Widget>[
+        _actionCap(
+          icon: _symbols ? Icons.abc : Icons.numbers,
+          label: L10n.t(
+            context,
+            _symbols ? 'keyboard.letters' : 'keyboard.symbols',
+          ),
+          onTap: () => setState(() {
+            _symbols = !_symbols;
+            _emoji = false;
+          }),
+        ),
         _actionCap(
           icon: _emoji ? Icons.abc : Icons.emoji_emotions_outlined,
           label: L10n.t(
@@ -777,29 +821,32 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
           active: _emoji,
           onTap: () => setState(() => _emoji = !_emoji),
         ),
+        _KeyCap(
+          flex: 4,
+          label: L10n.t(context, 'keyboard.space'),
+          farben: _farben,
+          hoehe: _tastenHoehe,
+          onTap: () => _tippeZeichen(' '),
+          // SICHTBAR LEER wie beim System (02.12.2026): Auf der
+          // breitesten Taste stand das Wort "Leertaste" gedruckt -
+          // die Systemtastatur lässt sie blank. Der Name für den
+          // Screenreader bleibt (Semantics-Label über [_KeyCap]).
+          child: const SizedBox.shrink(),
+        ),
         if (widget.onPaste != null)
           _actionCap(
             icon: Icons.content_paste_outlined,
             label: L10n.t(context, 'keyboard.paste'),
             onTap: widget.onPaste,
           ),
-        if (widget.onHide != null)
-          _actionCap(
-            icon: Icons.keyboard_hide_outlined,
-            label: L10n.t(context, 'keyboard.hide'),
-            onTap: widget.onHide,
-          ),
-        _KeyCap(
-          flex: 4,
-          label: L10n.t(context, 'keyboard.space'),
-          farben: _farben,
-          hoehe: _tastenHoehe,
-          onTap: () => widget.onCharacter(' '),
-          // SICHTBAR LEER wie beim System (02.12.2026): Auf der
-          // breitesten Taste stand das Wort "Leertaste" gedruckt -
-          // die Systemtastatur lässt sie blank. Der Name für den
-          // Screenreader bleibt (Semantics-Label über [_KeyCap]).
-          child: const SizedBox.shrink(),
+        _actionCap(
+          icon: Icons.keyboard_return,
+          label: L10n.t(context, 'keyboard.enter'),
+          onTap: widget.onEnter,
+          // DIE EINGABETASTE: Sie ist die Akzentfarbe - wie bei der
+          // Tastatur des Systems (27.11.2026).
+          enter: true,
+          flex: widget.onPaste != null ? 1 : 2,
         ),
       ]),
     );

@@ -35,7 +35,10 @@ class SecureComposer extends ConsumerStatefulWidget {
     this.sendEnabled = true,
     this.showSendSpinner = false,
     this.maxLines = 5,
-    this.minLines = 1,
+    // BETREIBERWUNSCH (07.12.2026): "diese Zeile, wo dann die
+    // Nachricht drinnen steht, ist noch zu klein" - das Feld beginnt
+    // jetzt zweizeilig und wächst weiter.
+    this.minLines = 2,
     this.enterSends = false,
     this.padding = const EdgeInsets.all(12),
     this.layout,
@@ -338,7 +341,7 @@ class _SecureComposerState extends ConsumerState<SecureComposer> {
                         ),
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 16,
-                          vertical: 10,
+                          vertical: 14,
                         ),
                       ),
                       onTap: () {
@@ -376,6 +379,9 @@ class _SecureComposerState extends ConsumerState<SecureComposer> {
                   onResize: (h) => ref
                       .read(settingsProvider.notifier)
                       .setTastaturHoehe(h.round()),
+                  // Die Großschreibung kennt den Textstand (für "am
+                  // Anfang und nach Punkt + Leerzeichen groß").
+                  aktuellerText: () => widget.controller.text,
                   onCharacter: _insert,
                   onBackspace: _backspace,
                   onEnter: _enter,
