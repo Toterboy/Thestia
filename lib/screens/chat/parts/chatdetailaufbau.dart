@@ -105,18 +105,30 @@ extension _ChatDetailScreenBuild on _ChatDetailScreenState {
     // Vorstellung ausblenden, sobald die erste eigene Nachricht raus ist.
     final hasSentMessage = messages.any((m) => m.isFrom(myId));
 
-    // Kennenlern-Quiz erst nach 50-70 Nachrichten vorschlagen. Die Schwelle
-    // ist pro Chat deterministisch (Hash der Match-ID) - jeder Chat hat
-    // seine eigene, sie gilt nicht global für alle.
+    // Kennenlern-Quiz: die Schwelle ist pro Chat deterministisch (Hash
+    // der Match-ID).
+    // BETREIBERWUNSCH (07.12.2026, "es sind generell eher zu viele
+    // Popups in den Chatfenstern"): MAXIMAL EIN Vorschlag zur Zeit.
+    // Das Quiz-Banner ist bei gesperrten Chats der Weg zur Foto-
+    // Freischaltung - es hat Vorrang. Solange es da ist, bleibt das
+    // Date-Rad weg; nach dem Schließen erscheint das Rad, wenn es
+    // dran ist.
     final quizThreshold = 50 + (widget.matchId.hashCode.abs() % 21);
-    final showQuizBanner = _quizGated && messages.length >= quizThreshold;
+    final showQuizBanner =
+        _quizGated &&
+        !_quizBannerGeschlossen &&
+        messages.length >= quizThreshold;
 
     // Date-Rad erst nach 50-70 Nachrichten (v0.9.1): Eigene Schwelle je
     // Chat (bitversetzt, damit sie nicht mit der Quiz-Schwelle
-    // zusammenfällt), pro Chat ausblendbar.
+    // zusammenfällt), pro Chat ausblendbar - und nie gleichzeitig mit
+    // dem Quiz-Banner.
     final ideaThreshold = 50 + ((widget.matchId.hashCode >> 8).abs() % 21);
     final showIdeaWheel =
-        !noDates && messages.length >= ideaThreshold && !_ideaWheelHidden;
+        !noDates &&
+        !_ideaWheelHidden &&
+        !showQuizBanner &&
+        messages.length >= ideaThreshold;
 
     // Altersbasierte Sichtbarkeits-Regeln anwenden
     final myAge = myProfile.age ?? 0;
@@ -467,7 +479,9 @@ extension _ChatDetailScreenBuild on _ChatDetailScreenState {
                       syncDateKarte,
                       // Verbindungs-Hinweis (v0.9.1): Abgerundete Karte, eingeklappt
                       // nur "Keine direkte Verbindung", aufklappbar für Details.
-                      // Wegtippbar pro Öffnen.
+                      // SCHLIESSEN (07.12.2026): bleibt jetzt dauerhaft weg
+                      // (vorher "wegtippbar pro Öffnen" - bei jedem Öffnen
+                      // wieder da, das war einer der "zu vielen Popups").
                       if (!_p2pConnected && !_relayHintDismissed)
                         Padding(
                           padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
@@ -539,9 +553,7 @@ extension _ChatDetailScreenBuild on _ChatDetailScreenState {
                                           color: Theme.of(
                                             context,
                                           ).colorScheme.onSecondaryContainer,
-                                          onPressed: () => _setzeState(
-                                            () => _relayHintDismissed = true,
-                                          ),
+                                          onPressed: _schliesseRelayHinweis,
                                         ),
                                       ],
                                     ),
@@ -911,6 +923,15 @@ extension _ChatDetailScreenBuild on _ChatDetailScreenState {
                           context.push(AppRoutes.quizPath(serverId));
                         },
                         child: Text(L10n.t(context, 'chat.quizOpen')),
+                      ),
+                      // SCHLIESSEN (07.12.2026): vorher ließ sich das
+                      // Banner gar nicht wegtun - es kam bei jedem
+                      // Öffnen wieder.
+                      IconButton(
+                        visualDensity: VisualDensity.compact,
+                        icon: const Icon(Icons.close, size: 18),
+                        tooltip: L10n.t(context, 'common.close'),
+                        onPressed: _schliesseQuizBanner,
                       ),
                     ],
                   ),

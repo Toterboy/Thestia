@@ -169,6 +169,69 @@ extension _ChatDialoge on _ChatDetailScreenState {
     });
   }
 
+  /// Merkt eine Entscheidung pro Chat (eine Liste der Chat-IDs).
+  ///
+  /// DER WEG: Derselbe Mechanismus wie beim Date-Rad - eine JSON-Liste
+  /// im lokalen Speicher. Er ist jetzt der gemeinsame Weg für alle
+  /// "zeig das nicht mehr"-Entscheidungen im Chat.
+  Future<void> _merkeChatEntscheidung(String key) async {
+    await bestEffort('toList', () async {
+      final storage = ref.read(localStorageProvider);
+      final raw = await storage.getString(key);
+      final ids = <String>{
+        if (raw != null && raw.isNotEmpty)
+          ...(jsonDecode(raw) as List).map((e) => '$e'),
+        widget.matchId,
+      };
+      await storage.saveString(key, jsonEncode(ids.toList()));
+    });
+  }
+
+  /// Hat dieser Chat die Entscheidung schon getroffen?
+  Future<bool> _ladeChatEntscheidung(String key) async {
+    return bestEffortOr('localStorageProvider.getString', () async {
+      final raw = await ref.read(localStorageProvider).getString(key);
+      if (raw == null || raw.isEmpty) return false;
+      return (jsonDecode(raw) as List)
+          .map((e) => '$e')
+          .contains(widget.matchId);
+    }, false);
+  }
+
+  /// Blendet das Quiz-Banner aus und merkt es sich.
+  Future<void> _schliesseQuizBanner() async {
+    _setzeState(() => _quizBannerGeschlossen = true);
+    await _merkeChatEntscheidung(
+      _ChatDetailScreenState._quizBannerGeschlossenKey,
+    );
+  }
+
+  /// Lädt, ob das Quiz-Banner geschlossen wurde.
+  Future<void> _loadQuizBannerGeschlossen() async {
+    final zu = await _ladeChatEntscheidung(
+      _ChatDetailScreenState._quizBannerGeschlossenKey,
+    );
+    if (zu && mounted) _setzeState(() => _quizBannerGeschlossen = true);
+  }
+
+  /// Blendet den Verbindungs-Hinweis aus - und merkt es sich jetzt
+  /// dauerhaft (Betreiberwunsch 07.12.2026: "zu viele Popups", und
+  /// "wegtippbar pro Öffnen" hieß: bei jedem Öffnen wieder da).
+  Future<void> _schliesseRelayHinweis() async {
+    _setzeState(() => _relayHintDismissed = true);
+    await _merkeChatEntscheidung(
+      _ChatDetailScreenState._relayHinweisGeschlossenKey,
+    );
+  }
+
+  /// Lädt, ob der Verbindungs-Hinweis geschlossen wurde.
+  Future<void> _loadRelayHinweisGeschlossen() async {
+    final zu = await _ladeChatEntscheidung(
+      _ChatDetailScreenState._relayHinweisGeschlossenKey,
+    );
+    if (zu && mounted) _setzeState(() => _relayHintDismissed = true);
+  }
+
   /// Prüft serverseitig, ob dieses Match noch quiz-gesperrt ist.
   Future<void> _loadQuizGate() async {
     final matchId = int.tryParse(widget.matchId);

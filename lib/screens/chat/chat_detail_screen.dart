@@ -206,6 +206,20 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen>
   static const _gemeinsamGeschlossenKey = 'gemeinsam_geschlossen_chats';
   bool _gemeinsamGeschlossen = false;
 
+  /// Das Quiz-Banner für diesen Chat geschlossen.
+  ///
+  /// BETREIBERWUNSCH (07.12.2026): "Es sind generell eher zu viele
+  /// Popups in den Chatfenstern." Das Quiz-Banner ließ sich bisher
+  /// gar nicht wegtun und kam bei jedem Öffnen wieder.
+  static const _quizBannerGeschlossenKey = 'quiz_banner_geschlossen_chats';
+  bool _quizBannerGeschlossen = false;
+
+  /// Der Verbindungs-Hinweis für diesen Chat geschlossen.
+  ///
+  /// BETREIBERWUNSCH (07.12.2026): früher "wegtippbar pro Öffnen" -
+  /// also bei jedem Öffnen wieder da. Jetzt bleibt er weg.
+  static const _relayHinweisGeschlossenKey = 'relay_hinweis_geschlossen_chats';
+
   /// 5-Minuten-Stille-Vorschlag (Nutzerwunsch): In einem frischen Funken-
   /// Chat ohne eigene Nachricht schlägt die App nach 5 Minuten eine
   /// Eisbrecher-Frage vor (Dialog mit Senden/Später). Einmalig je Match
@@ -272,6 +286,8 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen>
       unawaited(_loadQuizGate());
       unawaited(_loadIdeaWheelHidden());
       unawaited(_loadGemeinsamGeschlossen());
+      unawaited(_loadQuizBannerGeschlossen());
+      unawaited(_loadRelayHinweisGeschlossen());
       unawaited(_maybeShowBackgroundHint());
       // TREFFEN-STAND FRISCH BEIM ÖFFNEN (03.12.2026, Betreiber:
       // "beim einen Gerät 'Schön, dass ihr euch getroffen habt' und
