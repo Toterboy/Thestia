@@ -21,6 +21,7 @@ import 'package:thestia/screens/profile/profile_screen.dart';
 import 'package:thestia/services/storage/local_storage.dart';
 import 'package:thestia/services/storage/secure_storage.dart';
 import 'package:thestia/widgets/common/birthday_style.dart';
+import 'package:thestia/widgets/profile/ai_badge.dart';
 
 import '../support/plugin_mocks.dart';
 
@@ -417,6 +418,35 @@ void main() {
             'Ein durchsichtiges Blatt lässt den Profil-Screen durchscheinen '
             '- der Befund vom 27.11.2026.',
       );
+    });
+  });
+
+  group('Die Gruppe Safety Center und Sanctuary', () {
+    testWidgets('sie zeigt beide Funktionen und kennzeichnet die KI', (
+      tester,
+    ) async {
+      await zeigeScreen(tester);
+
+      // BETREIBERWUNSCH (07.12.2026): "bei Mein Profil dann sowas wie
+      // Sanctuary und Safety Center ... und da drunter dann die beiden
+      // einzeln." Die Gruppe ist erkennbar: Überschrift, darunter die
+      // beiden Funktionen.
+      expect(
+        find.text(L10n.tWithoutContext('profile.sanctuarySafety')),
+        findsOneWidget,
+      );
+      expect(
+        find.text(L10n.tWithoutContext('sanctuary.eintrag')),
+        findsOneWidget,
+      );
+      expect(
+        find.text(L10n.tWithoutContext('settings.safetyCenter')),
+        findsOneWidget,
+      );
+
+      // UND: "Bei dem Feld Sanctuary bei Mein Profil soll dort auch
+      // schon ein KI Label sein."
+      expect(find.byType(AiBadge), findsOneWidget);
     });
   });
 }

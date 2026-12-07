@@ -499,14 +499,8 @@ class SettingsScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  ListTile(
-                    leading: const Icon(Icons.health_and_safety_outlined),
-                    title: Text(L10n.t(context, 'settings.safetyCenter')),
-                    subtitle: Text(L10n.t(context, 'settings.safetyCenterSub')),
-                    trailing: const Icon(Icons.chevron_right),
-                    contentPadding: EdgeInsets.zero,
-                    onTap: () => context.push(AppRoutes.safetyCenter),
-                  ),
+                  // Das Safety Center wohnt jetzt bei "Mein Profil" in
+                  // der Gruppe mit dem Sanctuary (07.12.2026).
                   ListTile(
                     leading: const Icon(Icons.devices),
                     title: Text(L10n.t(context, 'settings.devices')),

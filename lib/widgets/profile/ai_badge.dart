@@ -62,8 +62,13 @@ class AiBadge extends StatelessWidget {
             ? null
             : Border.all(color: scheme.outline.withValues(alpha: 0.5)),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
+      child: Wrap(
+        // WARP statt Zeile (07.12.2026): bei großer Schrift sprengte
+        // der Text die Breite (der Render-Test "Schrift gross" meldete
+        // 60 Pixel Überlauf). Als Wrap bricht der Badge-Inhalt um.
+        alignment: WrapAlignment.center,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 4,
         children: [
           Icon(
             _local ? Icons.memory_outlined : Icons.cloud_outlined,
@@ -72,7 +77,6 @@ class AiBadge extends StatelessWidget {
                 ? scheme.onTertiaryContainer
                 : scheme.onSurfaceVariant,
           ),
-          const SizedBox(width: 4),
           Text(
             label,
             style:

@@ -24,6 +24,7 @@ import 'package:thestia/services/storage/local_storage.dart';
 import 'package:thestia/services/server/supabase_storage_service.dart';
 import 'package:thestia/l10n/app_strings.dart';
 import 'package:thestia/widgets/common/birthday_style.dart';
+import 'package:thestia/widgets/profile/ai_badge.dart';
 import 'package:thestia/widgets/profile/profile_avatar_box.dart';
 import 'package:thestia/widgets/chat/centered_name_with_badges.dart';
 import 'package:thestia/widgets/common/donate_button.dart';
@@ -259,24 +260,65 @@ class ProfileScreen extends ConsumerWidget {
                 // Schaltfläche mehr gibt, mit der man es abschalten
                 // kännte.
                 const SizedBox(height: 16),
-                // SANCTUARY SICHTBAR (02.12.2026, Betreiber: "Nicht im
-                // Profil selbst sichtbar") - der stille Raum bekommt
-                // eine eigene Kachel direkt hier; im Profil-Menü steht
-                // er zusätzlich weiterhin.
+                // SANCTUARY UND SAFETY CENTER (07.12.2026, Betreiber):
+                // "Das Safety Center soll mit zu Sanctuary ... bei Mein
+                // Profil dann sowas wie Sanctuary und Safety Center ...
+                // und da drunter dann die beiden einzeln." Die beiden
+                // Funktionen stehen jetzt gemeinsam in EINER Gruppe -
+                // die Screens darunter bleiben dieselben.
                 Card(
-                  child: ListTile(
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 4,
-                    ),
-                    leading: const Icon(Icons.spa_outlined),
-                    title: Text(L10n.t(context, 'sanctuary.eintrag')),
-                    subtitle: Text(
-                      L10n.t(context, 'sanctuary.eintragSub'),
-                      style: const TextStyle(fontSize: 12),
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => context.push(AppRoutes.sanctuary),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                        child: Text(
+                          L10n.t(context, 'profile.sanctuarySafety'),
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                      ),
+                      ListTile(
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 4,
+                        ),
+                        leading: const Icon(Icons.spa_outlined),
+                        title: Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 8,
+                          children: [
+                            Text(L10n.t(context, 'sanctuary.eintrag')),
+                            // KI-KENNZEICHNUNG (07.12.2026, Betreiber:
+                            // "Bei dem Feld Sanctuary bei Mein Profil
+                            // soll dort auch schon ein KI Label sein").
+                            // Als WARP: bei großer Schrift bricht die
+                            // Zeile um, statt zu überlaufen.
+                            const AiBadge.localCompact(),
+                          ],
+                        ),
+                        subtitle: Text(
+                          L10n.t(context, 'sanctuary.eintragSub'),
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => context.push(AppRoutes.sanctuary),
+                      ),
+                      const Divider(height: 1),
+                      ListTile(
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 4,
+                        ),
+                        leading: const Icon(Icons.health_and_safety_outlined),
+                        title: Text(L10n.t(context, 'settings.safetyCenter')),
+                        subtitle: Text(
+                          L10n.t(context, 'settings.safetyCenterSub'),
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => context.push(AppRoutes.safetyCenter),
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: 12),

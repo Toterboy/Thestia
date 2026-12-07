@@ -220,12 +220,15 @@ void main() {
       );
     });
 
-    testWidgets('das Sicherheitscenter oeffnet sich', (tester) async {
+    testWidgets('das Sicherheitscenter steht hier nicht mehr', (tester) async {
       await zeige(tester);
 
-      await tippe(tester, 'settings.safetyCenter');
-
-      expect(find.text('Sicherheitscenter'), findsOneWidget);
+      // UMBEZUG (07.12.2026, Betreiber): "Das Safety Center soll mit
+      // zu Sanctuary" - es wohnt jetzt in der Gruppe bei "Mein Profil".
+      expect(
+        find.text(L10n.tWithoutContext('settings.safetyCenter')),
+        findsNothing,
+      );
     });
 
     testWidgets('die Geraete oeffnen sich', (tester) async {
