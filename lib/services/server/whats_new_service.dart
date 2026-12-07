@@ -42,6 +42,19 @@ class WhatsNewService {
   /// 0.9.2 - fehlte vollständig. Zusätzlich war der Text nicht
   /// übersetzt; englische Nutzer sahen Deutsch.
   static const Map<int, List<String>> contentByBuild = {
+    // v0.11.0 (Build 77): Betreiberbefund 07.12.2026 - "das was gibt es
+    // neues ist nicht aktuell mit den neusten Funktionen". Nach einem
+    // Update kamen die ALTEN Punkte; jetzt stehen die neuen hier, und
+    // weil die jüngste Version zuerst kommt, füllen sie die Liste.
+    77: [
+      'whatsnew.v0110.keyboard',
+      'whatsnew.v0110.aiLabels',
+      'whatsnew.v0110.aiSwitch',
+      'whatsnew.v0110.interests',
+      'whatsnew.v0110.likeBack',
+      'whatsnew.v0110.safetyImage',
+    ],
+
     // v0.10.2 (Build 56): Sicherheits-Audit. Zwei Punkte, die der
     // Nutzer unmittelbar sieht - der Rest des Audits (Pinning,
     // Backup-Regeln, Push-Texte) ist für ihn unsichtbar.

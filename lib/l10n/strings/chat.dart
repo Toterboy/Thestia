@@ -186,6 +186,8 @@ const Map<String, Map<String, String>> stringsChat = {
     'chat.nachrichtPruefTitle': 'Nachricht überdenken',
     'chat.nachrichtPruefZurueck': 'Zurück zum Text',
     'chat.nachrichtPruefKnopf': 'Nachricht überdenken',
+    'chat.nachrichtPruefLeer':
+        'Erst eine Nachricht schreiben - dann lässt sie sich überdenken.',
     'chat.photosAfterSpark': 'Fotos nach Funke sichtbar',
     'chat.queuedHint':
         'Offline - Nachricht wartet in der Warteschlange und wird bei der '
@@ -500,6 +502,8 @@ const Map<String, Map<String, String>> stringsChat = {
     'chat.nachrichtPruefTitle': 'Think before sending',
     'chat.nachrichtPruefZurueck': 'Back to the text',
     'chat.nachrichtPruefKnopf': 'Think before sending',
+    'chat.nachrichtPruefLeer':
+        'Write a message first - then you can think it over.',
     'chat.photosAfterSpark': 'Photos visible after spark',
     'chat.queuedHint':
         'Offline - message is queued and will be delivered on the next '

@@ -161,7 +161,15 @@ extension _ChatNachrichten on _ChatDetailScreenState {
     final match = _match;
     if (match == null) return;
     final text = _ctrl.text.trim();
-    if (text.isEmpty) return;
+    if (text.isEmpty) {
+      // BEFUND (07.12.2026, Betreiber): "Der Nachricht überdenken
+      // Button funktioniert nicht." - er machte bei leerem Feld
+      // schlicht nichts. Jetzt sagt er, was los ist.
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(L10n.t(context, 'chat.nachrichtPruefLeer'))),
+      );
+      return;
+    }
     final bestaetigt = await frageNachrichtNach(context, text: text);
     if (!bestaetigt) return;
     await _sende(pruefen: false);

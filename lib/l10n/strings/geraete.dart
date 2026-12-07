@@ -141,6 +141,26 @@ const Map<String, Map<String, String>> stringsGeraete = {
     'whatsnew.v090.birthdayStyles':
         '5 schicke Geburtstags-Stile für dein Profil (unten auswählen '
         'oder später im Profil-Bearbeiten).',
+    // Build 77 (v0.11.0). Sechs Punkte = die volle Liste: nach einem
+    // Update soll der Nutzer das NEUE sehen, nicht das Alte.
+    'whatsnew.v0110.aiLabels':
+        'KI ist überall gekennzeichnet: das Badge "On-Device-KI" steht '
+        'an jeder Stelle, wo KI läuft - auch beim Import eigener Modelle.',
+    'whatsnew.v0110.aiSwitch':
+        'Neuer Regler in den Einstellungen: KI-Zusatzfunktionen lassen '
+        'sich abschalten, die Sicherheitsprüfungen bleiben an.',
+    'whatsnew.v0110.interests':
+        'Find your Spark zeigt jetzt, welche Interessen ihr teilt - '
+        'mit Herz und "Gemeinsam mit dir".',
+    'whatsnew.v0110.keyboard':
+        'Die eigene Tastatur ist jetzt ziehbar und kennt die '
+        'Langdruck-Zeichen (é, ß, die Striche) - und sie bleibt privat.',
+    'whatsnew.v0110.likeBack':
+        'Likes beantworten heißt jetzt "Zurück liken" - der Funke '
+        'entsteht sofort, sobald es beiderseitig ist.',
+    'whatsnew.v0110.safetyImage':
+        'Die lokale Bildprüfung wurde genauer (97,99 statt 97,76 '
+        'Prozent) und läuft weiter vollständig auf dem Gerät.',
     // Build 30 (v0.9.2). EIN Key pro Anzeigepunkt, jeder Punkt ein
     // vollständiger Satz - siehe Bug-Hinweis in
     // lib/services/server/whats_new_service.dart: bei hartkodiertem Text
@@ -323,6 +343,25 @@ const Map<String, Map<String, String>> stringsGeraete = {
     'whatsnew.v090.birthdayStyles':
         '5 tasteful birthday styles for your profile (choose below or '
         'later in profile editing).',
+    // Build 77 (v0.11.0) - siehe deutsche Fassung oben.
+    'whatsnew.v0110.aiLabels':
+        'AI is labeled everywhere: the "On-device AI" badge sits '
+        'wherever AI runs - including the import of own models.',
+    'whatsnew.v0110.aiSwitch':
+        'New switch in settings: AI extras can be turned off, safety '
+        'checks stay on.',
+    'whatsnew.v0110.interests':
+        'Find your Spark now shows which interests you share - with a '
+        'heart and "Shared with you".',
+    'whatsnew.v0110.keyboard':
+        'The own keyboard is now resizable and knows the long-press '
+        'characters - and it stays private.',
+    'whatsnew.v0110.likeBack':
+        'Answering likes is now "Like back" - the spark forms as soon '
+        'as it is mutual.',
+    'whatsnew.v0110.safetyImage':
+        'The local image check got more accurate (97.99 instead of '
+        '97.76 percent) and still runs entirely on your device.',
     // Build 30 (v0.9.2) - siehe deutsche Fassung oben.
     'whatsnew.v092.rotatingPrompts':
         'Introductions that do not repeat: the prompt cards now rotate '
