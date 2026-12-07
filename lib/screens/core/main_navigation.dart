@@ -429,6 +429,19 @@ class _TabSwipeState extends State<_TabSwipe> with TickerProviderStateMixin {
   /// Ob die Reitergrenze in dieser Geste schon überschritten wurde.
   bool _geTickt = false;
 
+  /// Ob der Reiterwechsel WÄHREND des Ziehens läuft.
+  ///
+  /// BETREIBERWUNSCH (07.12.2026): "Es soll so sein wie bei Whatsapp,
+  /// wo beim Swipe schon die nächste Seite sichtbar ist." Deshalb
+  /// wechselt der Reiter schon beim Überschreiten der Grenze - beide
+  /// Seiten liegen dann am Finger, die nächste Seite ist sichtbar,
+  /// während der Finger noch zieht.
+  bool _wechselLaueft = false;
+
+  /// Ob der Finger schon losgelassen wurde, während der Wechsel noch
+  /// einläuft (dann führt die Restbewegung die Animation zu Ende).
+  bool _zugBeendet = false;
+
   /// Richtung des hereingleitenden Reiters: +1 von rechts, -1 von links.
   int _enterRichtung = 1;
 
@@ -475,10 +488,6 @@ class _TabSwipeState extends State<_TabSwipe> with TickerProviderStateMixin {
   /// zieht, die Seite zöodert hinterher. Ein Wischen, das sich
   /// wäch wie ein Wischen anfühlt, geht 1:1 mit dem Finger.
   static const double _folge = 1.0;
-
-  /// Wie weit die Seite beim Ziehen maximal mitwandert (Anteil der
-  /// Bildschirmbreite).
-  static const double _maxWeg = 0.34;
 
   /// Dauer des Hereinflugs bei einem Reiterwechsel per Tippen.
   ///
@@ -539,6 +548,25 @@ class _TabSwipeState extends State<_TabSwipe> with TickerProviderStateMixin {
       // eingebaut (kein Zurückflackern).
       _ausblendend = _angezeigt;
       _angezeigt = widget.child;
+      if (_wechselLaueft) {
+        // DER WECHSEL IM ZUG (07.12.2026, Betreiber: "wie bei
+        // Whatsapp, wo beim Swipe schon die nächste Seite sichtbar
+        // ist"): der Weg bleibt am Finger, und die Stufe folgt ihm.
+        // Mit _wegBeimWechsel = 0 decken sich die Positionen der
+        // Formel exakt mit den Fingerpositionen (alter Weg = Finger,
+        // neuer Weg = Finger plus Bildschirmbreite).
+        _wegBeimWechsel = 0;
+        _enter.value = (_weg.abs() / MediaQuery.sizeOf(context).width).clamp(
+          0.0,
+          1.0,
+        );
+        if (_zugBeendet) {
+          // Der Finger war schon weg: nur noch zu Ende führen.
+          _wechselLaueft = false;
+          _enter.forward();
+        }
+        return;
+      }
       // Der Weg, den der Finger zurückgelegt hat, wandert in die alte
       // Seite - sie startet dort, wo der Finger sie verlassen hat.
       _wegBeimWechsel = _weg;
@@ -601,55 +629,52 @@ class _TabSwipeState extends State<_TabSwipe> with TickerProviderStateMixin {
         _feder.stop();
         _weg = 0;
         _geTickt = false;
+        _wechselLaueft = false;
+        _zugBeendet = false;
       },
       onHorizontalDragUpdate: (details) {
-        // Widerstand ab der halben Strecke: die Seite lässt sich
-        // ziehen, läuft aber nicht unbegrenzt mit.
-        final daempfung = _weg.abs() > _schwelle * 0.75 ? 0.35 : 1.0;
-        final next = (_weg + details.delta.dx * daempfung).clamp(
-          -breite * _maxWeg,
-          breite * _maxWeg,
-        );
+        // 1:1 am Finger - kein Widerstand, keine Klemmung
+        // (Betreiberwunsch 07.12.2026: "wie bei Whatsapp").
+        final next = (_weg + details.delta.dx).clamp(-breite, breite);
         setState(() => _weg = next);
-        if (!_geTickt && _weg.abs() >= _schwelle) {
+        if (_wechselLaueft && _ausblendend != null) {
+          // Der Wechsel läuft: beide Seiten folgen dem Finger.
+          _enter.value = (_weg.abs() / breite).clamp(0.0, 1.0);
+        } else if (!_geTickt && _weg.abs() >= _schwelle) {
           _geTickt = true;
+          _wechselLaueft = true;
           HapticFeedback.selectionClick();
+          // WECHSEL IM ZUG: die neue Seite kommt SOFORT herein und ist
+          // beim weiteren Ziehen sichtbar - genau wie bei Whatsapp.
+          widget.onSwipe(_weg < 0 ? 1 : -1);
         }
       },
       onHorizontalDragEnd: (_) {
-        final gewickt = _weg.abs() >= _schwelle;
-        // RICHTUNG (NUTZERWUNSCH 28.10.2026): Nach links wischen
-        // schiebt die Seite nach links - man kommt zum nächsten
-        // Reiter. Nach rechts wäre es der vorherige.
-        final richtung = _weg < 0 ? 1 : -1;
-        if (gewickt) {
-          // NUTZERWUNSCH (01.11.2026): "die Animation, wenn ich
-          // zwischen den Reitern swipe, ist sehr abrupt und unschön".
-          //
-          // Das Rücksetzen auf 0 war der abrupte Teil: die Seite
-          // sprang für ein Bild zurück, während der neue Reiter
-          // von der Seite herein kam. Der Weg bleibt deshalb stehen -
-          // der neue Inhalt zieht an der Stelle ein, an der der
-          // alte gerade lag, und das Wischen läuft durch.
-          //
-          // Zurückgesetzt wird der Weg in didUpdateWidget, wenn der
-          // Reiter tatsächlich wechselt. Passiert das nicht (am
-          // Rand gibt es keinen weiteren Reiter), muss die Seite
-          // trotzdem zurückfedern - das passiert im
-          // Post-Frame-Callback unten.
-          widget.onSwipe(richtung);
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (!mounted) return;
-            // Der Wechsel hat den Weg bereits zurückgesetzt.
-            if (_weg == 0) return;
-            _federStart = _weg;
-            _feder.forward(from: 0);
-          });
-        } else {
-          // Nicht weit genug: weich in die Ausgangslage zurück.
-          _federStart = _weg;
-          _feder.forward(from: 0);
+        if (_wechselLaueft) {
+          if (_ausblendend != null) {
+            // Beide Seiten liegen schon am Finger - der Rest wird
+            // nur noch zu Ende geführt.
+            _wechselLaueft = false;
+            _enter.forward();
+          } else {
+            // Der Router liefert die Seite noch nach - sobald sie da
+            // ist, führt didUpdateWidget die Bewegung weiter. Kommt
+            // keine (kein weiterer Reiter in diese Richtung), federt
+            // die Seite im Post-Frame-Callback zurück.
+            _zugBeendet = true;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!mounted) return;
+              if (_ausblendend != null) return;
+              _wechselLaueft = false;
+              _federStart = _weg;
+              _feder.forward(from: 0);
+            });
+          }
+          return;
         }
+        // Nicht weit genug: weich in die Ausgangslage zurück.
+        _federStart = _weg;
+        _feder.forward(from: 0);
       },
       onHorizontalDragCancel: () {
         _federStart = _weg;
@@ -683,8 +708,10 @@ class _TabSwipeState extends State<_TabSwipe> with TickerProviderStateMixin {
               (_enterRichtung * (breite + _wegBeimWechsel)) * (1 - t);
 
           // Beim Ziehen (kein Wechsel) ist t = 1: die neue Seite folgt
-          // dem Finger 1:1 (_federWeg ist dann der Fingerweg).
-          final x = _federWeg * _folge + neuerWeg;
+          // dem Finger 1:1 (_federWeg ist dann der Fingerweg). Läuft
+          // der Wechsel IM ZUG, liegt die neue Seite schon am Finger -
+          // dann zählt nur noch ihr Weg.
+          final x = _wechselLaueft ? neuerWeg : _federWeg * _folge + neuerWeg;
           return Stack(
             children: [
               if (_ausblendend != null)
