@@ -18,6 +18,7 @@ import 'package:thestia/utils/common/best_effort.dart';
 import 'package:thestia/utils/common/formatters.dart';
 
 part 'parts/callscreenicebreaker.dart';
+part 'parts/call_screen_knopf.dart';
 
 /// ID des aktuell aktiven Anrufs (oder null).
 ///
@@ -110,6 +111,12 @@ class _CallScreenState extends ConsumerState<CallScreen> {
   /// DER WEG: Der Notifier wird im `initState` geholt. Er lebt länger
   /// als der Screen - so wird die Markierung wirklich wieder gelöscht.
   late final StateController<String?> _aktiveAnrufId;
+
+  /// Zustand ändern - auch aus den Teilen.
+  ///
+  /// DER WEG: `setState` ist geschützt und in einer Erweiterung nicht
+  /// erreichbar (dasselbe Muster wie im Chat).
+  void _setzeState(void Function() aenderung) => setState(aenderung);
 
   /// Der WebRTC-Dienst (für den Anruf-Merker, siehe initState).
   late final WebRTCService _webRtc;
@@ -607,347 +614,208 @@ class _CallScreenState extends ConsumerState<CallScreen> {
     final isRingIncoming = _status == CallStatus.ringingIncoming;
     final isRingOutgoing = _status == CallStatus.ringingOutgoing;
     final isConnected = _status == CallStatus.connected;
-    final isFinal =
-        _status == CallStatus.declined ||
-        _status == CallStatus.ended ||
-        _status == CallStatus.unreachable;
 
     return Scaffold(
       backgroundColor: theme.colorScheme.surface,
       body: SafeArea(
-        child: Column(
-          children: [
-            const SizedBox(height: 48),
-            const CircleAvatar(radius: 56, child: Icon(Icons.person, size: 56)),
-            const SizedBox(height: 24),
-            Text(widget.partnerName, style: theme.textTheme.headlineSmall),
-            const SizedBox(height: 8),
-            // DIE GESPRÄCHSDAUER (27.11.2026): groß und gut lesbar -
-            // der Nutzer soll sehen, wie lange er schon telefoniert.
-            if (isConnected)
-              Text(
-                L10n.t(context, 'chat.callDuration'),
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
+        child: Container(
+          width: double.infinity,
+          height: double.infinity,
+          // SANFTER VERLAUF (07.12.2026, Betreiber: "der Anruf-Screen
+          // soll überarbeitet werden, damit er besser aussieht"): statt
+          // einer Fläche ein ruhiger Verlauf in den Theme-Farben - in
+          // hell wie in dunkel hochwertig.
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                theme.colorScheme.surface,
+                theme.colorScheme.surfaceContainerHighest.withValues(
+                  alpha: 0.45,
                 ),
-              ),
-            Text(
-              isConnected ? _formatDuration() : _statusText(context),
-              style:
-                  (isConnected
-                          ? theme.textTheme.headlineMedium
-                          : theme.textTheme.bodyMedium)
-                      ?.copyWith(
-                        color: isConnected
-                            ? theme.colorScheme.onSurface
-                            : theme.colorScheme.onSurfaceVariant,
-                        // Die Ziffern springen nicht (Tabellenziffern) -
-                        // sonst zappelt die Anzeige jede Sekunde.
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
+              ],
             ),
-            // TURN-HINWEIS (07.12.2026, Betreiberbefund): "P2P soll
-            // funktionieren, wenn telefoniert wird - Hinweis wegen
-            // TURN einbauen, da es das nicht gibt aktuell." Ohne
-            // Relay-Server (TURN) kommen Direktanrufe in manchen
-            // Netzen nicht durch - der Hinweis sagt ehrlich, dass es
-            // nicht an der anderen Person liegt.
-            if (_status == CallStatus.unreachable)
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 32,
-                  vertical: 8,
-                ),
-                child: Text(
-                  L10n.t(context, 'chat.callTurnHinweis'),
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-            // DIE AUFNAHMEZEIT: Während einer Aufnahme stand sie nirgends
-            // (der Statustext wird im verbundenen Zustand nicht gezeigt).
-            if (isConnected && _recording)
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Text(
-                  L10n.tf(context, 'chat.callStatusRecording', {
-                    's': '$_recordSeconds',
-                  }),
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.primary,
-                  ),
-                ),
-              ),
-            // Mobilfunk-Hinweis (Betreiber-Entscheidung: kein TURN -> keine
-            // Relay-Sprache): dezent während des Aufbaus, prominent im
-            // Fehlerzustand.
-            if (_status == CallStatus.connecting ||
-                _status == CallStatus.ringingOutgoing)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  L10n.t(context, 'chat.callNetHint'),
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-              ),
-            if (_status == CallStatus.unreachable)
-              Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 24),
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.errorContainer.withValues(
-                      alpha: 0.5,
-                    ),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.wifi_off,
-                        size: 18,
-                        color: theme.colorScheme.onErrorContainer,
-                      ),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: Text(
-                          L10n.t(context, 'chat.callNetHint'),
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onErrorContainer,
-                          ),
-                        ),
-                      ),
+          ),
+          child: Column(
+            children: [
+              const SizedBox(height: 48),
+              // DER RING: ein weicher Farbring um das Bild belebt die
+              // Mitte, ohne zu schreien.
+              Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: LinearGradient(
+                    colors: [
+                      theme.colorScheme.primary,
+                      theme.colorScheme.tertiary,
                     ],
                   ),
                 ),
+                child: Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: theme.colorScheme.surface,
+                  ),
+                  child: const CircleAvatar(
+                    radius: 56,
+                    child: Icon(Icons.person, size: 56),
+                  ),
+                ),
               ),
-            if (isConnected && _recording)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  L10n.t(context, 'chat.callPttHold'),
+              const SizedBox(height: 24),
+              Text(
+                widget.partnerName,
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 8),
+              // DIE GESPRÄCHSDAUER (27.11.2026): groß und gut lesbar -
+              // der Nutzer soll sehen, wie lange er schon telefoniert.
+              if (isConnected)
+                Text(
+                  L10n.t(context, 'chat.callDuration'),
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.primary,
+                    color: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
-              ),
-            const Spacer(),
-            if (isRingIncoming)
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  FloatingActionButton(
-                    heroTag: 'accept',
-                    backgroundColor: Colors.green,
-                    onPressed: _accept,
-                    child: const Icon(Icons.call),
-                  ),
-                  const SizedBox(width: 48),
-                  FloatingActionButton(
-                    heroTag: 'decline',
-                    backgroundColor: Colors.red,
-                    onPressed: _decline,
-                    child: const Icon(Icons.call_end),
-                  ),
-                ],
-              )
-            else if (isRingOutgoing || _status == CallStatus.connecting)
-              FloatingActionButton(
-                heroTag: 'cancel',
-                backgroundColor: Colors.red,
-                onPressed: _hangUp,
-                child: const Icon(Icons.call_end),
-              )
-            else if (isConnected)
-              // DER UMBRUCH (18.11.2026, gefunden von einem Test): Die
-              // Knopf-Reihe passte auf einem 390er-Bildschirm nicht -
-              // sie lief 186 Pixel über den Rand (die gelb-schwarzen
-              // Streifen standen während des Gesprächs im Bild).
-              //
-              // Die Ursache waren die BESCHRIFTUNGEN unter den Knöpfen:
-              // "Eisbrecher-Fragen" ist breiter als der Knopf daneben und
-              // hat die ganze Reihe gespreizt.
-              //
-              // DER WEG: Die Beschriftungen bekommen die Breite ihres
-              // Knopfs (mit Auslassungspunkten), die Abstände werden
-              // kleiner, und die ganze Reihe wird notfalls skaliert
-              // (FittedBox) - auf sehr schmalen Telefonen passt sie
-              // damit immer hinein.
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    // Stumm-Schalter: deaktiviert Push-to-Talk.
-                    Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        FloatingActionButton(
-                          heroTag: 'mute',
-                          backgroundColor: _muted
-                              ? theme.colorScheme.errorContainer
-                              : theme.colorScheme.surfaceContainerHighest,
-                          onPressed: () => setState(() => _muted = !_muted),
-                          child: Icon(
-                            _muted ? Icons.mic_off : Icons.mic,
-                            color: _muted
-                                ? theme.colorScheme.onErrorContainer
-                                : theme.colorScheme.onSurface,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        SizedBox(
-                          width: 56,
-                          child: Text(
-                            _muted
-                                ? L10n.t(context, 'chat.callMuted')
-                                : L10n.t(context, 'chat.callUnmuted'),
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                            textAlign: TextAlign.center,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(width: 16),
-                    // Push-to-Talk: Halten zum Sprechen.
-                    GestureDetector(
-                      onTapDown: (_) => _startTalking(),
-                      onTapUp: (_) => _stopTalking(),
-                      onTapCancel: _stopTalking,
-                      child: Container(
-                        width: 96,
-                        height: 96,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: _muted
-                              ? theme.colorScheme.surfaceContainerHighest
-                                    .withValues(alpha: 0.5)
-                              : _recording
-                              ? Colors.red
-                              : Colors.green,
-                          boxShadow: _muted
-                              ? null
-                              : [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.2),
-                                    blurRadius: 8,
-                                    offset: const Offset(0, 4),
-                                  ),
-                                ],
-                        ),
-                        child: Icon(
-                          _muted
-                              ? Icons.mic_off_outlined
-                              : _recording
-                              ? Icons.stop
-                              : Icons.mic,
-                          size: 40,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 16),
-                    // Eisbrecher-Sammlung (Nutzerwunsch): Während des Anrufs
-                    // in den Fragen stöbern und laut stellen, wenn es still
-                    // wird. Reine Anzeige - nichts wird gesendet.
-                    Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        FloatingActionButton(
-                          heroTag: 'icebreakers',
-                          backgroundColor:
-                              theme.colorScheme.surfaceContainerHighest,
-                          onPressed: _showIcebreakerSheet,
-                          child: Icon(
-                            Icons.lightbulb_outline,
-                            color: theme.colorScheme.onSurface,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        SizedBox(
-                          width: 56,
-                          child: Text(
-                            L10n.t(context, 'call.icebreakerTitle'),
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                            textAlign: TextAlign.center,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(width: 16),
-                    FloatingActionButton.large(
-                      heroTag: 'hangup',
-                      backgroundColor: Colors.red,
-                      onPressed: _hangUp,
-                      child: const Icon(Icons.call_end),
-                    ),
-                  ],
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 6,
                 ),
-              )
-            else if (isFinal)
-              const SizedBox()
-            else
-              FloatingActionButton(
-                heroTag: 'hangup_fallback',
-                backgroundColor: Colors.red,
-                onPressed: _hangUp,
-                child: const Icon(Icons.call_end),
+                // DIE STATUS-PILLE (07.12.2026): der Status steht jetzt in
+                // einer weichen Pille - ruhiger als nackter Text.
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.surfaceContainerHighest.withValues(
+                    alpha: 0.6,
+                  ),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  isConnected ? _formatDuration() : _statusText(context),
+                  style:
+                      (isConnected
+                              ? theme.textTheme.headlineMedium
+                              : theme.textTheme.bodyMedium)
+                          ?.copyWith(
+                            color: isConnected
+                                ? theme.colorScheme.onSurface
+                                : theme.colorScheme.onSurfaceVariant,
+                            // Die Ziffern springen nicht (Tabellenziffern) -
+                            // sonst zappelt die Anzeige jede Sekunde.
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                ),
               ),
-            const SizedBox(height: 16),
-            if (isConnected)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 32),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      L10n.t(context, 'chat.callE2eInfo'),
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                      textAlign: TextAlign.center,
+              // TURN-HINWEIS (07.12.2026, Betreiberbefund): "P2P soll
+              // funktionieren, wenn telefoniert wird - Hinweis wegen
+              // TURN einbauen, da es das nicht gibt aktuell." Ohne
+              // Relay-Server (TURN) kommen Direktanrufe in manchen
+              // Netzen nicht durch - der Hinweis sagt ehrlich, dass es
+              // nicht an der anderen Person liegt.
+              if (_status == CallStatus.unreachable)
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 32,
+                    vertical: 8,
+                  ),
+                  child: Text(
+                    L10n.t(context, 'chat.callTurnHinweis'),
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
                     ),
-                    const SizedBox(height: 4),
-                    Row(
+                  ),
+                ),
+              // DIE AUFNAHMEZEIT: Während einer Aufnahme stand sie nirgends
+              // (der Statustext wird im verbundenen Zustand nicht gezeigt).
+              if (isConnected && _recording)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                    L10n.tf(context, 'chat.callStatusRecording', {
+                      's': '$_recordSeconds',
+                    }),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.primary,
+                    ),
+                  ),
+                ),
+              // Mobilfunk-Hinweis (Betreiber-Entscheidung: kein TURN -> keine
+              // Relay-Sprache): dezent während des Aufbaus, prominent im
+              // Fehlerzustand.
+              if (_status == CallStatus.connecting ||
+                  _status == CallStatus.ringingOutgoing)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    L10n.t(context, 'chat.callNetHint'),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              if (_status == CallStatus.unreachable)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 24),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.errorContainer.withValues(
+                        alpha: 0.5,
+                      ),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(
-                          Icons.battery_charging_full_outlined,
-                          size: 12,
-                          color: theme.colorScheme.onSurfaceVariant,
+                          Icons.wifi_off,
+                          size: 18,
+                          color: theme.colorScheme.onErrorContainer,
                         ),
-                        const SizedBox(width: 4),
+                        const SizedBox(width: 8),
                         Flexible(
                           child: Text(
-                            L10n.t(context, 'chat.callBatteryHint'),
+                            L10n.t(context, 'chat.callNetHint'),
                             style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
+                              color: theme.colorScheme.onErrorContainer,
                             ),
-                            textAlign: TextAlign.center,
                           ),
                         ),
                       ],
                     ),
-                  ],
+                  ),
                 ),
+              if (isConnected && _recording)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    L10n.t(context, 'chat.callPttHold'),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.primary,
+                    ),
+                  ),
+                ),
+              const Spacer(),
+              // Die Knopf-Leiste (Anruf annehmen, Gesprächs-Knöpfe)
+              // liegt im eigenen Teil (Dateigröße, siehe
+              // test/code_datei_groessen_test.dart).
+              ..._knopfLeiste(
+                context,
+                isRingIncoming: isRingIncoming,
+                isRingOutgoing: isRingOutgoing,
+                isConnected: isConnected,
               ),
-            const SizedBox(height: 48),
-          ],
+              const SizedBox(height: 48),
+            ],
+          ),
         ),
       ),
     );
