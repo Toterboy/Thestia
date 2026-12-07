@@ -77,16 +77,38 @@ abstract class WebRtcBasis {
   final StreamController<RTCIceConnectionState> _iceConnectionStateController =
       StreamController<RTCIceConnectionState>.broadcast();
 
-  RealtimeChannel? _signalingChannel;
+  /// Signal-Kanäle (07.12.2026): pro Paar EIN Kanal, alle bleiben offen,
+  /// solange die App im Vordergrund ist ("P2P soll immer dann laufen,
+  /// wenn eine Person im Chat eines anderen ist ... sie muss nicht im
+  /// Chat sein"). Der AKTIVE Partner steht in [_currentPeerId].
+  final Map<String, RealtimeChannel> _signalingKanaele = {};
+
+  /// Sichert, dass der Signal-Kanal eines Paars offen ist (Signal-Teil).
+  ///
+  /// [praesenz]: true = nicht warten (der Kanal wird im Hintergrund
+  /// offen, kein Zeitgeber bleibt stehen - wichtig für Tests).
+  Future<void> _kanalSichern(
+    String myUserId,
+    String peerId, {
+    bool praesenz = false,
+  });
+
+  /// Erneuert die Realtime-Anmeldung mit dem aktuellen JWT (Signal-Teil).
+  Future<void> _realtimeAuthErneuern();
+
+  /// Ein laufender Anruf (Ton/Video) - die 5-Sekunden-Unterbrechung
+  /// beim Minimieren macht vor Anrufen Halt (Betreiberwunsch 07.12.2026:
+  /// "P2P soll funktionieren, wenn telefoniert wird").
+  bool anrufAktiv = false;
+
   String? _myUserId;
   String? _currentPeerId;
-  String? _signalingTopic;
   bool _isConnected = false;
 
   /// True, wenn ein Signaling-Kanal referenziert ist (keine Aussage über
   /// dessen Realtime-Status - ein toter Kanal wird beim nächsten
   /// [connect] ersetzt).
-  bool get hasSignalingChannel => _signalingChannel != null;
+  bool get hasSignalingChannel => _signalingKanaele.isNotEmpty;
 
   /// Zuletzt gesehenes Offer-SDP (Duplikat-Schutz: Realtime liefert
   /// mindestens einmal aus; identische Wiederholungen starten den

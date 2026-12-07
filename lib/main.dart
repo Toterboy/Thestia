@@ -16,6 +16,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 
 import 'package:thestia/app.dart';
 import 'package:thestia/routing/route_restore.dart' show setPendingRouteRestore;
+import 'package:thestia/providers/chat/p2p_presence_provider.dart';
 import 'package:thestia/providers/settings/user_preferences_provider.dart'
     show sharedPrefsProvider;
 import 'package:thestia/screens/core/loading_screen.dart';
@@ -752,10 +753,30 @@ class _BootstrapAppState extends State<_BootstrapApp> {
             sharedPrefsProvider.overrideWithValue(init.prefs),
             localeProvider.overrideWith((ref) => Locale(init.localeCode)),
           ],
-          child: const L10nScope(child: App()),
+          child: const _P2pStart(child: L10nScope(child: App())),
         );
       },
     );
+  }
+}
+
+/// Startet die P2P-Präsenz beim Mounten der App (07.12.2026).
+///
+/// BETREIBERWUNSCH: "P2P soll immer dann laufen, wenn eine Person im
+/// Chat eines anderen ist ... sie muss nicht im Chat sein." Der
+/// Lebenszyklus hält die Signal-Kanäle der Matches offen, solange die
+/// App im Vordergrund ist, und unterbricht nach 5 Sekunden im
+/// Hintergrund. Der Start hängt bewusst HIER - Tests mounten die App
+/// nicht über main() und bleiben von echten Kanälen verschont.
+class _P2pStart extends ConsumerWidget {
+  const _P2pStart({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    ref.read(p2pLebenszyklusProvider);
+    return child;
   }
 }
 

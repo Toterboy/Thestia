@@ -12,6 +12,7 @@ import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:thestia/l10n/app_strings.dart';
 import 'package:thestia/data/icebreaker_catalog.dart';
 import 'package:thestia/services/chat/p2p_chat_service.dart';
+import 'package:thestia/services/chat/webrtc_service.dart';
 import 'package:thestia/services/auth/supabase_service.dart';
 import 'package:thestia/utils/common/best_effort.dart';
 import 'package:thestia/utils/common/formatters.dart';
@@ -110,12 +111,20 @@ class _CallScreenState extends ConsumerState<CallScreen> {
   /// als der Screen - so wird die Markierung wirklich wieder gelöscht.
   late final StateController<String?> _aktiveAnrufId;
 
+  /// Der WebRTC-Dienst (für den Anruf-Merker, siehe initState).
+  late final WebRTCService _webRtc;
+
   @override
   void initState() {
     super.initState();
     // Der Notifier wird jetzt geholt: im dispose() ist `ref` nicht mehr
     // benutzbar (siehe die Erklärung beim Feld).
     _aktiveAnrufId = ref.read(activeCallIdProvider.notifier);
+    // ANRUF-MERKER (07.12.2026): Die 5-Sekunden-Unterbrechung beim
+    // Minimieren macht vor laufenden Anrufen Halt - "P2P soll
+    // funktionieren, wenn telefoniert wird".
+    _webRtc = ref.read(webRTCServiceProvider);
+    _webRtc.anrufAktiv = true;
     _callId =
         widget.incomingCallId ??
         'call_${DateTime.now().millisecondsSinceEpoch}';
@@ -124,6 +133,7 @@ class _CallScreenState extends ConsumerState<CallScreen> {
 
   @override
   void dispose() {
+    _webRtc.anrufAktiv = false;
     _disposed = true;
     _durationTimer?.cancel();
     _ringTimer?.cancel();

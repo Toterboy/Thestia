@@ -31,10 +31,10 @@ mixin WebRtcSignaling on WebRtcBasis {
     required String myUserId,
     required String peerId,
   }) async {
-    // Vorherigen Versuch sauber abräumen (Retry-sicher): sonst sammeln
-    // sich pro connect() ein toter Realtime-Kanal (Socket-Leak) und eine
-    // alte PeerConnection (stale ICE) an - beides verhinderte zuvor, dass
-    // ein späterer Handshake je durchkam.
+    // Den aktiven Versuch sauber abräumen (Retry-sicher): die alte
+    // PeerConnection (stale ICE) und die alten Warteschlangen fliegen.
+    // Die Signal-Kanäle BLEIBEN offen (Präsenz 07.12.2026) - der Kanal
+    // dieses Peers wird nur übernommen.
     await bestEffort('close', () async {
       await _peerConnection?.close();
     });
@@ -43,57 +43,73 @@ mixin WebRtcSignaling on WebRtcBasis {
     _isConnected = false;
     _remoteDescriptionSet = false;
     _lastOfferSdp = null;
-    // Neue Verbindung: alte Signaling-Warteschlangen/Backlogs sind stale.
     _pendingSignals.clear();
     _candidateBacklog.clear();
-    await _signalingChannel?.unsubscribe();
-    _signalingChannel = null;
 
     _myUserId = myUserId;
     _currentPeerId = peerId;
     // Safety-Numbers benötigen die eigene User-ID (Signal-Fingerprint).
     _encryptionService.localUserId ??= myUserId;
 
-    // Realtime-Authorization (Private Channels): Der Socket braucht das
-    // AKTUELLE User-JWT im Join-Payload. supabase_flutter setzt es zwar
-    // bei Auth-Events - bleibt dabei aber ein Zeitfenster/Fehlerpfad
-    // (z. B. abgelaufenes Token beim App-Start: FormatException wird
-    // verschluckt), in dem der Socket den ANON-Key behält. Der Join
-    // wird dann mit der anon-Rolle gegen die 'to authenticated'-Policy
-    // geprüft und verweigert -> "Signaling-Kanal nicht verfügbar".
-    // Fix (Supabase-Doku): setAuth mit dem aktuellen Session-Token
-    // unmittelbar vor dem Subscribe erzwingen.
+    await _realtimeAuthErneuern();
+    await _kanalSichern(myUserId, peerId);
+  }
+
+  /// Erneuert die Realtime-Anmeldung mit dem AKTUELLEN User-JWT.
+  ///
+  /// supabase_flutter setzt sie zwar bei Auth-Events - bleibt dabei
+  /// aber ein Zeitfenster/Fehlerpfad (z. B. abgelaufenes Token beim
+  /// App-Start: FormatException wird verschluckt), in dem der Socket
+  /// den ANON-Key behält. Der Join wird dann mit der anon-Rolle gegen
+  /// die 'to authenticated'-Policy geprüft und verweigert.
+  @override
+  Future<void> _realtimeAuthErneuern() async {
     final accessToken =
         Supabase.instance.client.auth.currentSession?.accessToken;
-    if (accessToken != null) {
-      try {
-        await Supabase.instance.client.realtime.setAuth(accessToken);
-      } catch (e) {
-        if (kDebugMode) {
-          _melde(
-            'Die Anmeldung für das Signaling ist fehlgeschlagen '
-            '(der Kanal bleibt zu).',
-            e,
-          );
-        }
+    if (accessToken == null) return;
+    try {
+      await Supabase.instance.client.realtime.setAuth(accessToken);
+    } catch (e) {
+      if (kDebugMode) {
+        _melde(
+          'Die Anmeldung für das Signaling ist fehlgeschlagen '
+          '(der Kanal bleibt zu).',
+          e,
+        );
       }
     }
+  }
 
-    // Deterministischer Kanal-Name (lexikografisch sortiert).
-    //
-    // WICHTIG (Verbindungs-Fix): Der Client-Name darf KEIN 'realtime:'-
-    // Präfix enthalten - Supabase präfixiert intern selbst mit 'realtime:'
-    // (realtime_client: RealtimeChannel('realtime:$topic')). Mit dem alten
-    // Wert 'realtime:signaling:...' lautete der Server-Topic
-    // 'realtime:realtime:signaling:...', die RLS-Policy (Migration 062,
-    // Regex '^realtime:signaling:...$') matchte nie und der Join des
-    // Private Channels wurde verweigert -> "Verbindung fehlgeschlagen".
+  /// Der deterministische Kanal-Name eines Paars (lexikografisch).
+  ///
+  /// WICHTIG (Verbindungs-Fix): Der Client-Name darf KEIN 'realtime:'-
+  /// Präfix enthalten - Supabase präfixiert intern selbst mit
+  /// 'realtime:' (realtime_client: RealtimeChannel('realtime:$topic')).
+  /// Mit dem alten Wert 'realtime:signaling:...' lautete der Server-
+  /// Topic 'realtime:realtime:signaling:...', die RLS-Policy (Migration
+  /// 062, Regex '^realtime:signaling:...$') matchte nie und der Join
+  /// des Private Channels wurde verweigert.
+  String _topicFuer(String myUserId, String peerId) {
     final ids = [myUserId, peerId]..sort();
-    _signalingTopic = 'signaling:${ids[0]}:${ids[1]}';
-    final channelName = _signalingTopic!;
+    return 'signaling:${ids[0]}:${ids[1]}';
+  }
 
-    _signalingChannel = Supabase.instance.client.channel(
-      channelName,
+  /// Sichert, dass der Signal-Kanal eines Paars offen ist.
+  ///
+  /// Bestehende Kanäle (Präsenz) werden übernommen, fehlende
+  /// abonniert. So bleibt der Kanal auch dann empfangsbereit, wenn die
+  /// Person nur in der App ist und nicht im selben Chat.
+  @override
+  Future<void> _kanalSichern(
+    String myUserId,
+    String peerId, {
+    bool praesenz = false,
+  }) async {
+    final topic = _topicFuer(myUserId, peerId);
+    if (_signalingKanaele.containsKey(topic)) return;
+
+    final kanal = Supabase.instance.client.channel(
+      topic,
       opts: const RealtimeChannelConfig(
         private: true,
         // self: true (06.11.2026): Der Absender bekommt seine eigene
@@ -111,7 +127,7 @@ mixin WebRtcSignaling on WebRtcBasis {
     );
 
     final subscribed = Completer<void>();
-    _signalingChannel!.onBroadcast(
+    kanal.onBroadcast(
       event: 'signal',
       callback: (payload) {
         try {
@@ -129,7 +145,7 @@ mixin WebRtcSignaling on WebRtcBasis {
       },
     );
 
-    _signalingChannel!.subscribe((status, error) {
+    kanal.subscribe((status, error) {
       if (subscribed.isCompleted) return;
       if (kDebugMode) {
         debugPrint(
@@ -148,13 +164,22 @@ mixin WebRtcSignaling on WebRtcBasis {
       }
     });
 
+    if (praesenz) {
+      // PRÄSENZ: nicht auf den Join warten. Der Kanal wird aktiv,
+      // sobald der Join durch ist - und es bleibt KEIN Zeitgeber
+      // stehen (wichtig für Tests und für das schnelle Nachziehen
+      // vieler Kanäle).
+      unawaited(subscribed.future.catchError((Object _) {}));
+      _signalingKanaele[topic] = kanal;
+      return;
+    }
     try {
       // 15 s statt 10 s: Der erste Join (Socket-Aufbau + Authorization)
       // kann auf Mobilfunk länger dauern, ohne dass er gescheitert ist.
       await subscribed.future.timeout(const Duration(seconds: 15));
+      _signalingKanaele[topic] = kanal;
     } catch (_) {
-      await _signalingChannel?.unsubscribe();
-      _signalingChannel = null;
+      await kanal.unsubscribe();
       rethrow;
     }
   }
@@ -165,7 +190,10 @@ mixin WebRtcSignaling on WebRtcBasis {
   /// erlaubt, beliebige Topics zu beschreiben.
   @override
   Future<void> _sendSignaling(Map<String, dynamic> message) async {
-    final channel = _signalingChannel;
+    final myId = _myUserId;
+    final peerId = _currentPeerId;
+    if (myId == null || peerId == null) return;
+    final channel = _signalingKanaele[_topicFuer(myId, peerId)];
     if (channel == null) return;
     try {
       await channel.sendBroadcastMessage(event: 'signal', payload: message);
@@ -189,11 +217,21 @@ mixin WebRtcSignaling on WebRtcBasis {
   Future<void> _routeSignaling(Map<String, dynamic> msg) async {
     try {
       final from = msg['from'] as String?;
-      if (from == null || from != _currentPeerId) {
-        if (kDebugMode) {
-          _melde('Eine fremde Signaling-Nachricht wurde verworfen.');
+      if (from == null) return;
+      if (from != _currentPeerId) {
+        // ANNAHME OHNE AKTIVEN CHAT (07.12.2026, Betreiberwunsch "sie
+        // muss nicht im Chat sein"): Ist gerade KEINE Verbindung offen,
+        // wird das ANGEBOT des Partners angenommen - er wird der aktive
+        // Peer. Der Absender stammt aus dem gepaarten Kanal, mehr
+        // Identität gibt der Kanal nicht her. Ist bereits jemand
+        // aktiv, bleiben fremde Nachrichten verworfen (Peer-Pinning).
+        if (msg['kind'] != 'offer' || _currentPeerId != null) {
+          if (kDebugMode) {
+            _melde('Eine fremde Signaling-Nachricht wurde verworfen.');
+          }
+          return;
         }
-        return;
+        _currentPeerId = from;
       }
       _pendingSignals.add(msg);
       if (_pendingSignals.length > 200) _pendingSignals.removeAt(0);
@@ -330,7 +368,8 @@ mixin WebRtcSignaling on WebRtcBasis {
     if (_isConnected) return;
     final peerId = _currentPeerId;
     final myId = _myUserId;
-    if (peerId == null || myId == null || _signalingChannel == null) return;
+    if (peerId == null || myId == null) return;
+    if (!_signalingKanaele.containsKey(_topicFuer(myId, peerId))) return;
     if (myId.compareTo(peerId) >= 0) return; // Kein Initiator: warten.
     await bestEffort('close', () async {
       await _peerConnection?.close();
@@ -470,7 +509,10 @@ mixin WebRtcSignaling on WebRtcBasis {
   /// Kanal referenziert ist). Bewusst ohne Payload - der Empfänger holt
   /// selbst via relay_fetch ab; der Server sieht nur das Ping-Signal.
   Future<void> sendRelayPing() async {
-    final channel = _signalingChannel;
+    final myId = _myUserId;
+    final peerId = _currentPeerId;
+    if (myId == null || peerId == null) return;
+    final channel = _signalingKanaele[_topicFuer(myId, peerId)];
     if (channel == null) return;
     try {
       await channel.sendBroadcastMessage(

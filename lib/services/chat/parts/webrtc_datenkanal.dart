@@ -291,8 +291,9 @@ mixin WebRtcDatenkanal on WebRtcBasis {
     }
   }
 
-  /// Schließt die Verbindung.
-  Future<void> close() async {
+  /// Setzt nur die PEER-Verbindung zurück - die Signal-Kanäle bleiben
+  /// offen (Präsenz, 07.12.2026).
+  Future<void> _peerZuruecksetzen() async {
     _dataChannel?.close();
     await _peerConnection?.close();
     _peerConnection = null;
@@ -306,11 +307,51 @@ mixin WebRtcDatenkanal on WebRtcBasis {
     _candidateBacklog.clear();
   }
 
-  /// Trennt den Realtime-Kanal und gibt Ressourcen frei.
+  /// Schließt die Verbindung UND alle Signal-Kanäle (Abmelden).
+  Future<void> close() async {
+    await _peerZuruecksetzen();
+    await _alleSignalkanaeleZu();
+  }
+
+  /// Nimmt alle Signal-Kanäle ab.
+  Future<void> _alleSignalkanaeleZu() async {
+    for (final kanal in _signalingKanaele.values) {
+      await bestEffort('unsubscribe', kanal.unsubscribe);
+    }
+    _signalingKanaele.clear();
+  }
+
+  /// Unterbricht die Präsenz: Kanäle zu, Verbindung zu.
+  ///
+  /// BETREIBERWUNSCH (07.12.2026): "Wenn App minimiert nach 5 Sekunden
+  /// P2P unterbrechen." Und: "P2P niemals wenn jemand nicht in der App
+  /// ist." - ohne abonnierte Kanäle kommt kein Angebot mehr durch.
+  Future<void> praezenzStoppen() async {
+    await _peerZuruecksetzen();
+    await _alleSignalkanaeleZu();
+  }
+
+  /// Hält die Signal-Kanäle der gegebenen Peers offen (Präsenz).
+  ///
+  /// Wer in der App ist, hält die Kanäle seiner Matches offen - so
+  /// kommt ein Angebot auch dann an, wenn die andere Person nur in der
+  /// App ist und nicht im selben Chat.
+  Future<void> praezenzStarten({
+    required String myUserId,
+    required List<String> peerIds,
+  }) async {
+    _myUserId = myUserId;
+    _encryptionService.localUserId ??= myUserId;
+    await _realtimeAuthErneuern();
+    for (final peerId in peerIds) {
+      await _kanalSichern(myUserId, peerId, praesenz: true);
+    }
+  }
+
+  /// Trennt die Realtime-Kanäle und gibt Ressourcen frei.
   Future<void> dispose() async {
     await close();
-    await _signalingChannel?.unsubscribe();
-    _signalingChannel = null;
+    await _alleSignalkanaeleZu();
     _incomingMessageController.close();
     _incomingBinaryController.close();
     _controlController.close();
