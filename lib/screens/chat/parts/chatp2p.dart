@@ -49,14 +49,25 @@ extension _ChatP2p on _ChatDetailScreenState {
     );
     await _loadPartnerProfileIfNeeded();
     await _ensureLikeForSavedContact();
-    // Relay-Nachrichten sofort abholen (Partner hat ggf. bei fehlendem
-    // P2P-Kanal zwischengespeichert).
-    await _fetchRelay();
-    // Die "für alle gelöscht"-Hinweise holen (BEFUND 11.11.2026).
-    await _applyMessageDeletions(widget.matchId);
     // Herzensstärken: Server-Match-Daten (Freundschafts-Badge,
     // Erinnerungs-Momente) im Hintergrund laden.
+    // BEFUND (07.12.2026): Sie standen bisher HINTER dem Relay-Abruf.
+    // Hing der (z. B. träge Inbox), lief hier gar nichts mehr - kein
+    // Badge, keine Gemeinsamkeiten-Leiste, kein Eisbrecher-Vorschlag.
     unawaited(_loadHeartState());
+    // Relay-Nachrichten sofort abholen (Partner hat ggf. bei fehlendem
+    // P2P-Kanal zwischengespeichert).
+    // BEFUND (07.12.2026): Der Abruf HÄNGT die ganze Kette auf, wenn
+    // die Inbox nicht antwortet - dasselbe Zeitlimit wie beim P2P-
+    // Aufbau, damit der Chat nicht stehen bleibt.
+    await _fetchRelay().timeout(
+      const Duration(seconds: 20),
+      onTimeout: () => debugPrint(
+        '[ChatDetail] Relay-Abruf hat nicht geantwortet - spaeterer Retry.',
+      ),
+    );
+    // Die "für alle gelöscht"-Hinweise holen (BEFUND 11.11.2026).
+    await _applyMessageDeletions(widget.matchId);
     // 5-Minuten-Stille-Vorschlag starten (nur frischer Chat ohne eigene
     // Nachricht, siehe _maybeSuggestIcebreaker).
     unawaited(_maybeSuggestIcebreaker());

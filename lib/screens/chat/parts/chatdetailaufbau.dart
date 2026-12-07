@@ -89,6 +89,19 @@ extension _ChatDetailScreenBuild on _ChatDetailScreenState {
         ? null
         : commonInterests.first;
 
+    // Die Gemeinsamkeiten-Leiste (Betreiberwunsch 07.12.2026): nur die
+    // ersten 24 Stunden ab Beginn des Funkens - danach ist die
+    // Kennenlern-Hilfe abgelaufen und bleibt weg. Bei einem Re-Funke
+    // beginnen die 24 Stunden neu. Ohne Server-Zeit zählt die lokale
+    // Funke-Zeit (QR-Kontakte haben nur diese).
+    final funkeBeginn =
+        _serverMatch?.resparkedAt ??
+        _serverMatch?.createdAt ??
+        _match?.matchedAt;
+    final funkeFrisch =
+        funkeBeginn != null &&
+        DateTime.now().difference(funkeBeginn) < const Duration(hours: 24);
+
     // Vorstellung ausblenden, sobald die erste eigene Nachricht raus ist.
     final hasSentMessage = messages.any((m) => m.isFrom(myId));
 
@@ -769,22 +782,38 @@ extension _ChatDetailScreenBuild on _ChatDetailScreenState {
                         ),
                       // Kontext-Icebreaker (v0.8.0): gemeinsame Interessen als
                       // Gesprächseinstieg. Im Menü deaktivierbar.
-                      if (icebreakerEnabled && sharedInterest != null)
+                      // 0.11.0 (Betreiberwunsch 07.12.2026): nur die ersten
+                      // 24 Stunden ab Funke-Start - und jederzeit schließbar.
+                      if (icebreakerEnabled &&
+                          sharedInterest != null &&
+                          funkeFrisch &&
+                          !_gemeinsamGeschlossen)
                         Padding(
                           padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
                           child: Align(
                             alignment: Alignment.centerLeft,
-                            child: ActionChip(
-                              avatar: const Icon(
-                                Icons.lightbulb_outline,
-                                size: 18,
-                              ),
-                              label: Text(
-                                'Gemeinsam: $sharedInterest',
-                                style: const TextStyle(fontSize: 12),
-                              ),
-                              onPressed: () =>
-                                  _sendContextIcebreaker(sharedInterest),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                ActionChip(
+                                  avatar: const Icon(
+                                    Icons.lightbulb_outline,
+                                    size: 18,
+                                  ),
+                                  label: Text(
+                                    'Gemeinsam: $sharedInterest',
+                                    style: const TextStyle(fontSize: 12),
+                                  ),
+                                  onPressed: () =>
+                                      _sendContextIcebreaker(sharedInterest),
+                                ),
+                                IconButton(
+                                  visualDensity: VisualDensity.compact,
+                                  icon: const Icon(Icons.close, size: 18),
+                                  tooltip: L10n.t(context, 'chat.ideaHide'),
+                                  onPressed: _schliesseGemeinsam,
+                                ),
+                              ],
                             ),
                           ),
                         ),

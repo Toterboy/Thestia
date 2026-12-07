@@ -200,6 +200,12 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen>
   static const _ideaWheelHiddenKey = 'idea_wheel_hidden_chats';
   bool _ideaWheelHidden = false;
 
+  /// Die Gemeinsamkeiten-Leiste (Kontext-Icebreaker) für diesen Chat
+  /// geschlossen (Betreiberwunsch 07.12.2026: "generell soll man sie
+  /// auch einfach so schon schließen können").
+  static const _gemeinsamGeschlossenKey = 'gemeinsam_geschlossen_chats';
+  bool _gemeinsamGeschlossen = false;
+
   /// 5-Minuten-Stille-Vorschlag (Nutzerwunsch): In einem frischen Funken-
   /// Chat ohne eigene Nachricht schlägt die App nach 5 Minuten eine
   /// Eisbrecher-Frage vor (Dialog mit Senden/Später). Einmalig je Match
@@ -265,6 +271,7 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen>
       unawaited(_bootstrap());
       unawaited(_loadQuizGate());
       unawaited(_loadIdeaWheelHidden());
+      unawaited(_loadGemeinsamGeschlossen());
       unawaited(_maybeShowBackgroundHint());
       // TREFFEN-STAND FRISCH BEIM ÖFFNEN (03.12.2026, Betreiber:
       // "beim einen Gerät 'Schön, dass ihr euch getroffen habt' und

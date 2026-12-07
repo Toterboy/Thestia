@@ -131,6 +131,44 @@ extension _ChatDialoge on _ChatDetailScreenState {
     });
   }
 
+  /// Blendet die Gemeinsamkeiten-Leiste für diesen Chat aus.
+  ///
+  /// BETREIBERWUNSCH (07.12.2026): "Generell soll man sie auch einfach
+  /// so schon schließen können." Der Schließ-Weg ist derselbe wie beim
+  /// Date-Rad - eine Liste der Chat-IDs im lokalen Speicher.
+  Future<void> _schliesseGemeinsam() async {
+    _setzeState(() => _gemeinsamGeschlossen = true);
+    await bestEffort('toList', () async {
+      final storage = ref.read(localStorageProvider);
+      final raw = await storage.getString(
+        _ChatDetailScreenState._gemeinsamGeschlossenKey,
+      );
+      final geschlossen = <String>{
+        if (raw != null && raw.isNotEmpty)
+          ...(jsonDecode(raw) as List).map((e) => '$e'),
+        widget.matchId,
+      };
+      await storage.saveString(
+        _ChatDetailScreenState._gemeinsamGeschlossenKey,
+        jsonEncode(geschlossen.toList()),
+      );
+    });
+  }
+
+  /// Lädt, ob die Gemeinsamkeiten-Leiste geschlossen wurde.
+  Future<void> _loadGemeinsamGeschlossen() async {
+    await bestEffort('localStorageProvider.getString', () async {
+      final raw = await ref
+          .read(localStorageProvider)
+          .getString(_ChatDetailScreenState._gemeinsamGeschlossenKey);
+      if (raw == null || raw.isEmpty || !mounted) return;
+      final geschlossen = (jsonDecode(raw) as List).map((e) => '$e').toSet();
+      if (mounted && geschlossen.contains(widget.matchId)) {
+        _setzeState(() => _gemeinsamGeschlossen = true);
+      }
+    });
+  }
+
   /// Prüft serverseitig, ob dieses Match noch quiz-gesperrt ist.
   Future<void> _loadQuizGate() async {
     final matchId = int.tryParse(widget.matchId);
