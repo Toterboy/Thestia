@@ -64,8 +64,9 @@ class AiBadge extends StatelessWidget {
       ),
       child: Wrap(
         // WARP statt Zeile (07.12.2026): bei großer Schrift sprengte
-        // der Text die Breite (der Render-Test "Schrift gross" meldete
-        // 60 Pixel Überlauf). Als Wrap bricht der Badge-Inhalt um.
+        // der Text die Breite (der Render-Test für große Schrift
+        // meldete 60 Pixel Überlauf). Als Wrap bricht der Badge-Inhalt
+        // um.
         alignment: WrapAlignment.center,
         crossAxisAlignment: WrapCrossAlignment.center,
         spacing: 4,
