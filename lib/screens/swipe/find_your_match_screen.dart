@@ -229,7 +229,8 @@ class _FindYourMatchScreenState extends ConsumerState<FindYourMatchScreen> {
 
     // Interessen-Abgleich: gemeinsame Interessen mit dem eigenen Profil
     // hervorheben ("beide mögen Pop").
-    final eigeneInteressen = ref.watch(profileProvider).interests;
+    final meinProfil = ref.watch(profileProvider);
+    final eigeneInteressen = meinProfil.interests;
     final alleInteressen = current?.interests ?? const <String>[];
     final gemeinsameInteressen = alleInteressen
         .where(eigeneInteressen.contains)
@@ -359,7 +360,17 @@ class _FindYourMatchScreenState extends ConsumerState<FindYourMatchScreen> {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        L10n.t(context, 'match.emptyTip'),
+                        // GRUND STATT RATSELEI (08.12.2026, Betreiber:
+                        // "die Vorstellungen von anderen laden nicht"):
+                        // Ohne bestandene Altersprüfung liefert der
+                        // Server bewusst keine Vorschläge (Migration
+                        // 156: beide Seiten müssen geprüft sein). Das
+                        // steht jetzt hier, statt dass die Liste still
+                        // leer bleibt.
+                        meinProfil.verificationState ==
+                                VerificationState.verified
+                            ? L10n.t(context, 'match.emptyTip')
+                            : L10n.t(context, 'match.emptyUnverified'),
                         style: const TextStyle(color: Colors.grey),
                         textAlign: TextAlign.center,
                       ),

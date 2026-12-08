@@ -344,6 +344,25 @@ void main() {
       );
     });
 
+    testWidgets('ohne Altersprüfung erklärt der Leer-Zustand den Grund', (
+      tester,
+    ) async {
+      server.rpcAntworten['get_find_match_candidates'] = <dynamic>[];
+      await zeigeScreen(tester);
+      await zeigeKandidaten(tester);
+
+      expect(
+        find.text(L10n.tWithoutContext('match.emptyUnverified')),
+        findsOneWidget,
+        reason:
+            'Betreiberbefund (08.12.2026): "die Vorstellungen von '
+            'anderen laden nicht". Der Server liefert ohne bestandene '
+            'Altersprüfung bewusst keine Vorschläge (Migration 156: '
+            'beide Seiten müssen geprüft sein) - das steht jetzt da, '
+            'statt dass die Liste still leer bleibt.',
+      );
+    });
+
     testWidgets('der Zurück-Pfeil bringt die Wahl zurück', (tester) async {
       server.rpcAntworten['get_find_match_candidates'] = <dynamic>[
         _kandidat(id: 'kandidat-1', name: 'Mira'),
