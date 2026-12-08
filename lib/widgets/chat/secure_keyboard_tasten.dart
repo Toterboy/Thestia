@@ -175,7 +175,15 @@ class _KeyCapState extends State<_KeyCap> {
                 color: flaeche,
                 // Etwas rundere Ecken als vorher (8 -> 10): die Tasten
                 // sind jetzt höher, mit 8 wirkten sie gedrückt.
-                borderRadius: BorderRadius.circular(10),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  // SICHTBARE ABGRENZUNG (08.12.2026, Betreiber: "die
+                  // Tastenfelder sollen sichtbar abgegrenzt sein"): ein
+                  // feiner Rand in der Textfarbe. Der hält auf hellem
+                  // wie auf eigenem farbigem Grund, weil er aus dem
+                  // Kontrast der Taste selbst gerechnet wird.
+                  side: BorderSide(color: palette.text.withValues(alpha: 0.3)),
+                ),
                 // DER SCHATTEN: Die Tasten der Systemtastatur stehen
                 // reliefartig - vorher elevation 1 bei 25 % Schwarz,
                 // was bei der neuen Höhe verpuffte.

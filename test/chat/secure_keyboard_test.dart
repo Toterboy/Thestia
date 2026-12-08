@@ -125,7 +125,9 @@ void main() {
       controller.dispose();
     });
 
-    testWidgets('die Umlaute sind eigene Tasten', (tester) async {
+    testWidgets('die Umlaute sind eigene Tasten, das ß per Langdruck', (
+      tester,
+    ) async {
       final controller = TextEditingController();
       await tester.pumpWidget(hause(controller));
 
@@ -135,6 +137,14 @@ void main() {
       await tester.tap(find.text('ä'));
       await tester.tap(find.text('ö'));
       await tester.tap(find.text('ü'));
+      await tester.pump();
+
+      expect(controller.text, 'äöü');
+
+      // Das ß ist keine eigene Taste mehr (Betreiber 08.12.2026:
+      // "ß nur über Langdruck auf s").
+      await tester.longPress(find.text('s'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('ß'));
       await tester.pump();
 
@@ -284,9 +294,10 @@ void main() {
       // "y" in der dritten - also ist "y" weiter unten.
       expect(y, greaterThan(z));
 
-      // Und die Umlaute sind eigene Tasten.
+      // Und die Umlaute sind eigene Tasten - das ß bewusst nicht
+      // (Betreiber 08.12.2026: "ß nur über Langdruck auf s").
       expect(find.text('ä'), findsOneWidget);
-      expect(find.text('ß'), findsOneWidget);
+      expect(find.text('ß'), findsNothing);
       controller.dispose();
     });
 

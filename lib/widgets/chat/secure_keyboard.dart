@@ -160,7 +160,8 @@ class SecureKeyboard extends StatefulWidget {
 /// der App - wer die App auf Englisch stellt, bekommt die englische
 /// Tastatur.
 enum SecureKeyboardLayout {
-  /// Deutsch: QWERTZ mit ä, oe, ü, ss auf eigenen Tasten.
+  /// Deutsch: QWERTZ mit ä, ö, ü auf eigenen Tasten - das ß kommt nur
+  /// über den Langdruck auf "s" (Betreiber 08.12.2026).
   qwertz,
 
   /// Englisch: QWERTY.
@@ -175,7 +176,8 @@ class _Belegung {
   ///
   /// ISO-DE (07.12.2026, Betreiberwunsch "klassisches ISO DE Layout"):
   /// die Umlaute stehen am Ende ihrer Reihe (ü oben rechts, ö/ä in der
-  /// Mitte), ß unten rechts - nicht in einer Extraleiste.
+  /// Mitte). Das ß kommt NUR noch über den Langdruck auf "s" (Betreiber
+  /// 08.12.2026), und Komma und Punkt stehen unten neben der Leertaste.
   final List<List<String>> buchstaben;
 
   /// Die Zahlen- und Zeichenebene.
@@ -358,12 +360,12 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
     buchstaben: <List<String>>[
       <String>['q', 'w', 'e', 'r', 't', 'z', 'u', 'i', 'o', 'p', 'ü'],
       <String>['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', 'ö', 'ä'],
-      <String>['y', 'x', 'c', 'v', 'b', 'n', 'm', ',', '.', 'ß'],
+      <String>['y', 'x', 'c', 'v', 'b', 'n', 'm'],
     ],
     zeichen: <List<String>>[
       <String>['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'],
       <String>['!', '"', '§', r'$', '%', '&', '/', '(', ')', '='],
-      <String>['?', '@', '€', '+', '-', '*', '_', ',', '.'],
+      <String>['?', '@', '€', '+', '-', '*', '_'],
     ],
   );
 
@@ -372,7 +374,7 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
     buchstaben: <List<String>>[
       <String>['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
       <String>['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', "'"],
-      <String>['z', 'x', 'c', 'v', 'b', 'n', 'm', ',', '.', '-'],
+      <String>['z', 'x', 'c', 'v', 'b', 'n', 'm', '-'],
     ],
     zeichen: <List<String>>[
       <String>['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'],
@@ -582,7 +584,11 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
           // DIE SCHRIFT (27.11.2026): Die Buchstaben der Systemtastatur
           // sind groß und normal gewichtet - vorher waren sie klein und
           // fett, das sah nach Tabelle aus.
-          fontSize: 22,
+          //
+          // GRÖSSER (08.12.2026, Betreiber: "manche Zeichen zu klein"):
+          // 24 statt 22 - die schmalen Zeichen (Komma, Punkt, §)
+          // wirkten neben den Buchstaben winzig.
+          fontSize: 24,
           fontWeight: FontWeight.w400,
           color: _farben(context).text,
         ),
@@ -750,22 +756,25 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
           _row(<Widget>[
             for (final z in zeilen[i]) _charCap(z),
             // Das Löschen sitzt am rechten Rand der letzten Reihe -
-            // wie bei der Systemtastatur.
+            // wie bei der Systemtastatur. BREITER (08.12.2026,
+            // Betreiber: "Shift und Löschen größer").
             if (letzte)
               _actionCap(
                 icon: Icons.backspace_outlined,
                 label: L10n.t(context, 'keyboard.backspace'),
                 onTap: widget.onBackspace,
                 repeat: true,
+                flex: 2,
               ),
           ]),
         );
       }
     } else {
       // ISO-DE (Betreiberwunsch 07.12.2026): die Umlaute stehen am
-      // Reihenende (ü oben rechts, ö/ä in der Mitte, ß unten rechts),
-      // Umschalten links und Löschen rechts rahmen die dritte Reihe -
-      // genau wie bei der Systemtastatur.
+      // Reihenende (ü oben rechts, ö/ä in der Mitte), Umschalten links
+      // und Löschen rechts rahmen die dritte Reihe - genau wie bei der
+      // Systemtastatur. Beide sind BREITER als eine Buchstabentaste
+      // (08.12.2026, Betreiber: "Shift und Löschen größer").
       final buchstaben = _upperCase
           ? _grossZeilen(belegung.buchstaben)
           : belegung.buchstaben;
@@ -778,6 +787,7 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
                 label: L10n.t(context, 'keyboard.shift'),
                 active: _upperCase,
                 onTap: () => setState(() => _upperCase = !_upperCase),
+                flex: 2,
               ),
               for (final z in buchstaben[i]) _charCap(z),
               _actionCap(
@@ -785,6 +795,7 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
                 label: L10n.t(context, 'keyboard.backspace'),
                 onTap: widget.onBackspace,
                 repeat: true,
+                flex: 2,
               ),
             ]),
           );
@@ -794,11 +805,12 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
       }
     }
 
-    // DIE GEMEINSAME FUSSZEILE (alle Ansichten): links Modus und
-    // Emoji, in der Mitte die Leertaste, rechts Einfügen und Enter.
-    // BETREIBERWUNSCH (07.12.2026): "die Leertaste soll mittig sein" -
-    // links zwei Tasten, rechts zwei Tasten. Fehlt das Einfügen,
-    // bekommt Enter die zweite Spalte, damit die Mitte hält.
+    // DIE GEMEINSAME FUSSZEILE (alle Ansichten): links Modus, Emoji
+    // und Komma, in der Mitte die Leertaste, rechts Punkt, Einfügen
+    // und Enter. BETREIBERWUNSCH (07.12.2026): "die Leertaste soll
+    // mittig sein" - gleich viel links und rechts. BETREIBERWUNSCH
+    // (08.12.2026): "Komma und Punkt unten neben die Leertaste" - wie
+    // bei der Systemtastatur, in jeder Ansicht dieselbe Stelle.
     rows.add(
       _row(<Widget>[
         _actionCap(
@@ -821,6 +833,9 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
           active: _emoji,
           onTap: () => setState(() => _emoji = !_emoji),
         ),
+        // Komma und Punkt rahmen die Leertaste - mit Langdruck auf den
+        // Punkt kommen Auslassungspunkt und Aufzählungszeichen.
+        _charCap(','),
         _KeyCap(
           flex: 4,
           label: L10n.t(context, 'keyboard.space'),
@@ -828,11 +843,12 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
           hoehe: _tastenHoehe,
           onTap: () => _tippeZeichen(' '),
           // SICHTBAR LEER wie beim System (02.12.2026): Auf der
-          // breitesten Taste stand das Wort "Leertaste" gedruckt -
-          // die Systemtastatur lässt sie blank. Der Name für den
+          // breitesten Taste stand das Wort "Leertaste" gedruckt - die
+          // Systemtastatur lässt sie blank. Der Name für den
           // Screenreader bleibt (Semantics-Label über [_KeyCap]).
           child: const SizedBox.shrink(),
         ),
+        _charCap('.'),
         if (widget.onPaste != null)
           _actionCap(
             icon: Icons.content_paste_outlined,

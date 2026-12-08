@@ -9,6 +9,7 @@
 //     Farben (wie beim System),
 //   * die Eingabetaste ist die Akzentfarbe der App (wie beim System),
 //   * die Tasten stehen reliefartig (ein feiner Schatten),
+//   * die Tastenfelder sind sichtbar abgegrenzt (08.12.2026),
 //   * die eigene Farbe (die Wahl des Nutzers) bleibt erhalten - der
 //     Kontrast wird daraus berechnet.
 import 'package:flutter/material.dart';
@@ -43,10 +44,12 @@ void main() {
       final text = tester.widget<Text>(find.text('q'));
       expect(
         text.style?.fontSize,
-        22,
+        24,
         reason:
             'Die Buchstaben der Systemtastatur sind groß - mit 18 Pixeln '
-            'sah die Tastatur aus wie eine Tabelle.',
+            'sah die Tastatur aus wie eine Tabelle, und 22 waren den '
+            'schmalen Zeichen (Komma, Punkt, §) noch zu klein '
+            '(Betreiber 08.12.2026).',
       );
       expect(
         text.style?.fontWeight,
@@ -128,6 +131,31 @@ void main() {
         reason:
             'Ohne Schatten kleben die Tasten aneinander - das ist der '
             'größte Unterschied zur Systemtastatur.',
+      );
+    });
+
+    testWidgets('die Tastenfelder sind sichtbar abgegrenzt', (tester) async {
+      await tester.pumpWidget(hause());
+      await tester.pump();
+
+      // BEFUND (08.12.2026, Betreiber: "die Tastenfelder sollen
+      // sichtbar abgegrenzt sein"). Jede Taste trägt einen feinen
+      // Rand - sonst verschwimmen die Felder im Hintergrund.
+      final taste = tester.widget<Material>(
+        find
+            .ancestor(of: find.text('q'), matching: find.byType(Material))
+            .first,
+      );
+      final rand = (taste.shape as RoundedRectangleBorder?)?.side;
+      expect(
+        rand,
+        isNotNull,
+        reason: 'Ohne Rand ist das Tastenfeld nicht abgegrenzt.',
+      );
+      expect(
+        rand!.color.a,
+        greaterThan(0),
+        reason: 'Der Rand muss sichtbar sein - nicht transparent.',
       );
     });
 

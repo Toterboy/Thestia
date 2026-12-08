@@ -8,7 +8,10 @@
 // mit shift Taste nur einmal groß statt nur klein oder nur groß."
 //
 // WAS HIER GEPRÜFT WIRD:
-//   * ISO-DE: Umlaute am Reihenende (ü / ö ä / ß), keine Extraleiste,
+//   * ISO-DE: Umlaute am Reihenende (ü / ö ä), keine Extraleiste,
+//     das ß nur über den Langdruck auf "s" (Betreiber 08.12.2026),
+//   * Komma und Punkt stehen unten direkt neben der Leertaste,
+//   * Shift und Löschen sind breiter als eine Buchstabentaste,
 //   * die Symbolebene zeigt NICHT zusätzlich die Buchstabenreihen,
 //   * die Leertaste sitzt mittig (gleich viel links und rechts),
 //   * Shift gilt EINMAL (nächster Buchstabe, dann zurück),
@@ -47,19 +50,121 @@ void main() {
       await tester.pump();
 
       // Alle Umlaute sind da ...
-      for (final z in <String>['ü', 'ö', 'ä', 'ß']) {
+      for (final z in <String>['ü', 'ö', 'ä']) {
         expect(find.text(z), findsOneWidget, reason: '"$z" fehlt.');
       }
 
       // ... und liegen in der richtigen Höhe: ü oben, ö/ä in der
-      // Mitte, ß unten (die Reihen laufen von oben nach unten).
+      // Mitte (die Reihen laufen von oben nach unten).
       double y(String z) => tester.getCenter(find.text(z)).dy;
       expect(
         y('ü'),
         lessThan(y('ä')),
         reason: 'ü gehört in die oberste Reihe.',
       );
-      expect(y('ä'), lessThan(y('ß')), reason: 'ß gehört in die letzte Reihe.');
+
+      // Das ß ist bewusst KEINE eigene Taste mehr (Betreiber
+      // 08.12.2026): "ß nur über Langdruck auf s".
+      expect(find.text('ß'), findsNothing);
+    });
+
+    testWidgets('das ß kommt über den Langdruck auf s und S', (tester) async {
+      final zeichen = <String>[];
+      await tester.pumpWidget(hause(zeichen: zeichen));
+      await tester.pump();
+
+      await tester.longPress(find.text('s'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('ß'));
+      await tester.pump();
+
+      // Und auch auf dem großen S - "egal ob groß/klein".
+      await tester.tap(find.byIcon(Icons.arrow_upward));
+      await tester.pump();
+      await tester.longPress(find.text('S'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('ß'));
+      await tester.pump();
+
+      expect(
+        zeichen,
+        <String>['ß', 'ß'],
+        reason:
+            'Betreiber 08.12.2026: "ß nur über Langdruck auf s (egal ob '
+            'groß/klein)".',
+      );
+    });
+
+    testWidgets('Komma und Punkt stehen neben der Leertaste', (tester) async {
+      await tester.pumpWidget(hause(zeichen: <String>[]));
+      await tester.pump();
+
+      final leertaste = tester.getCenter(
+        find.byWidgetPredicate(
+          (w) =>
+              w is Semantics &&
+              w.properties.label == L10n.tWithoutContext('keyboard.space'),
+        ),
+      );
+      final komma = tester.getCenter(find.text(','));
+      final punkt = tester.getCenter(find.text('.'));
+
+      expect(
+        komma.dx,
+        lessThan(leertaste.dx),
+        reason:
+            'Betreiber 08.12.2026: "Komma und Punkt unten neben die '
+            'Leertaste" - das Komma links.',
+      );
+      expect(
+        punkt.dx,
+        greaterThan(leertaste.dx),
+        reason: 'Der Punkt steht rechts neben der Leertaste.',
+      );
+      // Und alles in derselben Reihe.
+      expect(komma.dy, closeTo(leertaste.dy, 0.5));
+      expect(punkt.dy, closeTo(leertaste.dy, 0.5));
+    });
+
+    testWidgets('Shift und Löschen sind breiter als eine Buchstabentaste', (
+      tester,
+    ) async {
+      await tester.pumpWidget(hause(zeichen: <String>[]));
+      await tester.pump();
+
+      double breite(Finder f) => tester.getSize(f).width;
+      final buchstabe = breite(
+        find
+            .ancestor(of: find.text('q'), matching: find.byType(Material))
+            .first,
+      );
+      final shift = breite(
+        find
+            .ancestor(
+              of: find.byIcon(Icons.arrow_upward),
+              matching: find.byType(Material),
+            )
+            .first,
+      );
+      final loeschen = breite(
+        find
+            .ancestor(
+              of: find.byIcon(Icons.backspace_outlined),
+              matching: find.byType(Material),
+            )
+            .first,
+      );
+
+      expect(
+        shift,
+        greaterThan(buchstabe * 1.5),
+        reason: 'Betreiber 08.12.2026: "Shift größer" - wie beim System.',
+      );
+      expect(
+        loeschen,
+        greaterThan(buchstabe * 1.5),
+        reason: 'Betreiber 08.12.2026: "Löschen größer" - wie beim System.',
+      );
     });
 
     testWidgets('die Symbolebene ersetzt die Buchstaben', (tester) async {
