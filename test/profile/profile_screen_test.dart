@@ -287,15 +287,15 @@ void main() {
         find.text(L10n.tWithoutContext('profile.menu.introPreview')),
         findsOneWidget,
       );
-      // SANCTUARY (02.12.2026): zweimal da - einmal SICHTBAR auf dem
-      // Profil-Körper (Betreiber: "Nicht im Profil selbst sichtbar")
-      // und einmal im Profil-Menü.
+      // SANCTUARY (08.12.2026, Betreiber): "Sanctuary nicht doppelt."
+      // Die Kachel liegt EINMAL sichtbar auf dem Profil-Körper (in der
+      // Gruppe "Safety Center und Sanctuary") - im Menü ist sie raus.
       expect(
         find.text(L10n.tWithoutContext('sanctuary.eintrag')),
-        findsNWidgets(2),
+        findsOneWidget,
         reason:
-            'Einmal direkt auf dem Profil, einmal im Menü - nicht in den '
-            'Einstellungen.',
+            'Einmal direkt auf dem Profil - nicht zusätzlich im Menü und '
+            'nicht in den Einstellungen.',
       );
     });
 

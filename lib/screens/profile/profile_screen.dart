@@ -399,20 +399,12 @@ class ProfileScreen extends ConsumerWidget {
                   _showIntroPreview(context, ref, profile);
                 },
               ),
-              // DER SANCTUARY (02.12.2026, Betreiber: "Der Sanctuary
-              // Screen soll auf dem Mein Profil Screen sein statt in den
-              // Einstellungen versteckt") - der stille Raum gehört zur
-              // Person, nicht zur Konfiguration. Er läuft vollständig
-              // auf dem Gerät (kein Server, kein Konto).
-              ListTile(
-                leading: const Icon(Icons.spa_outlined),
-                title: Text(L10n.t(context, 'sanctuary.eintrag')),
-                subtitle: Text(L10n.t(context, 'sanctuary.eintragSub')),
-                onTap: () {
-                  Navigator.of(ctx).pop();
-                  context.push(AppRoutes.sanctuary);
-                },
-              ),
+              // BEFUND (08.12.2026, Betreiber): "Sanctuary nicht
+              // doppelt." Der Eintrag hier war die zweite Tür zum
+              // stillen Raum - die Gruppe "Safety Center und Sanctuary"
+              // weiter oben in "Mein Profil" bleibt die einzige.
+              // (02.12.2026 war Sanctuary aus den Einstellungen hierher
+              // geholt worden; jetzt steht es genau einmal da.)
             ],
           ),
         ),

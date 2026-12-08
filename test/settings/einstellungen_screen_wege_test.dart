@@ -392,8 +392,9 @@ void main() {
         find.text(L10n.tWithoutContext('sanctuary.eintrag')),
         findsNothing,
         reason:
-            'Der Sanctuary liegt seit 02.12.2026 im Profil-Menü und nicht '
-            'mehr in den Einstellungen.',
+            'Der Sanctuary liegt seit 02.12.2026 auf "Mein Profil" (in '
+            'der Gruppe "Safety Center und Sanctuary") und nicht mehr in '
+            'den Einstellungen.',
       );
       expect(tester.takeException(), isNull);
     });
