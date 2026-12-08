@@ -15,7 +15,7 @@ Der Defekt fällt im Quelltext nicht auf. In tool/scripts/make_feature_graphic.p
 stand wörtlich `E2E-verschlA-circumflex-one-quarter-sselt` in einem
 Python-String - der Code lief, die Tests waren grün, nichts hat
 gemeckelt. Sichtbar wurde es erst auf dem gerenderten Play-Banner, in
-dem plötzlich "verschlÃ¼sselt" stand. Eine Fehlerklasse, die nur im
+dem plötzlich "verschl\u00C3\u00BCsselt" stand. Eine Fehlerklasse, die nur im
 Artefakt auftaucht, braucht eine Prüfung an der Quelle.
 
 Alle gesuchten Zeichen sind als Codepoint notiert, nicht als Literal:

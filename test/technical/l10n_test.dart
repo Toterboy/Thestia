@@ -152,11 +152,11 @@ void main() {
       }
     });
 
-    test('kein Mojibake (Ã Â als Doppelkodierungs-Reste)', () {
+    test('kein Mojibake (\u00C3 \u00C2 als Doppelkodierungs-Reste)', () {
       for (final datei in _textDateien()) {
         final src = datei.readAsStringSync();
-        expect(src.contains('Ã'), isFalse, reason: 'U+00C3 in ${datei.path}');
-        expect(src.contains('Â'), isFalse, reason: 'U+00C2 in ${datei.path}');
+        expect(src.contains('\u00C3'), isFalse, reason: 'U+00C3 in ${datei.path}');
+        expect(src.contains('\u00C2'), isFalse, reason: 'U+00C2 in ${datei.path}');
       }
     });
   });
