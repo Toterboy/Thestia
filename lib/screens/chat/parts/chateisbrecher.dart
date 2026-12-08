@@ -257,8 +257,13 @@ extension _ChatEisbrecher on _ChatDetailScreenState {
     if (goodbye != null) {
       final match = _match;
       if (match != null) {
+        // SECURITY-AUDIT 08.12.2026 (F11): DIESELBE ID für die lokale
+        // Bubble und den Draht. Vorher trug die Bubble eine 'local'-ID,
+        // die Hülle eine 'm'-ID - "für alle löschen" dieser Nachricht
+        // suchte beim Partner eine ID, die es dort nie gab.
+        final msgId = Message.newId('m');
         final localMsg = Message(
-          id: Message.newId('local'),
+          id: msgId,
           senderId: _myUserId ?? AppConstants.currentUserId,
           receiverId: match.partner.id,
           text: goodbye,
@@ -269,7 +274,7 @@ extension _ChatEisbrecher on _ChatDetailScreenState {
             .addMessage(match.id, localMsg, ref: ref);
         // Best-Effort: Die Verbindung kühlt trotzdem.
         await bestEffort('_transmitText', () async {
-          await _transmitText(match, goodbye);
+          await _transmitText(match, goodbye, messageId: msgId);
         });
       }
     }

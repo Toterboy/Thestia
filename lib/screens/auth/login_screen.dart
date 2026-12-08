@@ -602,8 +602,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         controller: _nameCtrl,
                         keyboardType: TextInputType.text,
                         textCapitalization: TextCapitalization.words,
+                        maxLength: 40,
                         decoration: InputDecoration(
                           labelText: L10n.t(context, 'auth.name'),
+                          counterText: '',
                         ),
                         validator: (v) => Validators.name(context, v),
                       ),

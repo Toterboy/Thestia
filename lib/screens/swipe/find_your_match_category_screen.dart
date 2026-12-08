@@ -47,6 +47,9 @@ class FindYourMatchCategoryScreen extends ConsumerStatefulWidget {
 
 class _FindYourMatchCategoryScreenState
     extends ConsumerState<FindYourMatchCategoryScreen> {
+  /// Läuft ein Like? (Doppel-Tap-Schutz, Audit F2.)
+  bool _liking = false;
+
   @override
   void initState() {
     super.initState();
@@ -56,24 +59,33 @@ class _FindYourMatchCategoryScreenState
   }
 
   Future<void> _like(UserProfile profil) async {
-    final ergebnis = await ref
-        .read(findYourMatchBrowseProvider.notifier)
-        .like(profil);
-    if (!mounted) return;
-    final text = !ergebnis.ok
-        ? L10n.t(context, 'match.likeFailed')
-        : ergebnis.isMatch
-        ? L10n.tf(context, 'match.likeMutual', {'name': profil.name})
-        : ergebnis.alreadyMatched
-        ? L10n.tf(context, 'match.likeAlreadyMatched', {'name': profil.name})
-        : L10n.tf(context, 'match.liked', {'name': profil.name});
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(text),
-        behavior: SnackBarBehavior.floating,
-        duration: const Duration(seconds: 4),
-      ),
-    );
+    // SECURITY-AUDIT 08.12.2026 (F2): Doppel-Tap-Schutz wie im
+    // Zufalls-Deck (find_your_match_screen) - jeder zweite Tap war ein
+    // zweiter Like-Aufruf (verbrauchte das Limit, doppelte Meldung).
+    if (_liking) return;
+    setState(() => _liking = true);
+    try {
+      final ergebnis = await ref
+          .read(findYourMatchBrowseProvider.notifier)
+          .like(profil);
+      if (!mounted) return;
+      final text = !ergebnis.ok
+          ? L10n.t(context, 'match.likeFailed')
+          : ergebnis.isMatch
+          ? L10n.tf(context, 'match.likeMutual', {'name': profil.name})
+          : ergebnis.alreadyMatched
+          ? L10n.tf(context, 'match.likeAlreadyMatched', {'name': profil.name})
+          : L10n.tf(context, 'match.liked', {'name': profil.name});
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(text),
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 4),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _liking = false);
+    }
   }
 
   @override

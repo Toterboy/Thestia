@@ -240,6 +240,28 @@ void main() {
       );
     });
 
+    test('die ID kommt vom Sender (Audit F9: Löschen und Dedup)', () async {
+      await inbox.debugPollOnce(
+        pending: <RelayMessage>[
+          nachricht(id: 7, text: '${envelopePrefix}m_99_1|t|Bangi Bangi'),
+        ],
+      );
+
+      final nachrichten = container
+          .read(chatProvider.notifier)
+          .messagesFor(container.read(chatProvider).first.id);
+      expect(
+        nachrichten.map((m) => m.id),
+        contains('m_99_1'),
+        reason:
+            'SECURITY-AUDIT 08.12.2026 (F9): Die Nachrichten-ID muss die '
+            'SENDER-ID sein - "für alle löschen" und der Dedup zwischen '
+            'Relay und P2P hängen daran. Vorher vergab dieser Eingang '
+            "'relay_<zeile>' - die Löschung wirkte nie und dieselbe "
+            'Nachricht erschien doppelt.',
+      );
+    });
+
     test('eine Nachricht landet in der passenden Session', () async {
       await inbox.debugPollOnce(pending: <RelayMessage>[nachricht()]);
 

@@ -108,40 +108,50 @@ extension _ZufallChatSuche on _RandomChatScreenState {
   void _startSearchPolling() {
     _pollTimer?.cancel();
     _pollTimer = Timer.periodic(const Duration(seconds: 2), (_) async {
-      final service = ref.read(randomChatServiceProvider);
-      final sessionId = _sessionId;
-      if (service == null || sessionId == null || !mounted) return;
-      // Jeder Netzwerkfehler würde sonst als unhandled Async-Error aus
-      // dem Timer-Callback herausfliegen - alle 2 s erneut, ohne Stopp.
-      RandomChatSession? session;
+      // QUALITÄTS-BOGEN (08.12.2026, B5): Reentrance-Schutz. Bei
+      // Latenzen über 2 s liefen mehrere Polls gleichzeitig - jeder
+      // Matchende-Zweig kam dadurch doppelt an (doppelte
+      // P2P-Initialisierung, doppelte Zustandswechsel).
+      if (_pollBusy) return;
+      _pollBusy = true;
       try {
-        session = await service.getSession(sessionId);
-      } catch (e) {
-        if (kDebugMode) {
-          debugPrint('[RandomChat] Such-Poll fehlgeschlagen: $e');
-        }
-        return;
-      }
-      if (!mounted || session == null) return;
-      if (session.status == RandomChatStatus.ended) {
-        _pollTimer?.cancel();
-        if (_state != _RandomChatState.chat) {
-          if (!_leaving && mounted && _rejoinCount < 5) {
-            // Partner hat kurz gematcht und ist sofort wieder gegangen:
-            // weitersuchen statt abbrechen (begrenzt gegen Loop).
-            _rejoinCount++;
-            _setzeState(() => _state = _RandomChatState.searching);
-            await _join();
-            return;
+        final service = ref.read(randomChatServiceProvider);
+        final sessionId = _sessionId;
+        if (service == null || sessionId == null || !mounted) return;
+        // Jeder Netzwerkfehler würde sonst als unhandled Async-Error aus
+        // dem Timer-Callback herausfliegen - alle 2 s erneut, ohne Stopp.
+        RandomChatSession? session;
+        try {
+          session = await service.getSession(sessionId);
+        } catch (e) {
+          if (kDebugMode) {
+            debugPrint('[RandomChat] Such-Poll fehlgeschlagen: $e');
           }
-          _setzeState(() => _state = _RandomChatState.error);
-          _errorKey = 'random.errorUnavailable';
+          return;
         }
-        return;
-      }
-      if (session.isMatched) {
-        _pollTimer?.cancel();
-        await _onMatched(session);
+        if (!mounted || session == null) return;
+        if (session.status == RandomChatStatus.ended) {
+          _pollTimer?.cancel();
+          if (_state != _RandomChatState.chat) {
+            if (!_leaving && mounted && _rejoinCount < 5) {
+              // Partner hat kurz gematcht und ist sofort wieder gegangen:
+              // weitersuchen statt abbrechen (begrenzt gegen Loop).
+              _rejoinCount++;
+              _setzeState(() => _state = _RandomChatState.searching);
+              await _join();
+              return;
+            }
+            _setzeState(() => _state = _RandomChatState.error);
+            _errorKey = 'random.errorUnavailable';
+          }
+          return;
+        }
+        if (session.isMatched) {
+          _pollTimer?.cancel();
+          await _onMatched(session);
+        }
+      } finally {
+        _pollBusy = false;
       }
     });
   }

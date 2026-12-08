@@ -6,6 +6,7 @@ import 'package:thestia/l10n/app_strings.dart';
 import 'package:thestia/models/settings/tastatur_einstellungen.dart';
 import 'package:thestia/providers/settings/settings_provider.dart';
 import 'package:thestia/utils/common/best_effort.dart';
+import 'package:thestia/utils/common/constants.dart';
 import 'package:thestia/widgets/chat/secure_keyboard.dart';
 
 /// Eingabeleiste für private Nachrichten - mit der eigenen Tastatur der
@@ -169,12 +170,18 @@ class _SecureComposerState extends ConsumerState<SecureComposer> {
     var start = value.selection.start;
     var end = value.selection.end;
     if (!value.selection.isValid || start < 0 || end < 0) {
-      start = value.text.length - 1;
+      start = value.text.length - value.text.characters.last.length;
       end = value.text.length;
     }
     if (start == end) {
       if (start == 0) return;
-      start = start - 1;
+      // QUALITÄTS-BOGEN (08.12.2026, B4): Ein Emoji besteht aus zwei
+      // UTF-16-Einheiten - "minus 1" hinterließ eine Surrogate-Hälfte
+      // (das Feld zeigt "?", beim Senden wird daraus U+FFFD). Wie bei
+      // der Systemtastatur wird ein ganzes Graphem gelöscht - damit
+      // bleiben auch ZWJ-Familien und Flaggen heil.
+      final davor = value.text.substring(0, start);
+      start -= davor.isEmpty ? 1 : davor.characters.last.length;
     }
     widget.controller.value = value.copyWith(
       text: value.text.replaceRange(start, end, ''),
@@ -333,9 +340,15 @@ class _SecureComposerState extends ConsumerState<SecureComposer> {
                       showCursor: true,
                       maxLines: widget.maxLines,
                       minLines: widget.minLines,
+                      // SECURITY-AUDIT 08.12.2026 (B1): Längenbremse -
+                      // deckt Einfügen und die Systemtastatur ab (die
+                      // eigene Tastatur tippt direkt in den Controller,
+                      // dort prüft vor dem Senden noch einmal _sende).
+                      maxLength: AppConstants.maxMessageLength,
                       textInputAction: TextInputAction.newline,
                       decoration: InputDecoration(
                         hintText: widget.hintText,
+                        counterText: '',
                         border: const OutlineInputBorder(
                           borderRadius: BorderRadius.all(Radius.circular(24)),
                         ),

@@ -185,6 +185,8 @@ const Map<String, Map<String, String>> stringsChat = {
         'Deine Deutung bleibt nur auf diesem Gerät - sie wird nicht '
         'mitgesendet und nirgends gespeichert.',
     'chat.nachrichtPruefImmer': 'Bei jeder Nachricht',
+    'chat.messageTooLong': 'Die Nachricht ist zu lang - bitte kürzen.',
+    'chat.sendFailed': 'Die Nachricht konnte gerade nicht gesendet werden.',
     'chat.nachrichtPruefNurKontakt': 'Nur für {name}',
     'chat.nachrichtPruefSchwelle': 'Ab wie vielen Zeichen wird gefragt?',
     'chat.nachrichtPruefSenden': 'So senden',
@@ -502,6 +504,8 @@ const Map<String, Map<String, String>> stringsChat = {
         'Your reading stays on this device - it is not sent along and not '
         'stored anywhere.',
     'chat.nachrichtPruefImmer': 'For every message',
+    'chat.messageTooLong': 'The message is too long - please shorten it.',
+    'chat.sendFailed': 'The message could not be sent right now.',
     'chat.nachrichtPruefNurKontakt': 'Only for {name}',
     'chat.nachrichtPruefSchwelle': 'From how many characters is it asked?',
     'chat.nachrichtPruefSenden': 'Send it this way',

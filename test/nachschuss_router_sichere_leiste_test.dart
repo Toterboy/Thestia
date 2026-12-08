@@ -96,6 +96,32 @@ void main() {
   });
 
   group('Die Eingabe der eigenen Tastatur', () {
+    testWidgets('Rücktaste löscht ein Emoji als Ganzes (B4)', (tester) async {
+      final controller = TextEditingController();
+      await tester.pumpWidget(hause(controller));
+      await tester.tap(find.byType(TextField));
+      await tester.pumpAndSettle();
+
+      // Ein Emoji sind ZWEI UTF-16-Einheiten (Surrogate-Paar).
+      controller.text = 'Hi\u{1F600}';
+      controller.selection = TextSelection.collapsed(
+        offset: controller.text.length,
+      );
+      await tester.pump();
+
+      await tester.tap(find.byIcon(Icons.backspace_outlined));
+      await tester.pump();
+
+      expect(
+        controller.text,
+        'Hi',
+        reason:
+            'QUALITÄTS-BOGEN (08.12.2026, B4): Eine einzelne UTF-16-'
+            'Einheit zu löschen hinterließ eine Surrogate-Hälfte - das '
+            'Feld zeigt "?" und beim Senden entsteht ein Ersatzzeichen.',
+      );
+    });
+
     testWidgets('ein Zeichen ohne Cursor wird angehängt', (tester) async {
       final controller = TextEditingController();
       await tester.pumpWidget(hause(controller));

@@ -115,6 +115,14 @@ class AppConstants {
   /// Maximale Distanz (km) für den Entfernungsfilter (Slider-Obergrenze).
   static const int maxDistanceKm = 100;
 
+  /// Maximale Nachrichtenlänge (SECURITY-AUDIT 08.12.2026, B1).
+  ///
+  /// Das Relay nimmt höchstens 32 kB Ciphertext (Base64) - das sind
+  /// rund 24 000 Zeichen Klartext. Längere Nachrichten wiesen der
+  /// Server und die Datenkanäle still ab, und die UI tat so, als wären
+  /// sie raus. Jetzt wird vorher gemessen.
+  static const int maxMessageLength = 24000;
+
   /// Standard-Distanz (km) für den Entfernungsfilter.
   static const int defaultDistanceKm = 50;
 

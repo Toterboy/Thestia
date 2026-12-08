@@ -62,6 +62,12 @@ class _RandomChatScreenState extends ConsumerState<RandomChatScreen>
   String? _errorKey;
   bool _leaving = false;
 
+  /// Läuft ein Like? (Doppel-Tap-Schutz, Audit F2.)
+  bool _likeBusy = false;
+
+  /// Läuft ein Such-Poll? (Reentrance-Schutz, Audit B5.)
+  bool _pollBusy = false;
+
   P2PChatService? _p2p;
   StreamSubscription<String>? _msgSub;
   StreamSubscription<RTCDataChannelState>? _dcSub;

@@ -108,8 +108,16 @@ class GlobalRelayInbox with WidgetsBindingObserver {
     _timer = null;
     if (!_running || !_foreground) return;
     _timer = Timer(_backoff.next, () async {
-      await _tick();
-      _schedule();
+      // SECURITY-AUDIT 08.12.2026 (B3): Auch bei einem Fehler wird
+      // neu eingeplant - ein Wurf aus _tick (z. B. Netzwechsel)
+      // toetete sonst den appweiten Empfang dauerhaft.
+      try {
+        await _tick();
+      } catch (e) {
+        debugPrint('[RelayInbox] Tick fehlgeschlagen: $e');
+      } finally {
+        _schedule();
+      }
     });
   }
 
@@ -172,6 +180,20 @@ class GlobalRelayInbox with WidgetsBindingObserver {
       if (peer == null || peer.isEmpty || ich == null || ich.isEmpty) {
         return;
       }
+      // SECURITY-AUDIT 08.12.2026 (F4): Erst die Block-Liste prüfen -
+      // vorher koppelte sich die App beim Zurückkommen bedingungslos
+      // wieder an den gerade blockierten Partner an, und seine
+      // Nachrichten landeten weiter im Chat.
+      final treffer = await SupabaseService.client
+          .from('blocked_users')
+          .select('blocked')
+          .eq('blocker', ich)
+          .timeout(const Duration(seconds: 8));
+      final blockiert = <String>{
+        for (final row in treffer)
+          if (row['blocked'] != null) row['blocked'].toString(),
+      };
+      if (blockiert.contains(peer)) return;
       await dienst.connect(myUserId: ich, peerId: peer);
       debugPrint('[RelayInbox] P2P zum letzten Partner wieder verbunden.');
     } catch (e) {
@@ -241,8 +263,16 @@ class GlobalRelayInbox with WidgetsBindingObserver {
       // Nachrichtentext steht NACH den Trennern; ohne Hülle (alte
       // App) bleibt der Draht unverändert (Fallback im Parser).
       final draht = parseEnvelope(r.text);
+      // SECURITY-AUDIT 08.12.2026 (F9): Die Nachrichten-ID kommt vom
+      // SENDER - genau wie im Chat-Pfad (chatrelay.dart:63) und im
+      // P2P-Pfad. Vorher erzeugte dieser Eingang 'relay_<rowid>':
+      // "Für alle gelöscht" suchte dann die Sender-ID und fand nichts
+      // (Löschung wirkungslos), und dieselbe Nachricht über Relay UND
+      // P2P bekam zwei IDs (Doppel-Bubble - der Dedup greift nur bei
+      // gleichen IDs).
+      final msgId = draht.fromNewFormat ? draht.id : 'relay_${r.id}';
       final msg = Message(
-        id: 'relay_${r.id}',
+        id: msgId,
         senderId: r.senderId,
         receiverId: SupabaseService.currentUser?.id ?? '',
         text: draht.text,

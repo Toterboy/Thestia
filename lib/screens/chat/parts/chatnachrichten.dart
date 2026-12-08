@@ -168,6 +168,21 @@ extension _ChatNachrichten on _ChatDetailScreenState {
     if (match == null) return;
     final text = _ctrl.text.trim();
     if (text.isEmpty) return;
+    // SECURITY-AUDIT 08.12.2026 (B1): Länge VOR dem Senden prüfen.
+    // Ohne Grenze verschluckten Server und Datenkanal zu lange
+    // Nachrichten still (ciphertext_too_large, Signal-Hülle zu groß) -
+    // der Absender sah "gesendet", der Partner nie etwas.
+    if (text.length > AppConstants.maxMessageLength) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(L10n.t(context, 'chat.messageTooLong')),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+      return;
+    }
     // Die Nachricht überdenken (NUTZERWUNSCH 26.11.2026): Der Dialog
     // kommt VOR dem Leeren des Eingabefelds - bricht der Nutzer ab, steht
     // die Nachricht noch da und kann überarbeitet werden.
@@ -274,8 +289,25 @@ extension _ChatNachrichten on _ChatDetailScreenState {
     );
     if (ueberRelay) return;
     // Letzte Reserve: Outbox (wird bei späterer Direktverbindung geflusht).
+    //
+    // SECURITY-AUDIT 08.12.2026 (B2): EHRLICH bleiben. Die Outbox
+    // lebt nur im Speicher, und OHNE laufende P2P-Instanz gibt es
+    // keine - die Meldung "zwischengespeichert" wäre dann gelogen
+    // (die Nachricht wäre nirgends). Dann lieber die klare
+    // Fehlermeldung, damit der Nutzer erneut tippt.
+    if (p2p == null) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(L10n.t(context, 'chat.sendFailed')),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+      return;
+    }
     await bestEffort('sendText', () async {
-      await p2p?.sendText(wireText);
+      await p2p.sendText(wireText);
     });
     unawaited(_notifyPeerAboutMessage(match));
     if (mounted) {

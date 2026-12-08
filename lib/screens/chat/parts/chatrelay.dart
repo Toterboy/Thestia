@@ -144,7 +144,14 @@ extension _ChatRelay on _ChatDetailScreenState {
     _relayTimer = Timer(_ChatDetailScreenState._relayIntervals[step], () async {
       if (!mounted) return;
       final before = _relayBackoffStep;
-      await _fetchRelay();
+      // SECURITY-AUDIT 08.12.2026 (B3): Auch bei einem Fehler läuft
+      // die Kette weiter - ein Wurf aus _fetchRelay (z. B. Netzwechsel)
+      // toetete sonst den Empfang dauerhaft.
+      try {
+        await _fetchRelay();
+      } catch (e) {
+        debugPrint('[Relay] Abruf fehlgeschlagen: $e');
+      }
       if (!mounted) return;
       // Leerer Abruf -> eine Stufe langsamer, Timer neu aufsetzen.
       if (_relayBackoffStep == before &&

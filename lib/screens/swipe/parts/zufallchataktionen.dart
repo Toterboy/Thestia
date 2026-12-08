@@ -56,24 +56,32 @@ extension _ZufallChatAktionen on _RandomChatScreenState {
   Future<void> _likePartner() async {
     final partner = _partner;
     if (partner == null) return;
-    if (SupabaseService.isInitialized) {
-      try {
-        await ref.read(findYourMatchServiceProvider).likeUser(partner.id);
-      } catch (e) {
-        debugPrint('[RandomChat] Server-Like fehlgeschlagen: $e');
+    // SECURITY-AUDIT 08.12.2026 (F2): Doppel-Tap-Schutz - jeder zweite
+    // Tap war ein zweiter Server-Like.
+    if (_likeBusy) return;
+    _likeBusy = true;
+    try {
+      if (SupabaseService.isInitialized) {
+        try {
+          await ref.read(findYourMatchServiceProvider).likeUser(partner.id);
+        } catch (e) {
+          debugPrint('[RandomChat] Server-Like fehlgeschlagen: $e');
+        }
+        // BEFUND (08.11.2026, Betreiber): "Keine doppelten Benachrichtigungen
+        // für das Selbe." Der Push an die Person kommt vom DB-Trigger
+        // (notify_push_trigger) - der Server-Like oben löst ihn aus. Ein
+        // eigener Aufruf von notify-user erzeugte die ZWEITE Meldung.
       }
-      // BEFUND (08.11.2026, Betreiber): "Keine doppelten Benachrichtigungen
-      // für das Selbe." Der Push an die Person kommt vom DB-Trigger
-      // (notify_push_trigger) - der Server-Like oben löst ihn aus. Ein
-      // eigener Aufruf von notify-user erzeugte die ZWEITE Meldung.
-    }
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(L10n.t(context, 'random.likeSentWaiting')),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(L10n.t(context, 'random.likeSentWaiting')),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } finally {
+      _likeBusy = false;
     }
   }
 

@@ -404,6 +404,16 @@ extension _ChatDialoge on _ChatDetailScreenState {
     try {
       await SupabaseDatabaseService(SupabaseService.client).blockUser(peerId);
       if (mounted) {
+        // SECURITY-AUDIT 08.12.2026 (F4): Aufräumen - der Chat
+        // verschwindet und die P2P-Verbindung wird getrennt. Vorher
+        // blieb der Chat sichtbar und die App koppelte sich beim
+        // Zurückkommen erneut an den Blockierten an.
+        final matchId = _match?.id;
+        if (matchId != null) {
+          ref.read(chatProvider.notifier).dissolveMatch(matchId);
+        }
+        await ref.read(p2pChatServiceProvider).disconnect();
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(

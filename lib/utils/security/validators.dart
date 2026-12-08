@@ -27,11 +27,17 @@ class Validators {
     return null;
   }
 
-  /// Name: mindestens 2 Zeichen.
+  /// Name: 2 bis 40 Zeichen.
+  ///
+  /// QUALITÄTS-BOGEN (08.12.2026, B7): Ohne Obergrenze wanderten
+  /// 10.000-Zeichen-Namen in Push-Payloads, QR-Profile und
+  /// Chat-Kopfzeilen. Die Grenze gilt auch serverseitig
+  /// (Migration 238).
   static String? name(BuildContext context, String? value) {
     final v = value?.trim() ?? '';
     if (v.isEmpty) return L10n.t(context, 'validation.nameEmpty');
     if (v.length < 2) return L10n.t(context, 'validation.nameShort');
+    if (v.length > 40) return L10n.t(context, 'validation.nameLong');
     return null;
   }
 

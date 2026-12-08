@@ -70,15 +70,21 @@ class RelayService {
     }
     await _prekey.ensureSession(peerId);
     final encrypted = await _encryption.encryptMessage(peerId, text);
-    await SupabaseService.client.rpc(
-      'relay_store',
-      params: {
-        'p_receiver': peerId,
-        'p_ciphertext': base64Encode(encrypted.serialize()),
-        'p_msg_type': encrypted.getType(),
-        'p_kind': kind,
-      },
-    );
+    // SECURITY-AUDIT 08.12.2026 (B3): Ohne Zeitlimit konnte ein
+    // hängender RPC (halboffenes TCP bei Netzwechsel) den Sende- und
+    // Empfangs-Pfad dauerhaft anhalten - die Timer-Ketten kommen ohne
+    // Abschluss nie wieder in Fahrt.
+    await SupabaseService.client
+        .rpc(
+          'relay_store',
+          params: {
+            'p_receiver': peerId,
+            'p_ciphertext': base64Encode(encrypted.serialize()),
+            'p_msg_type': encrypted.getType(),
+            'p_kind': kind,
+          },
+        )
+        .timeout(const Duration(seconds: 15));
   }
 
   /// Holt eigene unzugestellte Nachrichten ab, entschlüsselt sie und
@@ -107,7 +113,11 @@ class RelayService {
     bool ack = true,
   }) async {
     if (!SupabaseService.isInitialized) return const [];
-    final response = await SupabaseService.client.rpc('relay_fetch');
+    // SECURITY-AUDIT 08.12.2026 (B3): Zeitlimit - ein hängender
+    // Empfangsabruf toetete sonst die Polling-Kette dauerhaft.
+    final response = await SupabaseService.client
+        .rpc('relay_fetch')
+        .timeout(const Duration(seconds: 15));
     final rows = response is List ? response : const <dynamic>[];
     final out = <RelayMessage>[];
     final ackIds = <int>[];
