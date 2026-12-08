@@ -99,8 +99,9 @@ drum herum steht, ist noch nicht entschieden. Die Hintergründe stehen im
   eigene Tastatur wird einstellbar**. Vor dem Senden fragt die App, wie
   der Nutzer die Nachricht selbst versteht – und ob sie wirklich so
   bleiben soll. Einstellbar im Drei-Punkte-Menü des Chats: bei jeder
-  Nachricht, ab etwa 250 Zeichen oder nur über einen Extra-Knopf, global
-  für alle Kontakte oder je Kontakt/Funke einzeln. Die App-Tastatur
+  Nachricht oder ab etwa 250 Zeichen, global
+  für alle Kontakte oder je Kontakt/Funke einzeln (der Extra-Knopf im
+  Eingabefeld ist wieder weg – er nahm dem Schreibfeld Platz weg). Die App-Tastatur
   (Build 54) bekommt ihren eigenen Hintergrund (wie die App, in der
   Akzentfarbe der Farbwelt oder eine eigene Farbe) und ihre eigene
   Belegung (wie die App, immer QWERTZ, immer QWERTY) – App-Sprache und

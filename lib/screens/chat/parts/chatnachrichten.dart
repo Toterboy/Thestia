@@ -149,38 +149,11 @@ extension _ChatNachrichten on _ChatDetailScreenState {
   /// die Nachricht sofort raus.
   Future<void> _send() => _sende(pruefen: true);
 
-  /// Prüft die aktuelle Nachricht von Hand (der Extra-Knopf).
-  ///
-  /// NUTZERWUNSCH (26.11.2026): "Einmal bei jeder Nachricht, bei langen
-  /// Nachrichten oder per extra Button individuell aktivierbar." Der
-  /// Extra-Knopf fragt immer - auch wenn die Einstellung sonst aus ist.
-  ///
-  /// DER ZWEITE BLICK: Nach der Bestätigung wird ohne erneute Frage
-  /// gesendet - sonst käme der Dialog zweimal.
-  Future<void> _pruefeVonHand() async {
-    final match = _match;
-    if (match == null) return;
-    final text = _ctrl.text.trim();
-    if (text.isEmpty) {
-      // BEFUND (07.12.2026, Betreiber): "Der Nachricht überdenken
-      // Button funktioniert nicht." - er machte bei leerem Feld
-      // schlicht nichts. Jetzt sagt er, was los ist.
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(L10n.t(context, 'chat.nachrichtPruefLeer'))),
-      );
-      return;
-    }
-    final bestaetigt = await frageNachrichtNach(context, text: text);
-    if (!bestaetigt) return;
-    await _sende(pruefen: false);
-  }
-
   /// Muss vor dem Senden nachgefragt werden?
   ///
   /// DER WEG: Die Einstellung kennt drei Fälle, in denen die App von
   /// selbst fragt: "aus" (nie), "immer" (immer) und "ab N Zeichen" (bei
-  /// langen Nachrichten). "manuell" fragt nur der Extra-Knopf - der
-  /// kommt hier nicht vorbei.
+  /// langen Nachrichten).
   Future<bool> _pruefungNoetig(String text, String partnerId) async {
     final einstellung = ref.read(settingsProvider).nachrichtPruef;
     if (!einstellung.prueftNach(text, partnerId)) return true;

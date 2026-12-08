@@ -24,8 +24,9 @@
 //     lokaler Kontakt sagt das klar,
 //   * ein Fehler beim Löschen wird gemeldet (die Nachricht bleibt),
 //   * nicht abrufbare Löschungen stören den Chat nicht,
-//   * der Extra-Knopf "Nachricht ueberdenken" sendet nach der
-//     Bestätigung wirklich.
+//   * die Prüfung vor dem Senden schickt nach der Bestätigung
+//     wirklich - und der Extra-Knopf dafür ist weg (Betreiber
+//     08.12.2026: "Platz fürs Schreibfeld").
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -390,20 +391,23 @@ void main() {
   });
 
   group('Die Nachricht ueberdenken', () {
-    testWidgets('der Extra-Knopf sendet nach der Bestaetigung', (tester) async {
+    testWidgets('der Dialog vor dem Senden schickt nach der Bestaetigung', (
+      tester,
+    ) async {
       final chat = chatTeileChat(serverFunke: true, anzahl: 1);
       final aufbau = await chatTeilePump(
         tester,
         notifier: chat.notifier,
         match: chat.match,
-        settings: <String, dynamic>{'nachrichtPruefModus': 'manuell'},
+        settings: <String, dynamic>{'nachrichtPruefModus': 'immer'},
       );
       await chatTeileTippeText(tester, 'hi');
 
-      // DER EXTRA-KNOPF: Er steht nur im Modus "manuell".
-      await tester.tap(
-        find.byTooltip(L10n.tWithoutContext('chat.nachrichtPruefKnopf')),
-      );
+      // BEFUND (08.12.2026, Betreiber): "Nachricht überdenken Knopf
+      // weg - Platz fürs Schreibfeld." Der Extra-Knopf ist raus;
+      // geprüft wird jetzt nur noch beim Senden (Einstellung im
+      // Drei-Punkte-Menü).
+      await tester.tap(find.byIcon(Icons.send));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
 
@@ -429,6 +433,23 @@ void main() {
             'Nach der Bestätigung geht die Nachricht raus - der Dialog '
             'darf sie nicht verschlucken.',
       );
+
+      await chatTeileAufraeumen(tester);
+    });
+
+    testWidgets('der Extra-Knopf ist weg', (tester) async {
+      final chat = chatTeileChat(serverFunke: true, anzahl: 1);
+      await chatTeilePump(
+        tester,
+        notifier: chat.notifier,
+        match: chat.match,
+        settings: <String, dynamic>{'nachrichtPruefModus': 'immer'},
+      );
+      await chatTeileTippeText(tester, 'hi');
+
+      // Platz fürs Schreibfeld: kein Psychologie-Symbol mehr.
+      expect(find.byIcon(Icons.psychology), findsNothing);
+      expect(find.byIcon(Icons.psychology_alt_outlined), findsNothing);
 
       await chatTeileAufraeumen(tester);
     });

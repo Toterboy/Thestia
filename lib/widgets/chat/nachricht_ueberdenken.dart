@@ -292,13 +292,6 @@ class _NachrichtPruefBogenState extends ConsumerState<_NachrichtPruefBogen> {
                       ),
                       contentPadding: EdgeInsets.zero,
                     ),
-                    RadioListTile<NachrichtPruefModus>(
-                      value: NachrichtPruefModus.manuell,
-                      title: Text(
-                        L10n.t(context, 'chat.nachrichtPruefManuell'),
-                      ),
-                      contentPadding: EdgeInsets.zero,
-                    ),
                   ],
                 ),
               ),

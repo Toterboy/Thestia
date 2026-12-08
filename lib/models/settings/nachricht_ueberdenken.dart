@@ -6,7 +6,7 @@
 /// Moment vor dem Abschicken ein Moment des Nachdenkens.
 ///
 /// Die Stärke hängt an zwei Stellschrauben:
-/// * **Wann** geprüft wird (jede Nachricht, nur lange, nur auf Wunsch),
+/// * **Wann** geprüft wird (jede Nachricht oder nur lange),
 /// * **für wen** (für alle Kontakte oder nur für einen).
 enum NachrichtPruefModus {
   /// Kein Nachfragen - die Nachricht geht sofort raus.
@@ -17,9 +17,6 @@ enum NachrichtPruefModus {
 
   /// Nur Nachrichten ab einer bestimmten Länge (siehe [NachrichtPruefEinstellung.schwelle]).
   abZeichen,
-
-  /// Nur wenn der Nutzer selbst den Extra-Knopf im Eingabefeld drückt.
-  manuell,
 }
 
 /// Der Modus in der Form, in der er gespeichert wird.
@@ -34,13 +31,14 @@ extension NachrichtPruefModusWert on NachrichtPruefModus {
     NachrichtPruefModus.aus => 'aus',
     NachrichtPruefModus.immer => 'immer',
     NachrichtPruefModus.abZeichen => 'abZeichen',
-    NachrichtPruefModus.manuell => 'manuell',
   };
 
   /// Liest den Modus aus dem gespeicherten Text.
   ///
   /// Unbekanntes wird zu [NachrichtPruefModus.aus] - ein kaputter Wert
-  /// darf den Chat nicht blockieren.
+  /// darf den Chat nicht blockieren. Das fängt auch den alten Wert
+  /// 'manuell' ab (Modus "nur über den Knopf", bis v0.11): sein Knopf
+  /// ist weg, damit zählt er wie "aus".
   static NachrichtPruefModus ausWert(String? wert) {
     return NachrichtPruefModus.values.firstWhere(
       (m) => m.wert == wert,
@@ -84,8 +82,8 @@ class NachrichtPruefEinstellung {
 
   /// Muss vor dem Senden nachgefragt werden?
   ///
-  /// DER WEG: Im Modus [NachrichtPruefModus.manuell] nur auf Wunsch -
-  /// deshalb prüft der Extra-Knopf selbst und ruft diese Methode nicht auf.
+  /// DER WEG: "aus" fragt nie, "immer" immer, "ab Zeichen" ab der
+  /// Schwelle - das sind die drei Fälle, die der Sendeweg kennt.
   bool prueftNach(String text, String kontaktId) {
     switch (modusFuer(kontaktId)) {
       case NachrichtPruefModus.aus:
@@ -94,20 +92,6 @@ class NachrichtPruefEinstellung {
         return true;
       case NachrichtPruefModus.abZeichen:
         return text.length >= schwelle;
-      case NachrichtPruefModus.manuell:
-        return false;
     }
-  }
-
-  /// Zeigt der Extra-Knopf im Eingabefeld den Knopf?
-  ///
-  /// DER WEG: Bei "aus" gibt es nichts zu tun - der Knopf wäre eine
-  /// tote Fläche. In den anderen Modi hilft er: bei "ab Zeichen" prüft
-  /// er auch eine kurze Nachricht, bei "immer" ist er nur überflüssig
-  /// (und wird deshalb nicht gezeigt).
-  bool zeigtKnopf(String kontaktId) {
-    final m = modusFuer(kontaktId);
-    return m == NachrichtPruefModus.abZeichen ||
-        m == NachrichtPruefModus.manuell;
   }
 }

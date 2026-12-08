@@ -8,7 +8,8 @@
 //   * bei "ab Zeichen" fragt die App erst ab der Schwelle,
 //   * die Ausnahme für den Kontakt schlägt den globalen Wert,
 //   * das Drei-Punkte-Menü führt zu den Einstellungen,
-//   * der Extra-Knopf prüft die Nachricht von Hand.
+//   * der Extra-Knopf im Eingabefeld ist weg (Betreiber 08.12.2026:
+//     "Platz fürs Schreibfeld") - die Prüfung vor dem Senden bleibt.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
@@ -272,38 +273,12 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
 
-    testWidgets('der Extra-Knopf prüft die Nachricht von Hand', (tester) async {
-      await tester.binding.setSurfaceSize(const Size(390, 844));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-
-      final chat = chatMitNachricht();
-      await chatDetailScreenPump(
-        tester,
-        ChatDetailScreen(matchId: chat.match.id),
-        chat.notifier,
-        settings: <String, dynamic>{'nachrichtPruefModus': 'manuell'},
-      );
-
-      // Der Extra-Knopf steht da (im Modus "manuell").
-      expect(find.byIcon(Icons.psychology_alt_outlined), findsOneWidget);
-
-      await tippeText(tester, 'hi');
-      await tester.tap(find.byIcon(Icons.psychology_alt_outlined));
-      await tester.pumpAndSettle();
-
-      // Der Dialog fragt - und die Nachricht ist noch nicht raus.
-      expect(find.byType(NachrichtPruefDialog), findsOneWidget);
-      expect(
-        chat.notifier.messagesFor(chat.match.id).any((m) => m.text == 'hi'),
-        isFalse,
-      );
-
-      await tester.pumpWidget(const SizedBox());
-    });
-
-    testWidgets('ohne Einstellung steht der Knopf gedeckt da - aber da', (
+    testWidgets('der Extra-Knopf ist weg - Platz fürs Schreibfeld', (
       tester,
     ) async {
+      // BEFUND (08.12.2026, Betreiber): "Nachricht überdenken Knopf weg -
+      // Platz fürs Schreibfeld." Der Knopf im Eingabefeld ist komplett
+      // raus - geblieben ist die Prüfung VOR dem Senden samt Dialog.
       await tester.binding.setSurfaceSize(const Size(390, 844));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -314,96 +289,10 @@ void main() {
         chat.notifier,
       );
 
-      // MODUS "aus" (02.12.2026): Der Knopf ist BEHALTEN und zeigt
-      // seinen Zustand anderes als "an" - das offene Symbol, nicht das
-      // gefüllte. Vorher fehlte er ganz, und man sah nie, ob die
-      // Prüfung lief (Betreiber: "sieht man nicht, ob es aktiv oder
-      // nicht aktiv ist").
-      expect(find.byIcon(Icons.psychology_alt_outlined), findsOneWidget);
-      expect(
-        find.byIcon(Icons.psychology),
-        findsNothing,
-        reason: 'Im Modus "aus" darf kein gefülltes Symbol stehen.',
-      );
+      expect(find.byIcon(Icons.psychology), findsNothing);
+      expect(find.byIcon(Icons.psychology_alt_outlined), findsNothing);
       // Die Eingabeleiste ist trotzdem da.
       expect(find.byType(SecureComposer), findsOneWidget);
-
-      await tester.pumpWidget(const SizedBox());
-    });
-
-    testWidgets('Modus "immer": der Knopf meldet sich eingeschaltet', (
-      tester,
-    ) async {
-      await tester.binding.setSurfaceSize(const Size(390, 844));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-
-      final chat = chatMitNachricht();
-      await chatDetailScreenPump(
-        tester,
-        ChatDetailScreen(matchId: chat.match.id),
-        chat.notifier,
-        settings: <String, dynamic>{'nachrichtPruefModus': 'immer'},
-      );
-
-      // Gefülltes Symbol (vorher fehlte der Knopf IMMER ganz - genau
-      // da, wo am meisten geprüft wird). Die Farbe trägt die
-      // IconButton (IconTheme), nicht das Kind-Icon.
-      expect(find.byIcon(Icons.psychology), findsOneWidget);
-      final knopf = tester.widget<IconButton>(
-        find.ancestor(
-          of: find.byIcon(Icons.psychology),
-          matching: find.byType(IconButton),
-        ),
-      );
-      expect(
-        knopf.color,
-        Theme.of(
-          tester.element(find.byType(SecureComposer)),
-        ).colorScheme.primary,
-        reason:
-            'Bei eingeschaltetem Prüfen steht das Symbol in der '
-            'Akzentfarbe - das ist der ablesbare Zustand.',
-      );
-
-      await tester.pumpWidget(const SizedBox());
-    });
-
-    testWidgets('Modus "ab Zeichen": der Knopf meldet sich eingeschalten', (
-      tester,
-    ) async {
-      await tester.binding.setSurfaceSize(const Size(390, 844));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-
-      final chat = chatMitNachricht();
-      await chatDetailScreenPump(
-        tester,
-        ChatDetailScreen(matchId: chat.match.id),
-        chat.notifier,
-        settings: <String, dynamic>{'nachrichtPruefModus': 'abZeichen'},
-      );
-
-      expect(find.byIcon(Icons.psychology), findsOneWidget);
-
-      await tester.pumpWidget(const SizedBox());
-    });
-
-    testWidgets('Modus "manuell": offenes Symbol, Zustand aus', (tester) async {
-      await tester.binding.setSurfaceSize(const Size(390, 844));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-
-      final chat = chatMitNachricht();
-      await chatDetailScreenPump(
-        tester,
-        ChatDetailScreen(matchId: chat.match.id),
-        chat.notifier,
-        settings: <String, dynamic>{'nachrichtPruefModus': 'manuell'},
-      );
-
-      // Manuell heißt: die Automatik läuft NICHT - der Knopf zeigt
-      // das offene Symbol ohne Akzentfarbe (und prüft weiterhin von
-      // Hand, siehe Test oben).
-      expect(find.byIcon(Icons.psychology_alt_outlined), findsOneWidget);
-      expect(find.byIcon(Icons.psychology), findsNothing);
 
       await tester.pumpWidget(const SizedBox());
     });

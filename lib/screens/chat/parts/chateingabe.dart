@@ -7,14 +7,12 @@
 //
 // DER WEG: Die Datei ist ein `part` der Hauptdatei - so bleiben die
 // privaten Felder (`_recording`, `_uploadingImage`) und die Methoden
-// (`_pickImage`, `_toggleRecord`, `_cancelRecording`, `_pruefeVonHand`)
+// (`_pickImage`, `_toggleRecord`, `_cancelRecording`)
 // unverändert erreichbar.
 //
 // WAS DIE LEISTE ZEIGT:
 //   * die Tastatur-Umschaltung (App-Tastatur/Systemtastatur) - immer,
 //     weil jede(r) jederzeit wechseln können muss,
-//   * "Nachricht überdenken" - IMMER da, mit ablesbarem Zustand
-//     (gefüllt + Akzentfarbe = die App prüft),
 //   * Foto UND Sprachnachricht zusammen hinter EINEM "+"-Menü
 //     (Betreiber: "4 Symbole - der Bereich für die eigentliche
 //     Nachricht ist viel zu klein"), während der Aufnahme stattdessen
@@ -24,10 +22,11 @@ part of '../chat_detail_screen.dart';
 extension _ChatEingabe on _ChatDetailScreenState {
   /// Die Symbol-Leiste links neben dem Textfeld.
   List<Widget> _eingabeLeading() => <Widget>[
-    // Der Extra-Knopf "Nachricht überdenken" (26.11.2026, Zustand
-    // ablesbar seit 02.12.2026) - jetzt IMMER da, mit Zustand im
-    // Symbol.
-    ..._nachrichtPruefKnopf(),
+    // BEFUND (08.12.2026, Betreiber): "Nachricht überdenken Knopf weg -
+    // Platz fürs Schreibfeld." Der Extra-Knopf ist raus, das Textfeld
+    // gewinnt die Breite. Geblieben ist die Prüfung VOR dem Senden
+    // (Einstellung im Drei-Punkte-Menü) - nur der manuelle Knopf und
+    // damit der Modus "nur über den Knopf" sind mit ihm verschwunden.
     // PLATZSPARMENDES EINGABE-DESIGN (02.12.2026, Betreiber: "4
     // Symbole - der Bereich für die eigentliche Nachricht ist viel zu
     // klein ... die Buttons müssen irgendwie anders schlau gelöst

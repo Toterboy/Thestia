@@ -408,11 +408,11 @@ void main() {
 
       await notifier.setNachrichtPruefAusnahme(
         'kontakt-1',
-        NachrichtPruefModus.manuell,
+        NachrichtPruefModus.abZeichen,
       );
       expect(
         container.read(settingsProvider).nachrichtPruefAusnahmen['kontakt-1'],
-        'manuell',
+        'abZeichen',
       );
 
       await notifier.setNachrichtPruefAusnahme('kontakt-1', null);

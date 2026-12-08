@@ -66,7 +66,6 @@ import 'package:thestia/models/dating_hour/sync_date.dart';
 import 'package:thestia/providers/dating_hour/meet_intent_provider.dart';
 import 'package:thestia/providers/dating_hour/sync_date_provider.dart';
 import 'package:thestia/widgets/chat/nachricht_ueberdenken.dart';
-import 'package:thestia/models/settings/nachricht_ueberdenken.dart';
 import 'package:thestia/utils/common/best_effort.dart';
 
 part 'parts/chatdialoge.dart';

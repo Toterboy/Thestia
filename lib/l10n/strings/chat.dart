@@ -183,15 +183,11 @@ const Map<String, Map<String, String>> stringsChat = {
         'Deine Deutung bleibt nur auf diesem Gerät - sie wird nicht '
         'mitgesendet und nirgends gespeichert.',
     'chat.nachrichtPruefImmer': 'Bei jeder Nachricht',
-    'chat.nachrichtPruefManuell': 'Nur über den Knopf im Eingabefeld',
     'chat.nachrichtPruefNurKontakt': 'Nur für {name}',
     'chat.nachrichtPruefSchwelle': 'Ab wie vielen Zeichen wird gefragt?',
     'chat.nachrichtPruefSenden': 'So senden',
     'chat.nachrichtPruefTitle': 'Nachricht überdenken',
     'chat.nachrichtPruefZurueck': 'Zurück zum Text',
-    'chat.nachrichtPruefKnopf': 'Nachricht überdenken',
-    'chat.nachrichtPruefLeer':
-        'Erst eine Nachricht schreiben - dann lässt sie sich überdenken.',
     'chat.photosAfterSpark': 'Fotos nach Funke sichtbar',
     'chat.queuedHint':
         'Offline - Nachricht wartet in der Warteschlange und wird bei der '
@@ -503,15 +499,11 @@ const Map<String, Map<String, String>> stringsChat = {
         'Your reading stays on this device - it is not sent along and not '
         'stored anywhere.',
     'chat.nachrichtPruefImmer': 'For every message',
-    'chat.nachrichtPruefManuell': 'Only via the button in the input field',
     'chat.nachrichtPruefNurKontakt': 'Only for {name}',
     'chat.nachrichtPruefSchwelle': 'From how many characters is it asked?',
     'chat.nachrichtPruefSenden': 'Send it this way',
     'chat.nachrichtPruefTitle': 'Think before sending',
     'chat.nachrichtPruefZurueck': 'Back to the text',
-    'chat.nachrichtPruefKnopf': 'Think before sending',
-    'chat.nachrichtPruefLeer':
-        'Write a message first - then you can think it over.',
     'chat.photosAfterSpark': 'Photos visible after spark',
     'chat.queuedHint':
         'Offline - message is queued and will be delivered on the next '
