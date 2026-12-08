@@ -24,8 +24,14 @@ extension _ChatP2p on _ChatDetailScreenState {
     // geladen"): lokal & sofort. Vorher lief die Hydration ganz am ENDE -
     // hinter dem (ggf. Sekunden dauernden oder scheiternden) P2P-Connect
     // und dem Relay-Fetch, der Chat blieb entsprechend lange leer.
-    await ref.read(chatProvider.notifier).hydrateHistory(widget.matchId);
-    await _ensureLocalMatch();
+    // FEHLERFEST (08.12.2026): Jeder Schritt ist gekapselt. Ein
+    // Ausnahmewurf war vorher genauso schlimm wie der eingefrorene
+    // Relay-Abruf - er riss die ganze Kette mit sich und verhinderte
+    // alles Danach (Herzensstärken, Eisbrecher, Lösch-Hinweise).
+    await bestEffort('hydrateHistory', () async {
+      await ref.read(chatProvider.notifier).hydrateHistory(widget.matchId);
+    });
+    await bestEffort('ensureLocalMatch', _ensureLocalMatch);
     // BEFUND (09.11.2026): Der Ungelesen-Zähler wird jetzt geführt
     // (vorher NIE erhöht). Beim Öffnen des Chats wird er zurückgesetzt
     // - die Nachrichten im Chat sind ja gelesen.
@@ -41,14 +47,16 @@ extension _ChatP2p on _ChatDetailScreenState {
     // geht es ohne Direktverbindung weiter - der Chat läuft dann über
     // das Relay, und der Handshake wird später nachgezogen
     // (_retryHandshakeThrottled).
-    await _initP2P().timeout(
-      const Duration(seconds: 20),
-      onTimeout: () => debugPrint(
-        '[ChatDetail] P2P-Aufbau hat nicht geantwortet - weiter ueber Relay.',
-      ),
-    );
-    await _loadPartnerProfileIfNeeded();
-    await _ensureLikeForSavedContact();
+    await bestEffort('initP2P', () async {
+      await _initP2P().timeout(
+        const Duration(seconds: 20),
+        onTimeout: () => debugPrint(
+          '[ChatDetail] P2P-Aufbau hat nicht geantwortet - weiter ueber Relay.',
+        ),
+      );
+    });
+    await bestEffort('loadPartnerProfile', _loadPartnerProfileIfNeeded);
+    await bestEffort('ensureLikeForSavedContact', _ensureLikeForSavedContact);
     // Herzensstärken: Server-Match-Daten (Freundschafts-Badge,
     // Erinnerungs-Momente) im Hintergrund laden.
     // BEFUND (07.12.2026): Sie standen bisher HINTER dem Relay-Abruf.
@@ -60,14 +68,19 @@ extension _ChatP2p on _ChatDetailScreenState {
     // BEFUND (07.12.2026): Der Abruf HÄNGT die ganze Kette auf, wenn
     // die Inbox nicht antwortet - dasselbe Zeitlimit wie beim P2P-
     // Aufbau, damit der Chat nicht stehen bleibt.
-    await _fetchRelay().timeout(
-      const Duration(seconds: 20),
-      onTimeout: () => debugPrint(
-        '[ChatDetail] Relay-Abruf hat nicht geantwortet - spaeterer Retry.',
-      ),
-    );
+    await bestEffort('fetchRelay', () async {
+      await _fetchRelay().timeout(
+        const Duration(seconds: 20),
+        onTimeout: () => debugPrint(
+          '[ChatDetail] Relay-Abruf hat nicht geantwortet - spaeterer Retry.',
+        ),
+      );
+    });
     // Die "für alle gelöscht"-Hinweise holen (BEFUND 11.11.2026).
-    await _applyMessageDeletions(widget.matchId);
+    await bestEffort(
+      'applyMessageDeletions',
+      () => _applyMessageDeletions(widget.matchId),
+    );
     // 5-Minuten-Stille-Vorschlag starten (nur frischer Chat ohne eigene
     // Nachricht, siehe _maybeSuggestIcebreaker).
     unawaited(_maybeSuggestIcebreaker());

@@ -249,4 +249,83 @@ void main() {
       expect(WebRTCService.utf8Length(''), 0);
     });
   });
+
+  group('Die Annahme ohne aktiven Chat (Präsenz)', () {
+    /// Ein Dienst OHNE aktiven Partner - so wie im Hintergrund, wenn
+    /// die App nur offen ist (Präsenz, 07.12.2026).
+    WebRTCService stillerDienst() => WebRTCService(encryption);
+
+    Future<void> signal2(
+      WebRTCService dienst2,
+      Map<String, dynamic> nachricht, {
+      String? erwarteterPeer,
+    }) async {
+      await dienst2.routeSignalingForTesting(
+        nachricht,
+        erwarteterPeer: erwarteterPeer,
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+
+    test('das Angebot des KANAL-PARTNERS wird angenommen', () async {
+      final d = stillerDienst();
+      await signal2(d, {
+        'kind': 'offer',
+        'from': 'partner-1',
+        'sdp': 'v=0\r\no=- 1 1 IN IP4 127.0.0.1',
+      }, erwarteterPeer: 'partner-1');
+
+      expect(
+        verbindungen,
+        greaterThan(0),
+        reason:
+            'Betreiberwunsch: "sie muss nicht im Chat sein" - das '
+            'Angebot des Partners wird angenommen, auch wenn ich '
+            'gerade woanders in der App bin.',
+      );
+    });
+
+    test('ein behaupteter fremder Absender wird verworfen', () async {
+      // DER ANGRIFF: ohne aktiven Partner könnte ein gefälschtes
+      // 'from'-Feld zum Partner werden. Die Identität kommt aus dem
+      // KANAL, nicht aus dem Feld.
+      final d = stillerDienst();
+      await signal2(d, {
+        'kind': 'offer',
+        'from': 'attacker',
+        'sdp': 'v=0',
+      }, erwarteterPeer: 'partner-1');
+
+      expect(verbindungen, 0, reason: 'Nur der Kanal-Partner wird angenommen.');
+    });
+
+    test('ohne Kanal-Partner wird nichts angenommen', () async {
+      final d = stillerDienst();
+      await signal2(d, {'kind': 'offer', 'from': 'partner-1', 'sdp': 'v=0'});
+
+      expect(verbindungen, 0, reason: 'Ohne bestätigten Kanal kein Annehmen.');
+    });
+
+    test('nur ein Angebot startet - Antworten bleiben verworfen', () async {
+      final d = stillerDienst();
+      await signal2(d, {
+        'kind': 'answer',
+        'from': 'partner-1',
+        'sdp': 'v=0',
+      }, erwarteterPeer: 'partner-1');
+      await signal2(d, {
+        'kind': 'ice',
+        'from': 'partner-1',
+        'candidate': 'x',
+        'sdpMid': '0',
+        'sdpMLineIndex': 0,
+      }, erwarteterPeer: 'partner-1');
+
+      expect(
+        verbindungen,
+        0,
+        reason: 'Ohne Angebot gibt es nichts anzunehmen.',
+      );
+    });
+  });
 }

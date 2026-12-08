@@ -136,7 +136,7 @@ mixin WebRtcSignaling on WebRtcBasis {
           // benutzt die App 'kind' für ihre Nachrichtenart (siehe
           // _handleSignal).
           final msg = Map<String, dynamic>.from(payload as Map);
-          unawaited(_routeSignaling(msg));
+          unawaited(_routeSignaling(msg, erwarteterPeer: peerId));
         } catch (e) {
           if (kDebugMode) {
             debugPrint('[WebRTC] Fehler beim Signaling-Routing: $e');
@@ -214,24 +214,45 @@ mixin WebRtcSignaling on WebRtcBasis {
   /// - SDP wird größenbegrenzt (DoS-Schutz).
   /// - ICE-Kandidaten vor der Remote-Description werden gepuffert, nicht
   ///   verworfen ([_candidateBacklog]).
-  Future<void> _routeSignaling(Map<String, dynamic> msg) async {
+  Future<void> _routeSignaling(
+    Map<String, dynamic> msg, {
+    String? erwarteterPeer,
+  }) async {
     try {
       final from = msg['from'] as String?;
       if (from == null) return;
-      if (from != _currentPeerId) {
+      // PEER-PINNING (08.12.2026 gehärtet): Der Absender muss der
+      // Partner DIESES Kanals sein - die Kanal-Adresse ist die
+      // Identität, nicht das Feld 'from'. Für die Annahme ohne
+      // aktiven Chat (Präsenz) zählt deshalb der Kanal-Partner, den
+      // der Kanal mitbringt, und NIE ein behaupteter Name.
+      final partner = erwarteterPeer ?? _currentPeerId;
+      if (partner == null || from != partner) {
+        if (kDebugMode) {
+          _melde('Eine fremde Signaling-Nachricht wurde verworfen.');
+        }
+        return;
+      }
+      if (_currentPeerId == null) {
         // ANNAHME OHNE AKTIVEN CHAT (07.12.2026, Betreiberwunsch "sie
-        // muss nicht im Chat sein"): Ist gerade KEINE Verbindung offen,
-        // wird das ANGEBOT des Partners angenommen - er wird der aktive
-        // Peer. Der Absender stammt aus dem gepaarten Kanal, mehr
-        // Identität gibt der Kanal nicht her. Ist bereits jemand
-        // aktiv, bleiben fremde Nachrichten verworfen (Peer-Pinning).
-        if (msg['kind'] != 'offer' || _currentPeerId != null) {
+        // muss nicht im Chat sein"): Ist gerade KEINE Verbindung
+        // offen, wird das ANGEBOT des Partners angenommen. Der
+        // Absender ist durch den Kanal bestätigt (siehe oben).
+        if (msg['kind'] != 'offer') {
           if (kDebugMode) {
             _melde('Eine fremde Signaling-Nachricht wurde verworfen.');
           }
           return;
         }
         _currentPeerId = from;
+      }
+      if (from != _currentPeerId) {
+        // Mit einem AKTIVEN Partner bleiben fremde Nachrichten
+        // verworfen (Peer-Pinning).
+        if (kDebugMode) {
+          _melde('Eine fremde Signaling-Nachricht wurde verworfen.');
+        }
+        return;
       }
       _pendingSignals.add(msg);
       if (_pendingSignals.length > 200) _pendingSignals.removeAt(0);
@@ -333,8 +354,10 @@ mixin WebRtcSignaling on WebRtcBasis {
   /// Test-Hook: Peer-Pinning-Logik ([_routeSignaling]) ohne echte
   /// Verbindung prüfen.
   @visibleForTesting
-  Future<void> routeSignalingForTesting(Map<String, dynamic> msg) =>
-      _routeSignaling(msg);
+  Future<void> routeSignalingForTesting(
+    Map<String, dynamic> msg, {
+    String? erwarteterPeer,
+  }) => _routeSignaling(msg, erwarteterPeer: erwarteterPeer);
 
   /// Test-Hook: erwarteten Peer setzen, ohne einen Anruf aufzubauen.
   @visibleForTesting
