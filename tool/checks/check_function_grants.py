@@ -87,12 +87,12 @@ ANON_ERLAUBT = {
 }
 
 # SECURITY-AUDIT 08.12.2026 (H-2/M-1): Diese Funktionen sind INNERHALB
-# des Servers gedacht (Edge Functions mit service_role, Trigger). Fuer
-# "authenticated" duerfen sie NICHT ausfuehrbar sein.
+# des Servers gedacht (Edge Functions mit service_role, Trigger). Für
+# "authenticated" dürfen sie NICHT ausführbar sein.
 #
-# BEFUND: 123_revoke_public_execute.sql hatte beide ueber die Allowlist
+# BEFUND: 123_revoke_public_execute.sql hatte beide über die Allowlist
 # wieder freigegeben. Damit konnte jeder Angemeldete
-#   * fremde Rate-Limit-Buckets fuellen ('likes_hourly:<fremde-uuid>',
+#   * fremde Rate-Limit-Buckets füllen ('likes_hourly:<fremde-uuid>',
 #     'admin-review:<fremde-uuid>') - ein Cross-User-DoS, der auch die
 #     Verifikations-Moderation von Admins lahmlegte (H-2),
 #   * die komplette Ban-Listen-Abfrage fahren - ein Personen-Orakel,
@@ -258,9 +258,9 @@ def main() -> int:
         print("    die Migration muss sie ausdruecklich wieder setzen.")
         fehler += len(zu_offen)
 
-    # SECURITY-AUDIT 08.12.2026 (H-2/M-1): die Gegenrichtung fuer
-    # INNERE Funktionen - sie duerfen fuer Client-Rollen gerade NICHT
-    # ausfuehrbar sein. 123_revoke_public_execute.sql hatte beide ueber
+    # SECURITY-AUDIT 08.12.2026 (H-2/M-1): die Gegenrichtung für
+    # INNERE Funktionen - sie dürfen für Client-Rollen gerade NICHT
+    # ausführbar sein. 123_revoke_public_execute.sql hatte beide über
     # die Allowlist wieder freigegeben (still, ohne dass es auffiel).
     verboten = []
     for name, grund in sorted(AUTH_VERBOTEN.items()):

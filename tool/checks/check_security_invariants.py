@@ -1514,9 +1514,9 @@ check('.from("profiles")' not in
 # =====================================================================
 #
 # BEFUND H-2/M-1 (verifiziert): 123_revoke_public_execute.sql hatte
-# consume_rate_limit und is_email_banned ueber die Allowlist wieder an
+# consume_rate_limit und is_email_banned über die Allowlist wieder an
 # "authenticated" gegeben. Damit waren fremde Rate-Limit-Buckets
-# befuellbar (Cross-User-DoS, inklusive der Verifikations-Moderation
+# befüllbar (Cross-User-DoS, inklusive der Verifikations-Moderation
 # von Admins) und die Ban-Liste wurde zum Personen-Orakel.
 check('REVOKE EXECUTE ON FUNCTION public.consume_rate_limit' in all_sql,
       'DB: consume_rate_limit ist wieder service_role-only (Audit H-2)')
@@ -1524,15 +1524,15 @@ check('REVOKE EXECUTE ON FUNCTION public.is_email_banned' in all_sql,
       'DB: is_email_banned ist wieder service_role-only (Audit M-1)')
 
 # BEFUND H-1 (verifiziert): profiles.mfa_required wurde nie gesetzt -
-# die AAL2-Pflicht war tot, die 2FA schuetzte nur die Oberflaeche.
+# die AAL2-Pflicht war tot, die 2FA schützte nur die Oberfläche.
 check('trg_sync_mfa_required' in all_sql,
-      'DB: der MFA-Spiegel haengt an auth.mfa_factors (Audit H-1)')
+      'DB: der MFA-Spiegel hängt an auth.mfa_factors (Audit H-1)')
 check('auth.mfa_factors' in all_sql,
       'DB: session_meets_auth_requirements fragt die MFA-Faktoren '
       'direkt ab (Audit H-1)')
 
 # BEFUND H-4 (verifiziert): die Play-Integrity-Nonce war weder an den
-# Nutzer gebunden noch einmalig - ein Verdict war fuer beliebig viele
+# Nutzer gebunden noch einmalig - ein Verdict war für beliebig viele
 # Konten wiederverwendbar ("Verifizierung als Dienstleistung").
 check('verification_integrity_nonces' in all_sql,
       'DB: die Integrity-Noncen liegen serverseitig, an den Nutzer '

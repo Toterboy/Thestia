@@ -178,11 +178,11 @@ def main() -> int:
     # SECURITY-AUDIT 08.12.2026 (H-3): Der Debug-Keystore bekommt nur
     # noch get_login_creds. Er ist der Android-Studio-Werksstandard mit
     # dem Passwort "android", also allgemein bekannt - mit
-    # handle_all_urls koennte jede fremde, mit diesem Key signierte APK
+    # handle_all_urls könnte jede fremde, mit diesem Key signierte APK
     # die Passwort-Reset-Links der Domain abfangen und Konten
-    # uebernehmen. Ohne Eintrag verifiziert der Debug-Build die
+    # übernehmen. Ohne Eintrag verifiziert der Debug-Build die
     # Passkeys nicht - deshalb bleibt der Key in einem EIGENEN Eintrag
-    # ausschliesslich mit get_login_creds.
+    # ausschließlich mit get_login_creds.
     debug_fp = debug_fingerprint()
     ziel_debug = [debug_fp] if debug_fp else []
     if debug_fp:
