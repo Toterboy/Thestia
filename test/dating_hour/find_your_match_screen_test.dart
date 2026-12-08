@@ -129,15 +129,18 @@ void main() {
   setUp(() {
     server.rpcAntworten.clear();
     server.rpcFehler.clear();
+    server.zeilen.clear();
   });
 
   /// Baut den Screen mit dem angegebenen eigenen Profil.
   ///
   /// [mitVorstellung] entscheidet, ob der Editor (keine Vorstellung) oder
-  /// die Wahl (Vorstellung vorhanden) steht.
+  /// die Wahl (Vorstellung vorhanden) steht. [verifiziert] entscheidet
+  /// über die Altersprüfung - davon hängt der Hinweis im Leerzustand ab.
   Future<void> zeigeScreen(
     WidgetTester tester, {
     bool mitVorstellung = true,
+    bool verifiziert = false,
   }) async {
     await tester.binding.setSurfaceSize(const Size(390, 844));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -160,6 +163,9 @@ void main() {
                 name: 'Lena',
                 bio: '',
                 introText: mitVorstellung ? 'Meine Vorstellung' : '',
+                verificationState: verifiziert
+                    ? VerificationState.verified
+                    : VerificationState.unverified,
               ),
             );
             return notifier;
@@ -214,6 +220,57 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.text(L10n.tWithoutContext('match.empty')), findsOneWidget);
       expect(find.text(L10n.tWithoutContext('match.reload')), findsOneWidget);
+    });
+
+    testWidgets('der Leerzustand nennt den Grund ohne Prüfung', (tester) async {
+      // BEFUND (08.12.2026, Betreiber): "ich habe noch immer keine
+      // Vorstellungen von anderen." Die Messung auf der Datenbank
+      // zeigte: die Vorschläge fallen weg, weil die Testkonten
+      // einander schon geliked haben - nicht wegen eines Fehlers.
+      // Der Leerzustand sagt das jetzt auch.
+      server.rpcAntworten['get_find_match_candidates'] = <dynamic>[];
+
+      // Nicht geprüft: der Hinweis auf die Altersprüfung.
+      await zeigeScreen(tester);
+      await tester.tap(find.text(L10n.tWithoutContext('fymb.choiceRandom')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(tester.takeException(), isNull);
+      expect(
+        find.text(L10n.tWithoutContext('match.emptyUnverified')),
+        findsOneWidget,
+      );
+      expect(
+        find.text(L10n.tWithoutContext('match.emptyBekannt')),
+        findsNothing,
+      );
+    });
+
+    testWidgets('der Leerzustand nennt den Grund mit Prüfung', (tester) async {
+      server.rpcAntworten['get_find_match_candidates'] = <dynamic>[];
+      // Der Server bestätigt die Altersprüfung - sonst schreibt der
+      // Profil-Refresh den Zustand auf "ungeprüft" zurück.
+      server.zeilen['profiles'] = <String, dynamic>{
+        'is_verified': true,
+        'verification_status': 'approved',
+        'intro_text': 'Meine Vorstellung',
+      };
+
+      // Geprüft und mit eigener Vorstellung: der Hinweis, dass
+      // bereits gelikte Konten nicht noch einmal kommen.
+      await zeigeScreen(tester, verifiziert: true);
+      await tester.tap(find.text(L10n.tWithoutContext('fymb.choiceRandom')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(tester.takeException(), isNull);
+      expect(
+        find.text(L10n.tWithoutContext('match.emptyBekannt')),
+        findsOneWidget,
+      );
+      expect(
+        find.text(L10n.tWithoutContext('match.emptyUnverified')),
+        findsNothing,
+      );
     });
 
     testWidgets('der Kandidat aus dem Server wird angezeigt', (tester) async {

@@ -360,17 +360,29 @@ class _FindYourMatchScreenState extends ConsumerState<FindYourMatchScreen> {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        // GRUND STATT RATSELEI (08.12.2026, Betreiber:
-                        // "die Vorstellungen von anderen laden nicht"):
-                        // Ohne bestandene Altersprüfung liefert der
-                        // Server bewusst keine Vorschläge (Migration
-                        // 156: beide Seiten müssen geprüft sein). Das
+                        // GRUNDE STATT RATSELEI (08.12.2026, Betreiber:
+                        // "die Vorstellungen von anderen laden nicht" und
+                        // "ich habe noch immer keine Vorstellungen von
+                        // anderen"):
+                        //
+                        // Die Messung auf der Datenbank (Filter-Trichter)
+                        // zeigte zwei Gründe, warum die Liste leer bleibt:
+                        // Ohne bestandene Altersprüfung liefert der Server
+                        // bewusst keine Vorschläge (Migration 156: beide
+                        // Seiten müssen geprüft sein), und bereits
+                        // gelikte oder gematchte Konten kommen nicht noch
+                        // einmal (wie überall in der Entdeckung). Beides
                         // steht jetzt hier, statt dass die Liste still
                         // leer bleibt.
-                        meinProfil.verificationState ==
+                        meinProfil.verificationState !=
                                 VerificationState.verified
-                            ? L10n.t(context, 'match.emptyTip')
-                            : L10n.t(context, 'match.emptyUnverified'),
+                            ? L10n.t(context, 'match.emptyUnverified')
+                            : IntroEditor.isValid(
+                                text: meinProfil.introText,
+                                audioPath: meinProfil.introAudioPath,
+                              )
+                            ? L10n.t(context, 'match.emptyBekannt')
+                            : L10n.t(context, 'match.emptyTip'),
                         style: const TextStyle(color: Colors.grey),
                         textAlign: TextAlign.center,
                       ),

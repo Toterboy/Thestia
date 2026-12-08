@@ -106,6 +106,10 @@ const Map<String, Map<String, String>> stringsBegegnungen = {
         'ein Foto sehen.',
     'match.editIntro': 'Meine Vorstellung bearbeiten',
     'match.empty': 'Aktuell gibt es keine neuen Vorstellungen.',
+    'match.emptyBekannt':
+        'Geprüfte Konten mit Vorstellung erscheinen hier. Wer dir schon '
+        'gefällt oder mit wem du schon einen Funken hast, taucht nicht '
+        'noch einmal auf.',
     'match.emptyUnverified':
         'Ohne bestandene Altersprüfung bleibt die Liste leer: '
         'Vorschläge gibt es erst, wenn beide Seiten geprüft sind. '
@@ -306,6 +310,9 @@ const Map<String, Map<String, String>> stringsBegegnungen = {
         'a photo.',
     'match.editIntro': 'Edit my intro',
     'match.empty': 'There are no new intros right now.',
+    'match.emptyBekannt':
+        'Verified profiles with an intro appear here. Anyone you already '
+        'like or already have a spark with will not come back.',
     'match.emptyUnverified':
         'Without the age check the list stays empty: intros appear '
         'only once both sides are verified. The check is in your '
