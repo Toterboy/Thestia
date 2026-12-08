@@ -63,6 +63,16 @@ function escapeHtml(s: string): string {
     .replace(/'/g, "&#39;");
 }
 
+// SECURITY-AUDIT 08.12.2026 (M-7): Die E-Mail-Suche lief über ilike -
+// ohne Maskierung sind "%" und "_" LIKE-Platzhalter. Das Sperren von
+// 'john_doe@evil.com' konnte 'john.doe@evil.com' treffen: der falsche
+// Account wurde gesperrt, der Täter lief weiter. Dasselbe escapeLike
+// steht bereits in delete-account, cancel-registration und
+// delete-user-data - hier fehlte es.
+function escapeLike(value: string): string {
+  return value.replace(/[\\%_]/g, (m) => `\\${m}`);
+}
+
 serve(async (req) => {
   if (req.method !== "POST") {
     return new Response(JSON.stringify({ error: "Method not allowed" }), {
@@ -190,7 +200,7 @@ serve(async (req) => {
       const { data: profil, error: profilErr } = await supabaseAdmin
         .from("profiles")
         .select("user_id")
-        .ilike("email", email)
+        .ilike("email", escapeLike(email))
         .maybeSingle();
       if (profilErr) {
         console.error(

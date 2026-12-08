@@ -704,11 +704,20 @@ void main() {
         isA<Text>().having(
           (t) => t.data,
           'Text',
-          contains('Mail-Dienst kaputt'),
+          contains('Etwas ist schiefgelaufen'),
         ),
         reason:
-            'Der Fehler wird durchgereicht - ein verschluckter Fehler saehe '
-            'aus wie "nichts passiert".',
+            'Der Fehler wird GEMELDET, aber ohne Rohdetails (Security-Audit '
+            'L-22): die Server-Meldung "Mail-Dienst kaputt" gehoert ins Log, '
+            'nicht auf den Bildschirm.',
+      );
+      expect(
+        tester.widget<SnackBar>(find.byType(SnackBar)).content,
+        isA<Text>().having(
+          (t) => t.data,
+          'Text',
+          isNot(contains('Mail-Dienst kaputt')),
+        ),
       );
 
       await aufraeumen(tester, container);

@@ -113,12 +113,26 @@ async function isSafeUpEndpoint(
   //     existiert nicht. fail-closed - ein Host, der nicht aufloest,
   //     kann auch nichts liefern.
   if (typeof Deno.resolveDns === "function") {
-    try {
-      const records = await Deno.resolveDns(host, "A");
-      for (const ip of records) {
-        if (isPrivateIPv4(ip)) return { ok: false, reason: "resolves_private" };
+    // SECURITY-AUDIT 08.12.2026 (L-8): A UND AAAA pruefen. Vorher
+    // wurde nur IPv4 aufgeloest - ein Hostname mit ausschliesslich
+    // AAAA-Eintrag (z. B. ::1 oder fc00::/7) umging die Pruefung.
+    // Fail-closed bleibt: loest KEIN Typ auf, ist der Host unbrauchbar.
+    let aufgeloest = false;
+    for (const typ of ["A", "AAAA"] as const) {
+      let records: string[] | null = null;
+      try {
+        records = await Deno.resolveDns(host, typ);
+      } catch {
+        records = null;
       }
-    } catch {
+      if (records === null) continue;
+      aufgeloest = true;
+      for (const ip of records) {
+        const privat = typ === "A" ? isPrivateIPv4(ip) : isPrivateIPv6(ip);
+        if (privat) return { ok: false, reason: "resolves_private" };
+      }
+    }
+    if (!aufgeloest) {
       return { ok: false, reason: "dns_resolution_failed" };
     }
   }
@@ -138,6 +152,21 @@ function isPrivateIPv4(ip: string): boolean {
   return false;
 }
 
+// SECURITY-AUDIT 08.12.2026 (L-8): Gegenstueck zu isPrivateIPv4 fuer
+// die AAAA-Aufloesung. Fail-closed im Zweifel.
+function isPrivateIPv6(ip: string): boolean {
+  const s = ip.toLowerCase().trim();
+  if (s === "::1" || s === "::") return true;          // loopback/unspecified
+  if (/^fe[89ab]/.test(s)) return true;                // link-local fe80::/10
+  if (/^f[cd]/.test(s)) return true;                   // ULA fc00::/7
+  if (s.startsWith("ff")) return true;                 // multicast
+  // IPv4-kompatibel oder -gemappt (::ffff:127.0.0.1): dann die
+  // IPv4-Regeln anwenden.
+  const v4 = s.match(/(\d{1,3}(?:\.\d{1,3}){3})$/);
+  if (v4) return isPrivateIPv4(v4[1]);
+  return false;
+}
+
 /**
  * DB-basiertes Rate-Limit pro Absender (Audit B4).
  * Nutzt die persistente RPC consume_rate_limit (Migration 042) –
@@ -146,7 +175,7 @@ function isPrivateIPv4(ip: string): boolean {
 const RATE_LIMIT_MAX = 20;
 const RATE_LIMIT_WINDOW_S = 60;
 
-async function isRateLimited(callerId: string): Promise<boolean> {
+async function isRateLimited(callerId: string, targetId?: string): Promise<boolean> {
   try {
     const { data, error } = await admin.rpc("consume_rate_limit", {
       p_key: `notify-user:${callerId}`,
@@ -159,11 +188,32 @@ async function isRateLimited(callerId: string): Promise<boolean> {
       console.error("consume_rate_limit error:", error);
       return true;
     }
-    return data !== true;
+    if (data !== true) return true;
   } catch (e) {
     console.error("consume_rate_limit exception:", e);
     return true;
   }
+  // SECURITY-AUDIT 08.12.2026 (L-6): Das Limit hing nur am AUFRUFER -
+  // ein Angreifer konnte ein Ziel mit 20 Pushes pro Minute dauernd
+  // vibrieren lassen. Jetzt zählt zusätzlich das Paar mit.
+  if (targetId) {
+    try {
+      const { data, error } = await admin.rpc("consume_rate_limit", {
+        p_key: `notify-pair:${callerId}:${targetId}`,
+        p_max_hits: 10,
+        p_window_seconds: 3600,
+      });
+      if (error) {
+        console.error("consume_rate_limit error:", error);
+        return true;
+      }
+      return data !== true;
+    } catch (e) {
+      console.error("consume_rate_limit exception:", e);
+      return true;
+    }
+  }
+  return false;
 }
 
 /** Serverseitig generierte Texte pro kind (kein client-kontrollierter Text). */
@@ -494,7 +544,7 @@ serve(async (req) => {
         status: 400, headers: { "Content-Type": "application/json" },
       });
     }
-    if (await isRateLimited(callerId)) {
+    if (await isRateLimited(callerId, targetUserId)) {
       return new Response(JSON.stringify({ ok: false, reason: "rate_limited" }), {
         status: 200, headers: { "Content-Type": "application/json" },
       });

@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show debugPrint, kDebugMode;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -144,7 +146,9 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
 
   /// Kurzbeschreibung des letzten Server-Sync-Fehlers (v0.8.1-Diagnose):
   /// erscheint im SnackBar, damit fehlende Migrationen nicht still
-  /// bleiben ("Suchradius kommt nicht in Supabase an").
+  /// bleiben ("Suchradius kommt nicht in Supabase an"). Seit dem
+  /// Security-Audit (L-22, 08.12.2026) nur noch in kuratierter Form -
+  /// Rohfehler gehen ins Log.
   String? _lastSyncError;
 
   late Gender _gender;

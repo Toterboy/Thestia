@@ -362,9 +362,11 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(
-        find.textContaining('Fehler:'),
+        find.textContaining('Etwas ist schiefgelaufen'),
         findsOneWidget,
-        reason: 'Der Like ist nicht bestaetigt - der Nutzer muss das wissen.',
+        reason:
+            'Der Like ist nicht bestaetigt - der Nutzer muss das wissen. '
+            'Der Rohfehler bleibt im Log (Security-Audit L-22).',
       );
     });
 
@@ -392,9 +394,11 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(
-        find.textContaining('Fehler:'),
+        find.textContaining('Etwas ist schiefgelaufen'),
         findsOneWidget,
-        reason: 'Der Like ist nicht ausgeblendet - der Nutzer muss das wissen.',
+        reason:
+            'Der Like ist nicht ausgeblendet - der Nutzer muss das wissen. '
+            'Der Rohfehler bleibt im Log (Security-Audit L-22).',
       );
     });
   });

@@ -180,11 +180,12 @@ extension _EinrichtungAbschluss on _SettingsPrivacyOnceScreenState {
       }
     } catch (e) {
       if (!mounted) return;
+      // SECURITY-AUDIT 08.12.2026 (L-22): Rohfehler nicht in die
+      // Nutzeroberfläche - die Ursache bleibt im Log.
+      debugPrint('[Einrichtung] Standort fehlgeschlagen: $e');
       _setzeState(() {
         _isDetectingLocation = false;
-        _locationError = L10n.tf(context, 'setup.locationError', {
-          'error': e.toString(),
-        });
+        _locationError = L10n.t(context, 'setup.locationError');
       });
     }
   }

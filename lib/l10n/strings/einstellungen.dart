@@ -252,7 +252,7 @@ const Map<String, Map<String, String>> stringsEinstellungen = {
     // bleibt leer und der Nutzer wählt es von Hand aus der Liste.
     'setup.locationStateUnknown':
         'Dein Bundesland wurde nicht erkannt. Bitte wähle es unten aus.',
-    'setup.locationError': 'Fehler bei der Standortermittlung: {error}',
+    'setup.locationError': 'Fehler bei der Standortermittlung.',
     // Setup: Seiten-Inhalte
     'setupp.visibilitySub':
         'Wer darf dein Profil sehen? Wie soll die App aussehen?',
@@ -604,7 +604,7 @@ const Map<String, Map<String, String>> stringsEinstellungen = {
     // empty and the user picks it from the list.
     'setup.locationStateUnknown':
         'Your state could not be detected. Please pick it below.',
-    'setup.locationError': 'Location detection failed: {error}',
+    'setup.locationError': 'Location detection failed.',
     // Setup: page content
     'setupp.visibilitySub':
         'Who may see your profile? How should the app look?',

@@ -69,6 +69,8 @@ const Map<String, Map<String, String>> stringsChat = {
     'chat.connProblem': 'Problem: {problem}',
     // Datenschutz: TOTP-Bestätigung
     'privacy.totpTitle': 'Konto bestätigen',
+    'privacy.totpInvalid':
+        'Ungültiger oder abgelaufener Code. Die Aktion wurde abgebrochen.',
     'chat.connectionHeader': 'Verbindung',
     'chat.conversationHeader': 'Gespräch',
     'chat.coolSpark': 'Funke kühlen',
@@ -387,6 +389,7 @@ const Map<String, Map<String, String>> stringsChat = {
     'chat.connProblem': 'Problem: {problem}',
     // Privacy: TOTP confirmation
     'privacy.totpTitle': 'Confirm account',
+    'privacy.totpInvalid': 'Invalid or expired code. The action was cancelled.',
     'chat.connectionHeader': 'Connection',
     'chat.conversationHeader': 'Conversation',
     'chat.coolSpark': 'Cool spark',

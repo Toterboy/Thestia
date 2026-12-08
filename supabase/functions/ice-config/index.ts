@@ -126,6 +126,24 @@ serve(async (req) => {
   const { data: { user }, error } = await supabaseAdmin.auth.getUser(token);
   if (error || !user) return json({ error: "Invalid token" }, 401);
 
+  // SECURITY-AUDIT 08.12.2026 (L-4): Ohne Limit war die Funktion ein
+  // Erntewerkzeug fuer gueltige TURN-Credentials (Bandwidth-Proxy auf
+  // Kosten des Relays). 30/h pro Nutzer reichen fuer jede echte
+  // Sitzung - der Client cached die Antwort eine Stunde. Fail-closed
+  // wie in process-location-check.
+  const { data: limitOk, error: limitError } = await supabaseAdmin.rpc(
+    "consume_rate_limit",
+    {
+      p_key: `ice-config:${user.id}`,
+      p_max_hits: 30,
+      p_window_seconds: 3600,
+    },
+  );
+  if (limitError || limitOk !== true) {
+    console.error("ice-config: Rate-Limit (fail-closed):", limitError);
+    return json({ error: "Too many requests" }, 429);
+  }
+
   // Gueltigkeit der Antwort: die Lebensdauer der ICE-Konfiguration
   // im Client-Cache. Bei TURN muss sie KURZER sein als die Lebensdauer
   // der Credentials - sonst liege im Cache ein abgelaufenes Credential.

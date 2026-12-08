@@ -559,7 +559,10 @@ extension _ProfilEditSpeichern on _ProfileEditScreenState {
             }
           } catch (e) {
             serverSyncOk = false;
-            _lastSyncError = e.toString();
+            // SECURITY-AUDIT 08.12.2026 (L-22): Rohfehler nicht in die
+            // Anzeige. Es bleibt der kuratierte Hinweis (oben) und dieser
+            // feste Ersatztext - die Ursache steht im Log.
+            _lastSyncError = 'Präferenz-Sync fehlgeschlagen';
             debugPrint('[ProfileEdit] Präferenz-Sync fehlgeschlagen: $e');
           }
         }
@@ -575,6 +578,11 @@ extension _ProfilEditSpeichern on _ProfileEditScreenState {
       _initialDistanceMode = prefsNow.distanceFilterMode;
       _initialPreferredState = prefsNow.preferredState;
       ref.read(profileEditDirtyProvider.notifier).state = false;
+      if (!serverSyncOk && kDebugMode) {
+        // L-22 (08.12.2026): Rohfehler nur ins Log - die Anzeige nennt
+        // den Zustand ("lokal gespeichert"), nicht die Technik.
+        debugPrint('[Profil] Server-Sync fehlgeschlagen: $_lastSyncError');
+      }
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(

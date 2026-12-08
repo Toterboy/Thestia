@@ -19,6 +19,7 @@ import 'package:thestia/providers/profile/profile_provider.dart';
 import 'package:thestia/providers/settings/settings_provider.dart';
 import 'package:thestia/providers/settings/user_preferences_provider.dart';
 import 'package:thestia/routing/app_router.dart';
+import 'package:thestia/services/server/device_session_service.dart';
 import 'package:thestia/widgets/settings/captcha_challenge.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show UserAttributes;
 import 'package:thestia/services/auth/supabase_service.dart';
@@ -153,11 +154,12 @@ class PrivacyScreen extends ConsumerWidget {
         });
       }
     } catch (e) {
+      // SECURITY-AUDIT 08.12.2026 (L-22): Rohfehler nicht in die
+      // Nutzeroberfläche - die Ursache bleibt im Log.
+      if (kDebugMode) debugPrint('[Privacy] Export fehlgeschlagen: $e');
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('${L10n.t(context, 'privacy.exportFailed')}: $e'),
-          ),
+          SnackBar(content: Text(L10n.t(context, 'privacy.exportFailed'))),
         );
       }
     }
@@ -262,10 +264,11 @@ class PrivacyScreen extends ConsumerWidget {
         ),
       );
     } catch (e) {
+      if (kDebugMode) debugPrint('[Privacy] Import fehlgeschlagen: $e');
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('${L10n.t(context, 'privacy.importFailed')}: $e'),
+          content: Text(L10n.t(context, 'privacy.importFailed')),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -416,10 +419,11 @@ class PrivacyScreen extends ConsumerWidget {
         ),
       );
     } catch (e) {
+      if (kDebugMode) debugPrint('[Privacy] Änderung fehlgeschlagen: $e');
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('${L10n.t(context, 'privacy.changeFailed')}: $e'),
+          content: Text(L10n.t(context, 'privacy.changeFailed')),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -518,6 +522,18 @@ class PrivacyScreen extends ConsumerWidget {
       await SupabaseService.client.auth.updateUser(
         UserAttributes(password: newCtrl.text),
       );
+      // SECURITY-AUDIT 08.12.2026 (M-2): Nach dem Wechsel werden alle
+      // ANDEREN Sitzungen widerrufen - ein gestohlener Refresh-Token
+      // darf den Passwortwechsel nicht überleben. Genau das war im
+      // Recovery-Pfad als M-13 festgelegt, hier fehlte es. Das eigene
+      // Gerät bleibt angemeldet (anders als im Recovery-Pfad, wo sich
+      // der Nutzer ohnehin neu anmeldet).
+      await bestEffort('passwordChange.logoutOthers', () async {
+        await ref
+            .read(deviceSessionServiceProvider)
+            .logoutEverywhereExceptCurrent()
+            .timeout(const Duration(seconds: 8));
+      });
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -526,10 +542,13 @@ class PrivacyScreen extends ConsumerWidget {
         ),
       );
     } catch (e) {
+      if (kDebugMode) {
+        debugPrint('[Privacy] Passwortwechsel fehlgeschlagen: $e');
+      }
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('${L10n.t(context, 'privacy.changeFailed')}: $e'),
+          content: Text(L10n.t(context, 'privacy.changeFailed')),
           behavior: SnackBarBehavior.floating,
         ),
       );

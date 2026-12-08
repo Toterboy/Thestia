@@ -1,4 +1,5 @@
-﻿import 'package:flutter/material.dart';
+﻿import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -7,6 +8,8 @@ import 'package:thestia/providers/auth/auth_provider.dart';
 import 'package:thestia/routing/app_router.dart';
 import 'package:thestia/services/auth/mfa_service.dart';
 import 'package:thestia/services/auth/supabase_service.dart';
+import 'package:thestia/utils/common/constants.dart';
+import 'package:thestia/widgets/settings/captcha_challenge.dart';
 
 /// Der Konto-Lösch-Ablauf - von zwei Stellen aus erreichbar.
 ///
@@ -39,11 +42,8 @@ Future<void> deleteAccountWithConfirmation(
     } catch (_) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Ungültiger oder abgelaufener Code. '
-              'Die Löschung wurde abgebrochen.',
-            ),
+          SnackBar(
+            content: Text(L10n.t(context, 'privacy.totpInvalid')),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -53,11 +53,40 @@ Future<void> deleteAccountWithConfirmation(
   }
   if (!context.mounted) return;
 
+  // SECURITY-AUDIT 08.12.2026 (M-6): Ohne zweiten Faktor verlangt die
+  // Löschung jetzt das Passwort. Es wird nicht nur geprüft, sondern
+  // GENUTZT: die frische Anmeldung ist der Beweis, den die Serverseite
+  // akzeptiert (frische Sitzung oder AAL2). Vorher genügten zwei Taps
+  // für eine irreversible Löschung - und ein gestohlener Access-Token
+  // konnte das Konto aus der Ferne löschen.
+  final brauchtPasswort = ref.read(mfaStatusProvider).currentAal != 'aal2';
+  final passwortCtrl = TextEditingController();
+
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
       title: Text(L10n.t(context, 'privacy.deleteTitle')),
-      content: Text(L10n.t(context, 'privacy.deleteBody')),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(L10n.t(context, 'privacy.deleteBody')),
+          if (brauchtPasswort) ...[
+            const SizedBox(height: 16),
+            TextField(
+              controller: passwortCtrl,
+              obscureText: true,
+              enableIMEPersonalizedLearning: false,
+              enableSuggestions: false,
+              autocorrect: false,
+              decoration: InputDecoration(
+                labelText: L10n.t(context, 'privacy.deletePasswordLabel'),
+                helperText: L10n.t(context, 'privacy.deletePasswordHint'),
+              ),
+            ),
+          ],
+        ],
+      ),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(ctx).pop(false),
@@ -72,7 +101,49 @@ Future<void> deleteAccountWithConfirmation(
     ),
   );
 
+  final passwort = passwortCtrl.text;
+  passwortCtrl.dispose();
   if (confirmed != true || !context.mounted) return;
+
+  // Re-Auth: die frische Sitzung ist der serverseitige Beweis (M-6).
+  // Das CAPTCHA-Token geht mit wie überall beim Anmelden (die
+  // Sicherheits-Invariante verlangt das).
+  if (brauchtPasswort) {
+    final email = SupabaseService.currentUser?.email;
+    if (email == null || passwort.trim().isEmpty) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(L10n.t(context, 'privacy.deletePasswordWrong')),
+          ),
+        );
+      }
+      return;
+    }
+    String? captchaToken;
+    if (AppConstants.captchaEnabled && !kIsWeb) {
+      captchaToken = await showCaptchaChallenge(context);
+      if (captchaToken == null) return; // abgebrochen
+    }
+    if (!context.mounted) return;
+    try {
+      await SupabaseService.client.auth.signInWithPassword(
+        email: email,
+        password: passwort,
+        captchaToken: captchaToken,
+      );
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(L10n.t(context, 'privacy.deletePasswordWrong')),
+          ),
+        );
+      }
+      return;
+    }
+  }
+  if (!context.mounted) return;
 
   try {
     await ref.read(authProvider.notifier).deleteAccount();
@@ -80,11 +151,12 @@ Future<void> deleteAccountWithConfirmation(
       context.go(AppRoutes.welcome);
     }
   } catch (e) {
+    if (kDebugMode) {
+      debugPrint('[deleteAccount] fehlgeschlagen: $e');
+    }
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('${L10n.t(context, 'privacy.deleteFailed')}: $e'),
-        ),
+        SnackBar(content: Text(L10n.t(context, 'privacy.deleteFailed'))),
       );
     }
   }

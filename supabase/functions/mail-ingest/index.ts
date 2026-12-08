@@ -122,6 +122,18 @@ serve(async (req: Request) => {
   const MAX = 20000;
   const gekuerzt = inhalt.length > MAX ? inhalt.slice(0, MAX) : inhalt;
 
+  // SECURITY-AUDIT 08.12.2026 (L-9): Auch die KOPFFELDER begrenzen.
+  // Vorher waren subject/from/from_name/message_id unlimitiert - ein
+  // beliebiger Internet-Absender konnte die Tabelle mit Megabytes
+  // Betreff fluten und im Admin-Postfach mit gefaelschtem Absender
+  // erscheinen (Sozial-Engineering gegen die Sichtung). Die Felder
+  // werden jetzt hart gekappt. Offen bleibt der Auth-Results-Check
+  // (DKIM/SPF) im Worker - dort muss der Auth-Status mitgeliefert und
+  // im UI markiert werden (siehe Audit-Report).
+  const MAX_FELD = 500;
+  const _kopf = (v: unknown): string | null =>
+    v ? String(v).slice(0, MAX_FELD) : null;
+
   const eingang = body.receivedAt
     ? String(body.receivedAt)
     : new Date().toISOString();
@@ -130,10 +142,10 @@ serve(async (req: Request) => {
     .from("mail_messages")
     .insert({
       recipient,
-      message_id: body.messageId ? String(body.messageId) : null,
-      from_email: body.from ? String(body.from) : null,
-      from_name: body.fromName ? String(body.fromName) : null,
-      subject: body.subject ? String(body.subject) : null,
+      message_id: _kopf(body.messageId),
+      from_email: _kopf(body.from),
+      from_name: _kopf(body.fromName),
+      subject: _kopf(body.subject),
       body_text: gekuerzt,
       received_at: eingang,
       source: body.source === "cloudflare" ? "cloudflare" : "imap",

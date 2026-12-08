@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -521,9 +522,15 @@ class _EmailVerificationScreenState
         // Bei Fehler Button sofort wieder freigeben (kein Cooldown).
         setState(() => _resending = false);
         final msg = e.toString();
+        if (kDebugMode) {
+          debugPrint('[EmailVerification] Senden fehlgeschlagen: $msg');
+        }
+        // SECURITY-AUDIT 08.12.2026 (L-22): nur der bekannte
+        // Rate-Limit-Fall bekommt eine eigene Meldung - alles andere
+        // bleibt generisch, Rohfehler gehen ins Log.
         final display = msg.contains('rate_limit')
             ? L10n.t(context, 'email.rateLimited')
-            : L10n.tf(context, 'common.errorWith', {'error': msg});
+            : L10n.t(context, 'common.error');
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(display), behavior: SnackBarBehavior.floating),
         );

@@ -569,11 +569,17 @@ void main() {
       await speichernTippen(tester);
 
       expect(
-        find.textContaining('Puff im System'),
+        find.textContaining('Präferenz-Sync fehlgeschlagen'),
         findsOneWidget,
         reason:
-            'Auch ein unerwarteter Fehler beim Sync steht in der '
-            'Meldung - der Nutzer soll wissen, was passiert ist.',
+            'Auch ein unerwarteter Fehler beim Sync wird gemeldet - aber '
+            'mit dem festen Ersatztext, nicht mit dem Rohfehler '
+            '(Security-Audit L-22).',
+      );
+      expect(
+        find.textContaining('Puff im System'),
+        findsNothing,
+        reason: 'Der Rohfehler gehört ins Log, nicht auf den Bildschirm.',
       );
       await aufraeumen(tester);
     });

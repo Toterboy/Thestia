@@ -90,6 +90,24 @@ serve(async (req) => {
       });
     }
 
+    // SECURITY-AUDIT 08.12.2026 (L-11): Als einziger admin-naher Pfad
+    // ohne Limit - ein gekapertes Admin-Token konnte den Bucket mit
+    // Klartext-Vorschauen fluten. 30/h wie die Review-Wege.
+    const { data: limitOk, error: limitError } = await supabaseAdmin.rpc(
+      "consume_rate_limit",
+      {
+        p_key: `verification-media:${user.id}`,
+        p_max_hits: 30,
+        p_window_seconds: 3600,
+      },
+    );
+    if (limitError || limitOk !== true) {
+      console.error("verification-media: Rate-Limit (fail-closed):", limitError);
+      return new Response(JSON.stringify({ error: "Too many requests" }), {
+        status: 429, headers: { "Content-Type": "application/json" },
+      });
+    }
+
     const body = await req.json();
     const targetUserId = String(body.targetUserId ?? "");
     if (!UUID_REGEX.test(targetUserId)) {
@@ -194,6 +212,12 @@ serve(async (req) => {
 
     // Vorschau ablegen. Der Pfad endet auf .preview.mp4 und wird vom
     // Cron nach wenigen Minuten wieder geloescht.
+    //
+    // SECURITY-AUDIT 08.12.2026 (L-11): Die Vorschau ist ENTSCHLUESSELT
+    // (das ist der Zweck - sie wird im Browser abgespielt). Faellt der
+    // Cron aus, bliebe dauerhaft Klartext-Ausweisvideo liegen. Zweite
+    // Ebene: ein Server-Timer, der die Datei zusaetzlich nach 10
+    // Minuten entfernt (best effort - der Cron bleibt die Hauptwache).
     const previewPath = `${targetUserId}/preview.mp4`;
     const { error: uploadError } = await supabaseAdmin.storage
       .from("verification-videos")
@@ -208,6 +232,16 @@ serve(async (req) => {
         { status: 500, headers: { "Content-Type": "application/json" } },
       );
     }
+    setTimeout(() => {
+      supabaseAdmin.storage
+        .from("verification-videos")
+        .remove([previewPath])
+        .then(({ error: cleanupError }) => {
+          if (cleanupError) {
+            console.error("Vorschau-Timer: nicht loeschbar:", cleanupError);
+          }
+        });
+    }, 10 * 60 * 1000);
 
     const { data: signed, error } = await supabaseAdmin.storage
       .from("verification-videos")

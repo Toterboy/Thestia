@@ -127,8 +127,10 @@ serve(async (req) => {
     }
 
     // Persistentes Pro-Nutzer-Limit (Fix: reines IP-Limit war per
-    // IP-Rotation + Cold-Start-Verlust umgehbar). Fail-open bei
-    // RPC-Fehlern (kein Lock-out durch Infra-Probleme).
+    // IP-Rotation + Cold-Start-Verlust umgehbar). SECURITY-AUDIT
+    // 08.12.2026 (L-10): fail-CLOSED wie ueberall sonst - vorher lief
+    // der Request bei RPC-Fehlern weiter und ein Ausfall der
+    // Limit-RPC waere ein unbegrenzter Mail-Spam-Vektor gewesen.
     try {
       const { data: allowed, error: limitError } = await supabaseAdmin.rpc(
         "consume_rate_limit",
@@ -138,13 +140,22 @@ serve(async (req) => {
           p_window_seconds: 3600,
         },
       );
-      if (!limitError && allowed !== true) {
+      if (limitError) {
+        console.error("consume_rate_limit error (fail-closed):", limitError);
+        return new Response(JSON.stringify({ error: "Too many requests" }), {
+          status: 429, headers: { "Content-Type": "application/json" },
+        });
+      }
+      if (allowed !== true) {
         return new Response(JSON.stringify({ error: "Too many requests" }), {
           status: 429, headers: { "Content-Type": "application/json" },
         });
       }
     } catch (e) {
-      console.error("consume_rate_limit exception:", e);
+      console.error("consume_rate_limit exception (fail-closed):", e);
+      return new Response(JSON.stringify({ error: "Too many requests" }), {
+        status: 429, headers: { "Content-Type": "application/json" },
+      });
     }
 
     const body = await req.json();

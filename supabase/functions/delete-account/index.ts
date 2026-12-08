@@ -151,11 +151,15 @@ async function purgeUserStorage(
         // Zweiter Versuch (transiente Fehler), dann Warnung.
         const retry = await client.storage.from(bucket).remove(paths);
         if (retry.error) {
-          warnings.push(`${bucket}: remove fehlgeschlagen (${retry.error.message})`);
+          // SECURITY-AUDIT 08.12.2026 (L-7): nur die Kategorie nach
+          // aussen - die Storage-Fehlertexte bleiben im Server-Log.
+          warnings.push(`${bucket}: remove_failed`);
+          console.error(`${bucket}: remove fehlgeschlagen:`, retry.error);
         }
       }
     } catch (e) {
-      warnings.push(`${bucket}: unerwarteter Fehler (${String(e)})`);
+      warnings.push(`${bucket}: remove_failed`);
+      console.error(`${bucket}: unerwarteter Fehler:`, e);
     }
   }
   return warnings;
@@ -227,6 +231,54 @@ function aalFromToken(token: string): string | null {
   } catch {
     return null;
   }
+}
+
+/** Session-ID aus einem bereits verifizierten Access-Token lesen. */
+function sessionIdFromToken(token: string): string | null {
+  try {
+    const payload = JSON.parse(atob(
+      token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"),
+    ));
+    return typeof payload.session_id === "string" ? payload.session_id : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * SECURITY-AUDIT 08.12.2026 (M-6): Ist die Sitzung FRISCH?
+ *
+ * Die Löschung braucht einen frischen Beweis - ein gestohlener
+ * Access-Token (~1 h gültig) darf das Konto nicht unwiderruflich
+ * löschen. Gelesen wird das Erzeugungsdatum der Sitzung selbst
+ * (auth.sessions.created_at): DAS unterscheidet eine frische Anmeldung
+ * von einem Token, das ein Angreifer aus einem gestohlenen
+ * Refresh-Token erneuert hat (das Token ist dann neu, die Sitzung alt).
+ *
+ * Gelesen wird DIREKT aus auth.sessions - dieselbe Weise, wie
+ * notify-new-login auth.users liest. Die admin.listSessions-API wird
+ * bewusst nicht benutzt: die mfa.listFactors-API war in dieser Datei
+ * einmal tot, weil die Oberfläche fehlte (siehe mfaSatisfied).
+ */
+async function sitzungIstFrisch(
+  client: ReturnType<typeof createClient>,
+  userId: string,
+  token: string,
+): Promise<boolean> {
+  const sessionId = sessionIdFromToken(token);
+  if (!sessionId) return false;
+  const { data: sitzung, error } = await client
+    .from("auth.sessions")
+    .select("created_at")
+    .eq("id", sessionId)
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (error || !sitzung?.created_at) {
+    // Fail-closed: ohne geprüftes Alter keine Löschung.
+    console.error("delete-account: Sitzungsprüfung fehlgeschlagen (fail-closed):", error);
+    return false;
+  }
+  return Date.now() - new Date(sitzung.created_at).getTime() < 10 * 60 * 1000;
 }
 
 /**
@@ -343,6 +395,20 @@ serve(async (req) => {
     );
   }
 
+  // SECURITY-AUDIT 08.12.2026 (M-6): Zusätzlich ein FRISCHER Beweis.
+  // Ein gestohlener Access-Token löschte bisher unwiderruflich das
+  // Konto. Akzeptiert: AAL2 (zweiter Faktor) oder eine Sitzung jünger
+  // als 10 Minuten (der Nutzer hat sich gerade mit dem Passwort neu
+  // angemeldet). Sonst antwortet die Funktion mit reauth_required -
+  // der Client fragt dann das Passwort und meldet sich neu an.
+  if (aalFromToken(token) !== "aal2" &&
+      !(await sitzungIstFrisch(supabaseAdmin, user.id, token))) {
+    return new Response(
+      JSON.stringify({ error: "reauth_required" }),
+      { status: 401, headers: { "Content-Type": "application/json" } },
+    );
+  }
+
   try {
     // M-1: Storage-Objekte VOR dem User-Delete entfernen (danach fehlt
     // der Ordner-Bezug und Objekte würden unbegrenzt erhalten bleiben).
@@ -377,13 +443,17 @@ serve(async (req) => {
       user.email ?? null,
     );
     if (!dataPurge.ok) {
+      // SECURITY-AUDIT 08.12.2026 (L-7): Der Fehler trug bisher
+      // failedStep (PostgREST-Rohtext), die Service-Key-Quelle und den
+      // Key-Report in die HTTP-Antwort - Recon-Futter fuer Folge-
+      // angriffe. Nach aussen nur noch ein stabiler Code, die Details
+      // bleiben im Log.
       console.error(
-        `Delete user error: Zeilen-Purge fehlgeschlagen (key=${KEY_SOURCE})`,
+        `Delete user error: Zeilen-Purge fehlgeschlagen ` +
+        `(${dataPurge.failedStep ?? "?"}|key=${KEY_SOURCE}|keys=${_lastKeyReport})`,
       );
       return new Response(
-        JSON.stringify({
-          error: `Daten-Purge fehlgeschlagen (${dataPurge.failedStep ?? "?"}|key=${KEY_SOURCE}|keys=${_lastKeyReport})`,
-        }),
+        JSON.stringify({ error: "purge_failed" }),
         {
           status: 500,
           headers: { "Content-Type": "application/json" },

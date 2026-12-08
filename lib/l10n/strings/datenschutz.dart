@@ -103,6 +103,10 @@ const Map<String, Map<String, String>> stringsDatenschutz = {
     'privacy.deleteConfirm': 'Endgültig löschen',
     'privacy.deleteFailed': 'Account konnte nicht gelöscht werden',
     'privacy.deleteTitle': 'Account löschen?',
+    'privacy.deletePasswordLabel': 'Passwort',
+    'privacy.deletePasswordHint': 'Zum Löschen bitte dein Passwort eingeben.',
+    'privacy.deletePasswordWrong':
+        'Falsches Passwort - die Löschung wurde abgebrochen.',
     'privacy.export': 'Meine Daten exportieren',
     'privacy.exportFailed': 'Export fehlgeschlagen',
     'privacy.exportSub': 'JSON Download aller personenbezogenen Daten',
@@ -265,6 +269,10 @@ const Map<String, Map<String, String>> stringsDatenschutz = {
     'privacy.deleteConfirm': 'Delete permanently',
     'privacy.deleteFailed': 'Account could not be deleted',
     'privacy.deleteTitle': 'Delete account?',
+    'privacy.deletePasswordLabel': 'Password',
+    'privacy.deletePasswordHint': 'Enter your password to delete the account.',
+    'privacy.deletePasswordWrong':
+        'Wrong password - the deletion was cancelled.',
     'privacy.export': 'Export my data',
     'privacy.exportFailed': 'Export failed',
     'privacy.exportSub': 'JSON download of all personal data',

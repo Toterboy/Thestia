@@ -509,10 +509,17 @@ class TransitNotifier extends StateNotifier<TransitState>
   }
 
   String _shortError(Object e) {
+    // SECURITY-AUDIT 08.12.2026 (L-22): Rohfehler (Netz, PostgREST)
+    // landen nicht in der Anzeige. Die Snackbar zeigt entweder die
+    // kuratierte AppException-Meldung (auch Kurzcodes wie
+    // 'no_devices') oder einen stabilen Ersatzcode - die Ursache
+    // bleibt im Log (debugPrint im Catch).
     var t = e.toString();
-    t = t.replaceFirst('AppException: ', '').replaceFirst('Exception: ', '');
-    if (t.length > 160) t = t.substring(0, 160);
-    return t;
+    if (t.startsWith('AppException: ')) {
+      t = t.replaceFirst('AppException: ', '');
+      return t.length > 160 ? t.substring(0, 160) : t;
+    }
+    return 'send_failed';
   }
 
   @override

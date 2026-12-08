@@ -269,18 +269,12 @@ void main() {
       );
       expect(
         fehler,
-        contains('Serverfehler'),
+        'send_failed',
         reason:
-            'Der Serverfehler selbst muss durchkommen - nur so ist '
-            'sicher, dass der Fehlerweg gemeint ist und nicht eine '
-            'andere Lage.',
-      );
-      expect(
-        fehler!.length,
-        lessThanOrEqualTo(160),
-        reason:
-            'Der Rohfehler wird gekürzt - sonst sprengt er die '
-            'Meldung.',
+            'SECURITY-AUDIT 08.12.2026 (L-22): Rohfehler landen nicht in '
+            'der Anzeige - die Snackbar zeigt einen stabilen Ersatzcode, '
+            'die Ursache steht im Log. Kuratierte AppException-Meldungen '
+            'reichen weiter durch.',
       );
     });
   });

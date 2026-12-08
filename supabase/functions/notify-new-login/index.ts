@@ -146,6 +146,28 @@ serve(async (req: Request) => {
   const deviceName = String(body.deviceName ?? "").slice(0, 120);
   const appVersion = String(body.appVersion ?? "").slice(0, 60);
 
+  // SECURITY-AUDIT 08.12.2026 (M-8): Der Alarm kann jetzt auch von der
+  // SITZUNG ausgelöst werden - die kennt keine Gerätedetails. Hier
+  // werden sie aus auth_devices nachgezogen (die Registrierung kommt
+  // Sekunden später an, der Versand ist ohnehin asynchron).
+  let name = deviceName;
+  let modell = deviceModel;
+  let version = appVersion;
+  if (!name && !modell) {
+    const { data: geraetZeile } = await supabaseAdmin
+      .from("auth_devices")
+      .select("device_name, device_model, app_version")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (geraetZeile) {
+      name = String(geraetZeile.device_name ?? "").slice(0, 120);
+      modell = String(geraetZeile.device_model ?? "").slice(0, 120);
+      version = String(geraetZeile.app_version ?? "").slice(0, 60);
+    }
+  }
+
   // Die Adresse des Kontos. Der Trigger hat die Berechtigung, aber
   // nicht die Adresse - die holen wir hier mit der Service-Rolle.
   const { data: userData, error: userError } = await supabaseAdmin
@@ -164,7 +186,7 @@ serve(async (req: Request) => {
     (userData.raw_user_meta_data as Record<string, unknown> | null)?.name ?? "",
   ).split(" ")[0].slice(0, 40);
 
-  const gerät = deviceModel || deviceName || "unbekanntes Gerät";
+  const gerät = modell || name || "unbekanntes Gerät";
   const zeitpunkt = new Date().toLocaleString("de-DE", {
     timeZone: "Europe/Berlin",
     dateStyle: "medium",
@@ -188,7 +210,7 @@ serve(async (req: Request) => {
   <div style="background:#f7f5fa;border-radius:10px;padding:14px 16px;margin:22px 0">
     <p style="margin:0 0 6px;color:#5b3fa8;font-size:13px;font-weight:600">Ger&auml;t</p>
     <p style="margin:0 0 10px">${escapeHtml(gerät)}${
-      appVersion ? ` &middot; App ${escapeHtml(appVersion)}` : ""
+      version ? ` &middot; App ${escapeHtml(version)}` : ""
     }</p>
     <p style="margin:0 0 6px;color:#5b3fa8;font-size:13px;font-weight:600">Zeitpunkt</p>
     <p style="margin:0">${escapeHtml(zeitpunkt)}</p>

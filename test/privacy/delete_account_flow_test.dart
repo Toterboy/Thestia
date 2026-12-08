@@ -7,8 +7,8 @@
 // bei aktivem 2FA zusätzlich eine TOTP-Bestätigung (ASVS 7.5.3).
 //
 // WAS HIER GEPRÜFT WIRD:
-//   * ohne 2FA: der Bestätigungsdialog erscheint, "Abbrechen" löscht
-//     nichts,
+//   * ohne 2FA: der Bestätigungsdialog erscheint (mit Passwort, M-6),
+//     "Abbrechen" löscht nichts,
 //   * mit 2FA: zuerst der TOTP-Dialog, ein falscher Code bricht ab,
 //   * die Bestätigung löscht das Konto und fährt zur Startseite,
 //   * ein Fehler beim Löschen wird dem Nutzer gemeldet (nicht
@@ -150,6 +150,17 @@ void main() {
     final auth = await zeige(tester);
 
     await tippeLoeschen(tester);
+    // SECURITY-AUDIT 08.12.2026 (M-6): Ohne 2FA verlangt die Löschung
+    // das Passwort - es wird für eine frische Anmeldung genutzt, die
+    // der Server als Beweis akzeptiert.
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      ),
+      'sicher12345!',
+    );
+    await tester.pump();
     await tester.tap(
       find.widgetWithText(
         TextButton,
@@ -234,6 +245,14 @@ void main() {
     await zeige(tester, loeschFehler: StateError('Server kaputt'));
 
     await tippeLoeschen(tester);
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      ),
+      'sicher12345!',
+    );
+    await tester.pump();
     await tester.tap(
       find.widgetWithText(
         TextButton,

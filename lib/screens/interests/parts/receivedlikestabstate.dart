@@ -107,9 +107,7 @@ class _ReceivedLikesTabState extends ConsumerState<_ReceivedLikesTab>
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
-              L10n.tf(context, 'common.errorWith', {'error': '$e'}),
-            ),
+            content: Text(L10n.t(context, 'common.error')),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -149,11 +147,7 @@ class _ReceivedLikesTabState extends ConsumerState<_ReceivedLikesTab>
       debugPrint('[Interessen] Antwort fehlgeschlagen: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              L10n.tf(context, 'common.errorWith', {'error': '$e'}),
-            ),
-          ),
+          SnackBar(content: Text(L10n.t(context, 'common.error'))),
         );
       }
     } finally {

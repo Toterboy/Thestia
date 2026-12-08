@@ -147,10 +147,15 @@ async function purgeUserStorage(
     if (pfade.length === 0) return;
     const { error } = await client.storage.from(bucket).remove(pfade);
     if (error) {
-      warnungen.push(`${bucket}: remove fehlgeschlagen`);
+      warnungen.push(`${bucket}: remove_failed`);
+      console.error(`${bucket}: remove fehlgeschlagen:`, error);
     }
   } catch (e) {
-    warnungen.push(`${bucket}: ${e}`);
+    // SECURITY-AUDIT 08.12.2026 (L-7): Rohfehler nicht an den Client -
+    // die Meldung nennt nur noch die Kategorie, die Ursache bleibt im
+    // Server-Log.
+    warnungen.push(`${bucket}: remove_failed`);
+    console.error(`${bucket}: unerwarteter Fehler:`, e);
   }
 }
 
@@ -172,12 +177,17 @@ async function loesche(
     try {
       const { error, count } = await l.filter(client);
       if (error) {
-        warnungen.push(`${l.tabelle}: ${error.message}`);
+        // SECURITY-AUDIT 08.12.2026 (L-7): nur die Kategorie nach
+        // aussen, die PostgREST-Ursache (Spalten-, Rechtetexte) ins
+        // Server-Log.
+        warnungen.push(`${l.tabelle}: delete_failed`);
+        console.error(`${l.tabelle}: Loeschung fehlgeschlagen:`, error);
       } else {
         bericht[l.tabelle] = count ?? 0;
       }
     } catch (e) {
-      warnungen.push(`${l.tabelle}: ${e}`);
+      warnungen.push(`${l.tabelle}: delete_failed`);
+      console.error(`${l.tabelle}: unerwarteter Fehler:`, e);
     }
   }
 }
@@ -211,8 +221,14 @@ serve(async (req) => {
   }
 
   const gewaehlt = new Set(
-    (body.kategorien ?? []).map((k) => String(k).toLowerCase()),
+    (Array.isArray(body.kategorien) ? body.kategorien : [])
+      .map((k) => String(k).toLowerCase()),
   );
+  if (!Array.isArray(body.kategorien)) {
+    // SECURITY-AUDIT 08.12.2026 (L-12): Ohne Typcheck warf ein String
+    // ("kategorien":"fotos") einen TypeError - ein 500 ohne JSON.
+    return json({ error: "kategorien (Array) erforderlich" }, 400);
+  }
   if (gewaehlt.size === 0) return json({ error: "keine Auswahl" }, 400);
 
   const alles = gewaehlt.has("alles");
