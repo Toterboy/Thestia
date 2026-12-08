@@ -24,6 +24,14 @@ class PlayIntegrityService {
 
   static const MethodChannel _channel = MethodChannel('thestia/integrity');
 
+  /// Darf diese Plattform überhaupt ein Token anfragen?
+  ///
+  /// Der Bildschirm braucht die Frage, bevor er die serverseitige Nonce
+  /// holt (SECURITY-AUDIT 08.12.2026, H-4) - auf anderen Plattformen ist
+  /// der ganze Weg sinnlos.
+  static bool get plattformErlaubt =>
+      !kIsWeb && Platform.isAndroid && !AppConstants.fdroidBuild;
+
   /// Fordert Token + Nonce an. Null = nicht verfügbar (kein harter
   /// Fehler, Aufrufer nutzt die manuelle Queue).
   ///
@@ -31,17 +39,23 @@ class PlayIntegrityService {
   /// braucht den ganzen Weg (Nonce, Token, leere Antwort), läuft aber
   /// nicht auf Android. Ohne die Überschreibung gilt: nur Play-Builds
   /// auf Android fragen an (F-Droid, Web und Fehler nicht).
+  ///
+  /// [serverNonce] ist die serverseitig ausgegebene Nonce
+  /// (SECURITY-AUDIT 08.12.2026, H-4): sie ist an den Nutzer gebunden
+  /// und wird beim Auto-Aufruf einmalig verbraucht. Fehlt sie, erzeugt
+  /// der Dienst eine lokale Nonce - der Server nimmt solche aber NICHT
+  /// an, der Auto-Aufruf fällt dann in die manuelle Prüfung. Der
+  /// Ersatz bleibt für Tests und alte Wege, er schafft kein Vertrauen.
   static Future<({String token, String nonce})?> requestToken({
     bool? plattformErlaubt,
+    String? serverNonce,
   }) async {
     try {
-      final erlaubt =
-          plattformErlaubt ??
-          (!kIsWeb && Platform.isAndroid && !AppConstants.fdroidBuild);
+      final erlaubt = plattformErlaubt ?? PlayIntegrityService.plattformErlaubt;
       if (!erlaubt) {
         return null;
       }
-      final nonce = _newNonce();
+      final nonce = serverNonce ?? _newNonce();
       final token = await fetchViaChannel(
         nonce,
       ).timeout(const Duration(seconds: 25), onTimeout: () => null);

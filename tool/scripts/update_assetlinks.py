@@ -175,23 +175,22 @@ def main() -> int:
             if f not in ziel:
                 ziel.append(f)
 
-    # ZUSÄTZLICH: der Fingerabdruck des Debug-Keystores. Der Debug-Build
-    # wird mit dem Standard-Key signiert, und genau der stand vorher (z.
-    # B. 08.11.2026) in der Datei - ohne ihn kännte der Debug-Build die
-    # Passkeys nicht verifizieren. Der Key ist in jedem Android-SDK
-    # derselbe (öffentlich bekannt), das ist also kein Geheimnis.
-    #
-    # Der RELEASE-Key (CN=Thestia) wird bewusst NICHT eingetragen: Play
-    # ersetzt den Upload-Key durch den App-Signing-Key, und der ist erst
-    # nach dem ersten Upload bekannt (der Fingerabdruck lautet dann
-    # 8C:BE:... - siehe die Betriebsnotiz).
+    # SECURITY-AUDIT 08.12.2026 (H-3): Der Debug-Keystore bekommt nur
+    # noch get_login_creds. Er ist der Android-Studio-Werksstandard mit
+    # dem Passwort "android", also allgemein bekannt - mit
+    # handle_all_urls koennte jede fremde, mit diesem Key signierte APK
+    # die Passwort-Reset-Links der Domain abfangen und Konten
+    # uebernehmen. Ohne Eintrag verifiziert der Debug-Build die
+    # Passkeys nicht - deshalb bleibt der Key in einem EIGENEN Eintrag
+    # ausschliesslich mit get_login_creds.
     debug_fp = debug_fingerprint()
-    if debug_fp and debug_fp not in ziel:
-        ziel.append(debug_fp)
+    ziel_debug = [debug_fp] if debug_fp else []
+    if debug_fp:
         print()
-        print("  Der Debug-Key-Fingerabdruck kommt dazu: %s" % debug_fp)
+        print("  Der Debug-Key-Fingerabdruck steht im debug-only-Eintrag:")
+        print("    %s (nur get_login_creds - Audit H-3)" % debug_fp)
 
-    # Der RELEASE-Key (CN=Thestia) gehört ebenfalls zur App und steht
+    # Der RELEASE-Key (CN=Thestia) gehört zur App und steht
     # nie in der TLS-Kette. Er MUSS aber in der Datei stehen: das
     # Passkey-Gate verlangt ihn (tool/checks/check_passkey_assetlinks.py).
     #
@@ -205,20 +204,61 @@ def main() -> int:
         print()
         print("  Der Release-Key-Fingerabdruck kommt dazu: %s" % release_fp)
     print()
-    print("  Neue Liste (ohne Leaf): %d Fingerabdruck/-e" % len(ziel))
+    print("  Neue Liste (ohne Leaf): %d + debug-only %d"
+          % (len(ziel), len(ziel_debug)))
 
     daten = json.loads(DATEI.read_text(encoding="utf-8"))
+
+    def _rollen(eintrag):
+        return set(eintrag.get("relation")
+                   or eintrag.get("target", {}).get("relation") or [])
+
+    def _fps(eintrag):
+        return eintrag.get("target", {}).get("sha256_cert_fingerprints", [])
+
     alt = []
+    alt_debug = []
+    debug_eintrag = None
     for eintrag in daten:
-        alt += eintrag.get("target", {}).get("sha256_cert_fingerprints", [])
-    print("  Bisher in der Datei: %d" % len(alt))
-    if alt == ziel:
+        if eintrag.get("target", {}).get("namespace") != "android_app":
+            continue
+        if _rollen(eintrag) == {"delegate_permission/common.get_login_creds"}:
+            debug_eintrag = eintrag
+            alt_debug += _fps(eintrag)
+        else:
+            alt += _fps(eintrag)
+    print("  Bisher in der Datei: %d (+ debug-only %d)"
+          % (len(alt), len(alt_debug)))
+    if alt == ziel and alt_debug == ziel_debug:
         print("  Die Datei ist bereits aktuell.")
     else:
         for eintrag in daten:
             target = eintrag.get("target", {})
-            if target.get("namespace") == "android_app":
+            if (target.get("namespace") == "android_app"
+                    and eintrag is not debug_eintrag):
                 target["sha256_cert_fingerprints"] = list(ziel)
+        if ziel_debug:
+            if debug_eintrag is None:
+                debug_eintrag = {
+                    "relation": [
+                        "delegate_permission/common.get_login_creds",
+                    ],
+                    "target": {
+                        "namespace": "android_app",
+                        "package_name": "com.thestia.app",
+                        "sha256_cert_fingerprints": list(ziel_debug),
+                    },
+                }
+                web_idx = next(
+                    (i for i, e in enumerate(daten)
+                     if e.get("target", {}).get("namespace") == "web"),
+                    len(daten),
+                )
+                daten.insert(web_idx, debug_eintrag)
+            else:
+                debug_eintrag["target"]["sha256_cert_fingerprints"] = (
+                    list(ziel_debug)
+                )
         DATEI.write_text(
             json.dumps(daten, indent=2, ensure_ascii=False) + "\n",
             encoding="utf-8", newline="\n")

@@ -134,6 +134,29 @@ void main() {
       expect(erster!.nonce, isNot(zweiter!.nonce));
     });
 
+    test(
+      'die serverseitige Nonce geht an den Kanal und kommt zurueck',
+      () async {
+        // SECURITY-AUDIT 08.12.2026 (H-4): Die Nonce kommt vom Server
+        // (an die Nutzer-ID gebunden, einmalig). Der Client darf sie
+        // nicht mehr selbst erfinden - der Server nimmt solche nicht an.
+        setzeAntwort((_) async => 'das-token');
+
+        final ergebnis = await PlayIntegrityService.requestToken(
+          plattformErlaubt: true,
+          serverNonce: 'server-nonce-1',
+        );
+
+        expect(ergebnis!.nonce, 'server-nonce-1');
+        expect(
+          (nachrichten.first.arguments as Map<Object?, Object?>)['nonce'],
+          'server-nonce-1',
+          reason:
+              'Die Nonce im Token-Aufruf muss die serverseitige Nonce sein.',
+        );
+      },
+    );
+
     test('ein leeres Token ergibt null', () async {
       setzeAntwort((_) async => '');
 

@@ -13,6 +13,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:thestia/l10n/app_strings.dart';
 import 'package:thestia/services/verification/verification_crypto.dart';
 import 'package:thestia/services/storage/secure_hive.dart';
+import 'package:thestia/services/auth/play_integrity_service.dart';
 import 'package:thestia/services/auth/supabase_service.dart';
 import 'package:thestia/services/server/supabase_storage_service.dart';
 import 'package:thestia/utils/common/best_effort.dart';
@@ -692,6 +693,35 @@ class VerificationService {
       if (text.contains(kuerzel)) return true;
     }
     return false;
+  }
+
+  /// Fordert eine serverseitige Play-Integrity-Nonce an.
+  ///
+  /// SECURITY-AUDIT 08.12.2026 (H-4): Die Nonce muss vom Server
+  /// stammen - sie ist an die eigene Nutzer-ID gebunden und wird beim
+  /// Auto-Aufruf einmalig verbraucht. Ohne sie gibt es keine
+  /// automatische Freigabe (fail-closed in die manuelle Prüfung).
+  ///
+  /// Nur Play-Builds auf Android fragen an - wo es kein Play Integrity
+  /// gibt, gibt es auch keine Nonce (sofort null, kein Netzverkehr).
+  Future<String?> requestIntegrityNonce() async {
+    if (!PlayIntegrityService.plattformErlaubt) return null;
+    if (!SupabaseService.isInitialized) return null;
+    try {
+      final response = await SupabaseService.client.functions
+          .invoke('verify-account', body: {'action': 'integrity_nonce'})
+          .timeout(const Duration(seconds: 15));
+      final data = response.data;
+      if (data is Map<String, dynamic> && data['nonce'] is String) {
+        return data['nonce'] as String;
+      }
+      return null;
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint('[VerificationService] Integrity-Nonce fehlgeschlagen: $e');
+      }
+      return null;
+    }
   }
 
   /// KI-Triage unauffällig (v0.9.1, Migration 095 + Edge Action "auto").

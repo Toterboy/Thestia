@@ -134,6 +134,14 @@ void main() {
         reason: 'Die Freigabe muss erfragt werden.',
       );
       expect(
+        dienst.nonceAnfragen,
+        1,
+        reason:
+            'SECURITY-AUDIT 08.12.2026 (H-4): vor dem Auto-Aufruf wird die '
+            'serverseitige Play-Integrity-Nonce angefordert - die Nonce '
+            'darf nicht mehr aus dem Client stammen.',
+      );
+      expect(
         dienst.submitAufrufe,
         0,
         reason: 'Manuell wird nichts eingereicht.',

@@ -3,7 +3,13 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.44.0";
 
 // Supabase Edge Function: verify-account
 //
-// Drei Aktionen (body.action):
+// Vier Aktionen (body.action):
+//   "integrity_nonce"  – Fordert eine serverseitige Play-Integrity-Nonce
+//               an (SECURITY-AUDIT 08.12.2026, H-4). Die Nonce wird hier
+//               erzeugt, an die Nutzer-ID gebunden und einmalig
+//               verbraucht – ohne sie gibt es keine automatische
+//               Freigabe. Vorher wählte der Client die Nonce selbst und
+//               konnte ein Verdict beliebig oft wiederverwenden.
 //   "submit"  – Eingeloggter Nutzer reicht sein Verifizierungs-Video ein.
 //               Das Video wurde VORHER direkt in den privaten Bucket
 //               `verification-videos/<userId>/video.mp4.enc` hochgeladen -
@@ -293,6 +299,80 @@ async function verifyPlayIntegrity(
   }
 }
 
+// =============================================================================
+// Serverseitige Play-Integrity-Noncen (SECURITY-AUDIT 08.12.2026, H-4)
+// =============================================================================
+// Der Fehler vorher: req.nonce wurde gegen den Wert geprueft, den der
+// Client IM SELBEN Request mitgeschickt hat. Die Nonce war weder hier
+// ausgegeben, noch an user.id gebunden, noch einmalig verbraucht.
+//
+// JETZT: action "integrity_nonce" gibt die Nonce aus (32 Zufalls-Bytes,
+// base64url), gespeichert wird nur ihr SHA-256-Hash zusammen mit der
+// Nutzer-ID und einem fuenf-Minuten-Ablauf. Beim Auto-Aufruf wird die
+// Nonce per DELETE verbraucht - genau einmal, genau fuer ihren Besitzer.
+
+async function sha256Hex(text: string): Promise<string> {
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(text),
+  );
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+function b64url(bytes: Uint8Array): string {
+  let s = "";
+  for (const b of bytes) s += String.fromCharCode(b);
+  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+/** Gibt eine Nonce aus: an den Nutzer gebunden, 5 Minuten gültig. */
+async function issueIntegrityNonce(userId: string): Promise<string | null> {
+  const bytes = new Uint8Array(32);
+  crypto.getRandomValues(bytes);
+  const nonce = b64url(bytes);
+  const hash = await sha256Hex(nonce);
+  const expires = new Date(Date.now() + 5 * 60 * 1000).toISOString();
+  const { error } = await supabaseAdmin
+    .from("verification_integrity_nonces")
+    .insert({ nonce_hash: hash, user_id: userId, expires_at: expires });
+  if (error) {
+    console.error("integrity nonce: nicht speicherbar", error);
+    return null;
+  }
+  // Abgelaufene Noncen mitlöschen (best effort, hält die Tabelle klein).
+  await supabaseAdmin
+    .from("verification_integrity_nonces")
+    .delete()
+    .lt("expires_at", new Date().toISOString());
+  return nonce;
+}
+
+/**
+ * Verbraucht die Nonce einmalig: true nur, wenn sie vom Server stammt,
+ * zu DIESEM Nutzer gehört, unverbraucht und frisch ist.
+ */
+async function consumeIntegrityNonce(
+  userId: string,
+  nonce: string,
+): Promise<boolean> {
+  if (!nonce) return false;
+  const hash = await sha256Hex(nonce);
+  const { data, error } = await supabaseAdmin
+    .from("verification_integrity_nonces")
+    .delete()
+    .eq("nonce_hash", hash)
+    .eq("user_id", userId)
+    .gt("expires_at", new Date().toISOString())
+    .select("nonce_hash");
+  if (error) {
+    console.error("integrity nonce: Verbrauch fehlgeschlagen", error);
+    return false;
+  }
+  return (data?.length ?? 0) === 1;
+}
+
 // Legt den Video-Schluessel ab - oder meldet, warum es nicht ging.
 //
 // v0.10.0, Security-Audit 31.10.2026: Der Chiffrat liegt im Bucket,
@@ -365,6 +445,49 @@ serve(async (req) => {
 
     const body = await req.json();
     const action = String(body.action ?? "review");
+
+    // ------------------------------------------------------------------
+    // Aktion: Play-Integrity-Nonce ausgeben (SECURITY-AUDIT 08.12.2026,
+    // H-4). Die Nonce kommt vom Server, ist an die Nutzer-ID gebunden
+    // und wird beim Auto-Aufruf einmalig verbraucht – ohne sie gibt es
+    // keine automatische Freigabe (fail-closed in die manuelle
+    // Prüfung).
+    // ------------------------------------------------------------------
+    if (action === "integrity_nonce") {
+      const { data: allowed, error: limitError } = await supabaseAdmin.rpc(
+        "consume_rate_limit",
+        {
+          p_key: `verify_nonce:${user.id}`,
+          p_max_hits: 20,
+          p_window_seconds: 3600,
+        },
+      );
+      // Fail-closed wie der Rest der Funktion (Hintergrund dort:
+      // verify-account ist der einzige Weg zum Badge).
+      if (limitError || allowed !== true) {
+        console.error(
+          "integrity_nonce: Rate-Limit (fail-closed):",
+          limitError,
+        );
+        return new Response(
+          JSON.stringify({
+            error: "Zu viele Versuche, bitte spaeter erneut.",
+          }),
+          { status: 429, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      const nonce = await issueIntegrityNonce(user.id);
+      if (!nonce) {
+        return new Response(
+          JSON.stringify({ error: "Nonce nicht ausgebbar" }),
+          { status: 500, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      return new Response(
+        JSON.stringify({ nonce }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    }
 
     // ------------------------------------------------------------------
     // Aktion: Eigene Einreichung (kein Admin noetig).
@@ -523,7 +646,17 @@ serve(async (req) => {
         : null;
       let integrityOk = false;
       if (integrityToken && integrityNonce) {
-        integrityOk = await verifyPlayIntegrity(
+        // SECURITY-AUDIT 08.12.2026 (H-4): Die Nonce muss vom Server
+        // stammen, zu DIESEM Nutzer gehören und unverbraucht sein.
+        // Vorher genügte ein Paar aus Token + selbst ausgedachter Nonce
+        // ("Verifizierung als Dienstleistung": ein echtes Gerät, viele
+        // Konten, zehn Minuten Gültigkeit). Der Verbrauch ist ein
+        // löschender DELETE – genau einmal, genau für ihren Besitzer.
+        const nonceOk = await consumeIntegrityNonce(
+          user.id,
+          integrityNonce,
+        );
+        integrityOk = nonceOk && await verifyPlayIntegrity(
           integrityToken,
           integrityNonce,
         );

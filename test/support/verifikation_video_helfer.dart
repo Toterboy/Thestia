@@ -223,6 +223,19 @@ class VideoDienst extends VerificationService {
     return autoErgibt;
   }
 
+  /// Wie oft wurde die serverseitige Play-Integrity-Nonce angefordert
+  /// (SECURITY-AUDIT 08.12.2026, H-4)?
+  int nonceAnfragen = 0;
+
+  /// Die Nonce, die die Anfrage liefert (null = keine).
+  String? nonceErgibt;
+
+  @override
+  Future<String?> requestIntegrityNonce() async {
+    nonceAnfragen++;
+    return nonceErgibt;
+  }
+
   @override
   Future<bool> submitVerification({
     double? estimatedAge,

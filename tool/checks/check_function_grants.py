@@ -86,6 +86,22 @@ ANON_ERLAUBT = {
     "snap_location_to_grid": "reine Rechnung, liest nichts",
 }
 
+# SECURITY-AUDIT 08.12.2026 (H-2/M-1): Diese Funktionen sind INNERHALB
+# des Servers gedacht (Edge Functions mit service_role, Trigger). Fuer
+# "authenticated" duerfen sie NICHT ausfuehrbar sein.
+#
+# BEFUND: 123_revoke_public_execute.sql hatte beide ueber die Allowlist
+# wieder freigegeben. Damit konnte jeder Angemeldete
+#   * fremde Rate-Limit-Buckets fuellen ('likes_hourly:<fremde-uuid>',
+#     'admin-review:<fremde-uuid>') - ein Cross-User-DoS, der auch die
+#     Verifikations-Moderation von Admins lahmlegte (H-2),
+#   * die komplette Ban-Listen-Abfrage fahren - ein Personen-Orakel,
+#     das check_email_ban_status bewusst verhindern wollte (M-1).
+AUTH_VERBOTEN = {
+    "consume_rate_limit": "fremde Buckets befuellbar (Audit H-2)",
+    "is_email_banned": "Ban-Listen-Orakel (Audit M-1)",
+}
+
 
 def sammle_rpc_namen() -> dict:
     """Alle RPC-Namen, die der Client aufruft - nach Aufrufort."""
@@ -242,6 +258,32 @@ def main() -> int:
         print("    die Migration muss sie ausdruecklich wieder setzen.")
         fehler += len(zu_offen)
 
+    # SECURITY-AUDIT 08.12.2026 (H-2/M-1): die Gegenrichtung fuer
+    # INNERE Funktionen - sie duerfen fuer Client-Rollen gerade NICHT
+    # ausfuehrbar sein. 123_revoke_public_execute.sql hatte beide ueber
+    # die Allowlist wieder freigegeben (still, ohne dass es auffiel).
+    verboten = []
+    for name, grund in sorted(AUTH_VERBOTEN.items()):
+        for e in nach_name.get(name, []):
+            if e["darf_auth"] or e["darf_anon"]:
+                verboten.append((name, e, grund))
+
+    print()
+    if verboten:
+        print("  X %d innere Funktion(en) ist fuer Client-Rollen"
+              " ausfuehrbar:" % len(verboten))
+        print("    (Konkret: fremde Rate-Limit-Buckets befuellbar und")
+        print("     die Ban-Liste als Personen-Orakel - Audit H-2/M-1)")
+        for name, e, grund in verboten:
+            print()
+            print("      %s" % e["sig"])
+            print("        -> %s" % grund)
+        print()
+        print("    Loesung: REVOKE EXECUTE ON FUNCTION ... FROM")
+        print("             PUBLIC, anon, authenticated;")
+        print("             GRANT EXECUTE ON FUNCTION ... TO service_role;")
+        print("    Siehe 231_service_only_rate_limit_and_ban_oracle.sql.")
+
     print()
     if fehlend:
         print("  X %d aufgerufene Funktion(en) kann der Server NICHT ausfuehren:"
@@ -257,13 +299,13 @@ def main() -> int:
                           % (e["sig"], e["security_definer"]))
         return 1
 
-    if zu_offen:
+    if zu_offen or verboten:
         # Die Meldung ist schon gedruckt - der Exit-Code muss aber
         # ebenfalls_signalisieren, dass ein Release gestoppt ist.
         return 1
 
-    print("  OK: jede aufgerufene Funktion ist aufrufbar - und keine ist"
-          " fuer 'anon' offen.")
+    print("  OK: jede aufgerufene Funktion ist aufrufbar - und weder"
+          " fuer 'anon' offen noch unerlaubt fuer Client-Rollen.")
     return 0
 
 

@@ -468,7 +468,18 @@ class _VerificationVideoScreenState
       // Play-Integrity-Attestierung (v0.9.0, nur Play-Builds):
       // best-effort, null auf F-Droid/iOS/Fehlern. Das Verdict prüft
       // der Server; hier wird nichts entschieden.
-      final integrity = await PlayIntegrityService.requestToken();
+      //
+      // SECURITY-AUDIT 08.12.2026 (H-4): Die Nonce kommt vom Server
+      // (an die eigene Nutzer-ID gebunden, einmalig verbrauchbar) -
+      // erst mit ihr wird das Token angefordert. Ohne serverseitige
+      // Nonce kein Auto-Aufruf: der Pfad fällt in die manuelle Prüfung.
+      // Die Plattformfrage steckt im Dienst (auf F-Droid/iOS/Web kommt
+      // sofort null und es wird nichts angefordert).
+      ({String token, String nonce})? integrity;
+      final nonce = await service.requestIntegrityNonce();
+      if (nonce != null) {
+        integrity = await PlayIntegrityService.requestToken(serverNonce: nonce);
+      }
       // KI-Triage unauffällig: sofortige Freigabe (Server prüft nach).
       done = await service.autoVerification(
         estimatedAge: median,

@@ -78,6 +78,17 @@ def norm(fp: str) -> str:
     return fp.replace(':', '').replace(' ', '').lower()
 
 
+def _relationen(eintrag: dict) -> list:
+    """Die Rechte eines Eintrags - auf Eintragsebene oder im target.
+
+    Die Spec erlaubt beide Stellen; die Datei hier nutzt die
+    Eintragsebene, alte Fassungen standen im target.
+    """
+    return (eintrag.get('relation')
+            or eintrag.get('target', {}).get('relation')
+            or [])
+
+
 def keytool_executable() -> str:
     """Wo liegt keytool?
 
@@ -155,43 +166,91 @@ def check_assetlinks(expected: dict[str, str | None]) -> set[str]:
                if e.get('target', {}).get('namespace') == 'android_app']
     web = [e for e in data if e.get('target', {}).get('namespace') == 'web']
 
-    if len(android) != 1:
-        fail.append(f'es muss genau 1 android_app-Eintrag geben, gefunden {len(android)}')
+    # SECURITY-AUDIT 08.12.2026 (H-3): Der Debug-Keystore ist der
+    # Android-Studio-Werksstandard mit dem Passwort "android", also
+    # allgemein bekannt. Früher trug EIN Eintrag alle Fingerabdrücke
+    # mit BEIDEN Rechten - jede fremde, mit diesem Key signierte APK
+    # konnte damit die Passwort-Reset-Links der Domain abfangen
+    # (handle_all_urls) und so Konten übernehmen. JETZT gibt es zwei
+    # Einträge: die echten Schlüssel dürfen Links UND Passkeys, der
+    # Debug-Key nur noch Passkeys (für den Debug-Build).
+    #
+    # Die Invariante unten hält das fest: der Debug-Fingerprint darf in
+    # KEINEM Eintrag mit handle_all_urls stehen.
+    voll = [e for e in android
+            if 'delegate_permission/common.handle_all_urls'
+            in _relationen(e)]
+    debug_only = [e for e in android
+                  if set(_relationen(e))
+                  == {'delegate_permission/common.get_login_creds'}]
+
+    if len(voll) != 1:
+        fail.append('es muss genau 1 android_app-Eintrag mit '
+                    f'handle_all_urls geben, gefunden {len(voll)}')
         return set()
-    a = android[0]['target']
-    if a.get('package_name') != 'com.thestia.app':
-        fail.append(f'package_name ist {a.get("package_name")!r}, erwartet com.thestia.app')
+    if len(android) != len(voll) + len(debug_only):
+        fail.append('android_app-Einträge ohne klare Rolle '
+                    '(handle_all_urls oder nur get_login_creds)')
+    if len(debug_only) > 1:
+        fail.append('höchstens 1 debug-only android_app-Eintrag erlaubt, '
+                    f'gefunden {len(debug_only)}')
+
+    for e in android:
+        a = e['target']
+        if a.get('package_name') != 'com.thestia.app':
+            fail.append(f'package_name ist {a.get("package_name")!r}, '
+                        'erwartet com.thestia.app')
+
+    a = voll[0]['target']
     rel = ('delegate_permission/common.handle_all_urls',
            'delegate_permission/common.get_login_creds')
-    missing = [r for r in rel if r not in a.get('relation', android[0].get('relation', []))]
+    missing = [r for r in rel if r not in _relationen(voll[0])]
     if missing:
         fail.append('android_app-Eintrag verliert relation(s): ' + ', '.join(missing))
 
-    fps = a.get('sha256_cert_fingerprints', [])
-    print(f'  android_app fingerprints: {len(fps)}')
     seen: dict[str, int] = {}
-    for i, fp in enumerate(fps):
-        if not isinstance(fp, str) or not fp.strip():
-            fail.append(f'Fingerprint #{i} ist leer - ungueltiger Eintrag')
-            continue
-        if PLACEHOLDER.search(fp):
-            fail.append(f'Fingerprint #{i} enthaelt eine Vorlage: {fp!r}')
-            continue
-        n = norm(fp)
-        if not HEX64.match(n):
-            fail.append(f'Fingerprint #{i} ist kein SHA-256-Hex: {fp!r}')
-            continue
-        if n in seen:
-            fail.append(f'Fingerprint #{i} ist ein Duplikat von #{seen[n]}: {fp!r}')
-        else:
-            seen[n] = i
+    ziel: dict[str, str] = {}
+    for e in android:
+        rolle = 'debug-only' if e in debug_only else 'voll'
+        fps = e['target'].get('sha256_cert_fingerprints', [])
+        print(f'  android_app fingerprints ({rolle}): {len(fps)}')
+        for i, fp in enumerate(fps):
+            if not isinstance(fp, str) or not fp.strip():
+                fail.append(f'Fingerprint #{i} ist leer - ungueltiger Eintrag')
+                continue
+            if PLACEHOLDER.search(fp):
+                fail.append(f'Fingerprint #{i} enthaelt eine Vorlage: {fp!r}')
+                continue
+            n = norm(fp)
+            if not HEX64.match(n):
+                fail.append(f'Fingerprint #{i} ist kein SHA-256-Hex: {fp!r}')
+                continue
+            if n in seen:
+                fail.append(f'Fingerprint #{i} ist ein Duplikat von #{seen[n]}: {fp!r}')
+            else:
+                seen[n] = i
+                ziel[n] = rolle
 
-    # Beide echten Keystores müssen vertreten sein
+    # DIE INVARIANTE (Audit H-3): kein Debug-Key mit Link-Rechten.
+    dbg_norm = norm(expected['Debug']) if expected.get('Debug') else None
+    if dbg_norm and ziel.get(dbg_norm) != 'debug-only':
+        fail.append('Der Debug-Keystore darf nur im debug-only-Eintrag '
+                    '(get_login_creds) stehen - mit handle_all_urls könnte '
+                    'eine fremde Debug-APK die Passwort-Reset-Links abfangen.')
+
+    # Beide echten Keystores müssen vertreten sein - und im richtigen
+    # Eintrag: der Release-Key in "voll", der Debug-Key in "debug-only".
     for label, fp in expected.items():
         if fp is None:
             warn.append(f'{label}-Keystore nicht lesbar, nicht verglichen')
-        elif norm(fp) not in seen:
+            continue
+        n = norm(fp)
+        erwartet = 'debug-only' if label == 'Debug' else 'voll'
+        if n not in seen:
             fail.append(f'Fingerprint des {label}-Keystores fehlt in assetlinks.json')
+        elif ziel.get(n) != erwartet:
+            fail.append(f'Fingerprint des {label}-Keystores steht im '
+                        f'falschen Eintrag ({ziel.get(n)} statt {erwartet})')
 
     for e in web:
         site = e.get('target', {}).get('site', '')
