@@ -23,9 +23,9 @@ const Map<String, Map<String, String>> stringsFehler = {
         'persönlichen Daten versendet.',
     'bug.preview': 'Vorschau',
     'bug.privateBody':
-        'Alternativ kannst du den Bug auch direkt und privat per Email '
-        'melden. Die Meldung wird über Brevo an das Support-Team '
-        'weitergeleitet. Sie ist nicht öffentlich einsehbar.',
+        'Alternativ kannst du den Bug auch direkt und privat per '
+        'E-Mail melden. Die Meldung geht an das Support-Team. Sie ist '
+        'nicht öffentlich einsehbar.',
     'bug.send': 'Absenden',
     'bug.title': 'Bug melden',
     'bug.unsavedBody':
@@ -61,7 +61,7 @@ const Map<String, Map<String, String>> stringsFehler = {
     'bug.preview': 'Preview',
     'bug.privateBody':
         'Alternatively you can report the bug directly and privately by '
-        'email. The report is forwarded via Brevo to the support team. '
+        'email. The report goes to the support team. '
         'It is not publicly visible.',
     'bug.send': 'Send',
     'bug.title': 'Report bug',

@@ -18,6 +18,7 @@ import 'package:thestia/providers/profile/profile_provider.dart';
 import 'package:thestia/providers/settings/settings_provider.dart';
 import 'package:thestia/routing/app_router.dart';
 import 'package:thestia/screens/admin/admin_screen.dart';
+import 'package:thestia/utils/media/pinned_audio_loader.dart';
 import 'package:thestia/services/verification/verification_service.dart'
     show verificationSubmittedKey, verificationServiceProvider;
 import 'package:thestia/services/storage/local_storage.dart';

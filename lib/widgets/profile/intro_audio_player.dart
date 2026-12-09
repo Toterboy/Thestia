@@ -6,6 +6,7 @@ import 'package:just_audio/just_audio.dart';
 import 'package:thestia/l10n/app_strings.dart';
 import 'package:thestia/services/dating_hour/find_your_match_service.dart';
 import 'package:thestia/utils/common/best_effort.dart';
+import 'package:thestia/utils/media/pinned_audio_loader.dart';
 
 /// Wiedergabe der Audio-Vorstellung eines Nutzers.
 ///
@@ -131,7 +132,17 @@ class _IntroAudioPlayerState extends ConsumerState<IntroAudioPlayer> {
         });
         return;
       }
-      await _player.setUrl(url).timeout(_ladeTimeout);
+      // SECURITY (Security-Audit Teil 2, 08.12.2026): die Bytes kommen
+      // über den gepinnten Client und werden lokal abgespielt -
+      // just_audio/ExoPlayer hängt sonst am System-Trust-Store und
+      // umgeht damit das Zertifikat-Pinning.
+      final pfad = await GepinnteAudio.ladeDatei(
+        url,
+        kennung: 'intro_${widget.targetUserId}',
+        timeout: _ladeTimeout,
+      );
+      if (!mounted) return;
+      await _player.setFilePath(pfad).timeout(_ladeTimeout);
       if (!mounted) return;
       // Der Balken beginnt bei null - die neue Aufnahme ist eine andere.
       if (mounted) {

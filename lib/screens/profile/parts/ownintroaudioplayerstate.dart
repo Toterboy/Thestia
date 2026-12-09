@@ -51,7 +51,16 @@ class _OwnIntroAudioPlayerState extends ConsumerState<_OwnIntroAudioPlayer> {
         }
         return;
       }
-      await _player.setUrl(url);
+      // SECURITY (Security-Audit Teil 2, 08.12.2026): die Bytes kommen
+      // über den gepinnten Client und werden lokal abgespielt - der
+      // System-Player allein umgeht sonst das Zertifikat-Pinning.
+      final pfad = await GepinnteAudio.ladeDatei(
+        url,
+        kennung: 'eigenintro',
+        timeout: const Duration(seconds: 30),
+      );
+      if (!mounted) return;
+      await _player.setFilePath(pfad);
       // Der Zustands-Listener kommt VOR dem Abspielen: sonst kann das
       // Ende der Aufstellung verpasst werden und der Button bleibt auf
       // "Stopp" stehen.

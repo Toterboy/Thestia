@@ -31,8 +31,9 @@ const Map<String, Map<String, String>> stringsMeldung = {
     'report.imageTitle': 'Bild melden: {name}',
     'report.imageUnavailable': 'Dieses Bild kann leider nicht gemeldet werden.',
     'report.noLocalModel':
-        'Lokale Prüfung nicht verfügbar (Modell fehlt). Die Meldung '
-        'läuft über den serverseitigen Fallback.',
+        'Die automatische Bildprüfung ist auf diesem Gerät nicht '
+        'möglich - deine Meldung wird stattdessen von unserem Team '
+        'geprüft.',
     'report.retryLater': 'Bitte später erneut versuchen.',
     'report.sendDone': 'Meldung gesendet. Danke für deine Hilfe!',
     'report.sendNotDelivered':
@@ -75,8 +76,8 @@ const Map<String, Map<String, String>> stringsMeldung = {
     'report.imageTitle': 'Report image: {name}',
     'report.imageUnavailable': 'This image cannot be reported, unfortunately.',
     'report.noLocalModel':
-        'Local check unavailable (model missing). The report uses the '
-        'server-side fallback.',
+        'Automatic image checking is not available on this device - '
+        'your report will be reviewed by our team instead.',
     'report.retryLater': 'Please try again later.',
     'report.sendDone': 'Report sent. Thank you for your help!',
     'report.sendNotDelivered':

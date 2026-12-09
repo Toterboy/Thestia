@@ -21,6 +21,8 @@
 //   * ein hängender Server meldet nach dem Zeitlimit eine verständliche
 //     Meldung statt eines endlosen Lade-Kreises.
 import 'dart:async';
+import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -34,6 +36,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
 import 'package:thestia/l10n/app_strings.dart';
 import 'package:thestia/services/dating_hour/find_your_match_service.dart';
+import 'package:thestia/utils/media/pinned_audio_loader.dart';
 import 'package:thestia/widgets/profile/intro_audio_player.dart';
 
 import '../support/fake_supabase_server.dart';
@@ -162,6 +165,15 @@ void main() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     await SharedPreferences.getInstance();
     await mockPfadProvider();
+    // Der Audio-Abruf läuft in der App über Zertifikat-Pinning (Netz) -
+    // im Test liefern ein paar Bytes als Platzhalter, und der
+    // Temp-Ordner kommt fest (der Pfad-Kanal braucht einen Pump, der
+    // während des Ladens nicht kommt).
+    GepinnteAudio.testAbruf = (url) async =>
+        Uint8List.fromList(<int>[1, 2, 3, 4]);
+    GepinnteAudio.testOrdner ??= Directory.systemTemp
+        .createTempSync('thesia_intro_player_test')
+        .path;
     final server = FakeSupabaseServer(userId: 'ich');
     await supabase.Supabase.initialize(
       url: 'https://example.supabase.co',
@@ -224,6 +236,9 @@ void main() {
     testWidgets('die Zeitanzeige zeigt Stand und Länge', (tester) async {
       final dienst = _FalscherDienst('https://example.supabase.co/intro.m4a');
       await bauePlayer(tester, dienst: dienst);
+      // Erst fertig laden (der Abruf schreibt seit dem Pinning-Befund
+      // eine lokale Datei), dann abspielen.
+      await sacken(tester);
 
       await knopfTippen(tester);
       await sacken(tester);
@@ -249,6 +264,7 @@ void main() {
         tester,
         dienst: _FalscherDienst('https://example.supabase.co/intro.m4a'),
       );
+      await sacken(tester);
 
       await knopfTippen(tester);
       await sacken(tester);

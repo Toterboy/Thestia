@@ -100,7 +100,7 @@ const Map<String, Map<String, String>> stringsAnmeldung = {
         'geht es automatisch weiter.',
     'email.cancel': 'Registrierung abbrechen',
     'email.cancelBody':
-        'Dein noch unbestätigter Account wird dabei in Supabase '
+        'Dein noch unbestätigter Account wird dabei endgültig '
         'gelöscht. Bereits gemachte Angaben gehen verloren.',
     'email.cancelConfirm': 'Ja, Konto löschen',
     'email.cancelExpired':
@@ -428,7 +428,7 @@ const Map<String, Map<String, String>> stringsAnmeldung = {
         'automatically.',
     'email.cancel': 'Cancel registration',
     'email.cancelBody':
-        'Your not yet confirmed account will be deleted in Supabase. '
+        'Your not yet confirmed account will be permanently deleted. '
         'Any details already entered will be lost.',
     'email.cancelConfirm': 'Yes, delete account',
     'email.cancelExpired':

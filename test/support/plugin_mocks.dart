@@ -20,6 +20,8 @@ import 'package:hive/hive.dart';
 // ignore: depend_on_referenced_packages
 import 'package:just_audio_platform_interface/just_audio_platform_interface.dart';
 
+import 'package:thestia/utils/media/pinned_audio_loader.dart';
+
 /// Der Kanal von path_provider.
 const MethodChannel pfadKanal = MethodChannel(
   'plugins.flutter.io/path_provider',
@@ -239,8 +241,19 @@ class _FakeAudioPlayerPlatform extends AudioPlayerPlatform {
 }
 
 /// Beantwortet die Aufrufe des Audio-Players (just_audio).
+///
+/// Dazu der Audio-ABRUF selbst (Security-Audit Teil 2): der echte
+/// Abruf läuft über Zertifikat-Pinning und bräuchte Netz - im Test
+/// liefern ein paar Bytes als Platzhalter. Und der Temp-Ordner kommt
+/// fest aus dem Test (der Pfad-Kanal bräuchte einen Pump, der während
+/// des Ladens nicht kommt).
 void mockAudioPlayer() {
   JustAudioPlatform.instance = _FakeAudioPlattform();
+  GepinnteAudio.testAbruf = (url) async =>
+      Uint8List.fromList(<int>[1, 2, 3, 4]);
+  GepinnteAudio.testOrdner ??= Directory.systemTemp
+      .createTempSync('thesia_audio_test')
+      .path;
 }
 
 /// Liefert eine feste Zeitzone.
