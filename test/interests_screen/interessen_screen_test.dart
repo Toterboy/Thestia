@@ -608,7 +608,7 @@ void main() {
       expect(find.text('Ruhig enden lassen'), findsOneWidget);
 
       // "Ruhig enden" - ohne Nachricht.
-      await tester.tap(find.text('Funke kühlen'));
+      await tester.tap(find.text('Funke beenden'));
       await pumpFrames(tester);
 
       expect(tester.takeException(), isNull);

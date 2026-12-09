@@ -176,9 +176,9 @@ const Map<String, Map<String, String>> stringsProfil = {
     'profile.intro.title': 'Meine Vorstellung',
     'profile.menu.edit': 'Profil bearbeiten',
     'profile.menu.editSub': 'Daten, Interessen und Vorstellung ändern',
-    'profile.menu.introPreview': 'Vorstellung Vorschau',
+    'profile.menu.introPreview': 'Vorstellungs-Vorschau',
     'profile.menu.introPreviewSub': 'Deine Text- und Audio-Vorstellung ansehen',
-    'profile.menu.preview': 'Profil Vorschau',
+    'profile.menu.preview': 'Profil-Vorschau',
     'profile.menu.previewSub': 'So sehen dich andere',
     'profile.newAccountTooltip':
         'Account ist jünger als 7 Tage. Ein Hinweis, kein Beweis.',
@@ -197,11 +197,11 @@ const Map<String, Map<String, String>> stringsProfil = {
         'Hinweis: Die tatsächliche Sichtbarkeit hängt vom Alter und den Einstellungen der jeweiligen Betrachter ab.',
     'profile.preview.photoHidden':
         'Deine Fotos sind aufgrund deiner Einstellungen (Persönlichkeit vor Aussehen / Altersschutz) für andere nicht sichtbar.',
-    'profile.preview.title': 'Profil Vorschau',
+    'profile.preview.title': 'Profil-Vorschau',
     'profile.preview.type': 'Typ',
     'profile.profileBtn': 'Profil',
     'profile.sanctuarySafety': 'Safety Center und Sanctuary',
-    'profile.qrTooltip': 'Mein QR Code',
+    'profile.qrTooltip': 'Mein QR-Code',
     'profile.title': 'Mein Profil',
     'profile.typePrefix': 'Typ',
     // Hinweis auf ein frisches Konto. Bewusst ohne Datum: ein exaktes

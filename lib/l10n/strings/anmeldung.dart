@@ -124,7 +124,7 @@ const Map<String, Map<String, String>> stringsAnmeldung = {
     'email.demoContinue': 'In der Demo kannst du direkt fortfahren.',
     'email.dnsHint':
         'Kommt der Link in der Email nicht durch? Das kann an aktiven DNS '
-        'Filtern oder VPNs (z. B. DNS Forge) liegen, die Tracking Links '
+        'Filtern oder VPNs (z. B. DNS Forge) liegen, die Tracking-Links '
         'blockieren. Deaktiviere den Filter vorübergehend und klicke den '
         'Link erneut. Nach der Bestätigung kannst du ihn wieder aktivieren.',
     'email.heading': 'Bestätige deine Emailadresse',

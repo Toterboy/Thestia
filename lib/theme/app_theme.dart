@@ -50,8 +50,12 @@ class AppColors {
   static const Color primaryDark = Color(0xFFB72E5C);
 
   /// Akzentfarbe für Sekundäres (Like = grün).
-  static const Color like = Color(0xFF4CAF82);
-  static const Color nope = Color(0xFFEF5350);
+  ///
+  /// KONTRAST (08.12.2026, UX-Befund): Weiß auf #4CAF82 lag bei
+  /// rund 2,8:1 - unter der WCAG-Grenze von 3:1 für Grafikelemente.
+  /// Die Töne sind eine Spur dunkler, der Farbcharakter bleibt.
+  static const Color like = Color(0xFF2E7D32);
+  static const Color nope = Color(0xFFC62828);
   static const Color superLike = Color(0xFF42A5F5);
 
   /// Neutrale Hintergründe.

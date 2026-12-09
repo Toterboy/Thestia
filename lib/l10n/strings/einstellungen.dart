@@ -228,8 +228,8 @@ const Map<String, Map<String, String>> stringsEinstellungen = {
         'Nur Personen, mit denen du einen Funken hast, sehen dein Profil.',
     'settings.whoCanSee': 'Wer kann mein Profil sehen?',
     'setup.abortBody':
-        'Möchtest du die Einrichtung wirklich abbrechen? Deine bisherigen '
-        'Angaben werden gespeichert.',
+        'Möchtest du die Einrichtung wirklich abbrechen? Deine Angaben '
+        'aus den abgeschlossenen Schritten werden gespeichert.',
     'setup.abortContinue': 'Weiter machen',
     'setup.appbarTitle': 'Einstellungen & Privatsphäre',
     'setup.birthdaySub':
@@ -241,9 +241,6 @@ const Map<String, Map<String, String>> stringsEinstellungen = {
         'möglicherweise erneut.',
     'setup.hintBio': 'Bitte schreibe eine kurze Bio (Über mich).',
     'setup.hintInterests': 'Bitte wähle mindestens ein Interesse.',
-    'setup.hintIntro':
-        'Deine Vorstellung braucht Text UND Audio. Andere sollen dich '
-        'kennenlernen, bevor sie dein Foto sehen.',
     'setup.locationDetectFail':
         'Standort konnte nicht ermittelt werden. Bitte gib ihn manuell ein '
         'oder erlaube den Zugriff.',
@@ -316,9 +313,9 @@ const Map<String, Map<String, String>> stringsEinstellungen = {
         'Wie stehst du zu Rauchen, Alkohol und Drogen? Diese Angaben '
         'beeinflussen, wen du bei "Find your Spark" siehst.',
     'setupp.introSub':
-        'Erzähl von dir, als Text und gesprochen. Beides wird anderen '
-        'gezeigt, bevor sie dein Foto sehen. Du kannst den Schritt mit '
-        '"Überspringen" auch auslassen.',
+        'Erzähl von dir - als Text und, wenn du magst, gesprochen. Beides '
+        'wird anderen gezeigt, bevor sie dein Foto sehen. Du kannst den '
+        'Schritt mit "Überspringen" auch auslassen.',
     'setupp.laterHint':
         'Du kannst die Einrichtung jederzeit später in den Einstellungen '
         'nachholen.',
@@ -582,8 +579,8 @@ const Map<String, Map<String, String>> stringsEinstellungen = {
         'Only people you have a spark with can see your profile.',
     'settings.whoCanSee': 'Who can see my profile?',
     'setup.abortBody':
-        'Do you really want to cancel the setup? Your entries so far are '
-        'saved.',
+        'Do you really want to cancel the setup? Your entries from the '
+        'completed steps are saved.',
     'setup.abortContinue': 'Keep going',
     'setup.appbarTitle': 'Settings & privacy',
     'setup.birthdaySub': 'Once a year, on a single day. Pick a direction.',
@@ -593,9 +590,6 @@ const Map<String, Map<String, String>> stringsEinstellungen = {
         'may appear again on your next login.',
     'setup.hintBio': 'Please write a short bio (about me).',
     'setup.hintInterests': 'Please pick at least one interest.',
-    'setup.hintIntro':
-        'Your intro needs text AND audio. Others should get to know you '
-        'before they see your photo.',
     'setup.locationDetectFail':
         'Location could not be detected. Please enter it manually or grant '
         'access.',
@@ -660,9 +654,9 @@ const Map<String, Map<String, String>> stringsEinstellungen = {
         'How do you feel about smoking, alcohol and drugs? These answers '
         'influence who you see in "Find your Spark".',
     'setupp.introSub':
-        'Tell people about yourself, in text and out loud. Both are shown '
-        'before they see your photo. You can skip this step with '
-        '"Skip".',
+        'Tell people about yourself - in text and, if you like, out loud. '
+        'Both are shown before they see your photo. You can skip this '
+        'step with "Skip".',
     'setupp.laterHint':
         'You can complete the setup any time later in the settings.',
     'setupp.lookingFor': 'I am looking for',

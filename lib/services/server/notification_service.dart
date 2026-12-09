@@ -1,7 +1,8 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, debugPrint, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart' show Color;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -9,6 +10,7 @@ import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import 'package:thestia/l10n/app_strings.dart';
 import 'package:thestia/providers/settings/settings_provider.dart';
 import 'package:thestia/utils/common/best_effort.dart';
 
@@ -325,10 +327,28 @@ class NotificationService {
       iOS: iosDetails,
     );
 
+    // DATENSCHUTZ (08.12.2026, Frontend-Audit): Auf iOS lässt sich die
+    // Vorschau pro Benachrichtigung nicht verbergen - nur die
+    // Systemeinstellung kann das. Android hat visibility: private, iOS
+    // zeigte sonst auf dem Sperrbildschirm den Klartext einer
+    // Ende-zu-Ende-verschlüsselten Nachricht und den Klarnamen des
+    // Partners. Dort deshalb generische Zeilen; der Tap führt wie
+    // gewohnt in den Chat.
+    final iosVorschau =
+        !kIsWeb &&
+        defaultTargetPlatform == TargetPlatform.iOS &&
+        (channelId == 'messages' || channelId == 'matches');
+
     await _plugin.show(
       id: id,
-      title: title,
-      body: body,
+      title: iosVorschau ? 'Thestia' : title,
+      body: iosVorschau
+          ? L10n.tWithoutContext(
+              channelId == 'matches'
+                  ? 'notify.previewMatch'
+                  : 'notify.previewMessage',
+            )
+          : body,
       notificationDetails: details,
       payload: payload,
     );

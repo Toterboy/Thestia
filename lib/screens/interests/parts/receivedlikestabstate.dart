@@ -141,6 +141,18 @@ class _ReceivedLikesTabState extends ConsumerState<_ReceivedLikesTab>
                   }),
           ),
           behavior: SnackBarBehavior.floating,
+          // UX-BEFUND (08.12.2026): Der Text versprach "ihr könnt direkt
+          // chatten" - der Weg dorthin fehlte aber. Jetzt führt die
+          // Aktion genau zu den Funken, wo der neue Chat liegt.
+          action: accept
+              ? SnackBarAction(
+                  label: L10n.t(context, 'interests.sparkAcceptedAction'),
+                  onPressed: () {
+                    ref.read(interessenInitialTabProvider.notifier).state = 2;
+                    context.go(AppRoutes.interessen);
+                  },
+                )
+              : null,
         ),
       );
     } catch (e) {

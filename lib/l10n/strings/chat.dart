@@ -73,10 +73,10 @@ const Map<String, Map<String, String>> stringsChat = {
         'Ungültiger oder abgelaufener Code. Die Aktion wurde abgebrochen.',
     'chat.connectionHeader': 'Verbindung',
     'chat.conversationHeader': 'Gespräch',
-    'chat.coolSpark': 'Funke kühlen',
+    'chat.coolSpark': 'Funke beenden',
     'chat.coolSparkDone':
-        'Funke gekühlt. Ihr findet euch unter „Erschlossene Funken" wieder.',
-    'chat.coolSparkError': 'Funke konnte nicht gekühlt werden: {error}',
+        'Funke beendet. Ihr findet euch unter „Archivierte Funken“ wieder.',
+    'chat.coolSparkError': 'Der Funke konnte nicht beendet werden: {error}',
     'chat.dateIdea': 'Idee für ein Date: {idea} ✨ Was meinst du?',
     'chat.deleteForAllAction': 'Für alle löschen',
     'chat.deleteForAllBody':
@@ -394,10 +394,10 @@ const Map<String, Map<String, String>> stringsChat = {
     'privacy.totpInvalid': 'Invalid or expired code. The action was cancelled.',
     'chat.connectionHeader': 'Connection',
     'chat.conversationHeader': 'Conversation',
-    'chat.coolSpark': 'Cool spark',
+    'chat.coolSpark': 'End spark',
     'chat.coolSparkDone':
-        'Spark cooled - you will find it under "Settled sparks" again.',
-    'chat.coolSparkError': 'Could not cool the spark: {error}',
+        'Spark ended - you will find it under "Archived sparks" again.',
+    'chat.coolSparkError': 'Could not end the spark: {error}',
     'chat.dateIdea': 'Date idea: {idea} ✨ What do you think?',
     'chat.deleteForAllAction': 'Delete for everyone',
     'chat.deleteForAllBody':

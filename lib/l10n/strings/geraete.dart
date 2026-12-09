@@ -114,7 +114,7 @@ const Map<String, Map<String, String>> stringsGeraete = {
     'qr.limitEmpty':
         'Keine gespeicherten Profile mehr vorhanden - '
         'jetzt erneut scannen.',
-    'qr.myCode': 'Mein QR Code',
+    'qr.myCode': 'Mein QR-Code',
     'qr.noUserFound': 'Kein Nutzer mit diesem Code gefunden.',
     // QR-Scan = erstmal Like (nicht direkt ein Chat)
     'qr.likeSent':
@@ -130,7 +130,7 @@ const Map<String, Map<String, String>> stringsGeraete = {
     'qr.scanTitle': 'QR Code scannen',
     'qr.searchUser': 'Nutzer suchen',
     'qr.shareHint':
-        'Teile diesen Code oder den QR Code mit anderen. Sie können dich damit in der App finden und direkt anschreiben.',
+        'Teile diesen Code oder den QR-Code mit anderen. Sie können dich damit in der App finden und direkt anschreiben.',
     'qr.shareSub': 'Damit andere dich finden können',
     'qr.showMine': 'Meinen QR Code zeigen',
     'qr.showMineBtn': 'Meinen eigenen Code anzeigen',

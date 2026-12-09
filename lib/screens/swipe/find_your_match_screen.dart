@@ -7,6 +7,8 @@ import 'package:thestia/providers/dating_hour/find_your_match_provider.dart';
 import 'package:thestia/providers/profile/profile_provider.dart';
 import 'package:thestia/services/server/supabase_database_service.dart';
 import 'package:thestia/services/auth/supabase_service.dart';
+import 'package:thestia/theme/app_theme.dart';
+import 'package:thestia/widgets/common/calm_loading.dart';
 import 'package:thestia/widgets/profile/intro_audio_player.dart';
 import 'package:thestia/widgets/profile/profile_widgets.dart';
 import 'package:thestia/routing/app_router.dart';
@@ -16,8 +18,9 @@ import 'package:thestia/l10n/app_strings.dart';
 /// "Find your Match": Kennenlernen über die Vorstellung (Text oder Audio)
 /// statt über Fotos.
 ///
-/// Ablauf: Eigene Vorstellung hinterlegen (Text + Audio sind Pflicht) ->
-/// Vorstellung anhören/lesen -> Liken oder überspringen. Ein Like landet als
+/// Ablauf: Eigene Vorstellung hinterlegen (Text ist Pflicht, die
+/// Aufnahme freiwillig) -> Vorstellung anhören/lesen -> Liken oder
+/// überspringen. Ein Like landet als
 /// gerichteter Like bei der anderen Person (Reiter "Interessen" ->
 /// "Erhaltene Likes"), die dort über Match oder Ablehnung entscheidet.
 class FindYourMatchScreen extends ConsumerStatefulWidget {
@@ -342,60 +345,67 @@ class _FindYourMatchScreenState extends ConsumerState<FindYourMatchScreen> {
             : _showChoice
             ? _wahl(context)
             : current == null
-            ? Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(
-                        Icons.headphones,
-                        size: 64,
-                        color: Colors.grey,
+            // LADEZUSTAND (08.12.2026, UX-Befund): Während des Ladens
+            // stand "keine neuen Vorstellungen" da - der Bildschirm
+            // wirkte leer, obwohl noch geladen wurde.
+            ? (notifier.loading
+                  ? const Center(child: CalmLoading())
+                  : Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Icon(
+                              Icons.headphones,
+                              size: 64,
+                              color: Colors.grey,
+                            ),
+                            const SizedBox(height: 16),
+                            Text(
+                              L10n.t(context, 'match.empty'),
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              // GRUNDE STATT RATSELEI (08.12.2026, Betreiber:
+                              // "die Vorstellungen von anderen laden nicht" und
+                              // "ich habe noch immer keine Vorstellungen von
+                              // anderen"):
+                              //
+                              // Die Messung auf der Datenbank (Filter-Trichter)
+                              // zeigte zwei Gründe, warum die Liste leer bleibt:
+                              // Ohne bestandene Altersprüfung liefert der Server
+                              // bewusst keine Vorschläge (Migration 156: beide
+                              // Seiten müssen geprüft sein), und bereits
+                              // gelikte oder gematchte Konten kommen nicht noch
+                              // einmal (wie überall in der Entdeckung). Beides
+                              // steht jetzt hier, statt dass die Liste still
+                              // leer bleibt.
+                              meinProfil.verificationState !=
+                                      VerificationState.verified
+                                  ? L10n.t(context, 'match.emptyUnverified')
+                                  : IntroEditor.isValid(
+                                      text: meinProfil.introText,
+                                      audioPath: meinProfil.introAudioPath,
+                                    )
+                                  ? L10n.t(context, 'match.emptyBekannt')
+                                  : L10n.t(context, 'match.emptyTip'),
+                              style: const TextStyle(color: Colors.grey),
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: 24),
+                            OutlinedButton.icon(
+                              onPressed: notifier.loading
+                                  ? null
+                                  : notifier.load,
+                              icon: const Icon(Icons.refresh),
+                              label: Text(L10n.t(context, 'match.reload')),
+                            ),
+                          ],
+                        ),
                       ),
-                      const SizedBox(height: 16),
-                      Text(
-                        L10n.t(context, 'match.empty'),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        // GRUNDE STATT RATSELEI (08.12.2026, Betreiber:
-                        // "die Vorstellungen von anderen laden nicht" und
-                        // "ich habe noch immer keine Vorstellungen von
-                        // anderen"):
-                        //
-                        // Die Messung auf der Datenbank (Filter-Trichter)
-                        // zeigte zwei Gründe, warum die Liste leer bleibt:
-                        // Ohne bestandene Altersprüfung liefert der Server
-                        // bewusst keine Vorschläge (Migration 156: beide
-                        // Seiten müssen geprüft sein), und bereits
-                        // gelikte oder gematchte Konten kommen nicht noch
-                        // einmal (wie überall in der Entdeckung). Beides
-                        // steht jetzt hier, statt dass die Liste still
-                        // leer bleibt.
-                        meinProfil.verificationState !=
-                                VerificationState.verified
-                            ? L10n.t(context, 'match.emptyUnverified')
-                            : IntroEditor.isValid(
-                                text: meinProfil.introText,
-                                audioPath: meinProfil.introAudioPath,
-                              )
-                            ? L10n.t(context, 'match.emptyBekannt')
-                            : L10n.t(context, 'match.emptyTip'),
-                        style: const TextStyle(color: Colors.grey),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 24),
-                      OutlinedButton.icon(
-                        onPressed: notifier.loading ? null : notifier.load,
-                        icon: const Icon(Icons.refresh),
-                        label: Text(L10n.t(context, 'match.reload')),
-                      ),
-                    ],
-                  ),
-                ),
-              )
+                    ))
             : Padding(
                 padding: const EdgeInsets.all(16),
                 child: Column(
@@ -583,10 +593,14 @@ class _FindYourMatchScreenState extends ConsumerState<FindYourMatchScreen> {
                       children: [
                         IconButton.filledTonal(
                           iconSize: 32,
+                          // BARRIEREFREIHEIT (08.12.2026, UX-Befund):
+                          // Tooltip und Semantics - rot allein erklärt
+                          // die Aktion nicht.
+                          tooltip: L10n.t(context, 'common.skip'),
                           onPressed: _liking ? null : notifier.skip,
                           icon: const Icon(Icons.close),
                           style: IconButton.styleFrom(
-                            backgroundColor: const Color(0xFFEF5350),
+                            backgroundColor: AppColors.nope,
                             foregroundColor: Colors.white,
                             minimumSize: const Size(72, 72),
                           ),
@@ -594,6 +608,7 @@ class _FindYourMatchScreenState extends ConsumerState<FindYourMatchScreen> {
                         const SizedBox(width: 32),
                         IconButton.filled(
                           iconSize: 32,
+                          tooltip: L10n.t(context, 'common.like'),
                           onPressed: _liking ? null : () => _like(current),
                           icon: _liking
                               ? const SizedBox(
@@ -606,7 +621,7 @@ class _FindYourMatchScreenState extends ConsumerState<FindYourMatchScreen> {
                                 )
                               : const Icon(Icons.favorite),
                           style: IconButton.styleFrom(
-                            backgroundColor: const Color(0xFF4CAF82),
+                            backgroundColor: AppColors.like,
                             foregroundColor: Colors.white,
                             minimumSize: const Size(72, 72),
                           ),

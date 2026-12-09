@@ -66,19 +66,19 @@ const Map<String, Map<String, String>> stringsStart = {
     'milestone.month3': 'Drei Monate',
     'milestone.month3Body':
         'Drei Monate seit {date}. Manche Verbindungen brauchen Zeit - '
-        'ihr habt sie ihr gegeben.',
+        'ihr habt euch die Zeit genommen.',
     'milestone.quizPassed': 'Quiz bestanden',
     'milestone.quizPassedBody':
-        'Ihr habt euch am {date} im Quiz gekannt - das Foto ist seitdem '
-        'frei.',
+        'Ihr habt das Quiz am {date} bestanden - das Foto ist seitdem '
+        'freigeschaltet.',
     'milestone.sparkDayBody':
         'Am {date} habt ihr euch gefunden. Manchmal hilft ein Blick '
         'darauf, warum ihr geschrieben habt.',
     'milestone.title': 'Erinnere dich daran',
     'milestone.year1': 'Ein Jahr',
     'milestone.year1Body':
-        'Ein Jahr! Vom ersten Funken am {date} bis hierher - das '
-        ' verdient einen ehrlichen Respekt.',
+        'Ein Jahr! Vom ersten Funken am {date} bis hierher - das verdient '
+        'ehrlichen Respekt.',
   },
   'en': {
     'birthday.pickHint': 'Choose how your profile looks on your birthday.',
@@ -136,11 +136,11 @@ const Map<String, Map<String, String>> stringsStart = {
     'milestone.month3': 'Three months',
     'milestone.month3Body':
         'Three months since {date}. Some connections need time - you '
-        'gave it to them.',
+        'took the time.',
     'milestone.quizPassed': 'Quiz passed',
     'milestone.quizPassedBody':
-        'You knew each other in the quiz on {date} - the photo has been '
-        'unlocked since then.',
+        'You passed the quiz on {date} - the photo has been unlocked '
+        'since then.',
     'milestone.sparkDayBody':
         'You found each other on {date}. Sometimes it helps to look '
         'back at why you started writing.',

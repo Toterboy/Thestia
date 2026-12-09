@@ -265,7 +265,7 @@ void main() {
       await pumpFrames(tester);
       await tester.tap(find.text('Archivieren'));
       await pumpFrames(tester);
-      await tester.tap(find.text('Funke kühlen'));
+      await tester.tap(find.text('Funke beenden'));
       await pumpFrames(tester);
 
       expect(tester.takeException(), isNull);
@@ -296,7 +296,7 @@ void main() {
       await pumpFrames(tester);
       await tester.tap(find.text('Archivieren'));
       await pumpFrames(tester);
-      await tester.tap(find.text('Funke kühlen'));
+      await tester.tap(find.text('Funke beenden'));
       await pumpFrames(tester);
 
       expect(tester.takeException(), isNull);
