@@ -15,6 +15,7 @@ import 'package:thestia/screens/interests/interessen_screen.dart'
     show interessenInitialTabProvider;
 import 'package:thestia/services/chat/seen_service.dart';
 import 'package:thestia/utils/location/age_safety_rules.dart';
+import 'package:thestia/widgets/common/calm_loading.dart';
 import 'package:thestia/l10n/app_strings.dart';
 import 'package:thestia/utils/common/best_effort.dart';
 
@@ -215,14 +216,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     final newMessages = matches.fold<int>(0, (sum, m) => sum + m.unreadCount);
 
     // Neue Likes = erhaltene, noch nicht angesehene (Fallback: Summe).
-    final received = ref.watch(receivedLikesProvider).valueOrNull;
+    //
+    // LADEZUSTAND (08.12.2026, UX-Befund): während des Ladens stand
+    // "Keine neuen Likes"/"Keine neuen Funken" da - der Bildschirm
+    // wirkte leer, obwohl noch geladen wurde.
+    final likesAsync = ref.watch(receivedLikesProvider);
+    final received = likesAsync.valueOrNull;
     final likedCount = received == null
         ? (ref.watch(pendingLikesCountProvider).valueOrNull ?? 0)
         : received.where((l) => !seen.likeIds.contains(l.likeId)).length;
+    final likesLaedt = received == null && likesAsync.isLoading;
 
     // Neue Funken = aktive Server-Funken, noch nicht angesehen, plus
     // QR-Kontakte mit ungelesenen Nachrichten (Fallback: lokale Anzahl).
-    final serverMatches = ref.watch(serverMatchesProvider).valueOrNull;
+    final matchesAsync = ref.watch(serverMatchesProvider);
+    final serverMatches = matchesAsync.valueOrNull;
+    final funkenLaedt = serverMatches == null && matchesAsync.isLoading;
     final int newMatches;
     if (serverMatches == null) {
       newMatches = matches.length;
@@ -493,10 +502,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             ),
 
             // BEREICH 2: Neue Likes
-            _buildLikesSection(context, likedCount, profile),
+            _buildLikesSection(context, likedCount, profile, likesLaedt),
 
             // BEREICH 3: Neue Matches
-            _buildMatchesSection(context, newMatches, profile),
+            _buildMatchesSection(context, newMatches, profile, funkenLaedt),
 
             // Abstand unten für SafeArea
             const SliverToBoxAdapter(child: SizedBox(height: 24)),
@@ -523,7 +532,7 @@ Widget _buildMessagesSection(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _SectionHeader(
-            title: 'Neue Nachrichten',
+            title: L10n.t(context, 'home.newMessages'),
             count: totalNewMessages,
             onTap: totalNewMessages > 0
                 ? () => _goToInteressenTab(context, 2)
@@ -670,13 +679,13 @@ Widget _buildMessagesSection(
 /// Helper: letzte Nachricht als Preview-Text
 String _getLastMessagePreview(WidgetRef ref, String matchId) {
   final messages = ref.read(chatProvider.notifier).messagesFor(matchId);
-  if (messages.isEmpty) return 'Keine Nachrichten';
+  if (messages.isEmpty) return L10n.tWithoutContext('home.noMessagesPreview');
   final last = messages.last;
   switch (last.type) {
     case MessageType.image:
-      return '🖼️ Bild';
+      return '🖼️ ${L10n.tWithoutContext('home.previewImage')}';
     case MessageType.voice:
-      return '🎤 Sprachnachricht (${last.durationSeconds}s)';
+      return '🎤 ${L10n.tWithoutContext('home.previewVoice').replaceAll('{sec}', '${last.durationSeconds}')}';
     default:
       return last.text;
   }
@@ -686,8 +695,9 @@ String _getLastMessagePreview(WidgetRef ref, String matchId) {
 Widget _buildLikesSection(
   BuildContext context,
   int likedCount,
-  UserProfile myProfile,
-) {
+  UserProfile myProfile, [
+  bool laedt = false,
+]) {
   return SliverToBoxAdapter(
     child: Padding(
       padding: const EdgeInsets.fromLTRB(24, 8, 24, 8),
@@ -695,7 +705,7 @@ Widget _buildLikesSection(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _SectionHeader(
-            title: 'Neue Likes',
+            title: L10n.t(context, 'home.newLikes'),
             count: likedCount,
             onTap: likedCount > 0 ? () => _goToInteressenTab(context, 1) : null,
           ),
@@ -703,11 +713,16 @@ Widget _buildLikesSection(
           if (likedCount == 0)
             SizedBox(
               width: double.infinity,
-              child: _EmptyStateCard(
-                icon: Icons.favorite_border,
-                title: L10n.t(context, 'home.noLikes'),
-                subtitle: L10n.t(context, 'home.discoverSub'),
-              ),
+              child: laedt
+                  ? const CalmLoading(
+                      lines: 1,
+                      padding: EdgeInsets.symmetric(vertical: 12),
+                    )
+                  : _EmptyStateCard(
+                      icon: Icons.favorite_border,
+                      title: L10n.t(context, 'home.noLikes'),
+                      subtitle: L10n.t(context, 'home.discoverSub'),
+                    ),
             )
           else
             SizedBox(
@@ -737,7 +752,7 @@ Widget _buildLikesSection(
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                'Tippe, um zu sehen, wer dich geliked hat',
+                                L10n.t(context, 'home.tapToSeeLikes'),
                                 style: Theme.of(context).textTheme.bodySmall
                                     ?.copyWith(
                                       color: Theme.of(
@@ -765,8 +780,9 @@ Widget _buildLikesSection(
 Widget _buildMatchesSection(
   BuildContext context,
   int newMatches,
-  UserProfile myProfile,
-) {
+  UserProfile myProfile, [
+  bool laedt = false,
+]) {
   return SliverToBoxAdapter(
     child: Padding(
       padding: const EdgeInsets.fromLTRB(24, 8, 24, 8),
@@ -774,7 +790,7 @@ Widget _buildMatchesSection(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _SectionHeader(
-            title: 'Neue Funken',
+            title: L10n.t(context, 'home.newSparks'),
             count: newMatches,
             onTap: newMatches > 0 ? () => _goToInteressenTab(context, 2) : null,
           ),
@@ -782,11 +798,16 @@ Widget _buildMatchesSection(
           if (newMatches == 0)
             SizedBox(
               width: double.infinity,
-              child: _EmptyStateCard(
-                icon: Icons.people_outline,
-                title: L10n.t(context, 'home.noSparks'),
-                subtitle: L10n.t(context, 'home.likesSub'),
-              ),
+              child: laedt
+                  ? const CalmLoading(
+                      lines: 1,
+                      padding: EdgeInsets.symmetric(vertical: 12),
+                    )
+                  : _EmptyStateCard(
+                      icon: Icons.people_outline,
+                      title: L10n.t(context, 'home.noSparks'),
+                      subtitle: L10n.t(context, 'home.likesSub'),
+                    ),
             )
           else
             SizedBox(
@@ -816,7 +837,7 @@ Widget _buildMatchesSection(
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                'Tippe, um alle Funken zu sehen',
+                                L10n.t(context, 'home.tapToSeeSparks'),
                                 style: Theme.of(context).textTheme.bodySmall
                                     ?.copyWith(
                                       color: Theme.of(

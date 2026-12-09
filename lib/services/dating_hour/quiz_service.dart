@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:thestia/models/chat/find_match_models.dart';
 import 'package:thestia/models/profile/user_profile.dart';
 import 'package:thestia/services/auth/supabase_service.dart';
+import 'package:thestia/utils/common/json_leser.dart';
 
 /// Service für das Quiz "Wie gut kenn ich mein Match".
 ///
@@ -105,9 +106,15 @@ class QuizService {
   fetchPartnerProfile(int matchId) async {
     final data = await getPartnerProfile(matchId);
     if (data == null) return null;
-    final unlocked = data['unlocked'] as bool? ?? false;
-    final level = (data['unlockLevel'] as num?)?.toInt() ?? 0;
-    final raw = Map<String, dynamic>.from(data['profile'] as Map? ?? {});
+    // QUALITÄTS-BOGEN (08.12.2026, B6): keine harten Casts - die
+    // Antwort kommt vom Server und wird bei Typfehlern nicht mehr
+    // zum Absturz (das Partner-Intro verschwand sonst still).
+    final unlocked = data['unlocked'] == true;
+    final level = intOf(data, ['unlockLevel']) ?? 0;
+    final roh = data['profile'];
+    final raw = Map<String, dynamic>.from(
+      roh is Map ? roh : const <String, dynamic>{},
+    );
 
     final profile = unlocked
         ? _fullProfileFromRow(raw)
@@ -122,29 +129,37 @@ class QuizService {
   /// wird daraus angenähert (wie in [UserProfile.fromPublicView]).
   /// `is_location_suspicious` wird serverseitig nicht mehr ausgeliefert.
   UserProfile _fullProfileFromRow(Map<String, dynamic> row) {
+    // SECURITY/QUALITÄT (08.12.2026, B6): gelesen wird mit den
+    // Helfern aus json_leser (wie UserProfile.fromPublicView) - die
+    // Zeile kommt über den Quiz-RPC aus FREMDEN Profilen und darf bei
+    // falschen Typen (name: null, age als String) nichts werfen.
     DateTime? birthDate;
     final rawBirth = row['birth_date'];
-    if (rawBirth != null) {
-      birthDate = DateTime.tryParse(rawBirth as String);
-    } else {
-      final age = row['age'] as int?;
+    if (rawBirth is String && rawBirth.isNotEmpty) {
+      birthDate = DateTime.tryParse(rawBirth);
+    }
+    if (birthDate == null) {
+      final age = intOf(row, ['age']);
       if (age != null) {
         birthDate = DateTime(DateTime.now().year - age, 1, 1);
       }
     }
     return UserProfile(
-      id: row['user_id'] as String,
-      name: row['name'] as String,
-      bio: row['bio'] as String? ?? '',
-      interests: (row['interests'] as List<dynamic>? ?? <dynamic>[])
-          .map((e) => e.toString())
-          .toList(),
-      gender: row['gender'] as String?,
+      id: textOf(row, ['user_id', 'id']) ?? '',
+      name: textOf(row, ['name']) ?? '',
+      bio: textOf(row, ['bio']) ?? '',
+      interests:
+          (row['interests'] is List
+                  ? row['interests'] as List
+                  : const <dynamic>[])
+              .map((e) => e.toString())
+              .toList(),
+      gender: textOf(row, ['gender']),
       birthDate: birthDate,
-      personalityType: row['personality_type'] as String?,
-      introText: row['intro_text'] as String? ?? '',
-      introAudioPath: row['intro_audio_path'] as String?,
-      isVerified: row['is_verified'] as bool? ?? false,
+      personalityType: textOf(row, ['personality_type']),
+      introText: textOf(row, ['intro_text']) ?? '',
+      introAudioPath: textOf(row, ['intro_audio_path']),
+      isVerified: row['is_verified'] == true,
     );
   }
 }

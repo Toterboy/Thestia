@@ -104,12 +104,14 @@ void main() {
 
   group('Die ziehbare Höhe', () {
     testWidgets('die Höhe folgt den Einstellungen', (tester) async {
-      await tester.pumpWidget(hause(hoehe: 34));
+      // Die Zahl liegt über der Untergrenze (44, seit dem
+      // Touch-Ziel-Befund 08.12.2026) - kleiner geht nur per Griff.
+      await tester.pumpWidget(hause(hoehe: 50));
       await tester.pump();
 
       expect(
         tastenHoehe(tester),
-        34,
+        50,
         reason:
             'Kleinere Tasten bedeuten mehr Bildschirmplatz für den '
             'Chat - die Zahl kommt aus den Einstellungen.',

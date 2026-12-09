@@ -475,12 +475,17 @@ extension _SettingsPrivacyOnceScreenBuild on _SettingsPrivacyOnceScreenState {
                                           ? const Icon(Icons.person, size: 44)
                                           : null,
                                     ),
+                                    // TOUCH-ZIEL (08.12.2026, UX-Befund):
+                                    // 32×32 war kleiner als die
+                                    // empfohlenen 48 dp - der Kamera-
+                                    // Knopf auf dem Avatar war schwer
+                                    // zu treffen.
                                     SizedBox(
-                                      height: 32,
-                                      width: 32,
+                                      height: 48,
+                                      width: 48,
                                       child: IconButton.filledTonal(
                                         padding: EdgeInsets.zero,
-                                        iconSize: 18,
+                                        iconSize: 22,
                                         onPressed: _uploadingAvatar
                                             ? null
                                             : _pickAvatar,

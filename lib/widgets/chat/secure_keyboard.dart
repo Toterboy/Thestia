@@ -141,7 +141,11 @@ class SecureKeyboard extends StatefulWidget {
   final String Function()? aktuellerText;
 
   /// Die kleinste Tastenhöhe (mehr Bildschirmplatz geht nicht).
-  static const double minTasteHoehe = 32;
+  ///
+  /// TOUCH-ZIEL (08.12.2026, UX-Befund): 32 Pixel lagen deutlich unter
+  /// den empfohlenen 48 dp. 44 sind der kleinste vernünftige Kompromiss
+  /// für die verstellbare Tastatur - die Standardhöhe bleibt bei 46.
+  static const double minTasteHoehe = 44;
 
   /// Die größte Tastenhöhe.
   static const double maxTasteHoehe = 64;
