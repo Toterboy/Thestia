@@ -248,12 +248,15 @@ mixin SupabaseDbSozial on SupabaseDbBasis {
     final userId = _currentUser?.id;
     if (userId == null) return [];
 
-    final response = await _client
+    final rows = await _client
         .from('matches')
         .select()
-        .or('user_one_id.eq.$userId,user_two_id.eq.$userId');
+        .or('user_one_id.eq.$userId,user_two_id.eq.$userId')
+        // BEFUND (Security-Audit Teil 3): kein unbegrenzter Abruf - die
+        // Funken-Historie wächst sonst bei jedem Aufruf mit.
+        .limit(500);
 
-    return List<Map<String, dynamic>>.from(response);
+    return List<Map<String, dynamic>>.from(rows);
   }
 
   /// Legt ein Match an (beidseitig).
@@ -382,7 +385,10 @@ mixin SupabaseDbSozial on SupabaseDbBasis {
         .from('likes')
         .select('liked_user_id, created_at')
         .eq('user_id', userId)
-        .order('created_at', ascending: false);
+        .order('created_at', ascending: false)
+        // BEFUND (Security-Audit Teil 3): kein unbegrenzter Abruf - die
+        // Like-Historie wächst sonst bei jedem Aufruf mit.
+        .limit(200);
 
     final likeRows = List<Map<String, dynamic>>.from(rows as List<dynamic>);
     final ids = likeRows
@@ -415,7 +421,10 @@ mixin SupabaseDbSozial on SupabaseDbBasis {
         .from('likes')
         .select('user_id, created_at')
         .eq('liked_user_id', userId)
-        .order('created_at', ascending: false);
+        .order('created_at', ascending: false)
+        // BEFUND (Security-Audit Teil 3): kein unbegrenzter Abruf - die
+        // Like-Historie wächst sonst bei jedem Aufruf mit.
+        .limit(200);
 
     final likeRows = List<Map<String, dynamic>>.from(rows as List<dynamic>);
     final ids = likeRows

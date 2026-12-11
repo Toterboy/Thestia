@@ -414,7 +414,7 @@ const List<PrivacyBlock> kPrivacyPolicyDe = <PrivacyBlock>[
       'Deine Ortsangabe (Art + Text, max. 60 Zeichen)',
       'die Personen in der Nähe, deren Beschreibung passt',
       'sie sollen wissen, wo sie dich suchen sollen',
-      'mit dem Signal, 45 Minuten (wie das Signal selbst)',
+      'sichtbar mit dem Signal (45 Minuten), serverseitige Löschung nach 24 Stunden (Cron `cleanup-transit-signals`)',
     ],
   ),
   PrivacyBlock(
@@ -857,7 +857,7 @@ const List<PrivacyBlock> kPrivacyPolicyDe = <PrivacyBlock>[
   ),
   PrivacyBlock(
     'li',
-    'Das Verifikations-Video wird verschlüsselt gespeichert (nur der Chiffrat liegt dauerhaft im Speicher). Bei der Sichtung durch die Administration entsteht kurzzeitig eine entschlüsselte Kopie, die nach 20 Minuten automatisch gelöscht wird. Das Video selbst wird nach spätestens 30 Tagen nach Einreichung gelöscht - zusammen mit seinem Schlüssel (Cron `cleanup-verification-videos`).',
+    'Das Verifikations-Video wird verschlüsselt gespeichert (nur der Chiffrat liegt dauerhaft im Speicher). Bei der Sichtung durch die Administration entsteht kurzzeitig eine entschlüsselte Kopie, die nach 20 Minuten automatisch gelöscht wird. Das Video selbst wird nach spätestens 30 Tagen nach der Freigabe gelöscht - zusammen mit seinem Schlüssel (Cron `cleanup-verification-videos`).',
   ),
   PrivacyBlock('h2', '7a. Daten löschen: die öffentlichen Seiten'),
   PrivacyBlock(

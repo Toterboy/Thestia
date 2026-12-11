@@ -210,7 +210,7 @@ Du schreibst selbst, was du nennen willst; leer bleibt leer.
 
 | Angabe | Empfänger | Zweck | Speicherung |
 |---|---|---|---|
-| Deine Ortsangabe (Art + Text, max. 60 Zeichen) | die Personen in der Nähe, deren Beschreibung passt | sie sollen wissen, wo sie dich suchen sollen | mit dem Signal, 45 Minuten (wie das Signal selbst) |
+| Deine Ortsangabe (Art + Text, max. 60 Zeichen) | die Personen in der Nähe, deren Beschreibung passt | sie sollen wissen, wo sie dich suchen sollen | sichtbar mit dem Signal (45 Minuten), serverseitige Löschung nach 24 Stunden (Cron `cleanup-transit-signals`) |
 
 **Sichtbarkeit:** Nur Menschen, die selbst eine Beschreibung gewählt
 haben, sehen deine Ortsangabe – und nur, solange dein Signal gültig ist
@@ -562,7 +562,7 @@ Die Löschung erfolgt unmittelbar auf dem Server.
   liegt dauerhaft im Speicher). Bei der Sichtung durch die Administration
   entsteht kurzzeitig eine entschlüsselte Kopie, die nach 20 Minuten
   automatisch gelöscht wird. Das Video selbst wird nach spätestens
-  30 Tagen nach Einreichung gelöscht - zusammen mit seinem Schlüssel
+  30 Tagen nach der Freigabe gelöscht - zusammen mit seinem Schlüssel
   (Cron `cleanup-verification-videos`).
 
 ## 7a. Daten löschen: die öffentlichen Seiten
