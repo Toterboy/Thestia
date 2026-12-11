@@ -430,7 +430,7 @@ void main() {
         contentType: 'image/jpeg',
         metadata: null,
       ));
-      // DER ECHTE ISOLAT-ZUGRIFF: das Saubern der Bilder laeuft im
+      // DER ECHTE ISOLAT-ZUGRIFF: das Saubern der Bilder läuft im
       // Hintergrund - der Test braucht Realzeit (wie die Sprachnachricht).
       for (var i = 0; i < 8; i++) {
         await tester.runAsync(() async {
