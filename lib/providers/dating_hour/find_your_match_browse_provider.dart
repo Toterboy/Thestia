@@ -140,7 +140,9 @@ class FindYourMatchBrowseNotifier
   /// Das Ergebnis des Servers wird durchgereicht (Migration 197):
   /// `is_match` (es ist ein Funke entstanden) und `already_matched`
   /// (es gab schon einen Funke).
-  Future<({bool ok, bool isMatch, bool alreadyMatched})> like(
+  /// Ergebnis wie [FindYourMatchNotifier.like]: `matchEnded` heisst, der
+  /// Funke wurde beendet und bleibt beendet (Absagen bleiben Absagen).
+  Future<({bool ok, bool isMatch, bool alreadyMatched, bool matchEnded})> like(
     UserProfile profil,
   ) async {
     try {
@@ -152,10 +154,16 @@ class FindYourMatchBrowseNotifier
         ok: true,
         isMatch: res?['is_match'] == true,
         alreadyMatched: res?['already_matched'] == true,
+        matchEnded: res?['match_ended'] == true,
       );
     } catch (e) {
       debugPrint('[FindYourMatchBrowse] Like fehlgeschlagen: $e');
-      return (ok: false, isMatch: false, alreadyMatched: false);
+      return (
+        ok: false,
+        isMatch: false,
+        alreadyMatched: false,
+        matchEnded: false,
+      );
     }
   }
 

@@ -75,6 +75,8 @@ class _FindYourMatchCategoryScreenState
           ? L10n.tf(context, 'match.likeMutual', {'name': profil.name})
           : ergebnis.alreadyMatched
           ? L10n.tf(context, 'match.likeAlreadyMatched', {'name': profil.name})
+          : ergebnis.matchEnded
+          ? L10n.tf(context, 'match.likeMatchEnded', {'name': profil.name})
           : L10n.tf(context, 'match.liked', {'name': profil.name});
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(

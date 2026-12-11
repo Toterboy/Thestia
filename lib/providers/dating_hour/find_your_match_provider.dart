@@ -45,13 +45,20 @@ class FindYourMatchNotifier extends StateNotifier<List<UserProfile>> {
   /// Liked den aktuellen Kandidaten und entfernt ihn aus dem Deck.
   ///
   /// Das Ergebnis des Servers wird durchgereicht (Migration 197):
-  /// `isMatch` (es ist ein Funke entstanden) und `alreadyMatched`
-  /// (es gab schon einen Funke - der Like wäre sonst still
-  /// verschwunden).
-  Future<({bool ok, bool isMatch, bool alreadyMatched})> like() async {
+  /// Drei Ergebnisse (Migration 239): `isMatch` (es ist ein Funke
+  /// entstanden), `alreadyMatched` (es gab schon einen Funke - der Like
+  /// wäre sonst still verschwunden) und `matchEnded` (der Funke wurde
+  /// beendet und bleibt beendet - Absagen bleiben Absagen).
+  Future<({bool ok, bool isMatch, bool alreadyMatched, bool matchEnded})>
+  like() async {
     final candidate = current;
     if (candidate == null) {
-      return (ok: false, isMatch: false, alreadyMatched: false);
+      return (
+        ok: false,
+        isMatch: false,
+        alreadyMatched: false,
+        matchEnded: false,
+      );
     }
     try {
       final res = await _service.likeUser(candidate.id);
@@ -60,10 +67,16 @@ class FindYourMatchNotifier extends StateNotifier<List<UserProfile>> {
         ok: true,
         isMatch: res?['is_match'] == true,
         alreadyMatched: res?['already_matched'] == true,
+        matchEnded: res?['match_ended'] == true,
       );
     } catch (e) {
       debugPrint('[FindYourMatch] Like fehlgeschlagen: $e');
-      return (ok: false, isMatch: false, alreadyMatched: false);
+      return (
+        ok: false,
+        isMatch: false,
+        alreadyMatched: false,
+        matchEnded: false,
+      );
     }
   }
 

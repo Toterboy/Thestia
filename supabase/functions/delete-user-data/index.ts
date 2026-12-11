@@ -336,6 +336,13 @@ serve(async (req) => {
             `user_one_id.eq.${uid},user_two_id.eq.${uid}`,
           ).select("user_one_id"),
       },
+      {
+        // Quiz-Antworten der Funken (hängen am eigenen Konto).
+        tabelle: "match_question_response",
+        filter: (c) =>
+          c.from("match_question_response").delete().eq("user_id", uid)
+            .select("user_id"),
+      },
     ], warnungen, bericht);
   }
 
@@ -356,6 +363,14 @@ serve(async (req) => {
         tabelle: "direct_message_relay",
         filter: (c) =>
           c.from("direct_message_relay").delete().or(
+            `sender_id.eq.${uid},receiver_id.eq.${uid}`,
+          ).select("sender_id"),
+      },
+      {
+        // Bild-Hashes aus dem Chat (Nachweisliste für Bild-Meldungen).
+        tabelle: "chat_image_hashes",
+        filter: (c) =>
+          c.from("chat_image_hashes").delete().or(
             `sender_id.eq.${uid},receiver_id.eq.${uid}`,
           ).select("sender_id"),
       },
@@ -448,11 +463,16 @@ serve(async (req) => {
           c.from("transit_presence").delete().eq("user_id", uid).select("user_id"),
       },
       {
+        // BEFUND (Security-Audit Teil 3): die Spalten heissen sender und
+        // recipient (Migration 083) - hier standen from_user_id und
+        // to_user_id, die es nicht gibt. PostgREST antwortete mit einem
+        // Spaltenfehler, die Löschung meldete "transit" als gescheitert,
+        // und die Soft-Pings blieben bis zum 48-Stunden-Ablauf stehen.
         tabelle: "transit_soft_pings",
         filter: (c) =>
           c.from("transit_soft_pings").delete().or(
-            `from_user_id.eq.${uid},to_user_id.eq.${uid}`,
-          ).select("from_user_id"),
+            `sender.eq.${uid},recipient.eq.${uid}`,
+          ).select("sender"),
       },
     ], warnungen, bericht);
   }
@@ -473,6 +493,13 @@ serve(async (req) => {
         tabelle: "guardian_notification_events",
         filter: (c) =>
           c.from("guardian_notification_events").delete().eq("child_user_id", uid)
+            .select("child_user_id"),
+      },
+      {
+        // Ereignis-Historie der Aufsicht (Security-Audit Teil 3, F-13).
+        tabelle: "guardian_consent_audit",
+        filter: (c) =>
+          c.from("guardian_consent_audit").delete().eq("child_user_id", uid)
             .select("child_user_id"),
       },
       {
@@ -506,6 +533,34 @@ serve(async (req) => {
             show_distance: false,
             ui_prefs: null,
           }).eq("user_id", uid).select("user_id"),
+      },
+      {
+        // BEFUND (Security-Audit Teil 3, F-18): "Alle Daten löschen" liess
+        // diese Tabellen aus - die Datenschutzerklärung verspricht aber
+        // Vollständigkeit. Jetzt ist alles drin.
+        tabelle: "random_chat_sessions",
+        filter: (c) =>
+          c.from("random_chat_sessions").delete().or(
+            `user_a.eq.${uid},user_b.eq.${uid}`,
+          ).select("user_a"),
+      },
+      {
+        tabelle: "dating_hour_last_prefs",
+        filter: (c) =>
+          c.from("dating_hour_last_prefs").delete().eq("user_id", uid)
+            .select("user_id"),
+      },
+      {
+        tabelle: "dating_hour_participant",
+        filter: (c) =>
+          c.from("dating_hour_participant").delete().eq("user_id", uid)
+            .select("user_id"),
+      },
+      {
+        tabelle: "verification_integrity_nonces",
+        filter: (c) =>
+          c.from("verification_integrity_nonces").delete().eq("user_id", uid)
+            .select("user_id"),
       },
       {
         // BEFUND 04.11.2026: Hier stand .eq("identifier", uid).

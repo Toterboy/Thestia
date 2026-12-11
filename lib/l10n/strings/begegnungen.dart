@@ -122,6 +122,8 @@ const Map<String, Map<String, String>> stringsBegegnungen = {
     'match.introTitle': 'Vorstellung',
     'match.likeAlreadyMatched': 'Mit {name} habt ihr schon einen Funken.',
     'match.likeFailed': 'Like konnte nicht gespeichert werden.',
+    'match.likeMatchEnded':
+        'Der Funke mit {name} wurde beendet und bleibt beendet.',
     'match.likeMutual': 'Funke! {name} hat dich auch geliked.',
     'match.liked':
         'Du hast {name} geliked. Bei gegenseitigem Interesse entsteht ein Funke.',
@@ -326,6 +328,7 @@ const Map<String, Map<String, String>> stringsBegegnungen = {
     'match.introTitle': 'Introduction',
     'match.likeAlreadyMatched': 'You already have a spark with {name}.',
     'match.likeFailed': 'The like could not be saved.',
+    'match.likeMatchEnded': 'The spark with {name} was ended and stays ended.',
     'match.likeMutual': 'Spark! {name} liked you too.',
     'match.liked':
         'You liked {name}. A spark appears when the interest is mutual.',

@@ -184,6 +184,8 @@ class _FindYourMatchScreenState extends ConsumerState<FindYourMatchScreen> {
         ? L10n.tf(context, 'match.likeMutual', {'name': profile.name})
         : ergebnis.alreadyMatched
         ? L10n.tf(context, 'match.likeAlreadyMatched', {'name': profile.name})
+        : ergebnis.matchEnded
+        ? L10n.tf(context, 'match.likeMatchEnded', {'name': profile.name})
         : L10n.tf(context, 'match.liked', {'name': profile.name});
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -195,7 +197,11 @@ class _FindYourMatchScreenState extends ConsumerState<FindYourMatchScreen> {
         // (der Like wird beim Server gelöscht, die Gegenseite bekommt
         // nichts mit). Bei einem Funke gibt es kein Zurück - dort ist
         // mehr passiert als ein einzelner Like.
-        action: (ergebnis.ok && !ergebnis.isMatch && !ergebnis.alreadyMatched)
+        action:
+            (ergebnis.ok &&
+                !ergebnis.isMatch &&
+                !ergebnis.alreadyMatched &&
+                !ergebnis.matchEnded)
             ? SnackBarAction(
                 label: L10n.t(context, 'common.undo'),
                 onPressed: () async {

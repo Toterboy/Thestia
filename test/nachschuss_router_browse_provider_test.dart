@@ -41,6 +41,13 @@ class _Dienst extends FindYourMatchService {
   /// Wirft [likeUser] diesen Fehler?
   Object? likeFehler;
 
+  /// Das Ergebnis von [likeUser] (falls kein Fehler).
+  Map<String, dynamic> likeErgebnis = <String, dynamic>{
+    'is_match': false,
+    'already_matched': false,
+    'match_ended': false,
+  };
+
   /// Die geladenen Kategorien (falls kein Fehler).
   List<CategoryCount> kategorien = const [];
 
@@ -73,7 +80,7 @@ class _Dienst extends FindYourMatchService {
   Future<Map<String, dynamic>?> likeUser(String targetUserId) async {
     final fehler = likeFehler;
     if (fehler != null) throw fehler;
-    return <String, dynamic>{'is_match': false, 'already_matched': false};
+    return likeErgebnis;
   }
 }
 
@@ -185,6 +192,29 @@ void main() {
         contains('p1'),
         reason: 'Bei einem Fehlschlag bleibt die Person in der Liste.',
       );
+      browser.dispose();
+    });
+
+    test('ein beendeter Funke wird als beendet durchgereicht', () async {
+      // BEFUND (Security-Audit Teil 3, M-11): Ein beendeter Funke ist
+      // eine Absage - die Meldung muss das sagen und darf nicht "Ihr
+      // habt schon einen Funken" behaupten.
+      final dienst = _Dienst()
+        ..likeErgebnis = <String, dynamic>{
+          'is_match': false,
+          'already_matched': false,
+          'match_ended': true,
+        };
+      final browser = baue(dienst);
+      final person = const UserProfile(id: 'p2', name: 'Kim', bio: '');
+      browser.state = browser.state.copyWith(kandidaten: [person]);
+
+      final ergebnis = await browser.like(person);
+
+      expect(ergebnis.ok, isTrue);
+      expect(ergebnis.matchEnded, isTrue);
+      expect(ergebnis.isMatch, isFalse);
+      expect(ergebnis.alreadyMatched, isFalse);
       browser.dispose();
     });
   });
