@@ -51,56 +51,22 @@ void main() {
       'lib/screens/onboarding/settings_privacy_once_screen.dart',
     );
 
-    test('die Seite mit dem Geburtstags-Stil existiert', () {
-      expect(src.contains("questionKey: 'setupq.birthday'"), isTrue);
-    });
-
-    test('die Seite nutzt die GROSSE Vorschau', () {
-      // Gegenprobe zur Absicht: ohne `large: true` wäre es wieder die
-      // 128-px-Kachel, und der gemeldete Fehler bestände sich.
-      expect(src.contains('large: true'), isTrue);
-    });
-
-    test('die Vorschau wird NICHT in die Profilseite gepackt', () {
-      // Die Entscheidung war eine eigene Seite, nicht ein weiteres
-      // Feld auf der Profilseite.
-      final profileIdx = src.indexOf("questionKey: 'setupq.profile'");
-      final birthdayIdx = src.indexOf("questionKey: 'setupq.birthday'");
-      expect(profileIdx, greaterThan(-1));
-      expect(birthdayIdx, greaterThan(-1));
-      expect(birthdayIdx, greaterThan(profileIdx));
-    });
-
     test('die Seitenanzahl stimmt mit den Seiten ueberein', () {
-      // Zehn Seiten: Filter, Profil, Vorstellung, Geburtstag, Musik,
-      // Gewohnheiten, Datenschutz/Theme, Passkey, 2FA, Richtlinien.
-      // Stimmt eine der beiden Zahlen nicht, stimmt der Fortschritt nicht.
-      expect(src.contains('static const int _pageCount = 10;'), isTrue);
+      // KURZ-SETUP (11.12.2026): drei Seiten - Filter, Sicherheit,
+      // Richtlinien. Stimmt eine der beiden Zahlen nicht, stimmt die
+      // Fortschrittsanzeige nicht.
+      expect(src.contains('static const int _pageCount = 3;'), isTrue);
       final count = RegExp(r'questionKey:').allMatches(src).length;
-      expect(count, 10, reason: 'PageView braucht genau _pageCount Kinder');
+      expect(count, 3, reason: 'PageView braucht genau _pageCount Kinder');
     });
 
     test('die Passkey- und MFA-Sprungziele passen zur neuen Reihenfolge', () {
-      // Zwei neue Seiten (Geburtstag, Musik) schieben beide Ziele um zwei.
-      // Ein alter Zielindex würde den Nutzer auf die 2FA-Seite statt auf
-      // den Passkey schicken.
-      expect(src.contains('jumpToPage(7); // Passkey-Seite'), isTrue);
-      expect(src.contains('jumpToPage(8); // 2FA-Seite'), isTrue);
-      expect(src.contains('jumpToPage(5); // Passkey-Seite'), isFalse);
-      expect(src.contains('jumpToPage(6); // 2FA-Seite'), isFalse);
-    });
-
-    test('der Geburtstags-Stil wird serverseitig gespeichert', () {
-      // Nur lokal gespeichert wär nach dem Neustart weg - dasselbe
-      // Muster wie beim fehlenden Profilbild-Write.
-      expect(src.contains("'birthday_style': _birthdayStyle"), isTrue);
-    });
-
-    test('der Stil wird auch beim Abschluss gesichert', () {
-      // Wer auf der Stilauswahl "Weiter" nicht tippt und stattdessen
-      // über den Security-Nudge abschliesst, darf den Stil nicht
-      // verlieren.
-      expect(src.contains('await _saveBirthdayStyle();'), isTrue);
+      // Passkey und 2FA stehen gemeinsam auf der Sicherheits-Seite
+      // (Seite 2). Ein alter Zielindex würde den Nutzer ins Leere
+      // schicken.
+      expect(src.contains('jumpToPage(1); // Sicherheits-Seite'), isTrue);
+      expect(src.contains('jumpToPage(7);'), isFalse);
+      expect(src.contains('jumpToPage(8);'), isFalse);
     });
   });
 
@@ -141,31 +107,31 @@ void main() {
   });
 
   group('Musik-Schluessel (Slugs, keine Labels)', () {
-    final setupSrc = liesQuelltext(
-      'lib/screens/onboarding/settings_privacy_once_screen.dart',
+    // KURZ-SETUP (11.12.2026): Die Musik-Seite der Einrichtung ist
+    // entfallen - der Musik-Geschmack wird im Profil-Edit gepflegt.
+    // Die Wache gegen alte Labels wandert mit: `presetMusicGenres`
+    // sind deutsche Labels, die das Matching nicht erkennt.
+    final profilAufbau = liesQuelltext(
+      'lib/screens/profile/parts/profileditaufbau.dart',
+    );
+    final profilSpeichern = liesQuelltext(
+      'lib/screens/profile/parts/profileditspeichern.dart',
     );
 
-    test('die Musik-Seite existiert', () {
-      expect(setupSrc.contains("questionKey: 'setupq.music'"), isTrue);
+    test('das Musik-Widget steht im Profil-Edit', () {
+      expect(profilAufbau.contains('MusicTasteEditor'), isTrue);
     });
 
-    test('sie benutzt das Slug-Widget, nicht die alten Labels', () {
+    test('es benutzt das Slug-Widget, nicht die alten Labels', () {
       // Gegenprobe zur Absicht: `presetMusicGenres` sind deutsche
       // Labels. Die wanderten ungefiltert nach profiles.music_liked,
       // wo das Matching Slugs erwartet - die Angabe wirkte dann nicht.
-      expect(setupSrc.contains('MusicTasteEditor'), isTrue);
-      expect(setupSrc.contains('presetMusicGenres'), isFalse);
+      expect(profilAufbau.contains('presetMusicGenres'), isFalse);
     });
 
     test('Lied und Band werden serverseitig gespeichert', () {
-      expect(setupSrc.contains("'favorite_song': song"), isTrue);
-      expect(setupSrc.contains("'favorite_band': band"), isTrue);
-    });
-
-    test('Musik wird auch beim Abschluss gesichert', () {
-      // Wer nicht auf "Weiter" tippt und über den Security-Nudge
-      // abschliesst, darf den Geschmack nicht verlieren.
-      expect(setupSrc.contains('await _saveMusicTaste();'), isTrue);
+      expect(profilSpeichern.contains("'favorite_song'"), isTrue);
+      expect(profilSpeichern.contains("'favorite_band'"), isTrue);
     });
   });
 }

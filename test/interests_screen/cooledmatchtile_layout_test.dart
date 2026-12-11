@@ -170,6 +170,11 @@ void main() {
       final context = tester.element(find.text('Mara'));
       final label = L10n.t(context, 'interests.resparkBtn');
 
+      // Sichtbar machen: der Persönlichkeits-Nudge über den Listen kann
+      // die Kachel unter die Falz schieben (Kurz-Setup 11.12.2026) - die
+      // Liste scrollt im echten App-Betrieb, der Test muss es auch tun.
+      await tester.ensureVisible(find.text(label));
+      await tester.pump();
       await tester.tap(find.text(label));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));

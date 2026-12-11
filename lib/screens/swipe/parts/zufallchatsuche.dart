@@ -89,7 +89,7 @@ extension _ZufallChatSuche on _RandomChatScreenState {
 
     // GEMEINSAME INTERESSEN (Nutzerwunsch 11.12.2026): "herausfinden,
     // was so die gemeinsamen Interessen sind". Angezeigt wird NUR die
-    // Ueberschneidung - die einseitigen Interessen des Partners bleiben
+    // Überschneidung - die einseitigen Interessen des Partners bleiben
     // sein eigenes Ding (Datenschutz).
     if (mounted) {
       final eigene = ref.read(profileProvider).interests.toSet();

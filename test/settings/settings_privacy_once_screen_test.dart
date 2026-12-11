@@ -268,7 +268,7 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.text(L10n.tWithoutContext('setupq.passkey')), findsOneWidget);
       expect(find.text('Schritt 2 von 3'), findsOneWidget);
-      // Und es gibt jetzt einen Zurueck-Knopf in der Kopfzeile.
+      // Und es gibt jetzt einen Zurück-Knopf in der Kopfzeile.
       expect(
         find.byTooltip(L10n.tWithoutContext('common.back')),
         findsOneWidget,
