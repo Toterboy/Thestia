@@ -151,21 +151,30 @@ class _BugReportScreenState extends ConsumerState<BugReportScreen> {
 
     if (!hasValidExtension) return false;
 
-    final mime = _detectMimeType(bytes, lower);
+    final mime = _detectMimeType(bytes);
     return mime == 'image/jpeg' || mime == 'image/png';
   }
 
-  String _detectMimeType(Uint8List bytes, String lowerFilename) {
-    if (lowerFilename.endsWith('.png')) return 'image/png';
+  String _detectMimeType(Uint8List bytes) {
+    // BEFUND (Security-Audit Teil 3): die Endung .png umging die Prüfung
+    // und der PNG-Check suchte "PNG" irgendwo in 12 Bytes. Jetzt zählen
+    // nur die Magic Bytes - die Endung ist Beiwerk.
     if (bytes.length >= 4 &&
         bytes[0] == 0xFF &&
         bytes[1] == 0xD8 &&
         bytes[2] == 0xFF) {
       return 'image/jpeg';
     }
-    if (bytes.length >= 12) {
-      final signature = String.fromCharCodes(bytes.sublist(0, 12));
-      if (signature.contains('PNG')) return 'image/png';
+    if (bytes.length >= 8 &&
+        bytes[0] == 0x89 &&
+        bytes[1] == 0x50 &&
+        bytes[2] == 0x4E &&
+        bytes[3] == 0x47 &&
+        bytes[4] == 0x0D &&
+        bytes[5] == 0x0A &&
+        bytes[6] == 0x1A &&
+        bytes[7] == 0x0A) {
+      return 'image/png';
     }
     return 'application/octet-stream';
   }
@@ -181,7 +190,9 @@ class _BugReportScreenState extends ConsumerState<BugReportScreen> {
     // bedienbar noch flüssig.
     try {
       final compressed = await compute(_compressImageTask, bytes);
-      return Uint8List.fromList(compressed);
+      // Ein nicht dekodierbares Bild liefert null - der Aufrufer meldet
+      // dann einen Fehlschlag statt eines leeren Anhangs.
+      return compressed == null ? null : Uint8List.fromList(compressed);
     } catch (_) {
       return null;
     }
@@ -191,9 +202,12 @@ class _BugReportScreenState extends ConsumerState<BugReportScreen> {
   ///
   /// Top-Level-Funktion: compute() braucht eine Funktion, die nicht auf
   /// den Zustand der Klasse zugreift.
-  static Uint8List _compressImageTask(Uint8List bytes) {
+  static Uint8List? _compressImageTask(Uint8List bytes) {
     final image = img.decodeImage(bytes);
-    if (image == null) return Uint8List(0);
+    // BEFUND (Security-Audit Teil 3): vorher lieferte ein
+    // nicht dekodierbares Bild eine LEERE Liste - daraus wurde ein leerer
+    // Anhang statt ein Fehlschlag.
+    if (image == null) return null;
 
     final resized = img.copyResize(
       image,

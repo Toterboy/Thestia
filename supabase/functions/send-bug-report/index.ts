@@ -195,6 +195,23 @@ serve(async (req) => {
       })
       .filter((a) => a.content.length > 0);
 
+    // Reihenfolge (BEFUND, Security-Audit Teil 3): erst die Größe,
+    // dann der Inhalt. Vorher dekodierte pruefeAufBild jeden Anhang
+    // komplett aus Base64 - erst DANACH fielen zu grosse Anhänge auf.
+    // Fünf Riesen-Base64-Blöcke belasteten so den Speicher des
+    // Isolats, bevor die Grenze griff (report-image prüft zuerst).
+    if (attachments.some((a) => a.content.length > MAX_ATTACHMENT_BASE64)) {
+      return new Response(JSON.stringify({ error: "Ein Bild überschreitet 2 MB." }), {
+        status: 413, headers: { "Content-Type": "application/json" },
+      });
+    }
+    const totalSize = attachments.reduce((sum, a) => sum + a.content.length, 0);
+    if (totalSize > MAX_TOTAL_BASE64) {
+      return new Response(JSON.stringify({ error: "Anhänge überschreiten insgesamt 8 MB." }), {
+        status: 413, headers: { "Content-Type": "application/json" },
+      });
+    }
+
     // BEFUND 04.11.2026: Die Anhaenge wurden nur nach Groesse
     // geprueft. Jeder Byte-Haufen konnte als "Screenshot" an die
     // Support-Mail des Betreibers gehen - auch ein Skript oder eine
@@ -214,19 +231,6 @@ serve(async (req) => {
       }
       a.name = `screenshot${endungFuer(typ)}`;
     }
-
-    if (attachments.some((a) => a.content.length > MAX_ATTACHMENT_BASE64)) {
-      return new Response(JSON.stringify({ error: "Ein Bild überschreitet 2 MB." }), {
-        status: 413, headers: { "Content-Type": "application/json" },
-      });
-    }
-    const totalSize = attachments.reduce((sum, a) => sum + a.content.length, 0);
-    if (totalSize > MAX_TOTAL_BASE64) {
-      return new Response(JSON.stringify({ error: "Anhänge überschreiten insgesamt 8 MB." }), {
-        status: 413, headers: { "Content-Type": "application/json" },
-      });
-    }
-
     // HTML-escaped Werte (gegen Stored XSS)
     const description = escapeHtml(descriptionRaw.trim());
     const deviceInfo = escapeHtml(deviceInfoRaw.trim());

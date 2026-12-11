@@ -52,6 +52,14 @@ function atobSafe(b64: string): Uint8Array | null {
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** Prüft die MP4-Magic Bytes ('ftyp'/'moov' nach der Box-Länge). */
+function istMp4(buf: ArrayBuffer): boolean {
+  const bytes = new Uint8Array(buf);
+  if (bytes.length < 12) return false;
+  const box = String.fromCharCode(bytes[4], bytes[5], bytes[6], bytes[7]);
+  return box === "ftyp" || box === "moov";
+}
+
 // Kurze Lebensdauer: Der Admin schaut das Video unmittelbar an.
 const URL_EXPIRES_IN = 600;
 
@@ -218,6 +226,17 @@ serve(async (req) => {
     // Cron aus, bliebe dauerhaft Klartext-Ausweisvideo liegen. Zweite
     // Ebene: ein Server-Timer, der die Datei zusaetzlich nach 10
     // Minuten entfernt (best effort - der Cron bleibt die Hauptwache).
+    // BEFUND (Security-Audit Teil 3): Die entschlüsselte Vorschau wurde
+    // ohne Inhaltsprüfung als video/mp4 abgelegt - ein gepatchter Client
+    // kann jedes Nicht-Video verschlüsseln und einreichen. Jetzt werden
+    // die MP4-Magic Bytes verlangt.
+    if (!istMp4(plain)) {
+      return new Response(
+        JSON.stringify({ error: "Video nicht abspielbar" }),
+        { status: 415, headers: { "Content-Type": "application/json" } },
+      );
+    }
+
     const previewPath = `${targetUserId}/preview.mp4`;
     const { error: uploadError } = await supabaseAdmin.storage
       .from("verification-videos")

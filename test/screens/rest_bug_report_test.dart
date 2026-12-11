@@ -342,26 +342,31 @@ void main() {
       );
     });
 
-    testWidgets('eine Datei ohne Bild bleibt als leere Vorschau hängen', (
+    testWidgets('eine Datei ohne Bild wird abgewiesen und gemeldet', (
       tester,
     ) async {
-      // BEFUND (01.12.2026): Findet der Decoder KEIN Bild (hier: eine
-      // .png-Datei mit Signatur, aber ohne Inhalt), liefert die
-      // Aufbereitung LEERE Bytes - und die werden angehängt. Die
-      // Vorschau kann sie nicht darstellen und meldet beim Zeichnen
-      // "Invalid image data". Der Bildschirm fängt das nicht ab - der
-      // Test sammelt den Framework-Fehler deshalb hier ein.
+      // BEFUND (Security-Audit Teil 3): Früher lieferte die Aufbereitung
+      // bei nicht dekodierbaren Bytes LEERE Bytes - daraus wurde ein
+      // leerer Anhang, die Vorschau meldete beim Zeichnen
+      // "Invalid image data" und der Nutzer sah ein Rätsel. Jetzt ist
+      // das fail-closed wie bei allen anderen Aufbereitungsfehlern:
+      // nichts angehängt, und der Nutzer erfährt es.
       await zeige(tester);
       await bildAnhaengen(tester, kaputtPfad);
 
+      expect(tester.takeException(), isNull);
       expect(
-        find.text(L10n.tWithoutContext('bug.preview')),
+        find.text(L10n.tWithoutContext('bugreport.prepareFailed')),
         findsOneWidget,
         reason:
-            'Der Anhang bleibt sichtbar - der Nutzer kann ihn '
-            'wenigstens wieder entfernen.',
+            'Eine Datei ohne dekodierbares Bild wird nicht angehängt - '
+            'und das wird gesagt.',
       );
-      expect(tester.takeException(), isNotNull);
+      expect(
+        find.text(L10n.tWithoutContext('bug.preview')),
+        findsNothing,
+        reason: 'Kein leerer Anhang, der beim Zeichnen stürzt.',
+      );
     });
   });
 
