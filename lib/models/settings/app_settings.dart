@@ -39,6 +39,18 @@ class AppSettings {
   /// Einmalige Settings/Privacy nach Registrierung abgeschlossen?
   final bool oneTimeSettingsCompleted;
 
+  /// Einrichtung vorzeitig verlassen ("später fortsetzen")?
+  ///
+  /// UX-BEFUND (08.12.2026): "Abbrechen" führte zurück in die
+  /// Einrichtung - eine Sackgasse. Mit diesem Flag lässt der Router den
+  /// Ausstieg zu; fortgesetzt werden kann die Einrichtung über die
+  /// Einstellungen ("Einrichtung fortsetzen").
+  final bool setupSpaeter;
+
+  /// Der Sicherheits-Nudge (Passkey/2FA vor dem Abschluss) wurde mit
+  /// "Nicht erneut fragen" weggedrückt.
+  final bool setupNudgeDismissed;
+
   /// Community Richtlinien akzeptiert?
   final bool communityGuidelinesAccepted;
 
@@ -354,6 +366,8 @@ class AppSettings {
     this.ageRangeMax = 65,
     this.personalityTestCompleted = false,
     this.oneTimeSettingsCompleted = false,
+    this.setupSpaeter = false,
+    this.setupNudgeDismissed = false,
     this.communityGuidelinesAccepted = false,
     this.onboardingDone = false,
     this.introSeen = false,
@@ -443,6 +457,8 @@ class AppSettings {
           boolOf(json, ['personalityTestCompleted']) ?? false,
       oneTimeSettingsCompleted:
           boolOf(json, ['oneTimeSettingsCompleted']) ?? false,
+      setupSpaeter: boolOf(json, ['setupSpaeter']) ?? false,
+      setupNudgeDismissed: boolOf(json, ['setupNudgeDismissed']) ?? false,
       communityGuidelinesAccepted:
           boolOf(json, ['communityGuidelinesAccepted']) ?? false,
       onboardingDone: boolOf(json, ['onboardingDone']) ?? false,
@@ -534,6 +550,8 @@ class AppSettings {
     'ageRangeMax': ageRangeMax,
     'personalityTestCompleted': personalityTestCompleted,
     'oneTimeSettingsCompleted': oneTimeSettingsCompleted,
+    'setupSpaeter': setupSpaeter,
+    'setupNudgeDismissed': setupNudgeDismissed,
     'communityGuidelinesAccepted': communityGuidelinesAccepted,
     'onboardingDone': onboardingDone,
     'introSeen': introSeen,
@@ -617,6 +635,8 @@ class AppSettings {
     int? ageRangeMax,
     bool? personalityTestCompleted,
     bool? oneTimeSettingsCompleted,
+    bool? setupSpaeter,
+    bool? setupNudgeDismissed,
     bool? communityGuidelinesAccepted,
     bool? onboardingDone,
     bool? introSeen,
@@ -680,6 +700,8 @@ class AppSettings {
           personalityTestCompleted ?? this.personalityTestCompleted,
       oneTimeSettingsCompleted:
           oneTimeSettingsCompleted ?? this.oneTimeSettingsCompleted,
+      setupSpaeter: setupSpaeter ?? this.setupSpaeter,
+      setupNudgeDismissed: setupNudgeDismissed ?? this.setupNudgeDismissed,
       communityGuidelinesAccepted:
           communityGuidelinesAccepted ?? this.communityGuidelinesAccepted,
       onboardingDone: onboardingDone ?? this.onboardingDone,

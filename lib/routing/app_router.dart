@@ -409,8 +409,15 @@ Future<String?> umleitung(Ref ref, String pfad) async {
   final flagsKnown = ref.read(setupFlagsKnownProvider);
   final freshRegistration =
       ref.read(pendingVerificationCredentialsProvider) != null;
+  // UX-BEFUND (08.12.2026): "Abbrechen" in der Einrichtung führte
+  // zurück in die Einrichtung - eine Sackgasse. Wer die Einrichtung
+  // verlässt (Flag setupSpaeter), wird nicht mehr hineingeZWUNGEN;
+  // fortsetzen kann er sie über die Einstellungen ("Einrichtung
+  // fortsetzen"), die das Flag zurücksetzt.
   final enforceSetup =
-      !settings.onboardingDone && (flagsKnown || freshRegistration);
+      !settings.onboardingDone &&
+      !settings.setupSpaeter &&
+      (flagsKnown || freshRegistration);
 
   // Schritt 1 vor dem eigentlichen Setup (NUTZERWUNSCH 30.10.2026):
   // Sicherheits-Aufklärung. Sie gilt nur für Konten, deren Setup noch

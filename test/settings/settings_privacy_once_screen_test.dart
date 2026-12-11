@@ -300,25 +300,22 @@ void main() {
       );
     });
 
-    testWidgets('ohne Bio geht es nicht weiter', (tester) async {
+    testWidgets('ohne Bio geht es weiter', (tester) async {
+      // UX-BEFUND (08.12.2026): Bio war Pflicht und blockierte
+      // "Weiter" - ein Abschrecken für alle, die erst einmal
+      // reinschauen wollen. Jetzt freiwillig (der Hinweis steht als
+      // Hilfe am Feld).
       await zeigeScreen(tester);
       await weiter(tester);
 
-      // Die Bio ist leer - der Bildschirm muss nachfragen.
+      // Die Bio ist leer - weiter geht es trotzdem.
       await weiter(tester);
 
-      expect(
-        find.text(L10n.tWithoutContext('setup.hintBio')),
-        findsOneWidget,
-        reason:
-            'Ohne Bio darf die Einrichtung nicht weitergehen - sonst '
-            'entsteht ein leeres Profil.',
-      );
-      // Der Schritt ist nicht gewechselt.
-      expect(find.text('Schritt 2 von 10'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      expect(find.text('Schritt 3 von 10'), findsOneWidget);
     });
 
-    testWidgets('ohne Interesse geht es nicht weiter', (tester) async {
+    testWidgets('ohne Interesse geht es weiter', (tester) async {
       await zeigeScreen(tester);
       await weiter(tester);
 
@@ -330,14 +327,8 @@ void main() {
       await pumpFrames(tester);
       await weiter(tester);
 
-      expect(
-        find.text(L10n.tWithoutContext('setup.hintInterests')),
-        findsOneWidget,
-        reason:
-            'Ohne Interesse bleibt das Profil leer - das Matching laeuft '
-            'sonst ins Leere.',
-      );
-      expect(find.text('Schritt 2 von 10'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      expect(find.text('Schritt 3 von 10'), findsOneWidget);
     });
 
     testWidgets('mit Bio und Interesse geht es weiter', (tester) async {

@@ -495,6 +495,21 @@ void main() {
             'Zurueckgehen verloren.',
       );
 
+      // Das "Foto entfernt - Zurück"-SnackBar (UX-Befund 08.12.2026)
+      // wegräumen, bevor gespeichert wird - es liegt über den unteren
+      // Knöpfen. Der Messenger hält eine Warteschlange, deshalb wird
+      // die ganze Liste geleert und nicht nur gewartet.
+      final messenger = ScaffoldMessenger.of(
+        tester.element(find.byType(Scaffold)),
+      );
+      messenger.clearSnackBars();
+      await tester.pumpAndSettle();
+      expect(
+        find.byType(SnackBar),
+        findsNothing,
+        reason: 'Das Hinweis-Snackbar muss weg sein, bevor gespeichert wird.',
+      );
+
       await scrolleZumSpeichern(tester);
       await tester.tap(find.text('Speichern').last);
       await pumpFrames(tester);

@@ -273,14 +273,17 @@ void main() {
       );
     });
 
-    testWidgets('"Abbrechen" führt zur Startseite', (tester) async {
+    testWidgets('"Später fortsetzen" führt zur Startseite', (tester) async {
       await zeigeEinrichtung(tester);
 
       await tester.binding.handlePopRoute();
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
-      await tester.tap(find.text(L10n.tWithoutContext('common.cancel')));
+      // UX-BEFUND (08.12.2026): Der Ausstieg heißt jetzt "Später
+      // fortsetzen" - er ist KEINE Sackgasse mehr (der Router lässt
+      // durch, die Einrichtung bleibt in den Einstellungen erreichbar).
+      await tester.tap(find.text(L10n.tWithoutContext('setup.abortLater')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
 

@@ -68,6 +68,9 @@ const Map<String, Map<String, String>> stringsEinstellungen = {
     'settings.codeInvalid': 'Ungültiger oder abgelaufener Code.',
     'settings.colors': 'Farbwelt',
     'settings.communityRules': 'Community Regeln',
+    'settings.resumeSetup': 'Einrichtung fortsetzen',
+    'settings.resumeSetupSub':
+        'Die Schritte nachholen, die du übersprungen hast.',
     'settings.communityRulesSub': 'Respektvoller Umgang & Verhaltensregeln',
     'settings.communitySafety': 'Community & Sicherheit',
     'settings.delete': 'Löschen',
@@ -231,6 +234,7 @@ const Map<String, Map<String, String>> stringsEinstellungen = {
         'Möchtest du die Einrichtung wirklich abbrechen? Deine Angaben '
         'aus den abgeschlossenen Schritten werden gespeichert.',
     'setup.abortContinue': 'Weiter machen',
+    'setup.abortLater': 'Später fortsetzen',
     'setup.appbarTitle': 'Einstellungen & Privatsphäre',
     'setup.birthdaySub':
         'Einmal im Jahr, an einem einzigen Tag. Wähle eine Richtung.',
@@ -239,8 +243,10 @@ const Map<String, Map<String, String>> stringsEinstellungen = {
         'Hinweis: Der Einrichtungs-Stand konnte nicht auf dem Server '
         'gesichert werden. Die Einrichtung erscheint beim nächsten Login '
         'möglicherweise erneut.',
-    'setup.hintBio': 'Bitte schreibe eine kurze Bio (Über mich).',
-    'setup.hintInterests': 'Bitte wähle mindestens ein Interesse.',
+    'setup.hintBio':
+        'Eine kurze Bio (Über mich) hilft anderen, dich kennenzulernen.',
+    'setup.hintInterests':
+        'Ein paar Interessen helfen dem Matching - du kannst sie später ergänzen.',
     'setup.locationDetectFail':
         'Standort konnte nicht ermittelt werden. Bitte gib ihn manuell ein '
         'oder erlaube den Zugriff.',
@@ -267,6 +273,7 @@ const Map<String, Map<String, String>> stringsEinstellungen = {
     'setup.nudgeMfa': '2FA einrichten',
     'setup.nudgePasskey': 'Passkey einrichten',
     'setup.nudgeSkip': 'Trotzdem fortfahren',
+    'setup.nudgeDontAsk': 'Nicht erneut fragen',
     'setup.passkeyAlreadyThere': 'Passkey ist schon eingerichtet.',
     // Erst-Einrichtung als Interview (Thestia-Fragen-Bubbles)
     'setupq.visibility':
@@ -428,6 +435,8 @@ const Map<String, Map<String, String>> stringsEinstellungen = {
     'settings.codeInvalid': 'Invalid or expired code.',
     'settings.colors': 'Color scheme',
     'settings.communityRules': 'Community rules',
+    'settings.resumeSetup': 'Resume setup',
+    'settings.resumeSetupSub': 'Pick up the steps you skipped.',
     'settings.communityRulesSub': 'Respectful conduct & rules of behavior',
     'settings.communitySafety': 'Community & safety',
     'settings.delete': 'Delete',
@@ -582,14 +591,16 @@ const Map<String, Map<String, String>> stringsEinstellungen = {
         'Do you really want to cancel the setup? Your entries from the '
         'completed steps are saved.',
     'setup.abortContinue': 'Keep going',
+    'setup.abortLater': 'Finish later',
     'setup.appbarTitle': 'Settings & privacy',
     'setup.birthdaySub': 'Once a year, on a single day. Pick a direction.',
     'setup.filterSub': 'Who would you like to meet?',
     'setup.flagsWarn':
         'Note: The setup state could not be saved to the server. The setup '
         'may appear again on your next login.',
-    'setup.hintBio': 'Please write a short bio (about me).',
-    'setup.hintInterests': 'Please pick at least one interest.',
+    'setup.hintBio': 'A short bio (about me) helps others get to know you.',
+    'setup.hintInterests':
+        'A few interests help the matching - you can add more later.',
     'setup.locationDetectFail':
         'Location could not be detected. Please enter it manually or grant '
         'access.',
@@ -615,6 +626,7 @@ const Map<String, Map<String, String>> stringsEinstellungen = {
     'setup.nudgeMfa': 'Set up 2FA',
     'setup.nudgePasskey': 'Set up passkey',
     'setup.nudgeSkip': 'Continue anyway',
+    'setup.nudgeDontAsk': "Don't ask again",
     'setup.passkeyAlreadyThere': 'Passkey is already set up.',
     // One-time setup as interview (Thestia question bubbles)
     'setupq.visibility':

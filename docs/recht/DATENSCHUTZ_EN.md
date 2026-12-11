@@ -262,7 +262,7 @@ equivalent on iOS - there only the app's own keyboard helps. And in the
 fields that still use the system keyboard, that keyboard does see your
 text; it is only not allowed to learn from it. Visible text can also
 always be captured from the screen - the app's screenshot protection is
-what stands against that.
+what stands against that (on Android; iOS cannot prevent this).
 
 ### 3b-6. What others see in your profile (v0.10.2)
 

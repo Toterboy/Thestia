@@ -110,6 +110,22 @@ class FindYourMatchService {
     return null;
   }
 
+  /// Eigenen Like ZURÜCKZIEHEN (Undo direkt im Deck).
+  ///
+  /// UX-BEFUND (08.12.2026): "Skip ohne Undo, ein Tap" analog auch für
+  /// den Like - ein Fehl-Tap schickte einen Like raus. Der Weg ist
+  /// derselbe wie "Like zurückziehen" in den Interessen: die eigene
+  /// Like-Zeile verschwindet, die Gegenseite wird nicht benachrichtigt.
+  Future<void> withdrawLike(String targetUserId) async {
+    final userId = SupabaseService.currentUser?.id;
+    if (userId == null) return;
+    await _client
+        .from('likes')
+        .delete()
+        .eq('user_id', userId)
+        .eq('liked_user_id', targetUserId);
+  }
+
   /// Erhaltenen Like AUSBLENDEN - ohne die andere Person zu
   /// benachrichtigen.
   ///

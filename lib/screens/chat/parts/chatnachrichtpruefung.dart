@@ -25,6 +25,34 @@ extension _ChatNachrichtPruefung on _ChatDetailScreenState {
     );
   }
 
+  /// Der Hinweis "Nachricht löschen? Lange drücken." am Menüende.
+  ///
+  /// UX-BEFUND (08.12.2026): "Nachricht löschen nur per Long-Press -
+  /// unentdeckbar." Der Tipp steht am Ende des Drei-Punkt-Menüs: die
+  /// Aktionen behalten ihre Plätze, der Hinweis erscheint beim
+  /// Scrollen. (Er war zuerst in der Gesprächs-Gruppe - dort schob er
+  /// "Funke beenden" aus dem Bild.)
+  PopupMenuItem<String> _deleteHinweisEintrag() {
+    return PopupMenuItem(
+      enabled: false,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          children: [
+            const Icon(Icons.info_outline, size: 16),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                L10n.t(context, 'chat.deleteHint'),
+                style: const TextStyle(fontSize: 11),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   /// Öffnet die Einstellungen "Nachricht überdenken" für diesen Chat.
   Future<void> _zeigeNachrichtPruefEinstellungen() async {
     final match = _match;

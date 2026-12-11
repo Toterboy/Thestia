@@ -106,6 +106,7 @@ const Map<String, Map<String, String>> stringsBegegnungen = {
         'ein Foto sehen.',
     'match.editIntro': 'Meine Vorstellung bearbeiten',
     'match.empty': 'Aktuell gibt es keine neuen Vorstellungen.',
+    'match.skipped': 'Übersprungen',
     'match.emptyBekannt':
         'Geprüfte Konten mit Vorstellung erscheinen hier. Wer dir schon '
         'gefällt oder mit wem du schon einen Funken hast, taucht nicht '
@@ -310,6 +311,7 @@ const Map<String, Map<String, String>> stringsBegegnungen = {
         'a photo.',
     'match.editIntro': 'Edit my intro',
     'match.empty': 'There are no new intros right now.',
+    'match.skipped': 'Skipped',
     'match.emptyBekannt':
         'Verified profiles with an intro appear here. Anyone you already '
         'like or already have a spark with will not come back.',

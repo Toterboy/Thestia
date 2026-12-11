@@ -67,10 +67,32 @@ class FindYourMatchNotifier extends StateNotifier<List<UserProfile>> {
     }
   }
 
+  /// Zuletzt übersprungener Kandidat (für "Zurück").
+  UserProfile? _zuletztUebersprungen;
+
   /// Überspringt den aktuellen Kandidaten (rein lokal).
+  ///
+  /// UX-BEFUND (08.12.2026): "Skip ohne Undo, ein Tap" - ein Fehl-Tap
+  /// löschte die Person ohne Rückfrage. Der Übersprungene bleibt für
+  /// [undoSkip] gemerkt.
   void skip() {
     if (state.isEmpty) return;
+    _zuletztUebersprungen = state.first;
     state = List.of(state)..removeAt(0);
+  }
+
+  /// Holt den zuletzt übersprungenen Kandidaten wieder nach vorn.
+  bool undoSkip() {
+    final kandidat = _zuletztUebersprungen;
+    if (kandidat == null) return false;
+    _zuletztUebersprungen = null;
+    state = [kandidat, ...state];
+    return true;
+  }
+
+  /// Stellt einen Kandidaten wieder her (Undo des Likes im Deck).
+  void restore(UserProfile kandidat) {
+    state = [kandidat, ...state];
   }
 }
 

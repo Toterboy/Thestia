@@ -152,6 +152,28 @@ class SettingsScreen extends ConsumerWidget {
           // auffindbar. Hier steht der Eintrag mit dem aktuellen
           // Status, der Weg fährt in den Elternbereich.
           const _GuardianSettingsEntry(),
+          // EINRICHTUNG FORTSETZEN (UX-Befund 08.12.2026): Wer die
+          // Einrichtung "später" verlassen hat, findet hier den Weg
+          // zurück - sonst wäre der Ausstieg einseitig.
+          if (ref.watch(settingsProvider).setupSpaeter &&
+              !ref.watch(settingsProvider).oneTimeSettingsCompleted) ...[
+            _SectionTitle(L10n.t(context, 'settings.resumeSetup')),
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.playlist_add_check),
+                title: Text(L10n.t(context, 'settings.resumeSetup')),
+                subtitle: Text(L10n.t(context, 'settings.resumeSetupSub')),
+                trailing: const Icon(Icons.chevron_right),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                onTap: () async {
+                  await ref.read(settingsProvider.notifier).resumeSetup();
+                  if (context.mounted) {
+                    context.go(AppRoutes.settingsPrivacyOnce);
+                  }
+                },
+              ),
+            ),
+          ],
           _SectionTitle(L10n.t(context, 'settings.communitySafety')),
           Card(
             child: Padding(

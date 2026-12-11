@@ -3,13 +3,13 @@
 // ANLASS (30.11.2026): Die Coverage-Messung zeigte für
 // lib/screens/profile/parts/profileditbilder.dart 55 offene Zeilen. Der
 // NSFW-Dialog ist geprüft (der bisherige Test), aber drei Wege nicht:
-//   * das Bild, das DIE PRÜFUNG BESTANDEN hat (der OK-Dialog),
+//   * das Bild, das DIE PRÜFUNG BESTANDEN hat (der OK-Hinweis),
 //   * das ZUSÄTZLICHE Bild (die Slots 1 und 2),
 //   * der Fehlerfall (die Auswahl schlägt fehl).
 //
 // WAS HIER GEPRÜFT WIRD:
-//   * ein bestandenes Bild wird angenommen (der OK-Dialog erscheint und
-//     kann bestätigt werden - das Bild wird nicht hochgeladen, bevor
+//   * ein bestandenes Bild wird angenommen (der OK-Hinweis erscheint
+//     als SnackBar - das Bild wird nicht hochgeladen, bevor
 //     der Nutzer speichert),
 //   * das zusätzliche Bild landet im richtigen Slot,
 //   * ein Fehler bei der Auswahl wird dem Nutzer gesagt (nicht
@@ -120,7 +120,7 @@ void main() {
   }
 
   group('Ein bestandenes Bild', () {
-    testWidgets('der OK-Dialog erscheint und das Bild wird angenommen', (
+    testWidgets('der OK-Hinweis erscheint und das Bild wird angenommen', (
       tester,
     ) async {
       final pfad = legeDatei();
@@ -134,29 +134,20 @@ void main() {
       await profileEditScreenPump(tester, profileEditScreenProfil);
       await tippe(tester, find.byIcon(Icons.camera_alt).first);
 
+      // UX-BEFUND (08.12.2026): "Bagatell-Dialog nach JEDEM Foto-Check" -
+      // ein Modal-Dialog zum Wegtippen für eine Selbstverständlichkeit.
+      // Jetzt eine SnackBar, die von selbst verschwindet.
       expect(tester.takeException(), isNull);
       expect(
-        find.byType(AlertDialog),
+        find.byType(SnackBar),
         findsOneWidget,
         reason:
             'Nach der Prüfung muss der Nutzer eine Rückmeldung bekommen - '
             'sonst weiß er nicht, ob das Bild durch ist.',
       );
       expect(
-        find.text(L10n.tWithoutContext('profile.edit.photoOkTitle')),
+        find.text(L10n.tWithoutContext('profile.edit.photoOkBody')),
         findsOneWidget,
-      );
-
-      // Und der Dialog lässt sich bestätigen.
-      await tester.tap(
-        find.text(L10n.tWithoutContext('profile.edit.photoOkBtn')),
-      );
-      await pumpFrames(tester);
-
-      expect(
-        find.byType(AlertDialog),
-        findsNothing,
-        reason: 'Nach dem Bestätigen ist der Dialog weg.',
       );
 
       await aufraeumen(tester);

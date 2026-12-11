@@ -447,6 +447,9 @@ extension _ChatDetailScreenBuild on _ChatDetailScreenState {
                   contentPadding: EdgeInsets.zero,
                 ),
               ),
+              // UX-BEFUND (08.12.2026): der Löschen-Hinweis am Menüende
+              // (langes Drücken zum Löschen war unentdeckbar).
+              _deleteHinweisEintrag(),
             ],
           ),
         ],

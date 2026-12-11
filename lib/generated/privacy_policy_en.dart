@@ -511,7 +511,7 @@ const List<PrivacyBlock> kPrivacyPolicyEn = <PrivacyBlock>[
   ),
   PrivacyBlock(
     'p',
-    '**What this is not:** The Android switch against learning has no equivalent on iOS - there only the app\'s own keyboard helps. And in the fields that still use the system keyboard, that keyboard does see your text; it is only not allowed to learn from it. Visible text can also always be captured from the screen - the app\'s screenshot protection is what stands against that.',
+    '**What this is not:** The Android switch against learning has no equivalent on iOS - there only the app\'s own keyboard helps. And in the fields that still use the system keyboard, that keyboard does see your text; it is only not allowed to learn from it. Visible text can also always be captured from the screen - the app\'s screenshot protection is what stands against that (on Android; iOS cannot prevent this).',
   ),
   PrivacyBlock('h3', '3b-6. What others see in your profile (v0.10.2)'),
   PrivacyBlock(

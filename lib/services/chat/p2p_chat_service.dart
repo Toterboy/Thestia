@@ -1,13 +1,16 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
+import 'package:hive/hive.dart';
 
 import 'package:thestia/services/chat/prekey_service.dart';
 import 'package:thestia/services/chat/nachrichtenteilung.dart';
 import 'package:thestia/services/chat/signal_envelope.dart';
 import 'package:thestia/services/chat/webrtc_service.dart';
+import 'package:thestia/services/storage/secure_hive.dart';
 
 /// Ein gepufferter Binäreingang (Daten + Inhaltstyp + Metadaten),
 /// mit dem Peer, von dem er kam (Punkt 9: die Verbindung kann
@@ -340,6 +343,15 @@ class P2PChatService {
   >
   _outbox = [];
   String? _outboxPeerId;
+
+  /// Persistente Outbox (B2-Rest, 09.12.2026): die Warteschlange lebte
+  /// nur im Speicher - "zwischengespeichert" überlebte keinen
+  /// App-Neustart, die Nachrichten waren still weg. Sie liegt jetzt in
+  /// einer verschlüsselten Box (SecureHive) und wird beim Start
+  /// wiederhergestellt. Der Peer steht beim Eintrag - beim
+  /// Peer-Wechsel verwirft [connect] ohnehin alles, damit nichts in den
+  /// falschen Chat läuft.
+  Box<String>? _outboxBox;
   late final StreamSubscription<RTCDataChannelState> _connSub;
 
   /// Anzahl wartender (noch nicht zugestellter) Nachrichten.
@@ -356,6 +368,80 @@ class P2PChatService {
     _flushFailures.clear();
     _ensureAttempts.clear();
     _ensureAttemptAt.clear();
+    unawaited(_persistOutbox());
+  }
+
+  /// Öffnet die verschlüsselte Box und stellt die Warteschlange wieder
+  /// her (beim App-Start, siehe [p2pChatServiceProvider]).
+  Future<void> restoreOutbox() async {
+    try {
+      _outboxBox = await SecureHive.instance.openBox<String>('p2p_outbox');
+      final box = _outboxBox;
+      if (box == null || box.isEmpty) return;
+      String? peer;
+      final items =
+          <
+            ({
+              String? text,
+              Uint8List? data,
+              String contentType,
+              Map<String, dynamic>? metadata,
+            })
+          >[];
+      for (final eintrag in box.values) {
+        final map = jsonDecode(eintrag) as Map<String, dynamic>;
+        peer ??= map['peerId'] as String?;
+        items.add((
+          text: map['text'] as String?,
+          data: map['data'] != null
+              ? base64Decode(map['data'] as String)
+              : null,
+          contentType:
+              (map['contentType'] as String?) ?? 'application/octet-stream',
+          metadata: map['metadata'] != null
+              ? Map<String, dynamic>.from(map['metadata'] as Map)
+              : null,
+        ));
+      }
+      if (items.isEmpty) return;
+      _outboxPeerId = peer;
+      _outbox.addAll(
+        items.length > _maxOutbox
+            ? items.sublist(items.length - _maxOutbox)
+            : items,
+      );
+      debugPrint('[P2P] Outbox wiederhergestellt (${_outbox.length} wartend).');
+    } catch (e) {
+      debugPrint('[P2P] Outbox-Wiederherstellung fehlgeschlagen: $e');
+    }
+  }
+
+  /// Schreibt die Warteschlange in die Box (verschlüsselt, JSON je
+  /// Eintrag). Bei leerer Warteschlange bleibt nur die leere Box.
+  /// Die Box öffnet sich bei Bedarf von selbst - der erste Eintrag
+  /// braucht keinen vorherigen [restoreOutbox]-Aufruf.
+  Future<void> _persistOutbox() async {
+    try {
+      final box = _outboxBox ??= await SecureHive.instance.openBox<String>(
+        'p2p_outbox',
+      );
+      await box.clear();
+      for (var i = 0; i < _outbox.length; i++) {
+        final item = _outbox[i];
+        await box.put(
+          i,
+          jsonEncode({
+            'peerId': _outboxPeerId,
+            if (item.text != null) 'text': item.text,
+            if (item.data != null) 'data': base64Encode(item.data!),
+            'contentType': item.contentType,
+            if (item.metadata != null) 'metadata': item.metadata,
+          }),
+        );
+      }
+    } catch (e) {
+      debugPrint('[P2P] Outbox-Persistenz fehlgeschlagen: $e');
+    }
   }
 
   /// Leert die TEXT-Outbox über einen alternativen Transport (Relay-
@@ -377,6 +463,7 @@ class P2PChatService {
       try {
         await send(item.text!);
         _outbox.removeAt(i);
+        unawaited(_persistOutbox());
       } catch (_) {
         break; // Relay gerade nicht erreichbar: später erneut.
       }
@@ -393,6 +480,7 @@ class P2PChatService {
     final idx = _outbox.indexWhere((e) => e.text == text);
     if (idx < 0) return false;
     _outbox.removeAt(idx);
+    unawaited(_persistOutbox());
     return true;
   }
 
@@ -411,6 +499,7 @@ class P2PChatService {
       contentType: contentType,
       metadata: metadata,
     ));
+    unawaited(_persistOutbox());
     debugPrint(
       '[P2P] DataChannel nicht offen - Nachricht in die Outbox '
       '(${_outbox.length} wartend).',
@@ -437,6 +526,7 @@ class P2PChatService {
         }
         _outbox.removeAt(0);
         _flushFailures.remove(identityHashCode(item));
+        unawaited(_persistOutbox());
       } on StateError {
         break; // Kanal wieder zu -> später erneut versuchen (behalten).
       } catch (e) {
@@ -453,6 +543,7 @@ class P2PChatService {
           );
           _outbox.removeAt(0);
           _flushFailures.remove(key);
+          unawaited(_persistOutbox());
         } else {
           _flushFailures[key] = fails;
           debugPrint(
@@ -500,6 +591,9 @@ class P2PChatService {
       _flushFailures.clear();
     }
     _outboxPeerId = peerId;
+    // Nach dem Peer-Wechsel gilt die Box als veraltet (die alten
+    // Einträge gehören in einen anderen Chat) - neu schreiben.
+    unawaited(_persistOutbox());
 
     // Bundle-Self-Heal (Fix "Partner bekommt 404"): Das eigene Bundle wird
     // nicht nur beim Login geprüft, sondern bei JEDEM connect(). Hintergrund:
@@ -632,6 +726,9 @@ final p2pChatServiceProvider = Provider<P2PChatService>((ref) {
     ref.watch(webRTCServiceProvider),
     ref.watch(preKeyServiceProvider),
   );
+  // Outbox beim Start wiederherstellen (B2-Rest, 09.12.2026):
+  // "zwischengespeichert" überlebt jetzt auch den App-Neustart.
+  unawaited(service.restoreOutbox());
   ref.onDispose(service.dispose);
   return service;
 });

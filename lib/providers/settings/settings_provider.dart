@@ -218,6 +218,29 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
     await _persist();
   }
 
+  /// Die Einrichtung wurde vorzeitig verlassen ("später fortsetzen").
+  ///
+  /// UX-BEFUND (08.12.2026): Der Router zwingt sonst in die
+  /// Einrichtung zurück - "Abbrechen" war eine Sackgasse. Über die
+  /// Einstellungen lässt sich die Einrichtung wieder aufnehmen
+  /// ([resumeSetup]).
+  Future<void> setupAufspaeter() async {
+    state = state.copyWith(setupSpaeter: true);
+    await _persist();
+  }
+
+  /// Nimmt die zurückgelegte Einrichtung wieder auf.
+  Future<void> resumeSetup() async {
+    state = state.copyWith(setupSpaeter: false);
+    await _persist();
+  }
+
+  /// Der Sicherheits-Nudge (Passkey/2FA) soll nicht erneut erscheinen.
+  Future<void> setSetupNudgeDismissed() async {
+    state = state.copyWith(setupNudgeDismissed: true);
+    await _persist();
+  }
+
   /// Markiert die Community-Richtlinien als akzeptiert.
   Future<void> acceptCommunityGuidelines() async {
     state = state.copyWith(communityGuidelinesAccepted: true);

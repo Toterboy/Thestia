@@ -24,9 +24,9 @@ extension _ProfilEditBilder on _ProfileEditScreenState {
       if (verdict == null) break; // Lokal nicht verfügbar -> normal hochladen.
 
       if (!verdict.isFlagged) {
-        // Bestanden -> kleines ✓-Popup, dann normal weiter.
+        // Bestanden -> kurzer ✓-Hinweis, dann normal weiter.
         if (!mounted) return null;
-        await _showPhotoOkDialog(context);
+        _showPhotoOkHinweis(context);
         break;
       }
 
@@ -113,7 +113,16 @@ extension _ProfilEditBilder on _ProfileEditScreenState {
   /// Markiert einen Slot zum Entfernen (vorhandenes Bild ODER pending
   /// Auswahl wird verworfen). Noch nicht am Server - passiert beim
   /// Speichern.
+  ///
+  /// UX-BEFUND (08.12.2026): "Foto entfernen ohne Rückfrage/Undo" -
+  /// ein Fehltipp ließ den Slot leer. Jetzt gibt es ein kurzes
+  /// "Zurück"-SnackBar, das den Zustand wiederherstellt.
   void _removePhoto(int slot) {
+    final stash = (
+      slot,
+      _pendingExtraBytes[slot] ?? (slot == 0 ? _pendingAvatarBytes : null),
+      slot == 0 ? _avatarBytesFuture : _extraBytesFutures[slot],
+    );
     _setzeState(() {
       _removedPhotoSlots.add(slot);
       _pendingExtraBytes.remove(slot);
@@ -122,6 +131,34 @@ extension _ProfilEditBilder on _ProfileEditScreenState {
         _avatarBytesFuture = null;
       } else {
         _extraBytesFutures.remove(slot);
+      }
+    });
+    _syncDirtyFlag();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(L10n.t(context, 'profile.edit.photoRemoved')),
+        behavior: SnackBarBehavior.floating,
+        duration: const Duration(seconds: 4),
+        action: SnackBarAction(
+          label: L10n.t(context, 'common.undo'),
+          onPressed: () => _restorePhoto(stash),
+        ),
+      ),
+    );
+  }
+
+  /// Stellt einen entfernten Slot wieder her (Undo des SnackBars).
+  void _restorePhoto((int, Uint8List?, Future<Uint8List?>?) stash) {
+    final (slot, bytes, future) = stash;
+    _setzeState(() {
+      _removedPhotoSlots.remove(slot);
+      if (slot == 0) {
+        _pendingAvatarBytes = bytes;
+        _avatarBytesFuture = future;
+      } else {
+        if (bytes != null) _pendingExtraBytes[slot] = bytes;
+        if (future != null) _extraBytesFutures[slot] = future;
       }
     });
     _syncDirtyFlag();
@@ -188,32 +225,31 @@ extension _ProfilEditBilder on _ProfileEditScreenState {
     );
   }
 
-  /// Kleines ✓-Popup nach bestandener lokaler Prüfung (v0.8.1).
-  Future<void> _showPhotoOkDialog(BuildContext context) {
-    return showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        icon: Icon(
-          Icons.check_circle,
-          color: Theme.of(ctx).colorScheme.primary,
-          size: 40,
-        ),
-        title: Row(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
+  /// Kurzer ✓-Hinweis nach bestandener lokaler Prüfung.
+  ///
+  /// UX-BEFUND (08.12.2026): "Bagatell-Dialog nach JEDEM Foto-Check" -
+  /// ein Modal-Dialog zum Wegtippen für eine Selbstverständlichkeit.
+  /// Jetzt eine SnackBar, die von selbst verschwindet. Das KI-Badge
+  /// bleibt als Teil des Inhalts (Transparenz: die Prüfung läuft über
+  /// ein Modell auf dem Gerät).
+  void _showPhotoOkHinweis(BuildContext context) {
+    final theme = Theme.of(context);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        behavior: SnackBarBehavior.floating,
+        duration: const Duration(seconds: 3),
+        content: Row(
           children: [
-            Flexible(child: Text(L10n.t(ctx, 'profile.edit.photoOkTitle'))),
+            Icon(
+              Icons.check_circle,
+              color: theme.colorScheme.primary,
+              size: 20,
+            ),
             const SizedBox(width: 8),
-            AiBadge(languageCode: L10n.localeOf(ctx).languageCode),
+            Expanded(child: Text(L10n.t(context, 'profile.edit.photoOkBody'))),
+            AiBadge(languageCode: L10n.localeOf(context).languageCode),
           ],
         ),
-        content: Text(L10n.t(ctx, 'profile.edit.photoOkBody')),
-        actions: [
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: Text(L10n.t(ctx, 'profile.edit.photoOkBtn')),
-          ),
-        ],
       ),
     );
   }

@@ -7,6 +7,7 @@ import 'package:thestia/providers/dating_hour/find_your_match_provider.dart';
 import 'package:thestia/providers/profile/profile_provider.dart';
 import 'package:thestia/services/server/supabase_database_service.dart';
 import 'package:thestia/services/auth/supabase_service.dart';
+import 'package:thestia/services/dating_hour/find_your_match_service.dart';
 import 'package:thestia/theme/app_theme.dart';
 import 'package:thestia/widgets/common/calm_loading.dart';
 import 'package:thestia/widgets/profile/intro_audio_player.dart';
@@ -189,6 +190,44 @@ class _FindYourMatchScreenState extends ConsumerState<FindYourMatchScreen> {
         content: Text(text),
         behavior: SnackBarBehavior.floating,
         duration: const Duration(seconds: 4),
+        // UX-BEFUND (08.12.2026): "Skip ohne Undo, ein Tap" - analog
+        // auch für den Like: ein Fehl-Tap lässt sich hier zurücknehmen
+        // (der Like wird beim Server gelöscht, die Gegenseite bekommt
+        // nichts mit). Bei einem Funke gibt es kein Zurück - dort ist
+        // mehr passiert als ein einzelner Like.
+        action: (ergebnis.ok && !ergebnis.isMatch && !ergebnis.alreadyMatched)
+            ? SnackBarAction(
+                label: L10n.t(context, 'common.undo'),
+                onPressed: () async {
+                  final notifier = ref.read(findYourMatchProvider.notifier);
+                  await ref
+                      .read(findYourMatchServiceProvider)
+                      .withdrawLike(profile.id);
+                  notifier.restore(profile);
+                },
+              )
+            : null,
+      ),
+    );
+  }
+
+  /// Überspringen mit "Zurück".
+  ///
+  /// UX-BEFUND (08.12.2026): "Skip im Deck ohne Undo, ein Tap" - ein
+  /// Fehl-Tap löschte die Person ohne Rückfrage.
+  void _skipMitUndo() {
+    final notifier = ref.read(findYourMatchProvider.notifier);
+    notifier.skip();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(L10n.t(context, 'match.skipped')),
+        behavior: SnackBarBehavior.floating,
+        duration: const Duration(seconds: 4),
+        action: SnackBarAction(
+          label: L10n.t(context, 'common.undo'),
+          onPressed: () => notifier.undoSkip(),
+        ),
       ),
     );
   }
@@ -597,7 +636,7 @@ class _FindYourMatchScreenState extends ConsumerState<FindYourMatchScreen> {
                           // Tooltip und Semantics - rot allein erklärt
                           // die Aktion nicht.
                           tooltip: L10n.t(context, 'common.skip'),
-                          onPressed: _liking ? null : notifier.skip,
+                          onPressed: _liking ? null : _skipMitUndo,
                           icon: const Icon(Icons.close),
                           style: IconButton.styleFrom(
                             backgroundColor: AppColors.nope,

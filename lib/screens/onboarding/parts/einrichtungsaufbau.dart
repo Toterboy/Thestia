@@ -100,7 +100,18 @@ extension _SettingsPrivacyOnceScreenBuild on _SettingsPrivacyOnceScreenState {
                   tooltip: L10n.t(context, 'common.back'),
                   onPressed: _prevPage,
                 )
-              : null,
+              : IconButton(
+                  // SICHTBARER AUSGANG (UX-Befund 08.12.2026): auf
+                  // Seite 1 gab es weder Zurück- noch Schließen-Symbol -
+                  // der einzige Weg war die System-Zurück-Geste.
+                  icon: const Icon(Icons.close),
+                  tooltip: L10n.t(context, 'setup.abortLater'),
+                  onPressed: () async {
+                    final router = GoRouter.of(context);
+                    final leave = await _onWillPop();
+                    if (leave && mounted) router.go(AppRoutes.home);
+                  },
+                ),
           automaticallyImplyLeading: false,
         ),
         body: SafeArea(
@@ -520,6 +531,10 @@ extension _SettingsPrivacyOnceScreenBuild on _SettingsPrivacyOnceScreenState {
                             decoration: InputDecoration(
                               labelText: L10n.t(context, 'setupp.bioLabel'),
                               hintText: L10n.t(context, 'setupp.bioHint'),
+                              // Freiwillig - der Hinweis motiviert,
+                              // statt "Weiter" zu blockieren
+                              // (UX-Befund 08.12.2026).
+                              helperText: L10n.t(context, 'setup.hintBio'),
                             ),
                           ),
                           const SizedBox(height: 12),
@@ -601,6 +616,18 @@ extension _SettingsPrivacyOnceScreenBuild on _SettingsPrivacyOnceScreenState {
                                 }),
                               );
                             }).toList(),
+                          ),
+                          const SizedBox(height: 8),
+                          // Freiwillig - der Hinweis motiviert, statt
+                          // "Weiter" zu blockieren (UX-Befund 08.12.2026).
+                          Text(
+                            L10n.t(context, 'setup.hintInterests'),
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurfaceVariant,
+                                ),
                           ),
                         ],
                       ),

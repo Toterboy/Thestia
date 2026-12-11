@@ -37,18 +37,13 @@ extension _EinrichtungNavigation on _SettingsPrivacyOnceScreenState {
   }
 
   void _nextPage() {
-    // Pflicht-Schritte (3 Profil, 4 Vorstellung): Grundangaben müssen
-    // erledigt sein, bevor weitergeblättert werden kann. Schritt 2
-    // (Filter) hat sinnvolle Defaults und ist damit immer gültig.
+    // PROFIL-SEITE: Bio und Interessen sind FREIWILLIG.
+    //
+    // UX-BEFUND (08.12.2026): Beide blockierten "Weiter" - ein
+    // Abschrecken für alle, die erst einmal reinschauen wollen. Die
+    // Hinweise stehen jetzt als Hilfe an den Feldern; was eingegeben
+    // wurde, wird gespeichert.
     if (_currentPage == _SettingsPrivacyOnceScreenState._profilePage) {
-      if (_bioCtrl.text.trim().isEmpty) {
-        _showStepHint(L10n.t(context, 'setup.hintBio'));
-        return;
-      }
-      if (_selectedInterests.isEmpty) {
-        _showStepHint(L10n.t(context, 'setup.hintInterests'));
-        return;
-      }
       unawaited(_saveProfileExtras());
     }
     if (_currentPage == _SettingsPrivacyOnceScreenState._introPage) {
@@ -111,12 +106,19 @@ extension _EinrichtungNavigation on _SettingsPrivacyOnceScreenState {
               ),
               TextButton(
                 onPressed: () => Navigator.of(ctx).pop(true),
-                child: Text(L10n.t(ctx, 'common.cancel')),
+                child: Text(L10n.t(ctx, 'setup.abortLater')),
               ),
             ],
           ),
         ) ??
         false;
+    if (leave) {
+      // UX-BEFUND (08.12.2026): "Abbrechen" war eine Sackgasse - der
+      // Router zwang zurück in die Einrichtung. Jetzt: echter Ausstieg
+      // ("später fortsetzen"); die Einrichtung bleibt über die
+      // Einstellungen erreichbar (dort wird das Flag zurückgesetzt).
+      await ref.read(settingsProvider.notifier).setupAufspaeter();
+    }
     return leave;
   }
 
@@ -136,11 +138,5 @@ extension _EinrichtungNavigation on _SettingsPrivacyOnceScreenState {
         curve: Curves.easeInOut,
       );
     }
-  }
-
-  void _showStepHint(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
-    );
   }
 }

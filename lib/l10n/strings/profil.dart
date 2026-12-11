@@ -134,8 +134,7 @@ const Map<String, Map<String, String>> stringsProfil = {
     'profile.edit.photoNsfwUnderstood': 'Verstanden',
     'profile.edit.photoNsfwVerdict': 'Lokaler Befund: {label} ({score} %).',
     'profile.edit.photoOkBody': 'Dein Bild ist okay und kann verwendet werden.',
-    'profile.edit.photoOkBtn': 'Weiter',
-    'profile.edit.photoOkTitle': 'Bild geprüft',
+    'profile.edit.photoRemoved': 'Foto entfernt',
     'profile.edit.photoUploadError': 'Fehler beim Hochladen: {error}',
     'profile.edit.radiusMinorHint':
         'In deinem Alter gilt höchstens 25 km Radius - oder nur Personen '
@@ -338,8 +337,7 @@ const Map<String, Map<String, String>> stringsProfil = {
     'profile.edit.photoNsfwUnderstood': 'Understood',
     'profile.edit.photoNsfwVerdict': 'Local verdict: {label} ({score} %).',
     'profile.edit.photoOkBody': 'Your image is fine and can be used.',
-    'profile.edit.photoOkBtn': 'Continue',
-    'profile.edit.photoOkTitle': 'Image checked',
+    'profile.edit.photoRemoved': 'Photo removed',
     'profile.edit.photoUploadError': 'Upload failed: {error}',
     'profile.edit.radiusMinorHint':
         'At your age, the radius is at most 25 km - or only people from '

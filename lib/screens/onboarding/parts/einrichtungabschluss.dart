@@ -251,35 +251,61 @@ extension _EinrichtungAbschluss on _SettingsPrivacyOnceScreenState {
       await _finish();
       return;
     }
+    // UX-BEFUND (08.12.2026): Wer den Nudge bewusst wegdrückt, soll
+    // ihn nicht beim nächsten Mal wieder vorgesetzt bekommen.
+    if (ref.read(settingsProvider).setupNudgeDismissed) {
+      await _finish();
+      return;
+    }
 
+    var nichtErneutFragen = false;
     final choice = await showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        icon: Icon(
-          Icons.shield_outlined,
-          color: Theme.of(ctx).colorScheme.primary,
-          size: 40,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          icon: Icon(
+            Icons.shield_outlined,
+            color: Theme.of(ctx).colorScheme.primary,
+            size: 40,
+          ),
+          title: Text(L10n.t(ctx, 'setup.nudgeTitle')),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(L10n.t(ctx, 'setup.nudgeBody')),
+              CheckboxListTile(
+                value: nichtErneutFragen,
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                title: Text(L10n.t(ctx, 'setup.nudgeDontAsk')),
+                onChanged: (v) =>
+                    setDialogState(() => nichtErneutFragen = v ?? false),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop('skip'),
+              child: Text(L10n.t(ctx, 'setup.nudgeSkip')),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop('mfa'),
+              child: Text(L10n.t(ctx, 'setup.nudgeMfa')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(ctx).pop('passkey'),
+              child: Text(L10n.t(ctx, 'setup.nudgePasskey')),
+            ),
+          ],
         ),
-        title: Text(L10n.t(ctx, 'setup.nudgeTitle')),
-        content: Text(L10n.t(ctx, 'setup.nudgeBody')),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop('skip'),
-            child: Text(L10n.t(ctx, 'setup.nudgeSkip')),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop('mfa'),
-            child: Text(L10n.t(ctx, 'setup.nudgeMfa')),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop('passkey'),
-            child: Text(L10n.t(ctx, 'setup.nudgePasskey')),
-          ),
-        ],
       ),
     );
 
     if (!mounted) return;
+    if (choice == 'skip' && nichtErneutFragen) {
+      await ref.read(settingsProvider.notifier).setSetupNudgeDismissed();
+    }
     switch (choice) {
       case 'passkey':
         // v0.10.0: Zwei neue Seiten (Geburtstag, Musik) sitzen vor
