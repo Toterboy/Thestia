@@ -1280,11 +1280,15 @@ check(has('passkey-assets/eltern.html',
 check(has('passkey-assets/en/eltern.html',
           'The link is valid for 24 hours'),
       'WEB: Die englische Fassung nennt 24 hours')
-check(has('passkey-assets/eltern-einstellungen.html',
-          'Der Link ist 24 Stunden lang'),
+check(has('passkey-assets/eltern-portal.js',
+          'Der Link ist 24 Stunden lang') and
+      has('passkey-assets/eltern-einstellungen.html',
+          '/eltern-portal.js'),
       'WEB: Das Elternportal meldet einen abgelaufenen Link nach 24 Stunden')
-check(has('passkey-assets/en/eltern-einstellungen.html',
-          'The link is valid for 24 hours'),
+check(has('passkey-assets/en/eltern-portal.js',
+          'The link is valid for 24 hours') and
+      has('passkey-assets/en/eltern-einstellungen.html',
+          '/eltern-portal.js'),
       'WEB: Das englische Elternportal meldet 24 hours')
 
 # Die Datenschutzerklärung (Quelle und erzeugte Seiten).

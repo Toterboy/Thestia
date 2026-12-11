@@ -136,11 +136,22 @@
                  Der Link aus der Recovery-E-Mail enthält Token im Fragment/
                  Query; AppDeepLinkPlugin (supabase_flutter) verarbeitet ihn
                  und meldet das passwordRecovery-Event. -->
+            <!-- SICHERHEIT (Security-Audit Teil 3): Der Filter ist auf die
+                 ECHTEN Adressen eingegrenzt (reset-password und user/...) -
+                 vorher nahm die App JEDES thestia:// an. Der Restschutz
+                 gegen fremde Apps mit demselben Schema ist der PKCE-Code
+                 (main.dart: ohne code_verifier nicht einlösbar) und der
+                 App-Link darunter. Ein nachgemachter Reset-Bildschirm
+                 (Phishing) bleibt mit dem Custom Scheme technisch
+                 möglich - darum gehören Token-Links langfristig auf
+                 https. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
-                <data android:scheme="thestia"/>
+                <data android:scheme="thestia" android:host="reset-password"/>
+                <data android:scheme="thestia" android:host="user"
+                      android:pathPrefix="/"/>
             </intent-filter>
             <!-- App Links (HTTPS, autoVerify): Sichere Variante für den
                  Recovery-Flow - nur die verifizierte Domain darf die Links

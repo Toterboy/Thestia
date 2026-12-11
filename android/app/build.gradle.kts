@@ -149,6 +149,15 @@ android {
             dimension = "distribution"
             // F-Droid: KEIN Firebase, kein google-services-Plugin.
             // Push optional später via UnifiedPush.
+            //
+            // SECURITY-AUDIT TEIL 3: Der Flavor und das Dart-Define
+            // FDROID=true sind zwei Schrauben. Ohne --dart-define=FDROID
+            // initialisiert der Code trotzdem Firebase (der Abbruch wird
+            // abgefangen, "Push deaktiviert"). Die automatisierten Pfade
+            // koppeln beide Seiten (build_release.ps1, ci.yml) - wer von
+            // Hand baut, muss beides mitgeben:
+            //   flutter build apk --release --flavor fdroid
+            //       --dart-define=FDROID=true
         }
     }
 
@@ -159,6 +168,9 @@ android {
             // Eigene Keep-Regeln in proguard-rules.pro (v0.9.0: hält die
             // per Reflection geladene PlayIntegrityHelper-Klasse).
             isMinifyEnabled = true
+            // SECURITY-AUDIT TEIL 3: Auch ungenutzte Ressourcen raus -
+            // vorher blieben Drawables/Strings der Plugins im APK.
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

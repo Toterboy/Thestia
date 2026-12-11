@@ -25,6 +25,7 @@ import 'package:thestia/services/sanctuary/sanctuary_engine.dart';
 class SanctuaryLlamaEngine implements SanctuaryEngine {
   SanctuaryLlamaEngine({LlamaController? controller, bool? verfuegbar})
     : _controller = controller ?? LlamaController(),
+      // ignore: prefer_initializing_formals
       _verfuegbar = verfuegbar;
 
   /// Die Brücke zum nativen Teil.

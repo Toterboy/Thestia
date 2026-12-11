@@ -149,8 +149,25 @@ def main():
         check(exists, f'Fork "{pkg}" zeigt auf existierenden Pfad', path)
         print(f'   {"OK     " if exists else "FEHLT  "}{pkg:32s} {path}')
 
+    # BEFUND (Security-Audit Teil 3): third_party/mobile_scanner und
+    # third_party/flutter_timezone lagen als Kopien herum, wurden aber
+    # von pub AUFGELÖST - die Ordner ließen an Schutzmaßnahmen glauben,
+    # die nicht wirkten, und altern ungenutzt. Jetzt zählt der Bezug.
+    print('\n5) Orphan-Forks (third_party ohne pubspec-Bezug)')
+    verwiesen = set(re.findall(r'path:\s*(third_party/[a-z_0-9]+)', PUBSPEC))
+    orphans = []
+    for eintrag in sorted((ROOT / 'third_party').iterdir()):
+        if not eintrag.is_dir():
+            continue
+        rel = 'third_party/' + eintrag.name
+        if rel not in verwiesen:
+            orphans.append(rel)
+            print(f'   ORPHAN  {rel}')
+    check(not orphans, 'jedes third_party-Verzeichnis wird von pubspec benutzt',
+          ', '.join(orphans))
+
     if '--lock' in sys.argv:
-        print('\n5) pubspec.lock-Konsistenz')
+        print('\n6) pubspec.lock-Konsistenz')
         drift = []
         for pkg, cons in direct.items():
             if pkg in SDK_PACKAGES:

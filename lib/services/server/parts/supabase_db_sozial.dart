@@ -277,7 +277,8 @@ mixin SupabaseDbSozial on SupabaseDbBasis {
     await _client.from('matches').insert({
       'user_one_id': userOneId,
       'user_two_id': userTwoId,
-      'created_at': DateTime.now().toIso8601String(),
+      // BEFUND (Security-Audit Teil 3): kein created_at vom Client.
+      // Die Geräteuhr floss hier in die DB - der Server vergibt now().
     });
   }
 

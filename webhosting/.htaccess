@@ -154,7 +154,7 @@ Header always set Referrer-Policy "strict-origin-when-cross-origin"
 Header always set X-Frame-Options "DENY"
 Header always set Permissions-Policy "geolocation=(), camera=(), microphone=(), payment=(), usb=(), interest-cohort=()"
 Header always set Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
-Header always set Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; frame-src https://challenges.cloudflare.com; child-src https://challenges.cloudflare.com; worker-src 'self' blob:; connect-src 'self' https://challenges.cloudflare.com https://jftuigjbmmuvrckbchqo.supabase.co; img-src 'self' data: https://challenges.cloudflare.com; font-src 'self' https://challenges.cloudflare.com"
+Header always set Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; frame-src https://challenges.cloudflare.com; child-src https://challenges.cloudflare.com; worker-src 'self' blob:; connect-src 'self' https://challenges.cloudflare.com https://jftuigjbmmuvrckbchqo.supabase.co; img-src 'self' data: https://challenges.cloudflare.com; font-src 'self' https://challenges.cloudflare.com"
 Header always set Content-Type "application/json" env=thestia_pfad_0
 Header always set Cache-Control "public, max-age=86400" env=thestia_pfad_0
 Header always set Content-Type "application/json" env=thestia_pfad_1

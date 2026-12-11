@@ -4,8 +4,11 @@ publish_to: 'none'
 version: 0.11.0+77
 
 environment:
-  sdk: ^3.10.0
-  flutter: ^3.35.0
+  # SECURITY-AUDIT TEIL 3: Der Floor liegt auf der Sicherheitsuntergrenze
+  # (Flutter 3.47.8 / Dart 3.13.7, GHSA-frr6-h895-5pxp - eMudhra-TLS).
+  # Darunter ließe sich per pub auflösen, was im CI-Check längst kippt.
+  sdk: ^3.13.7
+  flutter: ^3.47.8
 
 dependencies:
   flutter:

@@ -23,8 +23,6 @@ linter:
     # Lesbarkeit & Stil
     prefer_single_quotes: true
     always_use_package_imports: true
-    # Null-Safety & Typsicherheit
-    avoid_null_checks_in_equality_operators: true
     # Best Practices
     camel_case_extensions: true
     file_names: true

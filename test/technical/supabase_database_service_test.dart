@@ -687,7 +687,9 @@ void main() {
         <String?>{schreib['user_one_id'], schreib['user_two_id']},
         <String?>{'ich', _peerId},
       );
-      expect(schreib['created_at'], isNotNull);
+      // BEFUND (Security-Audit Teil 3): kein created_at vom Client -
+      // die Geräteuhr floss hier in die DB. Der Server vergibt now().
+      expect(schreib.containsKey('created_at'), isFalse);
     });
 
     test('eine ungueltige Peer-ID wird abgewiesen', () async {
