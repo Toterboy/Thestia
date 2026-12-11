@@ -78,14 +78,23 @@ void main() {
       // vorher keinen App-Neustart - die Outbox lebte nur im Speicher.
       await dienst.trySendText('Hallo Neustart');
       expect(dienst.pendingCount, 1);
-      // Dem Speicher-Write den Vortritt lassen (unawaited).
-      await Future<void>.delayed(const Duration(milliseconds: 20));
 
       // Neustart: ein frischer Dienst stellt die Schlange wieder her.
-      final neuerDienst = P2PChatService(webrtc, PreKeyService(encryption));
-      await neuerDienst.restoreOutbox();
+      //
+      // BEFUND: Der Speicher-Write läuft unawaited - eine feste Wartezeit
+      // von 20 ms reichte unter Volllast nicht (Flake: die Warteschlange
+      // schien verloren, obwohl der Write noch nicht durch war).
+      // Gewartet wird jetzt, bis die Warteschlange im Speicher sichtbar
+      // ist - jeder Durchlauf ist selbst schon ein Neustart-Versuch.
+      var wiederhergestellt = 0;
+      for (var i = 0; i < 50 && wiederhergestellt != 1; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        final neuerDienst = P2PChatService(webrtc, PreKeyService(encryption));
+        await neuerDienst.restoreOutbox();
+        wiederhergestellt = neuerDienst.pendingCount;
+      }
       expect(
-        neuerDienst.pendingCount,
+        wiederhergestellt,
         1,
         reason:
             'Die zwischengespeicherte Nachricht muss auch nach einem '

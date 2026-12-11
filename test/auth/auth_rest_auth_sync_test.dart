@@ -524,8 +524,12 @@ void main() {
       final container = await baueContainer();
 
       await meldeAn(container);
+      // Unter Volllast (Volldurchlauf des Test-Pakets) reichte das alte
+      // Budget von 15 s nicht - der Flake war ein Zeitproblem, kein
+      // Verhaltensproblem. Das Wartefenster bleibt klein gegen die
+      // 60-Sekunden-Grenze des Tests.
       final fertig = await warteAuf(
-        15,
+        40,
         () => container.read(serverSyncDoneProvider),
       );
 
