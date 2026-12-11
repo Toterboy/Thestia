@@ -196,15 +196,15 @@ extension _EinrichtungAbschluss on _SettingsPrivacyOnceScreenState {
       await settingsNotifier.acceptCommunityGuidelines();
     }
     final prefsNotifier = ref.read(userPreferencesProvider.notifier);
-    // v0.10.0: Der Stadt-Sync ist entfallen. Der Ortsname war das
-    // eigentlich sensible Datum - öffentlich lesbar für jeden
-    // angemeldeten Nutzer (Migration 135). Das Bundesland wird über
-    // _saveProfileExtras geschrieben, die Koordinaten über
-    // _detectLocation.
-    await _saveHabitudes();
-    await _saveBirthdayStyle();
-    await _saveMusicTaste();
+    // KURZ-SETUP (11.12.2026): Die Profil-Seiten der Einrichtung sind
+    // entfallen (Bio, Interessen, Vorstellung, Musik, Gewohnheiten,
+    // Geburtstags-Stil) - sie werden im Profil-Edit gepflegt. Hier wird
+    // deshalb nichts mehr "nachgespeichert"; das Bundesland kommt über
+    // die Filter-Seite (_detectLocation).
     await settingsNotifier.completeOneTimeSettings();
+    // Jetzt ist die ganze Einrichtung erledigt - früher setzte erst der
+    // Persönlichkeitstest das Flag, der aber kein Pflichtschritt mehr ist.
+    await settingsNotifier.markOnboardingDone();
     // UI-Einstellungen (Blind Mode, Sichtbarkeit, Dark Mode, ...) einmalig
     // serverseitig spiegeln (v0.8.0, ui_prefs) - best effort.
     scheduleUiPrefsServerSync(ref.read(settingsProvider));
@@ -307,11 +307,11 @@ extension _EinrichtungAbschluss on _SettingsPrivacyOnceScreenState {
     }
     switch (choice) {
       case 'passkey':
-        // v0.10.0: Zwei neue Seiten (Geburtstag, Musik) sitzen vor
-        // Passkey/MFA, deshalb sind die Zielseiten um zwei gewandert.
-        _pageController.jumpToPage(7); // Passkey-Seite
+        // KURZ-SETUP (11.12.2026): Passkey und Zwei-Faktor stehen
+        // gemeinsam auf der Sicherheits-Seite (Seite 2 von 3).
+        _pageController.jumpToPage(1); // Sicherheits-Seite
       case 'mfa':
-        _pageController.jumpToPage(8); // 2FA-Seite
+        _pageController.jumpToPage(1); // Sicherheits-Seite
       default:
         await _finish();
     }
@@ -326,15 +326,15 @@ extension _EinrichtungAbschluss on _SettingsPrivacyOnceScreenState {
     if (!SupabaseService.isInitialized) return true;
     try {
       final settings = ref.read(settingsProvider);
-      // WICHTIG: onboarding_done wird hier bewusst NICHT mitgeschickt -
-      // es ist in diesem Moment noch false (der Persönlichkeitstest als
-      // letzter Schritt setzt es) und würde sonst einen etwaigen
-      // serverseitigen true-Stand (Backfill, Migration 065) überschreiben.
+      // onboarding_done wird MITGESCHICKT: die Einrichtung ist jetzt die
+      // ganze Onboarding-Kette (der Persönlichkeitstest ist kein
+      // Pflichtschritt mehr) und _finish hat das Flag gerade gesetzt.
       return await SupabaseDatabaseService(
         SupabaseService.client,
       ).updateSetupFlagsAndVerify({
         'one_time_settings_completed': settings.oneTimeSettingsCompleted,
         'community_guidelines_accepted': settings.communityGuidelinesAccepted,
+        'onboarding_done': settings.onboardingDone,
       });
     } catch (e) {
       debugPrint('[SettingsPrivacyOnce] Server-Flags fehlgeschlagen: $e');

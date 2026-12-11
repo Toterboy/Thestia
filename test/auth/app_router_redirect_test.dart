@@ -608,7 +608,11 @@ void main() {
       );
     });
 
-    test('zuletzt kommt der Persoenlichkeitstest', () async {
+    test('der Persoenlichkeitstest wird nicht mehr erzwungen', () async {
+      // KURZ-SETUP (11.12.2026): Der Persönlichkeitstest ist kein
+      // Pflichtschritt mehr - er ist Matching-Futter und wird erst nach
+      // dem ersten Funke genudgt (Funken-Tab). Früher war er die letzte
+      // erzwungene Stufe der Einrichtung.
       final fall = await baueTestfall(
         eingeloggt: true,
         settings: offen().copyWith(
@@ -619,7 +623,13 @@ void main() {
       );
       addTearDown(fall.container.dispose);
 
-      expect(await fall.ziel(AppRoutes.home), AppRoutes.personalityTest);
+      expect(
+        await fall.ziel(AppRoutes.home),
+        isNull,
+        reason:
+            'Nach der Einrichtung darf der Router nicht mehr zum '
+            'Persönlichkeitstest zwingen.',
+      );
     });
 
     test('eine abgeschlossene Einrichtung wird nicht erzwungen', () async {

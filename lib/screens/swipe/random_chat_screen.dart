@@ -283,7 +283,30 @@ class _RandomChatScreenState extends ConsumerState<RandomChatScreen>
           ],
         ),
         body: switch (_state) {
-          _RandomChatState.searching => const _SearchingView(),
+          _RandomChatState.searching => Column(
+            children: [
+              // INTERESSEN-HINWEIS (Kurz-Setup 11.12.2026): gemeinsame
+              // Interessen verbessern die Paarung (Migration 242) - und
+              // ohne eigene Interessen bleibt die Anzeige dessen, was
+              // ihr teilt, leer.
+              if (ref.watch(profileProvider).interests.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                  child: Card(
+                    child: ListTile(
+                      leading: const Icon(Icons.interests_outlined),
+                      title: Text(L10n.t(context, 'random.interestsHintTitle')),
+                      subtitle: Text(
+                        L10n.t(context, 'random.interestsHintBody'),
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => context.push(AppRoutes.profileEdit),
+                    ),
+                  ),
+                ),
+              const Expanded(child: _SearchingView()),
+            ],
+          ),
           _RandomChatState.matched => const _ConnectingView(),
           _RandomChatState.error => _ErrorView(
             message: L10n.t(context, _errorKey ?? 'random.errorUnavailable'),

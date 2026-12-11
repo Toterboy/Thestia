@@ -438,10 +438,11 @@ Future<String?> umleitung(Ref ref, String pfad) async {
     if (!setupExempt) return AppRoutes.settingsPrivacyOnce;
     return null;
   }
-  if (enforceSetup && !settings.personalityTestCompleted) {
-    if (!goingToPersonalityTest) return AppRoutes.personalityTest;
-    return null;
-  }
+  // KURZ-SETUP (11.12.2026): Der Persönlichkeitstest ist KEIN
+  // Pflichtschritt mehr - er ist Matching-Futter und wird erst nach dem
+  // ersten Funke genudgt (Funken-Tab). Früher zwang ihn der Router als
+  // letzte Stufe; das Ende der Einrichtung setzt jetzt selbst
+  // onboardingDone.
 
   // Verifizierungs-Flow per Feature-Flag gesperrt (Betreiber-Entscheidung):
   // Routen sind nicht erreichbar und leiten auf Home um.

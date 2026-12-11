@@ -326,38 +326,13 @@ void main() {
     await pumpFrames(tester);
   }
 
-  /// Geht durch alle zehn Schritte bis zur letzten Seite.
+  /// Geht durch alle drei Schritte bis zur letzten Seite.
   ///
-  /// Schritt 2 (Profil) hat Pflichtangaben - ohne Bio und Interesse geht
-  /// der "Weiter"-Knopf nicht weiter.
+  /// KURZ-SETUP (11.12.2026): drei Seiten ohne Pflichtangaben - alles
+  /// Profilhafte lebt im Profil-Edit und blockiert hier nichts mehr.
   Future<void> geheBisZumLetztenSchritt(WidgetTester tester) async {
-    await weiter(tester);
-
-    // Schritt 2: Bio und Interesse.
-    await tester.enterText(
-      find.byType(TextFormField).first,
-      'Ich mag lange Spaziergaenge am Fluss.',
-    );
-    await pumpFrames(tester);
-    final chip = find.widgetWithText(FilterChip, 'Sport');
-    await tester.ensureVisible(chip);
-    await pumpFrames(tester);
-    await tester.tap(chip);
-    await pumpFrames(tester);
-    await weiter(tester);
-
-    // Schritt 3: die Vorstellung (der Text ist Pflicht).
-    await tester.enterText(
-      find.byType(TextFormField).first,
-      'Ich bin gern draussen unterwegs.',
-    );
-    await pumpFrames(tester);
-    await weiter(tester);
-
-    // Die Schritte 4 bis 9 kommen ohne weitere Pflichtangabe.
-    for (var i = 0; i < 6; i++) {
-      await weiter(tester);
-    }
+    await weiter(tester); // Filter -> Sicherheit.
+    await weiter(tester); // Sicherheit -> Richtlinien.
   }
 
   /// Tippt auf den Abschluss-Knopf (auf der letzten Seite).
@@ -663,7 +638,7 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(
-        find.text('Schritt 9 von 10'),
+        find.text('Schritt 2 von 3'),
         findsOneWidget,
         reason: 'Der Nutzer muss auf der 2FA-Seite landen.',
       );

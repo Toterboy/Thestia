@@ -245,6 +245,14 @@ const Map<String, Map<String, String>> stringsVerwaltung = {
     // Modus musst du ...") - auf dem Startbildschirm geht es nicht um
     // einen Modus, sondern um den Vollzugang.
     'home.verifyHintUnverifiedTitle': 'Dein Profil ist noch nicht verifiziert',
+    'home.progressTitle': 'Dein Profil ist zu {p} % vollständig',
+    'home.progressMissing': 'Es fehlt noch: {list}',
+    'home.progressPhoto': 'Foto',
+    'home.progressBio': 'Über mich',
+    'home.progressInterests': 'Interessen',
+    'home.progressIntro': 'Vorstellung',
+    'home.progressMusic': 'Musik',
+    'home.progressHabits': 'Gewohnheiten',
     'verify.stateUnverified': 'Nicht verifiziert',
     'verify.stopHint': 'Tippe erneut zum Stoppen (Auto-Stopp bei 15 s)',
     'verify.submitFailed':
@@ -484,6 +492,14 @@ const Map<String, Map<String, String>> stringsVerwaltung = {
     // ones for the mode-lock dialog ("For this mode you have to ...") do
     // not fit here - this is about full access, not about one mode.
     'home.verifyHintUnverifiedTitle': 'Your profile is not verified yet',
+    'home.progressTitle': 'Your profile is {p}% complete',
+    'home.progressMissing': 'Still missing: {list}',
+    'home.progressPhoto': 'Photo',
+    'home.progressBio': 'About you',
+    'home.progressInterests': 'Interests',
+    'home.progressIntro': 'Introduction',
+    'home.progressMusic': 'Music',
+    'home.progressHabits': 'Habits',
     'verify.stateUnverified': 'Not verified',
     'verify.stopHint': 'Tap again to stop (auto-stop at 15 s)',
     'verify.submitFailed':

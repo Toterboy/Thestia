@@ -245,6 +245,20 @@ class _FindYourMatchScreenState extends ConsumerState<FindYourMatchScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // INTERESSEN-HINWEIS (Kurz-Setup 11.12.2026): ohne eigene
+          // Interessen fehlt die Basis fürs Paaren (Scoring) und die
+          // Kategorien-Ansicht findet nichts. Kontextbezogen nachziehen -
+          // nicht in der Einrichtung abfragen.
+          if (ref.watch(profileProvider).interests.isEmpty)
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.interests_outlined),
+                title: Text(L10n.t(context, 'fymb.interestsHintTitle')),
+                subtitle: Text(L10n.t(context, 'fymb.interestsHintBody')),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push(AppRoutes.profileEdit),
+              ),
+            ),
           Text(
             L10n.t(context, 'fymb.choiceTitle'),
             style: Theme.of(context).textTheme.titleLarge,

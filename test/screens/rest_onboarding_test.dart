@@ -183,69 +183,10 @@ void main() {
     return container;
   }
 
-  /// Blättert einen Schritt weiter.
-  Future<void> weiter(WidgetTester tester) async {
-    await tester.tap(find.text(L10n.tWithoutContext('onb.next')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 450));
-  }
-
-  /// Blättert über die Filterseite zur Profilseite und füllt sie aus
-  /// (ohne Bio und Interessen lässt der Pflicht-Schritt nicht weiter).
-  Future<void> profilAusfuellen(WidgetTester tester) async {
-    await weiter(tester);
-    await tester.enterText(
-      find.byType(TextFormField).first,
-      'Ich mag lange Spaziergänge.',
-    );
-    await tester.pump();
-    final chip = find.widgetWithText(FilterChip, 'Sport');
-    await tester.ensureVisible(chip);
-    await tester.pump();
-    await tester.tap(chip);
-    await tester.pump();
-  }
-
-  /// Blättert bis zum Schritt [nummer] (1-basiert wie die Anzeige).
-  Future<void> bisSchritt(WidgetTester tester, int nummer) async {
-    await profilAusfuellen(tester);
-    // Schritt 2 ist die Profilseite - ab hier einfach weiter.
-    for (var i = 2; i < nummer; i++) {
-      await weiter(tester);
-    }
-  }
-
-  /// Die Profil-Schreibvorgänge des Servers.
-  List<Map<String, dynamic>> profilSchreibvorgaenge() =>
-      server.schreibvorgaenge.where((s) => s['tabelle'] == 'profiles').toList();
-
-  group('Die Vorstellung', () {
-    testWidgets('eine leere Vorstellung wird verworfen', (tester) async {
-      await zeigeEinrichtung(tester);
-      await bisSchritt(tester, 3);
-
-      // NUR LEERRAUM: Der Schritt ist damit nichts wert - er darf
-      // nicht als halbfertige Vorstellung im Profil bleiben.
-      await tester.enterText(find.byType(TextField).first, '   ');
-      await tester.pump();
-      await weiter(tester);
-
-      expect(tester.takeException(), isNull);
-      await tester.runAsync(() async {
-        await Future<void>.delayed(const Duration(milliseconds: 100));
-      });
-      await tester.pump(const Duration(milliseconds: 300));
-
-      final schreibvorgaenge = profilSchreibvorgaenge();
-      expect(
-        schreibvorgaenge.any((s) => s['intro_text'] == ''),
-        isTrue,
-        reason:
-            'Der leere Text wird dem Server mitgeteilt - sonst bliebe '
-            'eine alte Vorstellung stehen.',
-      );
-    });
-  });
+  // KURZ-SETUP (11.12.2026): Die Vorstellung ist keine Seite der
+  // Einrichtung mehr - sie wird im Profil-Edit und im
+  // Find-your-Spark-Editor gepflegt (dort gilt weiterhin: leer wird
+  // verworfen, Text allein bleibt stehen).
 
   group('Der Abbruch', () {
     testWidgets('"Weitermachen" lässt einen auf der Einrichtung', (
@@ -298,77 +239,12 @@ void main() {
     });
   });
 
-  group('Das Speichern beim Zurück', () {
-    testWidgets('die Musik-Angaben werden gespeichert', (tester) async {
-      await zeigeEinrichtung(tester);
-      await bisSchritt(tester, 5);
-
-      // ZURÜCK: Die Seite speichert ihre Angaben.
-      await tester.tap(find.byTooltip(L10n.tWithoutContext('common.back')));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 450));
-      await tester.runAsync(() async {
-        await Future<void>.delayed(const Duration(milliseconds: 100));
-      });
-      await tester.pump(const Duration(milliseconds: 300));
-
-      expect(tester.takeException(), isNull);
-      final schreibvorgaenge = profilSchreibvorgaenge();
-      expect(
-        schreibvorgaenge.any((s) => s.containsKey('music_liked')),
-        isTrue,
-        reason:
-            'Beim Verlassen der Musik-Seite werden die Angaben '
-            'gespeichert - sonst wären sie weg.',
-      );
-    });
-
-    testWidgets('die Gewohnheiten werden gespeichert', (tester) async {
-      await zeigeEinrichtung(tester);
-      await bisSchritt(tester, 6);
-
-      await tester.tap(find.byTooltip(L10n.tWithoutContext('common.back')));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 450));
-      await tester.runAsync(() async {
-        await Future<void>.delayed(const Duration(milliseconds: 100));
-      });
-      await tester.pump(const Duration(milliseconds: 300));
-
-      expect(tester.takeException(), isNull);
-      final schreibvorgaenge = profilSchreibvorgaenge();
-      expect(
-        schreibvorgaenge.any((s) => s.containsKey('smoking')),
-        isTrue,
-        reason:
-            'Beim Verlassen der Gewohnheiten-Seite werden die Angaben '
-            'gespeichert.',
-      );
-    });
-
-    testWidgets('der Geburtstags-Stil wird gespeichert', (tester) async {
-      await zeigeEinrichtung(tester);
-      await bisSchritt(tester, 4);
-
-      await tester.tap(find.byTooltip(L10n.tWithoutContext('common.back')));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 450));
-      await tester.runAsync(() async {
-        await Future<void>.delayed(const Duration(milliseconds: 100));
-      });
-      await tester.pump(const Duration(milliseconds: 300));
-
-      expect(tester.takeException(), isNull);
-      final schreibvorgaenge = profilSchreibvorgaenge();
-      expect(
-        schreibvorgaenge.any((s) => s.containsKey('birthday_style')),
-        isTrue,
-        reason:
-            'Beim Verlassen der Geburtstags-Seite wird der Stil '
-            'gespeichert.',
-      );
-    });
-  });
+  // KURZ-SETUP (11.12.2026): Musik, Gewohnheiten und
+  // Geburtstags-Stil werden in der Einrichtung nicht mehr abgefragt
+  // und beim Blättern nicht mehr gespeichert - sie werden im
+  // Profil-Edit gepflegt und beim Speichern mitgeschrieben
+  // (profil_rest_speichern_test: "Bundesland, Vorstellung und Musik
+  // gehen an den Server").
 
   group('Die Regler', () {
     /// Lässt die entprellte Server-Synchronisierung ablaufen.

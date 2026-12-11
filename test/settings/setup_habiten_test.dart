@@ -26,19 +26,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hive/hive.dart';
-import 'package:image/image.dart' as img;
-// Das Plattform-Interface wird von image_picker exportiert, aber nicht
-// weitergereicht - der Test setzt die Attrappe darüber.
-// ignore: depend_on_referenced_packages
-import 'package:image_cropper_platform_interface/image_cropper_platform_interface.dart';
-// ignore: depend_on_referenced_packages
-import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
 import 'package:thestia/l10n/app_strings.dart';
 import 'package:thestia/models/profile/gender.dart';
-import 'package:thestia/models/profile/habitude_level.dart';
 import 'package:thestia/models/profile/user_profile.dart';
 import 'package:thestia/providers/profile/profile_provider.dart';
 import 'package:thestia/providers/settings/settings_provider.dart';
@@ -48,8 +40,6 @@ import 'package:thestia/screens/onboarding/settings_privacy_once_screen.dart';
 import 'package:thestia/services/storage/local_storage.dart';
 import 'package:thestia/services/storage/secure_storage.dart';
 import 'package:thestia/utils/common/constants.dart';
-import 'package:thestia/widgets/profile/music_taste_widgets.dart';
-import 'package:thestia/widgets/settings/habitude_selector.dart';
 
 import '../support/fake_supabase_server.dart';
 import '../support/plugin_mocks.dart';
@@ -95,61 +85,6 @@ class _FakeSecureProfileStore extends SecureProfileStore {
 
   @override
   Future<void> delete() async {}
-}
-
-/// Der Bildauswahl-Ersatz (liefert eine feste Datei).
-class _FakeImagePicker extends ImagePickerPlatform {
-  _FakeImagePicker(this.datei);
-
-  final String datei;
-
-  @override
-  Future<XFile?> getImageFromSource({
-    required ImageSource source,
-    ImagePickerOptions options = const ImagePickerOptions(),
-  }) async => XFile(datei);
-}
-
-/// Der Bildauswahl-Ersatz, der einen Fehler meldet.
-///
-/// DAS IST DER FEHLFALL: Auf einem Gerät, auf dem die Galerie nicht
-/// erreichbar ist, wirft der Bild-Picker. Ohne Meldung an den Nutzer
-/// würde er denken, sein Bild sei geladen - und so wäre es nicht.
-class _FehlerBildPicker extends ImagePickerPlatform {
-  @override
-  Future<XFile?> getImageFromSource({
-    required ImageSource source,
-    ImagePickerOptions options = const ImagePickerOptions(),
-  }) async {
-    throw StateError('Die Galerie ist nicht erreichbar.');
-  }
-}
-
-/// Der Bildauswahl-Ersatz, der abbricht (der Nutzer hat abgebrochen).
-class _AbbrecherBildPicker extends ImagePickerPlatform {
-  @override
-  Future<XFile?> getImageFromSource({
-    required ImageSource source,
-    ImagePickerOptions options = const ImagePickerOptions(),
-  }) async => null;
-}
-
-/// Der Zuschneider-Ersatz (liefert dieselbe Datei zurück).
-class _FakeCropper extends ImageCropperPlatform {
-  _FakeCropper(this.datei);
-
-  final String datei;
-
-  @override
-  Future<CroppedFile?> cropImage({
-    required String sourcePath,
-    int? maxWidth,
-    int? maxHeight,
-    CropAspectRatio? aspectRatio,
-    ImageCompressFormat compressFormat = ImageCompressFormat.jpg,
-    int compressQuality = 90,
-    List<PlatformUiSettings>? uiSettings,
-  }) async => CroppedFile(datei);
 }
 
 void main() {
@@ -269,68 +204,6 @@ void main() {
     );
   }
 
-  /// Tippt auf "Weiter" und wartet die Seitenanimation ab.
-  Future<void> weiter(WidgetTester tester) async {
-    await tester.tap(find.text(L10n.tWithoutContext('onb.next')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-  }
-
-  /// Füllt die Pflichtangaben der Profilseite (Bio und ein Interesse).
-  Future<void> fuelleFormular(WidgetTester tester) async {
-    await tester.enterText(
-      find.byType(TextFormField).first,
-      'Ich mag lange Spaziergaenge am Fluss.',
-    );
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 200));
-
-    // Ein Interesse wählen (der Chip liegt unterhalb der Falz).
-    final chip = find.widgetWithText(
-      FilterChip,
-      AppConstants.presetInterests.first,
-    );
-    await tester.ensureVisible(chip);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 200));
-    await tester.tap(chip);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 200));
-  }
-
-  /// Geht zur Profilseite und füllt sie (Bio und ein Interesse).
-  Future<void> fuelleProfil(WidgetTester tester) async {
-    await weiter(tester);
-    await fuelleFormular(tester);
-  }
-
-  /// Geht bis zur Gewohnheiten-Seite (Schritt 7 von 10).
-  Future<void> geheZuGewohnheiten(WidgetTester tester) async {
-    await fuelleProfil(tester);
-    await weiter(tester); // Vorstellung
-    await weiter(tester); // Geburtstag
-    await weiter(tester); // Musik
-    await weiter(tester); // Gewohnheiten
-  }
-
-  /// Wartet, bis die Server-Anfragen durch sind.
-  Future<void> warteAufServer(WidgetTester tester) async {
-    await tester.pump();
-    await tester.runAsync(() async {
-      await Future<void>.delayed(const Duration(milliseconds: 300));
-    });
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
-  }
-
-  /// Das letzte Profil-Update, das den Schlüssel enthält.
-  Map<String, dynamic>? profilUpdateMit(String schluessel) {
-    for (final s in server.schreibvorgaenge.reversed) {
-      if (s['tabelle'] == 'profiles' && s.containsKey(schluessel)) return s;
-    }
-    return null;
-  }
-
   /// Das Auswahlfeld (Dropdown) mit dem angegebenen Label.
   Finder dropdownMitLabel(String label) => find.byWidgetPredicate(
     (w) =>
@@ -356,36 +229,6 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
   }
 
-  /// Tippt auf den Chip einer Gewohnheit (z. B. "Täglich" beim Rauchen).
-  Future<void> tippeGewohnheit(
-    WidgetTester tester,
-    HabitudeTopic thema,
-    HabitudeLevel stufe,
-  ) async {
-    final wahl = find.byWidgetPredicate(
-      (w) => w is HabitudeSelector && w.topic == thema,
-    );
-    expect(wahl, findsOneWidget, reason: 'Die Auswahl fehlt.');
-
-    final chip = find.descendant(
-      of: wahl,
-      matching: find.widgetWithText(ChoiceChip, stufe.label),
-    );
-    await tester.ensureVisible(chip);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 200));
-    await tester.tap(chip);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 200));
-  }
-
-  /// Setzt den Bildauswahl-Ersatz (und stellt ihn danach wieder her).
-  void setzeBildpicker(ImagePickerPlatform ersatz) {
-    final alter = ImagePickerPlatform.instance;
-    ImagePickerPlatform.instance = ersatz;
-    addTearDown(() => ImagePickerPlatform.instance = alter);
-  }
-
   /// Lässt die Entprell-Timer (1,5 s) der Präferenz-Synchronisation
   /// ablaufen - sonst steht am Testende ein offener Timer.
   Future<void> lassTimerLaufen(WidgetTester tester) async {
@@ -393,304 +236,12 @@ void main() {
     await tester.pump();
   }
 
-  group('Die Gewohnheiten in der Ersteinrichtung', () {
-    testWidgets('Rauchen, Alkohol und Drogen landen beim Server', (
-      tester,
-    ) async {
-      await zeigeEinrichtung(tester);
-      await geheZuGewohnheiten(tester);
-
-      await tippeGewohnheit(tester, HabitudeTopic.smoking, HabitudeLevel.daily);
-      await tippeGewohnheit(
-        tester,
-        HabitudeTopic.alcohol,
-        HabitudeLevel.occasionally,
-      );
-      await tippeGewohnheit(tester, HabitudeTopic.drugs, HabitudeLevel.never);
-
-      // "Weiter" auf der Gewohnheiten-Seite speichert die Angaben.
-      await weiter(tester);
-      await warteAufServer(tester);
-
-      expect(tester.takeException(), isNull);
-
-      final update = profilUpdateMit('smoking');
-      expect(update, isNotNull, reason: 'Es muss ein Update geben.');
-      expect(update!['smoking'], HabitudeLevel.daily.toServer());
-      expect(update['alcohol'], HabitudeLevel.occasionally.toServer());
-      expect(update['drugs'], HabitudeLevel.never.toServer());
-    });
-
-    testWidgets('der Dealbreaker wird mitgespeichert', (tester) async {
-      final container = await zeigeEinrichtung(tester);
-      await geheZuGewohnheiten(tester);
-
-      // DER SCHALTER: "Dealbreaker: gleicher Konsum".
-      final schalter = find.widgetWithText(
-        SwitchListTile,
-        L10n.tWithoutContext('profile.edit.habitsDealbreaker'),
-      );
-      await tester.ensureVisible(schalter);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 200));
-      await tester.tap(schalter);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 200));
-
-      await weiter(tester);
-      await warteAufServer(tester);
-
-      expect(tester.takeException(), isNull);
-
-      final update = profilUpdateMit('habits_dealbreaker');
-      expect(update, isNotNull, reason: 'Es muss ein Update geben.');
-      expect(update!['habits_dealbreaker'], isTrue);
-      // Und auch lokal steht der Schalter jetzt an.
-      expect(container.read(settingsProvider).habitsDealbreaker, isTrue);
-    });
-
-    testWidgets('ohne Angabe werden die Felder geleert', (tester) async {
-      await zeigeEinrichtung(tester);
-      await geheZuGewohnheiten(tester);
-
-      await weiter(tester);
-      await warteAufServer(tester);
-
-      expect(tester.takeException(), isNull);
-
-      // Ohne Auswahl wird "keine Angabe" geschrieben - das Feld darf nicht
-      // einfach fehlen (der Server würde den alten Wert behalten).
-      final update = profilUpdateMit('smoking');
-      expect(update, isNotNull, reason: 'Es muss ein Update geben.');
-      expect(update!.containsKey('smoking'), isTrue);
-      expect(update['smoking'], isNull);
-      expect(update['alcohol'], isNull);
-      expect(update['drugs'], isNull);
-      expect(update['habits_dealbreaker'], isFalse);
-    });
-  });
-
-  group('Der Geburtstags-Stil in der Ersteinrichtung', () {
-    testWidgets('der gewaehlte Stil landet beim Server', (tester) async {
-      await zeigeEinrichtung(tester);
-      await fuelleProfil(tester);
-      await weiter(tester); // Vorstellung
-      await weiter(tester); // Geburtstag
-
-      // DER STIL: die großen Kacheln sind eine Zeile mit Chips.
-      final chip = find.widgetWithText(
-        InkWell,
-        L10n.tWithoutContext('birthday.style.midnight'),
-      );
-      await tester.ensureVisible(chip);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 200));
-      await tester.tap(chip);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 200));
-
-      await weiter(tester);
-      await warteAufServer(tester);
-
-      expect(tester.takeException(), isNull);
-
-      final update = profilUpdateMit('birthday_style');
-      expect(update, isNotNull, reason: 'Es muss ein Update geben.');
-      expect(update!['birthday_style'], 'midnight');
-    });
-  });
-
-  group('Das Profilbild in der Ersteinrichtung', () {
-    testWidgets('ein Fehler beim Bildwaehlen kommt beim Nutzer an', (
-      tester,
-    ) async {
-      setzeBildpicker(_FehlerBildPicker());
-
-      await zeigeEinrichtung(tester);
-      await weiter(tester); // Profilseite
-
-      // DER KNOPF: das Kamerasymbol neben dem Avatar.
-      final knopf = find.byTooltip(L10n.tWithoutContext('setup.photoTooltip'));
-      await tester.ensureVisible(knopf);
-      await tester.pump();
-      await tester.tap(knopf);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
-
-      expect(tester.takeException(), isNull);
-
-      // DER NUTZER MUST ES WISSEN: ohne Meldung würde er denken, das
-      // Bild wäre geladen - und so wäre es nicht.
-      expect(
-        find.text(L10n.tWithoutContext('setupp.photoFail')),
-        findsOneWidget,
-        reason:
-            'Der Nutzer muss erfahren, dass das Bild nicht hochgeladen wurde.',
-      );
-    });
-
-    testWidgets('ein abgebrochener Dialog bleibt folgenlos', (tester) async {
-      setzeBildpicker(_AbbrecherBildPicker());
-
-      await zeigeEinrichtung(tester);
-      await weiter(tester); // Profilseite
-
-      final knopf = find.byTooltip(L10n.tWithoutContext('setup.photoTooltip'));
-      await tester.ensureVisible(knopf);
-      await tester.pump();
-      await tester.tap(knopf);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
-
-      expect(tester.takeException(), isNull);
-      // Der Nutzer hat abgebrochen - das ist kein Fehler, also gibt es
-      // auch keine Fehlermeldung. Und es wurde nichts hochgeladen.
-      expect(find.byType(SnackBar), findsNothing);
-      expect(profilUpdateMit('photos'), isNull);
-    });
-
-    testWidgets('das gewaehlte Bild landet beim Server', (tester) async {
-      // EIN ECHTES BILD: der Weg liest die Datei wirklich und lässt die
-      // Metadaten entfernen - das braucht echte Bilddaten.
-      final ordner = Directory.systemTemp.createTempSync('setup_bild');
-      final datei = File('${ordner.path}/bild.jpg');
-      final bild = img.Image(width: 40, height: 40);
-      img.fill(bild, color: img.ColorRgb8(180, 140, 200));
-      datei.writeAsBytesSync(img.encodeJpg(bild));
-      addTearDown(() {
-        try {
-          if (ordner.existsSync()) {
-            ordner.deleteSync(recursive: true);
-          }
-        } catch (e) {
-          // Der Temp-Ordner wird ohnehin irgendwann vom System geräumt -
-          // das Löschen darf den Test aber nicht scheitern lassen.
-          debugPrint('Der Temp-Ordner blieb liegen: $e');
-        }
-      });
-
-      setzeBildpicker(_FakeImagePicker(datei.path));
-      final alterCropper = ImageCropperPlatform.instance;
-      addTearDown(() => ImageCropperPlatform.instance = alterCropper);
-      ImageCropperPlatform.instance = _FakeCropper(datei.path);
-
-      await zeigeEinrichtung(tester);
-      await weiter(tester); // Profilseite
-
-      final knopf = find.byTooltip(L10n.tWithoutContext('setup.photoTooltip'));
-      await tester.ensureVisible(knopf);
-      await tester.pump();
-
-      // DER BILDWEG: er liest die Datei in einem eigenen Isolate - das
-      // braucht echte Zeit, nicht die Test-Uhr.
-      await tester.runAsync(() async {
-        await tester.tap(knopf);
-        for (var i = 0; i < 60; i++) {
-          await Future<void>.delayed(const Duration(milliseconds: 50));
-        }
-      });
-      await tester.pump();
-      await warteAufServer(tester);
-
-      expect(tester.takeException(), isNull);
-
-      // DER SERVER: das Bild gehört in profiles.photos.
-      final update = profilUpdateMit('photos');
-      expect(update, isNotNull, reason: 'Es muss ein Update geben.');
-      final bilder = update!['photos'];
-      expect(bilder, isA<List<dynamic>>());
-      expect((bilder as List<dynamic>).length, 1);
-      // Und der Nutzer bekommt die Erfolgsmeldung.
-      expect(
-        find.text(L10n.tWithoutContext('setupp.photoDone')),
-        findsOneWidget,
-      );
-    });
-  });
-
-  group('Die Formular-Zweige der Ersteinrichtung', () {
-    testWidgets('das Land und das Bundesland werden gespeichert', (
-      tester,
-    ) async {
-      await zeigeEinrichtung(tester);
-      await weiter(tester); // Profilseite
-
-      // DAS LAND: ohne Angabe steht es auf "Deutschland".
-      await waehleImDropdown<String>(
-        tester,
-        dropdownMitLabel(L10n.tWithoutContext('setupp.countryLabel')),
-        kSupportedCountries[1],
-      );
-
-      // DAS BUNDESLAND: es ist optional, der Wert landet im Profil.
-      await waehleImDropdown<String>(
-        tester,
-        dropdownMitLabel(L10n.tWithoutContext('setupp.stateOptional')),
-        kGermanStates[1],
-      );
-
-      await fuelleFormular(tester);
-      await weiter(tester);
-      await warteAufServer(tester);
-
-      expect(tester.takeException(), isNull);
-
-      final update = profilUpdateMit('country');
-      expect(update, isNotNull, reason: 'Es muss ein Update geben.');
-      expect(update!['country'], kSupportedCountries[1]);
-      expect(update['state'], kGermanStates[1]);
-    });
-
-    testWidgets('ein abgewahltes Interesse wird nicht gespeichert', (
-      tester,
-    ) async {
-      await zeigeEinrichtung(tester);
-      await weiter(tester); // Profilseite
-
-      // DIE BIO: ohne sie darf der Schritt nicht weitergehen (und dann
-      // wird auch nichts gespeichert).
-      await tester.enterText(
-        find.byType(TextFormField).first,
-        'Ich mag lange Spaziergaenge am Fluss.',
-      );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 200));
-
-      // ZWEI INTERESSEN WÄHLEN ...
-      for (final interesse in AppConstants.presetInterests.take(2)) {
-        final chip = find.widgetWithText(FilterChip, interesse);
-        await tester.ensureVisible(chip);
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 200));
-        await tester.tap(chip);
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 200));
-      }
-
-      // ... UND EINES WIEDER ABWÄHLEN.
-      final chip = find.widgetWithText(
-        FilterChip,
-        AppConstants.presetInterests[1],
-      );
-      await tester.ensureVisible(chip);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 200));
-      await tester.tap(chip);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 200));
-
-      await weiter(tester);
-      await warteAufServer(tester);
-
-      expect(tester.takeException(), isNull);
-
-      final update = profilUpdateMit('interests');
-      expect(update, isNotNull, reason: 'Es muss ein Update geben.');
-      expect(update!['interests'], <String>[
-        AppConstants.presetInterests.first,
-      ]);
-    });
-  });
+  // KURZ-SETUP (11.12.2026): Gewohnheiten, Dealbreaker,
+  // Geburtstags-Stil, Profilbild, Land, Interessen und Vorstellung
+  // werden in der Einrichtung nicht mehr abgefragt - sie leben im
+  // Profil-Edit. Die Server-Schreibwege sind dort geprüft
+  // (profil_rest_speichern_test: "Bundesland, Vorstellung und Musik
+  // gehen an den Server", profil_rest_uploads_test: Bild-Uploads).
 
   group('Die Altersregeln in der Ersteinrichtung', () {
     testWidgets('bei Minderjaehrigen werden Spanne und Radius geklemmt', (
@@ -793,67 +344,9 @@ void main() {
   });
 
   group('Die weiteren Schritte der Ersteinrichtung', () {
-    testWidgets('der Vorstellungstext landet beim Server', (tester) async {
-      await zeigeEinrichtung(tester);
-      await fuelleProfil(tester);
-      await weiter(tester); // Vorstellung
-
-      await tester.enterText(
-        find.byType(TextFormField).first,
-        'Ich bin gern draussen unterwegs.',
-      );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 200));
-
-      await weiter(tester);
-      await warteAufServer(tester);
-
-      expect(tester.takeException(), isNull);
-
-      final update = profilUpdateMit('intro_text');
-      expect(update, isNotNull, reason: 'Es muss ein Update geben.');
-      expect(update!['intro_text'], 'Ich bin gern draussen unterwegs.');
-    });
-
-    testWidgets('der Musik-Geschmack landet beim Server', (tester) async {
-      await zeigeEinrichtung(tester);
-      await fuelleProfil(tester);
-      await weiter(tester); // Vorstellung
-      await weiter(tester); // Geburtstag
-      await weiter(tester); // Musik
-
-      // EIN GENRE: die Chips stehen für die "mag ich"-Liste.
-      final chip = find.widgetWithText(FilterChip, kMusicGenres.first.label);
-      await tester.ensureVisible(chip);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 200));
-      await tester.tap(chip);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 200));
-
-      // LIEBLINGSSONG UND -BAND: die beiden Textfelder der Musik-Seite.
-      await tester.enterText(
-        find.byType(TextFormField).first,
-        'Atemlos durch die Nacht',
-      );
-      await tester.enterText(
-        find.byType(TextFormField).last,
-        'Von Tag zu Nacht',
-      );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 200));
-
-      await weiter(tester);
-      await warteAufServer(tester);
-
-      expect(tester.takeException(), isNull);
-
-      final update = profilUpdateMit('music_liked');
-      expect(update, isNotNull, reason: 'Es muss ein Update geben.');
-      expect(update!['music_liked'], contains(kMusicGenres.first.slug));
-      expect(update['favorite_song'], 'Atemlos durch die Nacht');
-      expect(update['favorite_band'], 'Von Tag zu Nacht');
-    });
+    // KURZ-SETUP (11.12.2026): Vorstellungstext und Musik-Geschmack
+    // werden im Profil-Edit gepflegt und beim Speichern mitgeschrieben
+    // (profil_rest_speichern_test).
 
     testWidgets('die Beziehungsform wird gespeichert', (tester) async {
       final container = await zeigeEinrichtung(tester);

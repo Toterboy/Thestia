@@ -16,6 +16,7 @@ import 'package:thestia/screens/interests/interessen_screen.dart'
 import 'package:thestia/services/chat/seen_service.dart';
 import 'package:thestia/utils/location/age_safety_rules.dart';
 import 'package:thestia/widgets/common/calm_loading.dart';
+import 'package:thestia/widgets/home/profil_fortschritt_karte.dart';
 import 'package:thestia/l10n/app_strings.dart';
 import 'package:thestia/utils/common/best_effort.dart';
 
@@ -294,6 +295,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         },
         child: CustomScrollView(
           slivers: [
+            // PROFIL-FORTSCHRITT (Kurz-Setup 11.12.2026): die Einrichtung
+            // fragt das Profil nicht mehr ab - dieser Hinweis zeigt, was
+            // noch fehlt, und verschwindet von selbst, wenn alles
+            // ausgefüllt ist.
+            const SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
+                child: ProfilFortschrittKarte(),
+              ),
+            ),
             // Verifikations-Hinweis (v0.10.0).
             //
             // Zwei Zustände, zwei Texte: wer noch gar nicht geprüft

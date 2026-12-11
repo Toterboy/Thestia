@@ -460,388 +460,7 @@ extension _SettingsPrivacyOnceScreenBuild on _SettingsPrivacyOnceScreenState {
                         ],
                       ),
                     ),
-                    // Page 2: Profil & Interessen (Bio, Bundesland, Bild)
-                    _Page(
-                      questionKey: 'setupq.profile',
-                      subtitle: L10n.t(context, 'setupp.profileSub'),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // ---- Profilbild ----
-                          Center(
-                            child: Column(
-                              children: [
-                                Stack(
-                                  alignment: Alignment.bottomRight,
-                                  children: [
-                                    CircleAvatar(
-                                      radius: 44,
-                                      backgroundColor: Theme.of(context)
-                                          .colorScheme
-                                          .primaryContainer,
-                                      backgroundImage: _avatarBytes != null
-                                          ? MemoryImage(_avatarBytes!)
-                                          : null,
-                                      child: _avatarBytes == null
-                                          ? const Icon(Icons.person, size: 44)
-                                          : null,
-                                    ),
-                                    // TOUCH-ZIEL (08.12.2026, UX-Befund):
-                                    // 32×32 war kleiner als die
-                                    // empfohlenen 48 dp - der Kamera-
-                                    // Knopf auf dem Avatar war schwer
-                                    // zu treffen.
-                                    SizedBox(
-                                      height: 48,
-                                      width: 48,
-                                      child: IconButton.filledTonal(
-                                        padding: EdgeInsets.zero,
-                                        iconSize: 22,
-                                        onPressed: _uploadingAvatar
-                                            ? null
-                                            : _pickAvatar,
-                                        icon: _uploadingAvatar
-                                            ? const SizedBox(
-                                                width: 16,
-                                                height: 16,
-                                                child:
-                                                    CircularProgressIndicator(
-                                                      strokeWidth: 2,
-                                                    ),
-                                              )
-                                            : const Icon(Icons.add_a_photo),
-                                        tooltip: L10n.t(
-                                          context,
-                                          'setup.photoTooltip',
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 20),
-                          // ---- Bio ----
-                          TextFormField(
-                            enableIMEPersonalizedLearning: false,
-                            controller: _bioCtrl,
-                            maxLines: 3,
-                            maxLength: 300,
-                            decoration: InputDecoration(
-                              labelText: L10n.t(context, 'setupp.bioLabel'),
-                              hintText: L10n.t(context, 'setupp.bioHint'),
-                              // Freiwillig - der Hinweis motiviert,
-                              // statt "Weiter" zu blockieren
-                              // (UX-Befund 08.12.2026).
-                              helperText: L10n.t(context, 'setup.hintBio'),
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          // ---- Land ----
-                          // Das Land war bisher nirgends in der
-                          // Einrichtung erfragt - nur im Profil-Edit.
-                          // Für neue Konten blieb es damit fest auf
-                          // 'Deutschland', obwohl die App 23 Länder
-                          // anbietet. Die Erklärung nennt das Land
-                          // als erhobene Daten, also wird es hier
-                          // erfragt.
-                          DropdownButtonFormField<String>(
-                            initialValue: _selectedCountry ?? 'Deutschland',
-                            isExpanded: true,
-                            borderRadius: BorderRadius.circular(16),
-                            decoration: InputDecoration(
-                              labelText: L10n.t(context, 'setupp.countryLabel'),
-                            ),
-                            items: kSupportedCountries
-                                .map(
-                                  (c) => DropdownMenuItem(
-                                    value: c,
-                                    child: Text(c),
-                                  ),
-                                )
-                                .toList(),
-                            onChanged: (v) =>
-                                _setzeState(() => _selectedCountry = v),
-                          ),
-                          const SizedBox(height: 12),
-                          // ---- Bundesland ----
-                          DropdownButtonFormField<String>(
-                            initialValue:
-                                (_selectedState == null ||
-                                    _selectedState!.isEmpty)
-                                ? null
-                                : _selectedState,
-                            // BREITES FELD (14.11.2026, gefunden von einem
-                            // Test): Ohne `isExpanded` misst das Feld das
-                            // breiteste Bundesland ("Nordrhein-Westfalen")
-                            // - bei großer Schrift läuft der Text rechts
-                            // aus der Karte. Mit `isExpanded` nimmt das
-                            // Feld die volle Breite.
-                            isExpanded: true,
-                            borderRadius: BorderRadius.circular(16),
-                            decoration: InputDecoration(
-                              labelText: L10n.t(
-                                context,
-                                'setupp.stateOptional',
-                              ),
-                            ),
-                            hint: Text(L10n.t(context, 'setup.pleasePick')),
-                            items: kGermanStates
-                                .map(
-                                  (s) => DropdownMenuItem(
-                                    value: s,
-                                    child: Text(s),
-                                  ),
-                                )
-                                .toList(),
-                            onChanged: (v) =>
-                                _setzeState(() => _selectedState = v),
-                          ),
-                          const SizedBox(height: 20),
-                          // ---- Interessen (ohne Doppel-Titel: Frage steht
-                          // in der Bubble oben) ----
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: AppConstants.presetInterests.map((i) {
-                              final selected = _selectedInterests.contains(i);
-                              return FilterChip(
-                                label: Text(i),
-                                selected: selected,
-                                onSelected: (on) => _setzeState(() {
-                                  on
-                                      ? _selectedInterests.add(i)
-                                      : _selectedInterests.remove(i);
-                                }),
-                              );
-                            }).toList(),
-                          ),
-                          const SizedBox(height: 8),
-                          // Freiwillig - der Hinweis motiviert, statt
-                          // "Weiter" zu blockieren (UX-Befund 08.12.2026).
-                          Text(
-                            L10n.t(context, 'setup.hintInterests'),
-                            style: Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurfaceVariant,
-                                ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    // Page 3: Deine Vorstellung (Text + Audio, überspringbar)
-                    _Page(
-                      questionKey: 'setupq.intro',
-                      subtitle: L10n.t(context, 'setupp.introSub'),
-                      child: IntroEditor(
-                        initialText: _introText,
-                        initialAudioPath: _introAudioPath,
-                        required: false,
-                        onChanged: (text, audioPath) {
-                          _setzeState(() {
-                            _introText = text;
-                            _introAudioPath = audioPath;
-                          });
-                        },
-                      ),
-                    ),
-                    // Page 4 (v0.10.0): Geburtstags-Stil mit GROSSER Vorschau.
-                    // Eigene Seite, weil die 128-px-Kacheln aus dem
-                    // Wrap als "nur ein kleines Bild" gemeldet wurden -
-                    // und der Stil eine Entscheidung ist, keine
-                    // Nebenheit.
-                    _Page(
-                      questionKey: 'setupq.birthday',
-                      subtitle: L10n.t(context, 'setup.birthdaySub'),
-                      child: SingleChildScrollView(
-                        child: BirthdayStylePicker(
-                          selected: _birthdayStyle,
-                          large: true,
-                          // Kein echtes Profilbild in der Vorschau:
-                          // das Bild liegt verschlüsselt als
-                          // "pfad|key|iv" im Storage und lässt sich ohne
-                          // Signier-URL hier nicht laden. Die Vorschau
-                          // zeigt deshalb das Person-Symbol. Die Ausgabe
-                          // "nur ein kleines Bild" bezog sich auf die
-                          // Größe der Kachel, nicht aufs Motiv.
-                          avatarPath: null,
-                          onSelected: (v) => _setzeState(() {
-                            _birthdayStyle = v;
-                          }),
-                        ),
-                      ),
-                    ),
-                    // Page 5 (v0.10.0): Musik-Geschmack. War im toten
-                    // onboarding_screen und wurde dort mit deutschen
-                    // Labels statt Slugs gespeichert, sodass das
-                    // Matching nichts dazu fand.
-                    _Page(
-                      questionKey: 'setupq.music',
-                      subtitle: L10n.t(context, 'setup.musicSub'),
-                      child: SingleChildScrollView(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            MusicTasteEditor(
-                              liked: _musicLiked.toList(),
-                              disliked: _musicDisliked.toList(),
-                              onChanged: (liked, disliked) {
-                                _setzeState(() {
-                                  _musicLiked = liked.toSet();
-                                  _musicDisliked = disliked.toSet();
-                                });
-                              },
-                            ),
-                            const SizedBox(height: 16),
-                            TextFormField(
-                              enableIMEPersonalizedLearning: false,
-                              controller: _songCtrl,
-                              maxLength: 120,
-                              scrollPadding: const EdgeInsets.only(bottom: 180),
-                              decoration: InputDecoration(
-                                labelText: L10n.t(
-                                  context,
-                                  'profile.edit.favoriteSong',
-                                ),
-                                counterText: '',
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            TextFormField(
-                              enableIMEPersonalizedLearning: false,
-                              controller: _bandCtrl,
-                              maxLength: 120,
-                              scrollPadding: const EdgeInsets.only(bottom: 180),
-                              decoration: InputDecoration(
-                                labelText: L10n.t(
-                                  context,
-                                  'profile.edit.favoriteBand',
-                                ),
-                                counterText: '',
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    // Page 6: Gewohnheiten (Rauchen, Alkohol, Drogen)
-                    _Page(
-                      questionKey: 'setupq.habits',
-                      subtitle: L10n.t(context, 'setupp.habitsSub'),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            L10n.t(context, 'setupp.habitsHint'),
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: Colors.grey,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          // Dealbreaker (wie in "Profil bearbeiten"): harter
-                          // Filter - Kandidaten mit höherem Konsum werden
-                          // serverseitig ausgeschlossen.
-                          SwitchListTile(
-                            contentPadding: EdgeInsets.zero,
-                            title: Text(
-                              L10n.t(context, 'profile.edit.habitsDealbreaker'),
-                            ),
-                            subtitle: Text(
-                              L10n.t(
-                                context,
-                                'profile.edit.habitsDealbreakerSub',
-                              ),
-                            ),
-                            value: _habitsDealbreaker,
-                            onChanged: (v) =>
-                                _setzeState(() => _habitsDealbreaker = v),
-                          ),
-                          const SizedBox(height: 8),
-                          HabitudeSelector(
-                            topic: HabitudeTopic.smoking,
-                            value: _smoking,
-                            onChanged: (v) => _setzeState(() => _smoking = v),
-                          ),
-                          const SizedBox(height: 16),
-                          HabitudeSelector(
-                            topic: HabitudeTopic.alcohol,
-                            value: _alcohol,
-                            onChanged: (v) => _setzeState(() => _alcohol = v),
-                          ),
-                          const SizedBox(height: 16),
-                          HabitudeSelector(
-                            topic: HabitudeTopic.drugs,
-                            value: _drugs,
-                            onChanged: (v) => _setzeState(() => _drugs = v),
-                          ),
-                        ],
-                      ),
-                    ),
-                    // Page 5: Privatsphäre & Theme
-                    _Page(
-                      questionKey: 'setupq.visibility',
-                      subtitle: L10n.t(context, 'setupp.visibilitySub'),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Kein Doppel-Titel: Die Frage steht bereits in
-                          // der Bubble oben (setupq.visibility).
-                          for (final v in ProfileVisibility.values)
-                            SelectableTile<ProfileVisibility>(
-                              value: v,
-                              groupValue: settings.profileVisibility,
-                              title: L10n.t(context, v.labelKey),
-                              onChanged: (val) {
-                                if (val != null) {
-                                  notifier.setProfileVisibility(val);
-                                }
-                              },
-                            ),
-                          const Divider(),
-                          Text(
-                            L10n.t(context, 'setupp.appearance'),
-                            style: Theme.of(context).textTheme.titleMedium,
-                          ),
-                          const SizedBox(height: 8),
-                          // v0.9.2: dieselbe Auswahl wie in den
-                          // Einstellungen, damit beide Stellen nicht
-                          // unterschiedlich aussehen. String-Keys statt
-                          // bool? bleibt: Radio mit null-Value
-                          // verschluckt Taps. Mapping: 'system' -> null,
-                          // 'light' -> false, 'dark' -> true.
-                          AppearanceSelector(
-                            value: settings.useDarkMode == null
-                                ? 'system'
-                                : (settings.useDarkMode! ? 'dark' : 'light'),
-                            onChanged: (mode) {
-                              switch (mode) {
-                                case 'light':
-                                  notifier.setDarkMode(false);
-                                case 'dark':
-                                  notifier.setDarkMode(true);
-                                default:
-                                  notifier.setDarkMode(null);
-                              }
-                            },
-                          ),
-                          const SizedBox(height: 16),
-                          Text(
-                            L10n.t(context, 'setupp.colorWorld'),
-                            style: Theme.of(context).textTheme.titleMedium,
-                          ),
-                          const SizedBox(height: 8),
-                          ThemePicker(
-                            selectedName: settings.themeName,
-                            onChanged: (t) => notifier.setThemeName(t.name),
-                          ),
-                        ],
-                      ),
-                    ),
-                    // Page 6: Passkey (überspringbar)
+                    // Page 2: Sicherheit (Passkey + Zwei-Faktor, beide überspringbar)
                     _Page(
                       questionKey: 'setupq.passkey',
                       subtitle: L10n.t(context, 'setupp.passkeySub'),
@@ -881,67 +500,65 @@ extension _SettingsPrivacyOnceScreenBuild on _SettingsPrivacyOnceScreenState {
                             style: Theme.of(context).textTheme.bodySmall,
                             textAlign: TextAlign.center,
                           ),
+                          const SizedBox(height: 24),
+                          const Divider(),
+                          const SizedBox(height: 24),
+                          Builder(
+                            builder: (context) {
+                              final mfaActive = ref
+                                  .watch(mfaStatusProvider)
+                                  .hasVerifiedFactors;
+                              return Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Icon(
+                                    mfaActive
+                                        ? Icons.verified_user
+                                        : Icons.shield_outlined,
+                                    size: 48,
+                                    color: mfaActive
+                                        ? Theme.of(context).colorScheme.primary
+                                        : null,
+                                  ),
+                                  const SizedBox(height: 16),
+                                  Text(
+                                    mfaActive
+                                        ? L10n.t(context, 'setupp.mfaActive')
+                                        : L10n.t(context, 'setupp.mfaBody'),
+                                  ),
+                                  const SizedBox(height: 24),
+                                  FilledButton.icon(
+                                    onPressed: mfaActive
+                                        ? null
+                                        : () =>
+                                              context.push(AppRoutes.mfaSetup),
+                                    icon: Icon(
+                                      mfaActive
+                                          ? Icons.check_circle
+                                          : Icons.qr_code,
+                                    ),
+                                    label: Text(
+                                      mfaActive
+                                          ? L10n.t(context, 'setupp.mfaDone')
+                                          : L10n.t(context, 'setupp.mfaStart'),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    L10n.t(context, 'setupp.laterHint'),
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodySmall,
+                                    textAlign: TextAlign.center,
+                                  ),
+                                ],
+                              );
+                            },
+                          ),
                         ],
                       ),
                     ),
-                    // Page 7: Zwei-Faktor-Schutz (überspringbar)
-                    _Page(
-                      questionKey: 'setupq.mfa',
-                      subtitle:
-                          'Melde dich künftig zusätzlich mit einem Code aus '
-                          'einer Authenticator-App an. Optional, du kannst '
-                          'diesen Schritt überspringen.',
-                      child: Builder(
-                        builder: (context) {
-                          final mfaActive = ref
-                              .watch(mfaStatusProvider)
-                              .hasVerifiedFactors;
-                          return Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Icon(
-                                mfaActive
-                                    ? Icons.verified_user
-                                    : Icons.shield_outlined,
-                                size: 48,
-                                color: mfaActive
-                                    ? Theme.of(context).colorScheme.primary
-                                    : null,
-                              ),
-                              const SizedBox(height: 16),
-                              Text(
-                                mfaActive
-                                    ? L10n.t(context, 'setupp.mfaActive')
-                                    : L10n.t(context, 'setupp.mfaBody'),
-                              ),
-                              const SizedBox(height: 24),
-                              FilledButton.icon(
-                                onPressed: mfaActive
-                                    ? null
-                                    : () => context.push(AppRoutes.mfaSetup),
-                                icon: Icon(
-                                  mfaActive
-                                      ? Icons.check_circle
-                                      : Icons.qr_code,
-                                ),
-                                label: Text(
-                                  mfaActive
-                                      ? L10n.t(context, 'setupp.mfaDone')
-                                      : L10n.t(context, 'setupp.mfaStart'),
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                L10n.t(context, 'setupp.laterHint'),
-                                style: Theme.of(context).textTheme.bodySmall,
-                                textAlign: TextAlign.center,
-                              ),
-                            ],
-                          );
-                        },
-                      ),
-                    ),
-                    // Page 8: Community Richtlinien
+                    // Page 3: Community-Richtlinien
                     _Page(
                       questionKey: 'setupq.guidelines',
                       subtitle: L10n.t(context, 'setupp.guidelinesSub'),

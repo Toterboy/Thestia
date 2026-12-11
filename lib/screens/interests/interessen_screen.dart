@@ -11,6 +11,7 @@ import 'package:thestia/models/profile/user_profile.dart';
 import 'package:thestia/providers/chat/chat_provider.dart';
 import 'package:thestia/providers/dating_hour/find_your_match_provider.dart';
 import 'package:thestia/providers/profile/pinned_matches_provider.dart';
+import 'package:thestia/providers/settings/settings_provider.dart';
 import 'package:thestia/routing/app_router.dart';
 import 'package:thestia/services/dating_hour/find_your_match_service.dart';
 import 'package:thestia/services/profile/report_service.dart';
@@ -346,6 +347,24 @@ class _InteressenScreenState extends ConsumerState<InteressenScreen> {
                     padding: const EdgeInsets.only(bottom: 4),
                     child: const _FunkenHeader(),
                   ),
+                  // PERSÖNLICHKEITS-NUDGE (Kurz-Setup 11.12.2026): Der
+                  // Test ist kein Pflichtschritt mehr - er wird genudgt,
+                  // und zwar genau hier: die Funken-Liste ist ohne
+                  // Funke leer, der Hinweis erscheint also "nach dem
+                  // ersten Funke" (Nutzerwunsch: vorher nutzt er nichts).
+                  if (!ref.watch(settingsProvider).personalityTestCompleted)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Card(
+                        child: ListTile(
+                          leading: const Icon(Icons.psychology_outlined),
+                          title: Text(L10n.t(context, 'pt.nudgeTitle')),
+                          subtitle: Text(L10n.t(context, 'pt.nudgeBody')),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => context.push(AppRoutes.personalityTest),
+                        ),
+                      ),
+                    ),
                   _MatchesTab(key: _matchesKey, embedded: true),
                 ],
               ),

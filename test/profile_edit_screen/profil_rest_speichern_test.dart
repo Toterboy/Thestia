@@ -500,6 +500,32 @@ void main() {
       expect(schreiben['state'], 'Hamburg');
       expect(schreiben['favorite_song'], 'Nur mir');
       expect(schreiben['favorite_band'], 'Die Ärzte');
+      // KURZ-SETUP (11.12.2026): Gewohnheiten, Dealbreaker,
+      // Geburtstags-Stil und Land werden nicht mehr in der Einrichtung
+      // abgefragt - beim Speichern MÜSSEN sie deshalb hier mitgehen,
+      // sonst sind sie nirgends mehr erreichbar.
+      expect(
+        schreiben.containsKey('smoking'),
+        isTrue,
+        reason: 'Die Gewohnheiten müssen beim Speichern mit.',
+      );
+      expect(schreiben.containsKey('alcohol'), isTrue);
+      expect(schreiben.containsKey('drugs'), isTrue);
+      expect(
+        schreiben.containsKey('habits_dealbreaker'),
+        isTrue,
+        reason: 'Der Dealbreaker-Schalter muss mitgeschrieben werden.',
+      );
+      expect(
+        schreiben.containsKey('birthday_style'),
+        isTrue,
+        reason: 'Der Geburtstags-Stil muss mitgeschrieben werden.',
+      );
+      expect(
+        schreiben['country'],
+        isNotNull,
+        reason: 'Das Land muss mitgeschrieben werden.',
+      );
       // Die Meldung kann in der Warteschlange stehen (vorher ging
       // schon eine Meldung über das Löschen raus) - gewartet wird.
       await warteAuf(

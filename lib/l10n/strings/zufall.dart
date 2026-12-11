@@ -17,6 +17,10 @@ const Map<String, Map<String, String>> stringsZufall = {
         'Eine Person nach der anderen - ohne Filter, aber nur mit '
         'Vorstellung.',
     'fymb.choiceTitle': 'Wie willst du jemanden kennenlernen?',
+    'fymb.interestsHintTitle': 'Interessen ergänzen',
+    'fymb.interestsHintBody':
+        'Ohne eigene Interessen fehlt die Basis zum Paaren - ergänze sie '
+        'kurz im Profil.',
     'fymb.empty':
         'In dieser Kategorie ist gerade niemand. Vielleicht eine andere '
         'Altersspanne?',
@@ -43,6 +47,10 @@ const Map<String, Map<String, String>> stringsZufall = {
     'random.errorUnavailable': 'Zufallschat nicht verfügbar.',
     'random.fallbackPartnerName': 'Zufallspartner',
     'random.sharedInterests': 'Ihr habt gemeinsame Interessen: {list}',
+    'random.interestsHintTitle': 'Gemeinsame Interessen verbessern die Paarung',
+    'random.interestsHintBody':
+        'Ergänze deine Interessen im Profil, dann paaren wir passender und '
+        'zeigen euch, was ihr teilt.',
     'random.fallbackTitle': 'Zufallschat',
     'random.hello': 'Sag {name} hallo! 🙂',
     'random.helloDefault': 'deinem Partner',
@@ -85,6 +93,10 @@ const Map<String, Map<String, String>> stringsZufall = {
         'One person after another - no filter, but only people with an '
         'introduction.',
     'fymb.choiceTitle': 'How do you want to meet someone?',
+    'fymb.interestsHintTitle': 'Add interests',
+    'fymb.interestsHintBody':
+        'Without your own interests the matching has no basis - add them '
+        'in your profile.',
     'fymb.empty':
         'Nobody is around in this category right now. Maybe try a '
         'different age range?',
@@ -109,6 +121,10 @@ const Map<String, Map<String, String>> stringsZufall = {
     'random.errorUnavailable': 'Random chat not available.',
     'random.fallbackPartnerName': 'Random partner',
     'random.sharedInterests': 'You share these interests: {list}',
+    'random.interestsHintTitle': 'Shared interests improve the pairing',
+    'random.interestsHintBody':
+        'Add your interests in your profile, then we pair better and show '
+        'you what you share.',
     'random.fallbackTitle': 'Random chat',
     'random.hello': 'Say hello to {name}! 🙂',
     'random.helloDefault': 'your partner',

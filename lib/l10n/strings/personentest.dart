@@ -65,6 +65,9 @@ const Map<String, Map<String, String>> stringsPersonentest = {
         'Du entdeckst die Welt mit offener Neugier und findest deinen '
         'eigenen Weg, ganz egal, welcher Typ du bist.',
     'pt.doneTitle': 'Test abgeschlossen!',
+    'pt.nudgeTitle': 'Eine Minute für deinen Persönlichkeitstest',
+    'pt.nudgeBody':
+        'Er hilft beim Matchen und steht dir ab dem ersten Funke offen.',
     'pt.finish': 'Test abschließen',
     'pt.heading': 'Lerne deine Persönlichkeit kennen',
     'pt.label.ENFJ': 'Der Mentor',
@@ -180,6 +183,9 @@ const Map<String, Map<String, String>> stringsPersonentest = {
         'You discover the world with open curiosity and find your own '
         'way, no matter your type.',
     'pt.doneTitle': 'Test completed!',
+    'pt.nudgeTitle': 'One minute for your personality test',
+    'pt.nudgeBody':
+        'It helps with matching and is open to you from your first spark.',
     'pt.finish': 'Complete test',
     'pt.heading': 'Get to know your personality',
     'pt.label.ENFJ': 'The Mentor',

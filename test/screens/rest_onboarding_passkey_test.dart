@@ -258,26 +258,11 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
-    // BIS SCHRITT 8: Filter, Profil (Pflicht), Vorstellung, Geburtstag,
-    // Musik, Gewohnheiten, Sichtbarkeit, Passkey.
+    // KURZ-SETUP (11.12.2026): Passkey und Zwei-Faktor stehen gemeinsam
+    // auf der Sicherheits-Seite - ein Klick von Seite 1 entfernt.
     await tester.tap(find.text(L10n.tWithoutContext('onb.next')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 450));
-    await tester.enterText(
-      find.byType(TextFormField).first,
-      'Ich mag lange Spaziergänge.',
-    );
-    await tester.pump();
-    final chip = find.widgetWithText(FilterChip, 'Sport');
-    await tester.ensureVisible(chip);
-    await tester.pump();
-    await tester.tap(chip);
-    await tester.pump();
-    for (var i = 2; i < 8; i++) {
-      await tester.tap(find.text(L10n.tWithoutContext('onb.next')));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 450));
-    }
   }
 
   /// Tippt den Knopf zur Passkey-Einrichtung.

@@ -1,24 +1,9 @@
-// Die Ersteinrichtung: Sichtbarkeit, Erscheinungsbild, Farbschema,
-// Zwei-Faktor.
+// Die Ersteinrichtung: der Weg zur Zwei-Faktor-Einrichtung.
 //
-// ANLASS (01.12.2026): Die Coverage-Messung zeigte für die
-// Einstellungs-Seite der Ersteinrichtung offene Zeilen - die Auswahl
-// der Sichtbarkeit, der Modus des Erscheinungsbildes (hell, dunkel,
-// System), die Wahl des Farbschemas und der Weg zur
-// Zwei-Faktor-Einrichtung.
-//
-// DER GRUND: Diese Auswahl wird GESPEICHERT - wer in der Einrichtung
-// "dunkel" wählt und nach dem Start wieder auf Hell zurückspringt,
-// dem ist die Wahl abhandengekommen. Und die Sichtbarkeit entscheidet,
-// ob das Profil überhaupt gesehen wird - sie darf nicht still am
-// Auswahl-Knopf vorbeigehen.
-//
-// WAS HIER GEPRÜFT WIRD:
-//   * die Sichtbarkeit wird übernommen,
-//   * der Modus (hell / dunkel / System) wird übernommen - auch die
-//     Rückkehr zu "System",
-//   * das Farbschema wird übernommen,
-//   * die Zwei-Faktor-Einrichtung ist von hier erreichbar.
+// KURZ-SETUP (11.12.2026): Sichtbarkeit, Erscheinungsbild und
+// Farbschema waren eigene Seiten der Einrichtung - sie leben jetzt
+// in den Einstellungen. Hier bleibt geprüft, dass die
+// Zwei-Faktor-Einrichtung von der Sicherheits-Seite erreichbar ist.
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -30,7 +15,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
 import 'package:thestia/l10n/app_strings.dart';
-import 'package:thestia/models/profile/profile_visibility.dart';
 import 'package:thestia/models/profile/user_profile.dart';
 import 'package:thestia/providers/profile/profile_provider.dart';
 import 'package:thestia/providers/settings/settings_provider.dart';
@@ -196,19 +180,9 @@ void main() {
   }
 
   /// Blättert bis zum Schritt [nummer] (1-basiert wie die Anzeige).
+  /// Blättert bis zum Schritt [nummer] (1-basiert wie die Anzeige).
   Future<void> bisSchritt(WidgetTester tester, int nummer) async {
-    await weiter(tester);
-    await tester.enterText(
-      find.byType(TextFormField).first,
-      'Ich mag lange Spaziergänge.',
-    );
-    await tester.pump();
-    final chip = find.widgetWithText(FilterChip, 'Sport');
-    await tester.ensureVisible(chip);
-    await tester.pump();
-    await tester.tap(chip);
-    await tester.pump();
-    for (var i = 2; i < nummer; i++) {
+    for (var i = 1; i < nummer; i++) {
       await weiter(tester);
     }
   }
@@ -222,90 +196,15 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
   }
 
-  group('Die Sichtbarkeit', () {
-    testWidgets('wird übernommen', (tester) async {
-      final container = await zeigeEinrichtung(tester);
-      await bisSchritt(tester, 7);
-
-      // DIE ZWEITE OPTION: Die erste ist der voreingestellte Zustand.
-      final zweite = ProfileVisibility.values[1];
-      await tippe(tester, find.text(L10n.tWithoutContext(zweite.labelKey)));
-
-      // DER SERVER-SYNC ist entprellt (ein Timer) - er muss
-      // ablaufen dürfen, bevor der Test endet.
-      for (var i = 0; i < 8; i++) {
-        await tester.runAsync(() async {
-          await Future<void>.delayed(const Duration(milliseconds: 30));
-        });
-        await tester.pump(const Duration(seconds: 1));
-      }
-
-      expect(tester.takeException(), isNull);
-      expect(
-        container.read(settingsProvider).profileVisibility,
-        zweite,
-        reason:
-            'Die gewählte Sichtbarkeit wird gespeichert - sie '
-            'entscheidet, ob das Profil gesehen wird.',
-      );
-    });
-  });
-
-  group('Das Erscheinungsbild', () {
-    testWidgets('dunkel und zurück zu System werden übernommen', (
-      tester,
-    ) async {
-      // DER ANFANGSSTAND: bereits entschieden (nicht "System") - sonst
-      // wäre die Anzeige der Wahl nicht ausgedrückt.
-      final container = await zeigeEinrichtung(
-        tester,
-        einstellungen: '{"useDarkMode": false}',
-      );
-      await bisSchritt(tester, 7);
-
-      await tippe(tester, find.text(L10n.tWithoutContext('appearance.dark')));
-      expect(
-        container.read(settingsProvider).useDarkMode,
-        isTrue,
-        reason: 'Die Wahl "dunkel" wird gespeichert.',
-      );
-
-      await tippe(tester, find.text(L10n.tWithoutContext('appearance.light')));
-      expect(container.read(settingsProvider).useDarkMode, isFalse);
-
-      // UND ZURÜCK: "System" hebt die Entscheidung auf - die App folgt
-      // wieder dem Gerät.
-      await tippe(tester, find.text(L10n.tWithoutContext('appearance.system')));
-      expect(
-        container.read(settingsProvider).useDarkMode,
-        isNull,
-        reason: '"System" darf nicht als "hell" gespeichert werden.',
-      );
-    });
-  });
-
-  group('Das Farbschema', () {
-    testWidgets('wird übernommen', (tester) async {
-      final container = await zeigeEinrichtung(tester);
-      await bisSchritt(tester, 7);
-
-      await tippe(tester, find.text('Ozean'));
-
-      expect(tester.takeException(), isNull);
-      expect(
-        container.read(settingsProvider).themeName,
-        'ocean',
-        reason:
-            'Das gewählte Farbschema wird gespeichert - sonst steht '
-            'nach dem Start wieder das voreingestellte da.',
-      );
-    });
-  });
+  // KURZ-SETUP (11.12.2026): Sichtbarkeit, Erscheinungsbild und
+  // Farbschema werden in der Einrichtung nicht mehr abgefragt - sie
+  // stehen in den Einstellungen und sind dort gedeckelt
+  // (settings_screen_zustaende_test).
 
   group('Die Zwei-Faktor-Einrichtung', () {
     testWidgets('ist von hier erreichbar', (tester) async {
       await zeigeEinrichtung(tester);
-      await bisSchritt(tester, 9);
+      await bisSchritt(tester, 2);
 
       await tippe(tester, find.text(L10n.tWithoutContext('setupp.mfaStart')));
 

@@ -166,38 +166,13 @@ void main() {
     await pumpFrames(tester);
   }
 
-  /// Geht durch alle zehn Schritte bis zur letzten Seite.
+  /// Geht durch alle drei Schritte bis zur letzten Seite.
   ///
-  /// Schritt 2 (Profil) und Schritt 3 (Vorstellung) haben Pflichtangaben -
-  /// ohne sie geht der "Weiter"-Knopf nicht weiter.
+  /// KURZ-SETUP (11.12.2026): drei Seiten ohne Pflichtangaben - alles
+  /// Profilhafte lebt im Profil-Edit und blockiert hier nichts mehr.
   Future<void> geheBisZumLetztenSchritt(WidgetTester tester) async {
-    await weiter(tester);
-
-    // Schritt 2: Bio und Interesse.
-    await tester.enterText(
-      find.byType(TextFormField).first,
-      'Ich mag lange Spaziergaenge am Fluss.',
-    );
-    await pumpFrames(tester);
-    final chip = find.widgetWithText(FilterChip, 'Sport');
-    await tester.ensureVisible(chip);
-    await pumpFrames(tester);
-    await tester.tap(chip);
-    await pumpFrames(tester);
-    await weiter(tester);
-
-    // Schritt 3: die Vorstellung (Text ist Pflicht, die Aufnahme nicht).
-    await tester.enterText(
-      find.byType(TextFormField).first,
-      'Ich bin gern draussen unterwegs.',
-    );
-    await pumpFrames(tester);
-    await weiter(tester);
-
-    // Die Schritte 4 bis 9 kommen ohne weitere Pflichtangabe.
-    for (var i = 0; i < 6; i++) {
-      await weiter(tester);
-    }
+    await weiter(tester); // Filter -> Sicherheit.
+    await weiter(tester); // Sicherheit -> Richtlinien.
   }
 
   group('Einrichtung (Einstellungen & Privatsphäre)', () {
@@ -215,17 +190,17 @@ void main() {
       expect(find.text(L10n.tWithoutContext('setupq.filter')), findsOneWidget);
     });
 
-    testWidgets('die Fortschrittsanzeige nennt alle zehn Schritte', (
+    testWidgets('die Fortschrittsanzeige nennt die drei Schritte', (
       tester,
     ) async {
       await zeigeScreen(tester);
 
-      expect(find.text('Schritt 1 von 10'), findsOneWidget);
-      // Und der Balken ist bei einem Zehntel.
+      expect(find.text('Schritt 1 von 3'), findsOneWidget);
+      // Und der Balken ist bei einem Drittel.
       final balken = tester.widget<LinearProgressIndicator>(
         find.byType(LinearProgressIndicator),
       );
-      expect(balken.value, closeTo(0.1, 0.001));
+      expect(balken.value, closeTo(1 / 3, 0.001));
     });
 
     testWidgets('die Filter-Seite fragt nach Wunsch und Entfernung', (
@@ -291,122 +266,42 @@ void main() {
       await weiter(tester);
 
       expect(tester.takeException(), isNull);
-      expect(find.text(L10n.tWithoutContext('setupq.profile')), findsOneWidget);
-      expect(find.text('Schritt 2 von 10'), findsOneWidget);
-      // Und es gibt jetzt einen Zurück-Knopf in der Kopfzeile.
+      expect(find.text(L10n.tWithoutContext('setupq.passkey')), findsOneWidget);
+      expect(find.text('Schritt 2 von 3'), findsOneWidget);
+      // Und es gibt jetzt einen Zurueck-Knopf in der Kopfzeile.
       expect(
         find.byTooltip(L10n.tWithoutContext('common.back')),
         findsOneWidget,
       );
     });
 
-    testWidgets('ohne Bio geht es weiter', (tester) async {
-      // UX-BEFUND (08.12.2026): Bio war Pflicht und blockierte
-      // "Weiter" - ein Abschrecken für alle, die erst einmal
-      // reinschauen wollen. Jetzt freiwillig (der Hinweis steht als
-      // Hilfe am Feld).
+    testWidgets('das Profil wird in der Einrichtung nicht mehr abgefragt', (
+      tester,
+    ) async {
+      // KURZ-SETUP (11.12.2026): Bio, Interessen und Vorstellung waren
+      // eigene Seiten der Einrichtung - sie blockierten den Weg zum
+      // ersten Funken. Jetzt lebt das Profil im Profil-Edit; hier
+      // taucht es nicht mehr auf.
       await zeigeScreen(tester);
       await weiter(tester);
-
-      // Die Bio ist leer - weiter geht es trotzdem.
       await weiter(tester);
 
       expect(tester.takeException(), isNull);
-      expect(find.text('Schritt 3 von 10'), findsOneWidget);
+      expect(find.text(L10n.tWithoutContext('setupq.profile')), findsNothing);
+      expect(find.text(L10n.tWithoutContext('setupq.intro')), findsNothing);
+      expect(find.text('Schritt 3 von 3'), findsOneWidget);
     });
 
-    testWidgets('ohne Interesse geht es weiter', (tester) async {
-      await zeigeScreen(tester);
-      await weiter(tester);
-
-      // Bio eintragen, aber kein Interesse wählen.
-      await tester.enterText(
-        find.byType(TextFormField).first,
-        'Ich mag lange Spaziergaenge am Fluss.',
-      );
-      await pumpFrames(tester);
-      await weiter(tester);
-
-      expect(tester.takeException(), isNull);
-      expect(find.text('Schritt 3 von 10'), findsOneWidget);
-    });
-
-    testWidgets('mit Bio und Interesse geht es weiter', (tester) async {
-      await zeigeScreen(tester);
-      await weiter(tester);
-
-      await tester.enterText(
-        find.byType(TextFormField).first,
-        'Ich mag lange Spaziergaenge am Fluss.',
-      );
-      await pumpFrames(tester);
-      // Das Interesse liegt unterhalb der Falz - erst hinschieben, dann
-      // tippen (sonst trifft der Tipp ins Leere).
-      final chip = find.widgetWithText(FilterChip, 'Sport');
-      await tester.ensureVisible(chip);
-      await pumpFrames(tester);
-      await tester.tap(chip);
-      await pumpFrames(tester);
-
-      await weiter(tester);
-
-      expect(tester.takeException(), isNull);
-      expect(find.text('Schritt 3 von 10'), findsOneWidget);
-      expect(
-        find.text(L10n.tWithoutContext('setupq.intro')),
-        findsOneWidget,
-        reason: 'Der Schritt "Deine Vorstellung" muss kommen.',
-      );
-    });
-
-    testWidgets('der Weg durch alle zehn Schritte laeuft', (tester) async {
+    testWidgets('der Weg durch alle drei Schritte laeuft', (tester) async {
       await zeigeScreen(tester);
 
-      // Schritt 1 (Filter) -> Schritt 2 (Profil).
+      // Schritt 1 (Filter) -> Schritt 2 (Sicherheit).
       await weiter(tester);
+      expect(find.text('Schritt 2 von 3'), findsOneWidget);
 
-      // Schritt 2: Bio und Interesse sind Pflicht.
-      await tester.enterText(
-        find.byType(TextFormField).first,
-        'Ich mag lange Spaziergaenge am Fluss.',
-      );
-      await pumpFrames(tester);
-      final chip = find.widgetWithText(FilterChip, 'Sport');
-      await tester.ensureVisible(chip);
-      await pumpFrames(tester);
-      await tester.tap(chip);
-      await pumpFrames(tester);
+      // Schritt 2 -> Schritt 3 (Community-Richtlinien).
       await weiter(tester);
-
-      // Schritt 3: Die Vorstellung (Text ist Pflicht, die Aufnahme nicht).
-      await tester.enterText(
-        find.byType(TextFormField).first,
-        'Ich bin gern draussen unterwegs.',
-      );
-      await pumpFrames(tester);
-      await weiter(tester);
-      expect(find.text('Schritt 4 von 10'), findsOneWidget);
-
-      // Schritt 4: Der Geburtstagsstil.
-      await weiter(tester);
-      expect(find.text('Schritt 5 von 10'), findsOneWidget);
-
-      // Schritt 5: Der Musik-Geschmack.
-      await weiter(tester);
-      expect(find.text('Schritt 6 von 10'), findsOneWidget);
-
-      // Schritt 6: Die Gewohnheiten.
-      await weiter(tester);
-      expect(find.text('Schritt 7 von 10'), findsOneWidget);
-
-      // Die letzten drei Schritte sind die Freigaben (Ort, Reichweite,
-      // Datenschutz) - sie kommen ohne weitere Pflichtangabe.
-      await weiter(tester);
-      expect(find.text('Schritt 8 von 10'), findsOneWidget);
-      await weiter(tester);
-      expect(find.text('Schritt 9 von 10'), findsOneWidget);
-      await weiter(tester);
-      expect(find.text('Schritt 10 von 10'), findsOneWidget);
+      expect(find.text('Schritt 3 von 3'), findsOneWidget);
 
       expect(tester.takeException(), isNull);
     });
@@ -415,7 +310,7 @@ void main() {
       testWidgets('ohne Passkey und 2FA fragt die App nach', (tester) async {
         await zeigeScreen(tester);
         await geheBisZumLetztenSchritt(tester);
-        expect(find.text('Schritt 10 von 10'), findsOneWidget);
+        expect(find.text('Schritt 3 von 3'), findsOneWidget);
 
         // Der Abschluss-Knopf.
         final knopf = find.text(L10n.tWithoutContext('setupp.finish'));
