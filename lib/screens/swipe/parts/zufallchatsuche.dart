@@ -69,7 +69,7 @@ extension _ZufallChatSuche on _RandomChatScreenState {
                   (row['name'] as String?) ??
                   L10n.t(context, 'random.fallbackPartnerName'),
               bio: '',
-              interests: const [],
+              interests: _interesseListe(row['interests']),
             );
           });
         }
@@ -84,6 +84,19 @@ extension _ZufallChatSuche on _RandomChatScreenState {
           name: L10n.t(context, 'random.fallbackPartnerName'),
           bio: '',
         );
+      });
+    }
+
+    // GEMEINSAME INTERESSEN (Nutzerwunsch 11.12.2026): "herausfinden,
+    // was so die gemeinsamen Interessen sind". Angezeigt wird NUR die
+    // Ueberschneidung - die einseitigen Interessen des Partners bleiben
+    // sein eigenes Ding (Datenschutz).
+    if (mounted) {
+      final eigene = ref.read(profileProvider).interests.toSet();
+      _setzeState(() {
+        _gemeinsameInteressen = (_partner?.interests ?? const [])
+            .where(eigene.contains)
+            .toList();
       });
     }
 
@@ -200,5 +213,11 @@ extension _ZufallChatSuche on _RandomChatScreenState {
         await _retryHandshakeThrottled();
       }
     });
+  }
+
+  /// Die Interessen aus dem Profil-Row (jsonb-Array aus Strings).
+  List<String> _interesseListe(dynamic wert) {
+    if (wert is List) return wert.whereType<String>().toList();
+    return const [];
   }
 }

@@ -11,6 +11,7 @@ import 'package:thestia/models/chat/message.dart';
 import 'package:thestia/models/chat/random_chat_session.dart';
 import 'package:thestia/models/profile/user_profile.dart';
 import 'package:thestia/providers/chat/chat_provider.dart';
+import 'package:thestia/providers/profile/profile_provider.dart';
 import 'package:thestia/routing/app_router.dart';
 import 'package:thestia/services/dating_hour/find_your_match_service.dart';
 import 'package:thestia/services/chat/p2p_chat_service.dart';
@@ -59,6 +60,10 @@ class _RandomChatScreenState extends ConsumerState<RandomChatScreen>
   String? _partnerId;
   String? _myUserId;
   UserProfile? _partner;
+
+  /// Die gemeinsamen Interessen mit dem Partner (nur die Überschneidung
+  /// - die einseitigen Interessen des Partners bleiben privat).
+  List<String> _gemeinsameInteressen = [];
   String? _errorKey;
   bool _leaving = false;
 
@@ -341,6 +346,35 @@ class _RandomChatScreenState extends ConsumerState<RandomChatScreen>
                   ],
                 ),
               ),
+              // GEMEINSAME INTERESSEN (Nutzerwunsch 11.12.2026): "was
+              // haben wir gemeinsam?" - gezeigt wird nur die
+              // Überschneidung, nicht die ganze Liste des Partners.
+              if (_gemeinsameInteressen.isNotEmpty)
+                Container(
+                  margin: const EdgeInsets.only(top: 4, left: 16, right: 16),
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 6,
+                    horizontal: 16,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.primaryContainer,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.favorite_outline, size: 14),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          L10n.tf(context, 'random.sharedInterests', {
+                            'list': _gemeinsameInteressen.join(', '),
+                          }),
+                          style: Theme.of(context).textTheme.labelSmall,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               const SizedBox(height: 4),
               Expanded(
                 child: messages.isEmpty
