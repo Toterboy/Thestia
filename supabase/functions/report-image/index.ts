@@ -268,17 +268,25 @@ serve(async (req) => {
       .map((b) => b.toString(16).padStart(2, "0"))
       .join("");
 
-    // Lückenfix: NACHWEIS, dass das Bild wirklich zwischen Meldendem und
-    // Gemeldetem geflossen ist (sonst könnten beliebige fremde Bilder
+    // Lückenfix: NACHWEIS, dass das Bild wirklich VOM GEMELDETEN an den
+    // Meldenden geflossen ist (sonst könnten beliebige fremde Bilder
     // untergeschoben werden). Die Hash-Registrierung passiert beim Senden
-    // (register_chat_image_hash, Migration 068) - nur Hashes, keine Bilder.
+    // UND beim Empfang (register_chat_image_hash /
+    // register_received_chat_image_hash, Migration 068/240) - nur
+    // Hashes, keine Bilder.
+    //
+    // BEFUND (Security-Audit Teil 3, M-2): Zwei Lücken. (1) Nur der
+    // Sender registrierte - ein gepatchter Client ließ die Registrierung
+    // weg und machte sein Bild damit unmeldbar; der Empfang registriert
+    // ab Migration 240 ebenfalls. (2) Die Suche fand das Bild in BEIDEN
+    // Richtungen - damit konnte der Absender sein eigenes Bild "zurück"
+    // an den Empfänger melden (Rahmung). Verlangt wird jetzt die Zeile,
+    // in der der Gemeldete der ABSENDER war.
     const { data: knownRows, error: knownErr } = await supabaseAdmin
       .from("chat_image_hashes")
       .select("id")
-      .or(
-        `and(sender_id.eq.${reporter.id},receiver_id.eq.${reportedUserId}),` +
-        `and(sender_id.eq.${reportedUserId},receiver_id.eq.${reporter.id})`,
-      )
+      .eq("sender_id", reportedUserId)
+      .eq("receiver_id", reporter.id)
       .eq("photo_hash", photoHashHex)
       .limit(1);
     if (knownErr) {

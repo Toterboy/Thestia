@@ -228,19 +228,68 @@ extension _ChatP2p on _ChatDetailScreenState {
         ref.read(chatProvider.notifier).addMessage(match.id, msg, ref: ref);
       });
     } else {
-      // Image: base64-data-URI.
-      final mediaUrl = 'data:image/jpeg;base64,${base64Encode(data)}';
-      final msg = Message(
-        id: msgId,
-        senderId: match.partner.id,
-        receiverId: empfaenger,
-        text: '',
-        timestamp: DateTime.now(),
-        mediaUrl: mediaUrl,
-        type: MessageType.image,
-      );
-      ref.read(chatProvider.notifier).addMessage(match.id, msg, ref: ref);
+      // Bild: erst prüfen und säubern, dann anzeigen.
+      //
+      // BEFUND (Security-Audit Teil 3, M-1): Der Empfang vertraute dem
+      // Gegenüber blind - jedes Nicht-Audio wurde ungeprüft als
+      // image/jpeg gespeichert und die Vollbild-Ansicht dekodierte ohne
+      // Auflösungsgrenze. Ein gematchter Partner konnte die App damit
+      // mit einer Riesen-Datei abschießen (Decompression-Bombe).
+      //
+      // Jetzt wie beim Senden: Magic Bytes + Pixelbudget, fail-closed
+      // (stripImageMetadata liefert null → nichts übernehmen), und die
+      // fremden EXIF-Daten gehen dabei ebenfalls raus.
+      _nehmeBildNachricht(match.partner.id, empfaenger, msgId, data);
     }
+  }
+
+  /// Eine eingehende Bildnachricht prüfen, säubern und übernehmen.
+  ///
+  /// Zwei Schritte in dieser Reihenfolge:
+  ///   1. Hash des DRAHT-Bildes registrieren (BEFUND M-2): die Meldung
+  ///      eines Bildes (Edge Function `report-image`) verlangt den
+  ///      Hash-Nachweis. Bisher registrierte nur der Sender - ein
+  ///      gepatchter Client ließ die Registrierung weg und machte sein
+  ///      missbräuchliches Bild damit UNMELDEBAR. Der Empfang
+  ///      registriert jetzt ebenfalls (nur der Hash, nie das Bild).
+  ///   2. Das Bild säubern (Magic Bytes, Pixelbudget, EXIF raus) - nur
+  ///      was dabei überlebt, wird angezeigt.
+  Future<void> _nehmeBildNachricht(
+    String partnerId,
+    String empfaenger,
+    String msgId,
+    Uint8List data,
+  ) async {
+    await bestEffort('convert.toString', () async {
+      final imageHash = sha256.convert(data).toString();
+      unawaited(
+        SupabaseService.client.rpc(
+          'register_received_chat_image_hash',
+          params: {'p_sender_id': partnerId, 'p_photo_hash': imageHash},
+        ),
+      );
+    });
+
+    final sauber = await stripImageMetadata(
+      Uint8List.fromList(data),
+      jpegQuality: 70,
+    );
+    if (!mounted || sauber == null) return;
+    // Der Typ folgt den Bytes, nicht der Behauptung des Senders.
+    final istJpeg = sauber.length > 3 && sauber[0] == 0xFF && sauber[1] == 0xD8;
+    final mediaUrl =
+        'data:${istJpeg ? 'image/jpeg' : 'image/png'};base64,'
+        '${base64Encode(sauber)}';
+    final msg = Message(
+      id: msgId,
+      senderId: partnerId,
+      receiverId: empfaenger,
+      text: '',
+      timestamp: DateTime.now(),
+      mediaUrl: mediaUrl,
+      type: MessageType.image,
+    );
+    ref.read(chatProvider.notifier).addMessage(widget.matchId, msg, ref: ref);
   }
 
   /// Holt die gepufferten Eingänge des P2P-Dienstes ab (Punkt 9).

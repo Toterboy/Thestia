@@ -104,8 +104,10 @@ class _ChatImage extends StatelessWidget {
         width: width ?? _maxKachel,
         height: height,
         // In der Blase reichen 600 px - ohne das wären es mehrere MB
-        // dekodierte Bitmap pro Bild.
-        cacheWidth: fit == BoxFit.contain ? null : 600,
+        // dekodierte Bitmap pro Bild. Auch im Vollbild (BoxFit.contain)
+        // gibt es kein ungedeckeltes Decode mehr (BEFUND, Security-Audit
+        // Teil 3, M-1): 1600 px reichen für jedes Display.
+        cacheWidth: fit == BoxFit.contain ? 1600 : 600,
       ),
     );
     if (blurred) {
