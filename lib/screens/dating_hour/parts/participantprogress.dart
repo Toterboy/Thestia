@@ -43,9 +43,8 @@ class _ParticipantProgress extends ConsumerWidget {
                         L10n.tf(context, 'dh.event.participants', {
                           'n': '$count',
                         }),
-                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
+                        style: Theme.of(context).textTheme.titleSmall
+                            ?.copyWith(fontWeight: FontWeight.w600),
                       ),
                     ),
                   ],

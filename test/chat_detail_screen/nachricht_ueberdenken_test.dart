@@ -20,6 +20,7 @@ import 'package:thestia/models/verification/report_models.dart';
 import 'package:thestia/screens/chat/chat_detail_screen.dart';
 import 'package:thestia/widgets/chat/nachricht_ueberdenken.dart';
 import 'package:thestia/widgets/chat/secure_composer.dart';
+
 import '../support/fake_supabase_server.dart';
 import '../support/plugin_mocks.dart';
 

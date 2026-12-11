@@ -471,9 +471,9 @@ class _FindYourMatchScreenState extends ConsumerState<FindYourMatchScreen> {
                                 children: [
                                   CircleAvatar(
                                     radius: 28,
-                                    backgroundColor: Theme.of(
-                                      context,
-                                    ).colorScheme.primaryContainer,
+                                    backgroundColor: Theme.of(context)
+                                        .colorScheme
+                                        .primaryContainer,
                                     child: const Icon(
                                       Icons.visibility_off,
                                       color: Colors.white,
@@ -504,9 +504,9 @@ class _FindYourMatchScreenState extends ConsumerState<FindYourMatchScreen> {
                                                 .textTheme
                                                 .labelLarge
                                                 ?.copyWith(
-                                                  color: Theme.of(
-                                                    context,
-                                                  ).colorScheme.primary,
+                                                  color: Theme.of(context)
+                                                      .colorScheme
+                                                      .primary,
                                                   fontWeight: FontWeight.bold,
                                                 ),
                                           ),
@@ -535,9 +535,9 @@ class _FindYourMatchScreenState extends ConsumerState<FindYourMatchScreen> {
                                                 .textTheme
                                                 .bodySmall
                                                 ?.copyWith(
-                                                  color: Theme.of(
-                                                    context,
-                                                  ).colorScheme.primary,
+                                                  color: Theme.of(context)
+                                                      .colorScheme
+                                                      .primary,
                                                 ),
                                           ),
                                       ],
@@ -596,9 +596,9 @@ class _FindYourMatchScreenState extends ConsumerState<FindYourMatchScreen> {
                                       Icon(
                                         Icons.favorite,
                                         size: 16,
-                                        color: Theme.of(
-                                          context,
-                                        ).colorScheme.primary,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .primary,
                                       ),
                                       const SizedBox(width: 6),
                                       Text(
@@ -610,9 +610,9 @@ class _FindYourMatchScreenState extends ConsumerState<FindYourMatchScreen> {
                                             .textTheme
                                             .labelLarge
                                             ?.copyWith(
-                                              color: Theme.of(
-                                                context,
-                                              ).colorScheme.primary,
+                                              color: Theme.of(context)
+                                                  .colorScheme
+                                                  .primary,
                                             ),
                                       ),
                                     ],
@@ -719,9 +719,8 @@ class _WahlKarte extends StatelessWidget {
                   children: [
                     Text(
                       titel,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                      style: Theme.of(context).textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 4),
                     Text(text, style: Theme.of(context).textTheme.bodySmall),

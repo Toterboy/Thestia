@@ -85,9 +85,8 @@ void main() {
       p.a = (p.a * fade).round().clamp(0, 255);
     }
   }
-  File(
-    'android/app/src/main/res/drawable/notification_icon.png',
-  ).writeAsBytesSync(img.encodePng(n));
+  File('android/app/src/main/res/drawable/notification_icon.png')
+      .writeAsBytesSync(img.encodePng(n));
 
   stdout.writeln(
     'Branding erzeugt (Quelle: thestia_icon_base.png): '

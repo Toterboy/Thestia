@@ -284,8 +284,7 @@ void main() {
       expect(
         neu.getMatchByPartnerId('partner-1'),
         isNull,
-        reason:
-            'Auch nach dem Neustart darf der gelöschte Kontakt nicht wieder da sein.',
+        reason: 'Auch nach dem Neustart darf der gelöschte Kontakt nicht wieder da sein.',
       );
     });
 

@@ -42,6 +42,7 @@ import 'package:thestia/providers/settings/user_preferences_provider.dart';
 import 'package:thestia/screens/profile/profile_edit_screen.dart';
 import 'package:thestia/services/profile/location_check_service.dart';
 import 'package:thestia/utils/location/location_privacy.dart';
+
 import '../support/fake_supabase_server.dart';
 import '../support/plugin_mocks.dart';
 

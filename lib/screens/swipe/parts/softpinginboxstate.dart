@@ -186,9 +186,8 @@ class _SoftPingInboxState extends ConsumerState<_SoftPingInbox>
       padding: const EdgeInsets.only(bottom: 2),
       child: Text(
         text,
-        style: Theme.of(
-          context,
-        ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+        style: Theme.of(context).textTheme.titleSmall
+            ?.copyWith(fontWeight: FontWeight.bold),
       ),
     );
   }
@@ -239,9 +238,8 @@ class _SoftPingInboxState extends ConsumerState<_SoftPingInbox>
       children: [
         Text(
           L10n.t(context, 'transit.inboxTitle'),
-          style: Theme.of(
-            context,
-          ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+          style: Theme.of(context).textTheme.titleSmall
+              ?.copyWith(fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 8),
         for (final ping in pings)

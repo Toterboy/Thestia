@@ -172,9 +172,8 @@ void main() {
       'Lena Neu',
     );
     await tester.pump();
-    await Navigator.of(
-      tester.element(find.byType(ProfileEditScreen)),
-    ).maybePop();
+    await Navigator.of(tester.element(find.byType(ProfileEditScreen)))
+        .maybePop();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(imDialog(L10n.tWithoutContext('common.save')));
@@ -316,9 +315,8 @@ void main() {
         'Lena Neu',
       );
       await tester.pump();
-      await Navigator.of(
-        tester.element(find.byType(ProfileEditScreen)),
-      ).maybePop();
+      await Navigator.of(tester.element(find.byType(ProfileEditScreen)))
+          .maybePop();
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       await tester.tap(imDialog(L10n.tWithoutContext('common.save')));

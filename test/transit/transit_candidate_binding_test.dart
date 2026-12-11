@@ -26,9 +26,8 @@ void main() {
     late String migration;
 
     setUpAll(() {
-      migration = File(
-        'supabase/migrations/215_transit_candidate_binding.sql',
-      ).readAsStringSync();
+      migration = File('supabase/migrations/215_transit_candidate_binding.sql')
+          .readAsStringSync();
     });
 
     /// Der Rumpf einer Funktion (ohne Kommentare - die erwähnen alte

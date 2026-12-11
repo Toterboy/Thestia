@@ -157,9 +157,8 @@ void main() {
 
   group('Die Verkabelung im Chat', () {
     test('Bilder werden VOR dem Senden in das Budget gezwungen', () {
-      final quelle = File(
-        'lib/screens/chat/parts/chatbilder.dart',
-      ).readAsStringSync();
+      final quelle = File('lib/screens/chat/parts/chatbilder.dart')
+          .readAsStringSync();
 
       expect(
         quelle,
@@ -177,9 +176,8 @@ void main() {
     });
 
     test('Sprachnachrichten hängen an der weiten Nachrichten-Grenze', () {
-      final quelle = File(
-        'lib/screens/chat/parts/chatsprache.dart',
-      ).readAsStringSync();
+      final quelle = File('lib/screens/chat/parts/chatsprache.dart')
+          .readAsStringSync();
 
       // Die frühe 512-KB-Kappung ist WEG (Betreiber: "nicht so schnell
       // limitiert") - übrig bleibt die 20-MB-Grenze der Nachricht.

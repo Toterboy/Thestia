@@ -23,9 +23,8 @@ class _PulseCircle extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: Theme.of(
-          context,
-        ).colorScheme.primary.withAlpha((opacity * 255).round()),
+        color: Theme.of(context).colorScheme.primary
+            .withAlpha((opacity * 255).round()),
       ),
     );
   }

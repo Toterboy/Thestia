@@ -594,9 +594,10 @@ class EncryptionService {
       buffer.write((digest[i] % 100).toString().padLeft(2, '0'));
     }
     final digits = buffer.toString();
-    return RegExp(
-      r'.{5}',
-    ).allMatches(digits).map((m) => digits.substring(m.start, m.end)).join(' ');
+    return RegExp(r'.{5}')
+        .allMatches(digits)
+        .map((m) => digits.substring(m.start, m.end))
+        .join(' ');
   }
 
   static int _compareBytes(Uint8List x, Uint8List y) {

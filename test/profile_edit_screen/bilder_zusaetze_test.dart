@@ -198,9 +198,9 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(
         find.textContaining(
-          L10n.tWithoutContext(
-            'profile.edit.photoUploadError',
-          ).split('{').first,
+          L10n.tWithoutContext('profile.edit.photoUploadError')
+              .split('{')
+              .first,
         ),
         findsWidgets,
         reason:

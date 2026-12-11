@@ -311,9 +311,8 @@ class _SanctuaryScreenState extends ConsumerState<SanctuaryScreen> {
               const SizedBox(height: 12),
               Text(
                 inferenz.fehler!,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: Theme.of(context).colorScheme.error,
-                ),
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(color: Theme.of(context).colorScheme.error),
               ),
             ],
             if (inferenz.antwort.isNotEmpty) ...[

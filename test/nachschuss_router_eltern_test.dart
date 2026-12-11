@@ -203,9 +203,8 @@ void main() {
       await tester.tap(
         find.widgetWithText(
           OutlinedButton,
-          L10n.tWithoutContext(
-            'guardian.transitionGrace',
-          ).replaceAll('{months}', '5'),
+          L10n.tWithoutContext('guardian.transitionGrace')
+              .replaceAll('{months}', '5'),
         ),
       );
       await warte(tester);

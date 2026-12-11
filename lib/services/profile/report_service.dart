@@ -362,9 +362,8 @@ Future<void> showReportUserDialog({
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: Theme.of(
-                        context,
-                      ).colorScheme.primaryContainer.withValues(alpha: 0.5),
+                      color: Theme.of(context).colorScheme.primaryContainer
+                          .withValues(alpha: 0.5),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Row(
@@ -395,9 +394,8 @@ Future<void> showReportUserDialog({
                 ],
                 Text(
                   'Wähle den Grund für die Meldung:',
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500),
+                  style: Theme.of(context).textTheme.bodyMedium
+                      ?.copyWith(fontWeight: FontWeight.w500),
                 ),
                 const SizedBox(height: 12),
                 RadioGroup<ReportType>(

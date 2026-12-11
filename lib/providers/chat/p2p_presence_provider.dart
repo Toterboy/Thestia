@@ -67,9 +67,8 @@ class P2pLebenszyklus extends WidgetsBindingObserver {
           if (match.partner.id != myId) match.partner.id,
       };
       if (peerIds.isEmpty) return;
-      await _lese(
-        webRTCServiceProvider,
-      ).praezenzStarten(myUserId: myId, peerIds: peerIds.toList());
+      await _lese(webRTCServiceProvider)
+          .praezenzStarten(myUserId: myId, peerIds: peerIds.toList());
     } catch (e) {
       if (kDebugMode) {
         debugPrint('[P2P-Präsenz] Die Kanäle bleiben zu: $e');

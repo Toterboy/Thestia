@@ -44,6 +44,7 @@ import 'package:thestia/services/profile/report_service.dart';
 import 'package:thestia/services/chat/chat_service.dart';
 import 'package:thestia/widgets/chat/secure_composer.dart';
 import 'package:thestia/widgets/chat/secure_keyboard.dart';
+
 import '../support/fake_supabase_server.dart';
 import '../support/plugin_mocks.dart';
 

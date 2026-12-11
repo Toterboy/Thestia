@@ -221,9 +221,8 @@ class _MessageBubbleState extends State<_MessageBubble> {
             child: Text(
               widget._timeLabel,
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: Theme.of(
-                  context,
-                ).colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
+                color: Theme.of(context).colorScheme.onSurfaceVariant
+                    .withValues(alpha: 0.7),
                 fontSize: 10,
               ),
             ),

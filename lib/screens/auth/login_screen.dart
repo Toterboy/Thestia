@@ -533,9 +533,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ? const SizedBox.shrink()
                 : Text(
                     field.errorText!,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: Theme.of(context).colorScheme.error),
                     maxLines: 2,
                     overflow: TextOverflow.visible,
                   ),
@@ -750,9 +749,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             L10n.t(context, 'auth.liabilityNote'),
                             style: Theme.of(context).textTheme.bodySmall
                                 ?.copyWith(
-                                  color: Theme.of(
-                                    context,
-                                  ).colorScheme.onSurfaceVariant,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
                                 ),
                           ),
                           const SizedBox(height: 10),
@@ -780,9 +779,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                   L10n.t(context, 'auth.privacyConsent'),
                                   style: Theme.of(context).textTheme.bodySmall
                                       ?.copyWith(
-                                        color: Theme.of(
-                                          context,
-                                        ).colorScheme.onSurfaceVariant,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurfaceVariant,
                                       ),
                                 ),
                                 const SizedBox(height: 4),
@@ -793,13 +792,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                     L10n.t(context, 'auth.privacyConsentLink'),
                                     style: Theme.of(context).textTheme.bodySmall
                                         ?.copyWith(
-                                          color: Theme.of(
-                                            context,
-                                          ).colorScheme.primary,
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .primary,
                                           decoration: TextDecoration.underline,
-                                          decorationColor: Theme.of(
-                                            context,
-                                          ).colorScheme.primary,
+                                          decorationColor: Theme.of(context)
+                                              .colorScheme
+                                              .primary,
                                         ),
                                   ),
                                 ),

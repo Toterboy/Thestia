@@ -122,9 +122,9 @@ class SwipeModeSelectionScreen extends ConsumerWidget {
                         L10n.t(context, 'common.hint'),
                         style: Theme.of(context).textTheme.titleMedium
                             ?.copyWith(
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.onPrimaryContainer,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onPrimaryContainer,
                               fontWeight: FontWeight.bold,
                             ),
                       ),
@@ -519,9 +519,9 @@ class _ModeCard extends StatelessWidget {
                                   ?.copyWith(
                                     fontWeight: FontWeight.bold,
                                     color: isSelected
-                                        ? Theme.of(
-                                            context,
-                                          ).colorScheme.onPrimaryContainer
+                                        ? Theme.of(context)
+                                              .colorScheme
+                                              .onPrimaryContainer
                                         : null,
                                   ),
                             ),

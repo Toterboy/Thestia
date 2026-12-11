@@ -59,9 +59,8 @@ void main() {
         final bild = await randung.toImage();
         final daten = await bild.toByteData(format: ui.ImageByteFormat.png);
         if (daten == null) return;
-        await File(
-          '${out.path}/$name.png',
-        ).writeAsBytes(daten.buffer.asUint8List());
+        await File('${out.path}/$name.png')
+            .writeAsBytes(daten.buffer.asUint8List());
         debugPrint('geschrieben: $name.png');
       });
       await tester.pumpAndSettle();
@@ -127,9 +126,8 @@ void main() {
       final bild = await randung.toImage();
       final daten = await bild.toByteData(format: ui.ImageByteFormat.png);
       if (daten == null) return;
-      await File(
-        '${out.path}/bottom_navigation.png',
-      ).writeAsBytes(daten.buffer.asUint8List());
+      await File('${out.path}/bottom_navigation.png')
+          .writeAsBytes(daten.buffer.asUint8List());
       debugPrint('geschrieben: bottom_navigation.png');
     });
 
@@ -206,9 +204,8 @@ void main() {
       final bild = await randung.toImage();
       final daten = await bild.toByteData(format: ui.ImageByteFormat.png);
       if (daten == null) return;
-      await File(
-        '${out.path}/interessen_screen.png',
-      ).writeAsBytes(daten.buffer.asUint8List());
+      await File('${out.path}/interessen_screen.png')
+          .writeAsBytes(daten.buffer.asUint8List());
       debugPrint('geschrieben: interessen_screen.png');
     });
   });

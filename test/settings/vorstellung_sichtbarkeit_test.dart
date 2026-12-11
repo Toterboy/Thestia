@@ -18,9 +18,8 @@ import 'package:thestia/l10n/strings/einstellungen.dart';
 import 'package:thestia/models/settings/app_settings.dart';
 
 void main() {
-  final migration = File(
-    'supabase/migrations/230_intro_visibility.sql',
-  ).readAsStringSync();
+  final migration = File('supabase/migrations/230_intro_visibility.sql')
+      .readAsStringSync();
 
   group('Die Migration 230', () {
     test('legt die Spalte an (Standard: sichtbar)', () {

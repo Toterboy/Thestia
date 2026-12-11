@@ -16,6 +16,7 @@
 // Ausgabe: test/screenshots/store_v091/{9x16,wqhd}/*.png
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -24,7 +25,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import 'support/store_screenshot_insets.dart';
+
 import 'package:thestia/l10n/app_strings.dart';
 import 'package:thestia/providers/settings/user_preferences_provider.dart';
 import 'package:thestia/providers/profile/profile_provider.dart';

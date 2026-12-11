@@ -203,9 +203,8 @@ Future<void> showImageReportDialog({
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: Theme.of(
-                      context,
-                    ).colorScheme.primaryContainer.withValues(alpha: 0.5),
+                    color: Theme.of(context).colorScheme.primaryContainer
+                        .withValues(alpha: 0.5),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Row(
@@ -232,9 +231,8 @@ Future<void> showImageReportDialog({
                 const SizedBox(height: 12),
                 Text(
                   'Wähle den Grund für die Meldung:',
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500),
+                  style: Theme.of(context).textTheme.bodyMedium
+                      ?.copyWith(fontWeight: FontWeight.w500),
                 ),
                 const SizedBox(height: 12),
                 RadioGroup<ReportType>(
@@ -372,9 +370,8 @@ class _LocalSafetyCheckSectionState extends State<_LocalSafetyCheckSection> {
               Expanded(
                 child: Text(
                   'Lokale Prüfung (auf diesem Gerät)',
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500),
+                  style: Theme.of(context).textTheme.bodyMedium
+                      ?.copyWith(fontWeight: FontWeight.w500),
                 ),
               ),
               AiBadge(languageCode: L10n.localeOf(context).languageCode),
@@ -412,9 +409,8 @@ class _LocalSafetyCheckSectionState extends State<_LocalSafetyCheckSection> {
                   child: Text(
                     'Dieses Bild wurde lokal als potenziell anstößig '
                     'eingestuft (Score ${(_result!.criticalScore * 100).toStringAsFixed(0)} %).',
-                    style: Theme.of(
-                      context,
-                    ).textTheme.bodySmall?.copyWith(color: scheme.error),
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: scheme.error),
                   ),
                 ),
               ],

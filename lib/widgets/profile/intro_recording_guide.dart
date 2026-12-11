@@ -121,9 +121,8 @@ class _IntroRecordingGuideState extends State<IntroRecordingGuide> {
             const SizedBox(height: 2),
             Text(
               L10n.t(context, 'intro.guide.hint'),
-              style: Theme.of(
-                context,
-              ).textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant),
+              style: Theme.of(context).textTheme.labelSmall
+                  ?.copyWith(color: scheme.onSurfaceVariant),
             ),
           ],
         ),

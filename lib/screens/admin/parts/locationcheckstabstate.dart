@@ -31,9 +31,8 @@ class _LocationChecksTabState extends ConsumerState<_LocationChecksTab> {
       final rows = await db.fetchLocationChecks();
       _items = rows.map((r) {
         final copy = Map<String, dynamic>.from(r);
-        copy['checkedAt'] = DateTime.tryParse(
-          '${copy['checkedAt']}',
-        )?.toLocal();
+        copy['checkedAt'] = DateTime.tryParse('${copy['checkedAt']}')
+            ?.toLocal();
         return copy;
       }).toList();
     } catch (e) {

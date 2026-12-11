@@ -73,9 +73,8 @@ class _AsyncList extends StatelessWidget {
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
               side: BorderSide(
-                color: Theme.of(
-                  context,
-                ).colorScheme.outlineVariant.withValues(alpha: 0.5),
+                color: Theme.of(context).colorScheme.outlineVariant
+                    .withValues(alpha: 0.5),
               ),
             ),
             child: Padding(

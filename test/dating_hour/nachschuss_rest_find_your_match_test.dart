@@ -291,9 +291,8 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(
         find.text(
-          L10n.tWithoutContext(
-            'match.likeAlreadyMatched',
-          ).replaceAll('{name}', 'Jona'),
+          L10n.tWithoutContext('match.likeAlreadyMatched')
+              .replaceAll('{name}', 'Jona'),
         ),
         findsOneWidget,
         reason:

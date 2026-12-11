@@ -24,9 +24,8 @@ void main() {
       final values = <int>{};
       for (int seed = 0; seed < 200; seed++) {
         values.add(
-          TransitBlePrivacy.advertiseCycleDelay(
-            random: Random(seed),
-          ).inMilliseconds,
+          TransitBlePrivacy.advertiseCycleDelay(random: Random(seed))
+              .inMilliseconds,
         );
       }
       // Bei 200 Ziehungen aus ~26 s Spielraum sind viele Werte zu erwarten.
@@ -58,9 +57,8 @@ void main() {
       // ein Fingerprint. Der exakte Basiswert darf also selten sein.
       final exact = <int>{};
       for (int seed = 0; seed < 400; seed++) {
-        if (TransitBlePrivacy.tokenRotationDelay(
-              random: Random(seed),
-            ).inMilliseconds ==
+        if (TransitBlePrivacy.tokenRotationDelay(random: Random(seed))
+                .inMilliseconds ==
             kTokenRotationBase.inMilliseconds) {
           exact.add(seed);
         }
@@ -75,9 +73,8 @@ void main() {
     test('erlaubt beide Richtungen (früher UND später als 10 min)', () {
       var early = 0, late = 0;
       for (int seed = 0; seed < 400; seed++) {
-        final ms = TransitBlePrivacy.tokenRotationDelay(
-          random: Random(seed),
-        ).inMilliseconds;
+        final ms = TransitBlePrivacy.tokenRotationDelay(random: Random(seed))
+            .inMilliseconds;
         if (ms < kTokenRotationBase.inMilliseconds) early++;
         if (ms > kTokenRotationBase.inMilliseconds) late++;
       }
@@ -108,9 +105,8 @@ void main() {
       var total = 0;
       const n = 500;
       for (int seed = 0; seed < n; seed++) {
-        total += TransitBlePrivacy.scanPulseOff(
-          random: Random(seed),
-        ).inMilliseconds;
+        total += TransitBlePrivacy.scanPulseOff(random: Random(seed))
+            .inMilliseconds;
       }
       offSum.add(total);
       final meanOff = total / n;

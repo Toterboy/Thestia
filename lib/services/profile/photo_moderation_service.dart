@@ -77,8 +77,7 @@ class PhotoModerationService {
 
     return const ModerationResult(
       approved: false,
-      reason:
-          'Unangemessener Inhalt erkannt. Bei wiederholten Verstößen wird dein Konto gesperrt.',
+      reason: 'Unangemessener Inhalt erkannt. Bei wiederholten Verstößen wird dein Konto gesperrt.',
       type: PhotoModerationType.nudityContent,
     );
   }

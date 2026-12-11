@@ -837,9 +837,9 @@ extension _ProfileEditScreenBuild on _ProfileEditScreenState {
                               : L10n.t(context, 'profile.edit.personalityOpen'),
                           style: Theme.of(context).textTheme.bodySmall
                               ?.copyWith(
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onSurfaceVariant,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
                               ),
                         ),
                         const SizedBox(height: 12),
@@ -871,9 +871,8 @@ extension _ProfileEditScreenBuild on _ProfileEditScreenState {
                   Text(
                     L10n.t(context, 'profile.edit.missingFieldsHint'),
                     textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: Theme.of(context).colorScheme.error),
                   ),
                   const SizedBox(height: 12),
                 ],

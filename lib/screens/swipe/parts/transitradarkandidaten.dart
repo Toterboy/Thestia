@@ -210,9 +210,8 @@ extension _TransitRadarKandidaten on _TransitRadarScreenState {
             an
                 ? L10n.t(context, 'transit.showNameSub')
                 : L10n.t(context, 'transit.showNameSubOff'),
-            style: Theme.of(
-              context,
-            ).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: scheme.onSurfaceVariant),
           ),
         ),
         Padding(
@@ -247,9 +246,8 @@ extension _TransitRadarKandidaten on _TransitRadarScreenState {
             children: [
               Text(
                 L10n.t(ctx, 'transit.retainedTitle'),
-                style: Theme.of(
-                  ctx,
-                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                style: Theme.of(ctx).textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.bold),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 4),

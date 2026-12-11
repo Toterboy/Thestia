@@ -28,6 +28,7 @@
 // ohne Netz und ohne Wartezeit.
 import 'dart:async';
 import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -50,6 +51,7 @@ import 'package:thestia/services/profile/location_check_service.dart';
 import 'package:thestia/services/profile/location_verification_service.dart';
 import 'package:thestia/services/storage/secure_storage.dart';
 import 'package:thestia/services/auth/supabase_service.dart';
+
 import '../support/fake_supabase_server.dart';
 
 class FakeLocalStorage implements LocalStorage {

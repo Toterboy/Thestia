@@ -49,9 +49,8 @@ class TastaturEinstellungen extends ConsumerWidget {
         const SizedBox(height: 4),
         Text(
           L10n.t(context, 'settings.keyboardSub'),
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
         ),
         const SizedBox(height: 12),
         Text(

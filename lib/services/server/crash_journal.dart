@@ -1,4 +1,5 @@
 import 'package:thestia/utils/common/best_effort.dart';
+
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -77,15 +78,13 @@ class CrashJournal {
           .join('\n');
       await storage.saveString(
         _key,
-        _redigiere(
-          error.toString(),
-        ).substring(0, _redigiere(error.toString()).length.clamp(0, 400)),
+        _redigiere(error.toString())
+            .substring(0, _redigiere(error.toString()).length.clamp(0, 400)),
       );
       await storage.saveString(
         '${_key}_stack',
-        _redigiere(
-          stackText,
-        ).substring(0, _redigiere(stackText).length.clamp(0, 2000)),
+        _redigiere(stackText)
+            .substring(0, _redigiere(stackText).length.clamp(0, 2000)),
       );
     });
   }

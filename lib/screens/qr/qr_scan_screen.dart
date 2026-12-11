@@ -454,10 +454,8 @@ class _QrScanScreenState extends ConsumerState<QrScanScreen> {
                   controller: _codeCtrl,
                   textAlign: TextAlign.center,
                   maxLength: 8,
-                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                    letterSpacing: 4,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: Theme.of(context).textTheme.headlineMedium
+                      ?.copyWith(letterSpacing: 4, fontWeight: FontWeight.bold),
                   decoration: InputDecoration(
                     hintText: L10n.t(context, 'qr.codeHint'),
                     counterText: '',

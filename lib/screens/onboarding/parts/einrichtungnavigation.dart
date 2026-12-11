@@ -29,9 +29,8 @@ extension _EinrichtungNavigation on _SettingsPrivacyOnceScreenState {
     );
     if (SupabaseService.isInitialized) {
       unawaited(
-        SupabaseDatabaseService(
-          SupabaseService.client,
-        ).updateOwnProfile({'intro_text': '', 'intro_audio_path': null}),
+        SupabaseDatabaseService(SupabaseService.client)
+            .updateOwnProfile({'intro_text': '', 'intro_audio_path': null}),
       );
     }
   }

@@ -362,8 +362,7 @@ void main() {
       expect(
         find.text(L10n.tWithoutContext('contactShare.copied')),
         findsOneWidget,
-        reason:
-            'Der Nutzer muss wissen, dass die Daten in der Zwischenablage sind.',
+        reason: 'Der Nutzer muss wissen, dass die Daten in der Zwischenablage sind.',
       );
     });
 

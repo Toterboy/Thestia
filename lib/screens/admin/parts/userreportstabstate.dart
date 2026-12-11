@@ -32,9 +32,8 @@ class _UserReportsTabState extends ConsumerState<_UserReportsTab> {
       // JSONB-Felder (createdAt als ISO-String) normalisieren.
       _items = rows.map((r) {
         final copy = Map<String, dynamic>.from(r);
-        copy['createdAt'] = DateTime.tryParse(
-          '${copy['createdAt']}',
-        )?.toLocal();
+        copy['createdAt'] = DateTime.tryParse('${copy['createdAt']}')
+            ?.toLocal();
         return copy;
       }).toList();
     } catch (e) {

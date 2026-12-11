@@ -214,8 +214,7 @@ const Map<String, Map<String, String>> stringsChat = {
     'chat.reportImage': 'Bild melden',
     'chat.reportImageSub': 'Wird mit Kontext an den Support übermittelt.',
     'chat.reportTooltip': 'Nutzer melden',
-    'chat.requireVerifiedHint':
-        'Senden erst erlauben, wenn ihr die Safety-Nummern verglichen habt. Das schützt davor, dass jemand die Schlüssel eurer Chats ersetzt und mitliest.',
+    'chat.requireVerifiedHint': 'Senden erst erlauben, wenn ihr die Safety-Nummern verglichen habt. Das schützt davor, dass jemand die Schlüssel eurer Chats ersetzt und mitliest.',
     'chat.requireVerifiedTitle': 'Schlüssel immer prüfen',
     'chat.retry': 'Wiederholen',
     'chat.revealAction': 'Anzeigen',
@@ -318,8 +317,7 @@ const Map<String, Map<String, String>> stringsChat = {
     'sync.idea.kochDuell': 'Koch-Duell',
     'sync.idea.spaziergangAnruf': 'Spaziergang + Anruf',
     'sync.idea.sterneGucken': 'Sterne gucken und telefonieren',
-    'sync.lockedBody':
-        'Während des Dates ist nur dieser Chat verfügbar - so bleibt ihr beieinander statt am Bildschirm. Die Einstellungen gehen weiterhin.',
+    'sync.lockedBody': 'Während des Dates ist nur dieser Chat verfügbar - so bleibt ihr beieinander statt am Bildschirm. Die Einstellungen gehen weiterhin.',
     'sync.lockedOpen': 'Zum Chat',
     'sync.lockedTitle': 'Das Date läuft',
     'sync.proposed': '{name} schlägt vor: {idee}',
@@ -534,8 +532,7 @@ const Map<String, Map<String, String>> stringsChat = {
     'chat.reportImage': 'Report image',
     'chat.reportImageSub': 'Sent with context to the support team.',
     'chat.reportTooltip': 'Report user',
-    'chat.requireVerifiedHint':
-        'Only allow sending after you compared the safety numbers. This protects against someone substituting your chat keys.',
+    'chat.requireVerifiedHint': 'Only allow sending after you compared the safety numbers. This protects against someone substituting your chat keys.',
     'chat.requireVerifiedTitle': 'Always verify keys',
     'chat.retry': 'Retry',
     'chat.revealAction': 'Show',
@@ -633,8 +630,7 @@ const Map<String, Map<String, String>> stringsChat = {
     'sync.idea.kochDuell': 'Cooking duel',
     'sync.idea.spaziergangAnruf': 'Walk + call',
     'sync.idea.sterneGucken': 'Stargazing and talking',
-    'sync.lockedBody':
-        'During the date only this chat is available - that keeps you together instead of on the screen. The settings still work.',
+    'sync.lockedBody': 'During the date only this chat is available - that keeps you together instead of on the screen. The settings still work.',
     'sync.lockedOpen': 'To the chat',
     'sync.lockedTitle': 'The date is running',
     'sync.proposed': '{name} suggests: {idee}',

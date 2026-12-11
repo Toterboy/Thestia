@@ -3,6 +3,7 @@ import 'package:thestia/models/settings/app_settings.dart';
 import 'package:thestia/models/profile/user_profile.dart';
 import 'package:thestia/utils/location/distance_bucket.dart';
 import 'package:thestia/utils/location/location_privacy.dart';
+
 import '../support/l10n_quellen.dart';
 import '../support/quelltext.dart';
 

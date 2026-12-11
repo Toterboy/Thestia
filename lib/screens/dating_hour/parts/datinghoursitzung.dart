@@ -47,9 +47,8 @@ extension _DatingHourSitzung on _DatingHourChatScreenState {
         final fym = ref.read(findYourMatchServiceProvider);
         await fym.likeUser(partnerId);
         serverMatchOk = true;
-        final row = await SupabaseDatabaseService(
-          SupabaseService.client,
-        ).fetchPublicProfile(partnerId);
+        final row = await SupabaseDatabaseService(SupabaseService.client)
+            .fetchPublicProfile(partnerId);
         if (row != null) {
           partnerProfile = UserProfile.fromJson({
             'id': row['user_id'],
@@ -83,9 +82,10 @@ extension _DatingHourSitzung on _DatingHourChatScreenState {
         // Direkt auf den Funken-Tab (v0.9.1): sonst landet man auf
         // "Gesendet" und der neue Funke wirkt unsichtbar.
         bestEffortSync('containerOf.read', () {
-          ProviderScope.containerOf(
-            context,
-          ).read(interessenInitialTabProvider.notifier).state = 2;
+          ProviderScope.containerOf(context)
+                  .read(interessenInitialTabProvider.notifier)
+                  .state =
+              2;
         });
         context.go(AppRoutes.interessen);
       }

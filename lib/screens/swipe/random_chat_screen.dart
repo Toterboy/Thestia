@@ -416,9 +416,9 @@ class _RandomChatScreenState extends ConsumerState<RandomChatScreen>
                                           .labelSmall
                                           ?.copyWith(
                                             fontWeight: FontWeight.bold,
-                                            color: Theme.of(
-                                              context,
-                                            ).colorScheme.primary,
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .primary,
                                           ),
                                     ),
                                   ),
@@ -438,9 +438,9 @@ class _RandomChatScreenState extends ConsumerState<RandomChatScreen>
                                   decoration: BoxDecoration(
                                     color: mine
                                         ? Theme.of(context).colorScheme.primary
-                                        : Theme.of(
-                                            context,
-                                          ).colorScheme.surfaceContainerHighest,
+                                        : Theme.of(context)
+                                              .colorScheme
+                                              .surfaceContainerHighest,
                                     borderRadius: BorderRadius.circular(18),
                                   ),
                                   child: Text(
@@ -448,9 +448,9 @@ class _RandomChatScreenState extends ConsumerState<RandomChatScreen>
                                     style: TextStyle(
                                       color: mine
                                           ? Colors.white
-                                          : Theme.of(
-                                              context,
-                                            ).colorScheme.onSurfaceVariant,
+                                          : Theme.of(context)
+                                                .colorScheme
+                                                .onSurfaceVariant,
                                     ),
                                   ),
                                 ),

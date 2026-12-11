@@ -17,12 +17,10 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  final aufbau = File(
-    'lib/screens/chat/parts/chatdetailaufbau.dart',
-  ).readAsStringSync();
-  final screen = File(
-    'lib/screens/chat/chat_detail_screen.dart',
-  ).readAsStringSync();
+  final aufbau = File('lib/screens/chat/parts/chatdetailaufbau.dart')
+      .readAsStringSync();
+  final screen = File('lib/screens/chat/chat_detail_screen.dart')
+      .readAsStringSync();
 
   group('Der Chat-Kopf', () {
     test('die Sync-Date-Karte steht genau einmal im Baum', () {
@@ -75,9 +73,9 @@ void main() {
       );
       // Beide Stellen: beim Öffnen (Post-Frame) und bei der Rückkehr
       // aus dem Hintergrund (resumed) - je zwei Aufrufe.
-      final aufrufe = RegExp(
-        r'\.notifier\)\.reload\(\)',
-      ).allMatches(screen).length;
+      final aufrufe = RegExp(r'\.notifier\)\.reload\(\)')
+          .allMatches(screen)
+          .length;
       expect(
         aufrufe,
         4,

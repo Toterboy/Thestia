@@ -68,9 +68,9 @@ class GepinnteAudio {
       // Nur HTTPS - ohne ließe sich das Pinning gar nicht anwenden.
       throw StateError('Audio-URL ist nicht https');
     }
-    final antwort = await IOClient(
-      CertPinning.pinnedHttpClient(uri.host),
-    ).get(uri).timeout(timeout);
+    final antwort = await IOClient(CertPinning.pinnedHttpClient(uri.host))
+        .get(uri)
+        .timeout(timeout);
     if (antwort.statusCode != 200) {
       throw StateError('Audio nicht lesbar (${antwort.statusCode})');
     }

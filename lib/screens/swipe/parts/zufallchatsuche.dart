@@ -59,9 +59,8 @@ extension _ZufallChatSuche on _RandomChatScreenState {
     // Partner-Profil laden (Name/Alter für die Anzeige). Best effort.
     if (_partnerId != null && SupabaseService.isInitialized) {
       try {
-        final row = await SupabaseDatabaseService(
-          SupabaseService.client,
-        ).fetchPublicProfile(_partnerId!);
+        final row = await SupabaseDatabaseService(SupabaseService.client)
+            .fetchPublicProfile(_partnerId!);
         if (row != null && mounted) {
           _setzeState(() {
             _partner = UserProfile(

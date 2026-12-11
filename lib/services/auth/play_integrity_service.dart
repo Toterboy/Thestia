@@ -56,9 +56,8 @@ class PlayIntegrityService {
         return null;
       }
       final nonce = serverNonce ?? _newNonce();
-      final token = await fetchViaChannel(
-        nonce,
-      ).timeout(const Duration(seconds: 25), onTimeout: () => null);
+      final token = await fetchViaChannel(nonce)
+          .timeout(const Duration(seconds: 25), onTimeout: () => null);
       if (token == null || token.isEmpty) return null;
       return (token: token, nonce: nonce);
     } catch (_) {

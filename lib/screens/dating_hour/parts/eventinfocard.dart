@@ -24,9 +24,8 @@ class _EventInfoCard extends StatelessWidget {
           children: [
             Text(
               L10n.t(context, 'dh.info.title'),
-              style: Theme.of(
-                context,
-              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+              style: Theme.of(context).textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 12),
             _InfoRow(

@@ -156,9 +156,9 @@ class _OwnLikesTabState extends ConsumerState<_OwnLikesTab>
                   contentPadding: EdgeInsets.zero,
                   leading: CircleAvatar(
                     radius: 24,
-                    backgroundColor: Theme.of(
-                      context,
-                    ).colorScheme.primaryContainer,
+                    backgroundColor: Theme.of(context)
+                        .colorScheme
+                        .primaryContainer,
                     child: const Icon(Icons.person, color: Colors.white),
                   ),
                   // NUTZERWUNSCH (31.10.2026): "Verifizierung soll

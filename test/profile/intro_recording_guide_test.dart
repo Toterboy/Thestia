@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:thestia/l10n/app_strings.dart';
 import 'package:thestia/widgets/profile/intro_recording_guide.dart';
+
 import '../support/l10n_quellen.dart';
 
 /// Baut den Leitfaden in einer Umgebung mit deutscher Sprache.

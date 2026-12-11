@@ -249,9 +249,8 @@ void main() {
       );
 
       expect(tester.takeException(), isNull);
-      final erwartet = L10n.tWithoutContext(
-        'random.connectFailed',
-      ).replaceAll('{error}', 'Bad state: Kein Netz');
+      final erwartet = L10n.tWithoutContext('random.connectFailed')
+          .replaceAll('{error}', 'Bad state: Kein Netz');
       expect(
         find.text(erwartet),
         findsOneWidget,

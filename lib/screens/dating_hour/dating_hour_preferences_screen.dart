@@ -169,9 +169,9 @@ class _DatingHourPreferencesScreenState
                           L10n.t(context, 'dh.prefs.header'),
                           style: Theme.of(context).textTheme.titleLarge
                               ?.copyWith(
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onPrimaryContainer,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onPrimaryContainer,
                                 fontWeight: FontWeight.bold,
                               ),
                         ),
@@ -182,9 +182,8 @@ class _DatingHourPreferencesScreenState
                   Text(
                     L10n.t(context, 'dh.prefs.intro'),
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: Theme.of(
-                        context,
-                      ).colorScheme.onPrimaryContainer.withValues(alpha: 0.8),
+                      color: Theme.of(context).colorScheme.onPrimaryContainer
+                          .withValues(alpha: 0.8),
                     ),
                   ),
                 ],
@@ -207,9 +206,8 @@ class _DatingHourPreferencesScreenState
                         'min': '$_ageMin',
                         'max': '$_ageMax',
                       }),
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                      style: Theme.of(context).textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 16),
                     // Zwei gekoppelte Slider: Bei identischen Werten blieb der
@@ -306,9 +304,9 @@ class _DatingHourPreferencesScreenState
                   selected: isSelected,
                   onSelected: (v) => setState(() => _selectedTrait = trait),
                   selectedColor: Theme.of(context).colorScheme.primaryContainer,
-                  checkmarkColor: Theme.of(
-                    context,
-                  ).colorScheme.onPrimaryContainer,
+                  checkmarkColor: Theme.of(context)
+                      .colorScheme
+                      .onPrimaryContainer,
                 );
               }).toList(),
             ),
@@ -478,9 +476,8 @@ class _SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       text,
-      style: Theme.of(
-        context,
-      ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+      style: Theme.of(context).textTheme.titleMedium
+          ?.copyWith(fontWeight: FontWeight.bold),
     );
   }
 }

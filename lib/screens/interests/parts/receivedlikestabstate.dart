@@ -231,9 +231,9 @@ class _ReceivedLikesTabState extends ConsumerState<_ReceivedLikesTab>
                   contentPadding: EdgeInsets.zero,
                   leading: CircleAvatar(
                     radius: 24,
-                    backgroundColor: Theme.of(
-                      context,
-                    ).colorScheme.primaryContainer,
+                    backgroundColor: Theme.of(context)
+                        .colorScheme
+                        .primaryContainer,
                     child: const Icon(
                       Icons.visibility_off,
                       color: Colors.white,

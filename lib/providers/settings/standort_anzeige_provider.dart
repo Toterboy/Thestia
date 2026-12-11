@@ -20,9 +20,8 @@ import 'package:thestia/services/server/supabase_database_service.dart';
 final standortAufServerProvider = FutureProvider<bool?>((ref) async {
   if (!SupabaseService.isInitialized) return null;
   try {
-    return await SupabaseDatabaseService(
-      SupabaseService.client,
-    ).hasOwnLocation();
+    return await SupabaseDatabaseService(SupabaseService.client)
+        .hasOwnLocation();
   } catch (e) {
     if (kDebugMode) {
       debugPrint('[Standort] Pruefung fehlgeschlagen: $e');

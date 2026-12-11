@@ -157,9 +157,9 @@ void main() {
   }
 
   /// Der Text "Nur für Mira" (der Bogen setzt den Namen ein).
-  String nurFuerKontakt() => L10n.tWithoutContext(
-    'chat.nachrichtPruefNurKontakt',
-  ).replaceAll('{name}', 'Mira');
+  String nurFuerKontakt() =>
+      L10n.tWithoutContext('chat.nachrichtPruefNurKontakt')
+          .replaceAll('{name}', 'Mira');
 
   /// Die Schwelle steht im Bogen (nur im Modus "ab Zeichen").
   Finder schwelle() =>

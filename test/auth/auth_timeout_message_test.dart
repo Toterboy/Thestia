@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+
 import '../support/l10n_quellen.dart';
 import '../support/quelltext.dart';
 
@@ -106,9 +107,9 @@ void main() {
     test('gilt für Registrierung UND Login', () {
       // Genau zwei .timeout(_authTimeout): einmal je Pfad. Ein drittes
       // oder nur eines wäre eine der beiden halb abgesichert.
-      final count = RegExp(
-        r'\.timeout\(_authTimeout\)',
-      ).allMatches(loginSrc).length;
+      final count = RegExp(r'\.timeout\(_authTimeout\)')
+          .allMatches(loginSrc)
+          .length;
       expect(count, 2, reason: 'Beide Pfade brauchen dieselbe Grenze');
     });
 

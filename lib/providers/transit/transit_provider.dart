@@ -155,9 +155,8 @@ class TransitNotifier extends StateNotifier<TransitState>
       await bestEffort(
         'SupabaseDatabaseService.transitPresenceHeartbeat',
         () async {
-          await SupabaseDatabaseService(
-            SupabaseService.client,
-          ).transitPresenceHeartbeat(neuerToken);
+          await SupabaseDatabaseService(SupabaseService.client)
+              .transitPresenceHeartbeat(neuerToken);
         },
       );
     }
@@ -261,9 +260,8 @@ class TransitNotifier extends StateNotifier<TransitState>
     if (SupabaseService.isInitialized) {
       unawaited(() async {
         try {
-          await SupabaseDatabaseService(
-            SupabaseService.client,
-          ).transitPresenceHeartbeat(token);
+          await SupabaseDatabaseService(SupabaseService.client)
+              .transitPresenceHeartbeat(token);
         } catch (e) {
           debugPrint('[Transit] Presence-Heartbeat fehlgeschlagen: ');
         }
@@ -324,9 +322,8 @@ class TransitNotifier extends StateNotifier<TransitState>
         await bestEffort(
           'SupabaseDatabaseService.transitPresenceHeartbeat',
           () async {
-            await SupabaseDatabaseService(
-              SupabaseService.client,
-            ).transitPresenceHeartbeat(newToken);
+            await SupabaseDatabaseService(SupabaseService.client)
+                .transitPresenceHeartbeat(newToken);
           },
         );
       }
@@ -343,9 +340,8 @@ class TransitNotifier extends StateNotifier<TransitState>
     // adressierbar).
     if (SupabaseService.isInitialized) {
       try {
-        await SupabaseDatabaseService(
-          SupabaseService.client,
-        ).transitPresenceLeave();
+        await SupabaseDatabaseService(SupabaseService.client)
+            .transitPresenceLeave();
       } catch (e) {
         debugPrint('[Transit] Presence-Leave fehlgeschlagen: ');
       }
@@ -431,9 +427,8 @@ class TransitNotifier extends StateNotifier<TransitState>
   }) async {
     try {
       if (!SupabaseService.isInitialized) return const [];
-      final rows = await SupabaseDatabaseService(
-        SupabaseService.client,
-      ).listTransitCandidates(tags: tags, selfTags: selfTags);
+      final rows = await SupabaseDatabaseService(SupabaseService.client)
+          .listTransitCandidates(tags: tags, selfTags: selfTags);
       return rows.map(TransitCandidate.fromJson).toList();
     } catch (e) {
       debugPrint('[Transit] Kandidaten nicht abrufbar: $e');

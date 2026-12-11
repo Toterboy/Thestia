@@ -130,9 +130,9 @@ void main() {
     // einem Browser - der Nutzer sieht nichts. Die Webfassung läuft
     // deshalb über auth.thestia.de.
     final treffer = <String>[];
-    final dateien = Directory(
-      'lib',
-    ).listSync(recursive: true).whereType<File>();
+    final dateien = Directory('lib')
+        .listSync(recursive: true)
+        .whereType<File>();
     for (final datei in dateien) {
       if (!datei.path.endsWith('.dart')) continue;
       final inhalt = datei.readAsStringSync();

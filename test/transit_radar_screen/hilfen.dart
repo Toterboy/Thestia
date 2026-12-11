@@ -27,6 +27,7 @@
 // nachgebaut, sonst würde der Test nur Flutter prüfen und nicht die
 // App.
 import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -42,6 +43,7 @@ import 'package:thestia/screens/swipe/transit_radar_screen.dart';
 import 'package:thestia/services/storage/local_storage.dart';
 import 'package:thestia/services/storage/secure_storage.dart';
 import 'package:thestia/utils/common/constants.dart';
+
 import '../support/fake_supabase_server.dart';
 
 class FakeLocalStorage implements LocalStorage {

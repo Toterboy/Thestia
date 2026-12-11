@@ -62,9 +62,8 @@ extension _EinrichtungSpeichern on _SettingsPrivacyOnceScreenState {
           .read(profileProvider.notifier)
           .update(birthdayStyle: _birthdayStyle);
       if (SupabaseService.isInitialized) {
-        await SupabaseDatabaseService(
-          SupabaseService.client,
-        ).updateOwnProfile({'birthday_style': _birthdayStyle});
+        await SupabaseDatabaseService(SupabaseService.client)
+            .updateOwnProfile({'birthday_style': _birthdayStyle});
       }
     } catch (e) {
       debugPrint(

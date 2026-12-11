@@ -111,9 +111,8 @@ class _MessageBubble extends StatelessWidget {
               child: Text(
                 timeLabel,
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: Theme.of(
-                    context,
-                  ).colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
+                  color: Theme.of(context).colorScheme.onSurfaceVariant
+                      .withValues(alpha: 0.7),
                   fontSize: 10,
                 ),
               ),

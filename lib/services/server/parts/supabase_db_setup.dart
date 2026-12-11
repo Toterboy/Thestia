@@ -100,9 +100,8 @@ mixin SupabaseDbSetup on SupabaseDbBasis {
   ///  - "column profiles.photos does not exist" (Postgres 42703)
   static String? _missingColumnFromError(Object e) {
     final text = e.toString();
-    final m = RegExp(
-      r"Could not find the '([A-Za-z0-9_]+)' column",
-    ).firstMatch(text);
+    final m = RegExp(r"Could not find the '([A-Za-z0-9_]+)' column")
+        .firstMatch(text);
     if (m != null) return m.group(1);
     final m2 = RegExp(
       r'column\s+([A-Za-z0-9_]+)\.([A-Za-z0-9_]+)\s+does not exist',

@@ -89,9 +89,8 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(
         find.text(
-          L10n.tWithoutContext(
-            'transit.searchEmpty',
-          ).replaceAll('{query}', 'zzz'),
+          L10n.tWithoutContext('transit.searchEmpty')
+              .replaceAll('{query}', 'zzz'),
         ),
         findsOneWidget,
         reason:

@@ -606,10 +606,8 @@ class BirthdayChip extends StatelessWidget {
           Flexible(
             child: Text(
               L10n.t(context, 'birthday.todayTitle'),
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                color: fg,
-                fontWeight: FontWeight.bold,
-              ),
+              style: Theme.of(context).textTheme.labelMedium
+                  ?.copyWith(color: fg, fontWeight: FontWeight.bold),
               textAlign: TextAlign.center,
             ),
           ),

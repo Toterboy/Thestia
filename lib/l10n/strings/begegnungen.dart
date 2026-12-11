@@ -125,8 +125,7 @@ const Map<String, Map<String, String>> stringsBegegnungen = {
     'match.likeMatchEnded':
         'Der Funke mit {name} wurde beendet und bleibt beendet.',
     'match.likeMutual': 'Funke! {name} hat dich auch geliked.',
-    'match.liked':
-        'Du hast {name} geliked. Bei gegenseitigem Interesse entsteht ein Funke.',
+    'match.liked': 'Du hast {name} geliked. Bei gegenseitigem Interesse entsteht ein Funke.',
     'match.noIntro': 'Diese Person hat noch keine Vorstellung hinterlegt.',
     'match.reload': 'Neu laden',
     // Start / Update

@@ -161,9 +161,8 @@ void main() {
     // bleibt eine Höhe von 0 Pixeln übrig und der Encoder wirft. Genau
     // das ist der fail-closed-Weg (Audit M-21).
     breitPfad = '${ordner.path}/breit.png';
-    await File(
-      breitPfad,
-    ).writeAsBytes(img.encodePng(img.Image(width: 65535, height: 1)));
+    await File(breitPfad)
+        .writeAsBytes(img.encodePng(img.Image(width: 65535, height: 1)));
 
     server = FakeSupabaseServer(userId: 'ich');
     await supabase.Supabase.initialize(

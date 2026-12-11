@@ -96,9 +96,8 @@ void main() {
       await tester.pumpWidget(_huelle(const InterviewBubble(text: 'Frage')));
       await tester.pumpAndSettle();
 
-      final scheme = Theme.of(
-        tester.element(find.byType(InterviewBubble)),
-      ).colorScheme;
+      final scheme = Theme.of(tester.element(find.byType(InterviewBubble)))
+          .colorScheme;
       expect(_deko(tester).color, scheme.primaryContainer);
     });
 

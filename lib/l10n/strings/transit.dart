@@ -37,8 +37,7 @@ const Map<String, Map<String, String>> stringsTransit = {
         'Aktives Radar braucht Bluetooth und scannt dauerhaft. Das '
         'verbraucht merklich mehr Akku. Stoppe das Radar, wenn du es '
         'nicht mehr brauchst.',
-    'transit.btBody':
-        'Für Transit Spark muss Bluetooth eingeschaltet sein. Soll es jetzt aktiviert werden?',
+    'transit.btBody': 'Für Transit Spark muss Bluetooth eingeschaltet sein. Soll es jetzt aktiviert werden?',
     'transit.btEnable': 'Jetzt aktivieren',
     'transit.btTitle': 'Bluetooth aktivieren',
     'transit.candidateAnonymous': 'Jemand in der Nähe',
@@ -241,8 +240,7 @@ const Map<String, Map<String, String>> stringsTransit = {
     'transit.self.noteHint':
         'Eigene Ergänzung (optional, z. B. "Rote Mütze, grüner Rucksack") …',
     'transit.self.title': 'Wie siehst du gerade aus?',
-    'transit.sendFailed':
-        'Das Signal konnte gerade nicht gesendet werden. Prüfe deine Verbindung und versuche es gleich noch einmal.',
+    'transit.sendFailed': 'Das Signal konnte gerade nicht gesendet werden. Prüfe deine Verbindung und versuche es gleich noch einmal.',
     'transit.sheetHint':
         'Wähle 2-5 Merkmale, die dir an der Person aufgefallen sind - '
         'die Auswahl schärft das Matching.',
@@ -265,8 +263,7 @@ const Map<String, Map<String, String>> stringsTransit = {
     // Radar-Verlassen (Radar läuft): Stoppen? + Merk-Checkbox
     'transit.exitTitle': 'Radar laufen lassen?',
     'transit.stop': 'Radar stoppen',
-    'transit.stored':
-        'Dein Signal ist gespeichert. Spürt die andere Person denselben Moment und funkt ebenfalls, entsteht euer Funke.',
+    'transit.stored': 'Dein Signal ist gespeichert. Spürt die andere Person denselben Moment und funkt ebenfalls, entsteht euer Funke.',
     'transit.tag.ausweis': 'Ausweis',
     'transit.tag.backpack': 'Rucksack',
     'transit.tag.black_hoodie': 'Hoodie (schwarz)',
@@ -551,8 +548,7 @@ const Map<String, Map<String, String>> stringsTransit = {
     'transit.self.noteHint':
         'Your own note (optional, e.g. "Red cap, green backpack") …',
     'transit.self.title': 'How do you look right now?',
-    'transit.sendFailed':
-        'The signal could not be sent right now. Check your connection and try again in a moment.',
+    'transit.sendFailed': 'The signal could not be sent right now. Check your connection and try again in a moment.',
     'transit.sheetHint':
         'Pick 2-5 traits you noticed about the person - your selection '
         'sharpens the matching.',
@@ -572,8 +568,7 @@ const Map<String, Map<String, String>> stringsTransit = {
     'transit.startFailed':
         'Radar could not start. Turn on Bluetooth and grant permission.',
     'transit.stop': 'Stop radar',
-    'transit.stored':
-        'Your signal is saved. If the other person feels the same moment and signals too, your spark is created.',
+    'transit.stored': 'Your signal is saved. If the other person feels the same moment and signals too, your spark is created.',
     // Leaving the radar screen (radar active): stop? + remember checkbox
     'transit.exitTitle': 'Keep the radar running?',
     'transit.tag.ausweis': 'Badge',

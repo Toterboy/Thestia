@@ -136,9 +136,8 @@ class _UnbanRequestScreenState extends ConsumerState<UnbanRequestScreen> {
                           if (value.isEmpty) {
                             return L10n.t(context, 'unban.emailMissing');
                           }
-                          if (!RegExp(
-                            r'^[^\s@]+@[^\s@]+\.[^\s@]+$',
-                          ).hasMatch(value)) {
+                          if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
+                              .hasMatch(value)) {
                             return L10n.t(context, 'unban.emailInvalid');
                           }
                           return null;

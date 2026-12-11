@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:thestia/models/transit/transit_models.dart';
 import 'package:thestia/utils/chat/chat_backgrounds.dart';
 import 'package:thestia/widgets/transit_mode_selector.dart';
+
 import '../support/l10n_quellen.dart';
 
 /// Regressionstests für die drei Änderungen aus v0.9.2:

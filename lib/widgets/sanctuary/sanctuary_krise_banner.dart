@@ -50,9 +50,8 @@ class SanctuaryKriseBanner extends StatelessWidget {
       mode: LaunchMode.externalApplication,
     );
     if (!geoeffnet && context.mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(nummer)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(nummer)));
     }
   }
 

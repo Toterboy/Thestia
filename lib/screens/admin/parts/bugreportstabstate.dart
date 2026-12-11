@@ -31,9 +31,8 @@ class _BugReportsTabState extends ConsumerState<_BugReportsTab> {
       final rows = await db.fetchBugReports();
       _items = rows.map((r) {
         final copy = Map<String, dynamic>.from(r);
-        copy['createdAt'] = DateTime.tryParse(
-          '${copy['createdAt']}',
-        )?.toLocal();
+        copy['createdAt'] = DateTime.tryParse('${copy['createdAt']}')
+            ?.toLocal();
         return copy;
       }).toList();
     } catch (e) {

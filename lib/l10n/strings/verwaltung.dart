@@ -136,8 +136,7 @@ const Map<String, Map<String, String>> stringsVerwaltung = {
     'verify.autoTitle': 'Verifiziert!',
     'verify.badge': 'Verifiziert',
     'verify.cameraDisclosureAccept': 'Kamera freigeben',
-    'verify.cameraDisclosureBody':
-        'Um dein Alter zu schätzen, braucht die App Zugriff auf Kamera und Mikrofon. Die Aufnahme startet erst, wenn du unten bestätigst. Das Bild wird ausgewertet und danach nicht gespeichert.',
+    'verify.cameraDisclosureBody': 'Um dein Alter zu schätzen, braucht die App Zugriff auf Kamera und Mikrofon. Die Aufnahme startet erst, wenn du unten bestätigst. Das Bild wird ausgewertet und danach nicht gespeichert.',
     'verify.cameraDisclosureTitle': 'Kamera und Mikrofon für die Altersprüfung',
     'verify.cameraError': 'Kamera konnte nicht initialisiert werden: {error}',
     // Prominente Kamera-Offenlegung: Google Play verlangt für CAMERA
@@ -148,8 +147,7 @@ const Map<String, Map<String, String>> stringsVerwaltung = {
     // eine gesprochene Zahl, und die Aufnahme läuft mit
     // enableAudio: true. Wer nur die Kamera ankündigt, hält RECORD_AUDIO
     // für mitgeteilt - das wäre eine unvollständige Offenlegung.
-    'verify.cameraDeclined':
-        'Ohne Kamera können wir dein Alter nicht einschätzen. Du kannst sie jederzeit in den Einstellungen erlauben.',
+    'verify.cameraDeclined': 'Ohne Kamera können wir dein Alter nicht einschätzen. Du kannst sie jederzeit in den Einstellungen erlauben.',
     'verify.challenge.action.smile': 'lächeln',
     // Chat-Details + Anruf
     'chat.title': 'Chat',
@@ -383,8 +381,7 @@ const Map<String, Map<String, String>> stringsVerwaltung = {
     'verify.autoTitle': 'Verified!',
     'verify.badge': 'Verified',
     'verify.cameraDisclosureAccept': 'Allow camera',
-    'verify.cameraDisclosureBody':
-        'To estimate your age, the app needs access to the camera and the microphone. Capture starts only after you confirm below. The image is evaluated and not saved afterwards.',
+    'verify.cameraDisclosureBody': 'To estimate your age, the app needs access to the camera and the microphone. Capture starts only after you confirm below. The image is evaluated and not saved afterwards.',
     'verify.cameraDisclosureTitle':
         'Camera and microphone for age verification',
     'verify.cameraError': 'Camera could not be initialized: {error}',
@@ -395,8 +392,7 @@ const Map<String, Map<String, String>> stringsVerwaltung = {
     // challenge needs a spoken number and recording runs with
     // enableAudio: true. Announcing only the camera would leave
     // RECORD_AUDIO undisclosed.
-    'verify.cameraDeclined':
-        'Without the camera we cannot estimate your age. You can allow it in the settings at any time.',
+    'verify.cameraDeclined': 'Without the camera we cannot estimate your age. You can allow it in the settings at any time.',
     'verify.challenge.action.smile': 'smile',
     // Chat details + call
     'chat.title': 'Chat',

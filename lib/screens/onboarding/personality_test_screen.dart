@@ -102,9 +102,8 @@ class _PersonalityTestScreenState extends ConsumerState<PersonalityTestScreen> {
             children: [
               Text(
                 L10n.tf(context, 'pt.youAre', {'t': type}),
-                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
+                style: Theme.of(context).textTheme.headlineSmall
+                    ?.copyWith(fontWeight: FontWeight.bold),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 12),
@@ -155,14 +154,13 @@ class _PersonalityTestScreenState extends ConsumerState<PersonalityTestScreen> {
   Future<bool> _persistSetupFlagsToServer({String? personalityType}) async {
     if (!SupabaseService.isInitialized) return true;
     try {
-      return await SupabaseDatabaseService(
-        SupabaseService.client,
-      ).updateSetupFlagsAndVerify({
-        'personality_test_completed': true,
-        'onboarding_done': true,
-        if (personalityType != null && personalityType.isNotEmpty)
-          'personality_type': personalityType,
-      });
+      return await SupabaseDatabaseService(SupabaseService.client)
+          .updateSetupFlagsAndVerify({
+            'personality_test_completed': true,
+            'onboarding_done': true,
+            if (personalityType != null && personalityType.isNotEmpty)
+              'personality_type': personalityType,
+          });
     } catch (e) {
       debugPrint('[PersonalityTest] Server-Flag fehlgeschlagen: $e');
       return false;
@@ -242,9 +240,9 @@ class _PersonalityTestScreenState extends ConsumerState<PersonalityTestScreen> {
                               return RadioListTile<int>(
                                 title: Text(text),
                                 value: j,
-                                activeColor: Theme.of(
-                                  context,
-                                ).colorScheme.primary,
+                                activeColor: Theme.of(context)
+                                    .colorScheme
+                                    .primary,
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(24),
                                 ),

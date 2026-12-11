@@ -24,9 +24,8 @@ class _RulesCard extends StatelessWidget {
           children: [
             Text(
               L10n.t(context, 'dh.event.rulesTitle'),
-              style: Theme.of(
-                context,
-              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+              style: Theme.of(context).textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 12),
             _RuleItem('1', L10n.t(context, 'dh.event.rule.1')),

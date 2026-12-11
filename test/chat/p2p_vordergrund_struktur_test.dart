@@ -17,9 +17,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('Der Chat-Screen', () {
-    final screen = File(
-      'lib/screens/chat/chat_detail_screen.dart',
-    ).readAsStringSync();
+    final screen = File('lib/screens/chat/chat_detail_screen.dart')
+        .readAsStringSync();
 
     test('trennt beim Verlassen nur noch im HINTERGRUND', () {
       final iAussage = screen.indexOf('if (!appInForeground())');
@@ -41,9 +40,8 @@ void main() {
     });
 
     test('holt die Puffer-Eingänge beim Öffnen ab', () {
-      final aufbau = File(
-        'lib/screens/chat/parts/chatp2p.dart',
-      ).readAsStringSync();
+      final aufbau = File('lib/screens/chat/parts/chatp2p.dart')
+          .readAsStringSync();
 
       expect(
         aufbau,
@@ -68,9 +66,8 @@ void main() {
   });
 
   group('Der globale Eingang', () {
-    final inbox = File(
-      'lib/services/chat/global_relay_inbox.dart',
-    ).readAsStringSync();
+    final inbox = File('lib/services/chat/global_relay_inbox.dart')
+        .readAsStringSync();
 
     test('holt den Puffer in jedem Tick ab', () {
       expect(

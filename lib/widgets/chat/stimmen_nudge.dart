@@ -120,9 +120,8 @@ class _StimmenNudgeState extends ConsumerState<StimmenNudge> {
             Expanded(
               child: Text(
                 L10n.t(context, 'chat.stimmenNudge'),
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: scheme.onSecondaryContainer,
-                ),
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: scheme.onSecondaryContainer),
               ),
             ),
             TextButton(

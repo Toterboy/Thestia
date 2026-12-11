@@ -524,9 +524,9 @@ void main() {
       await tester.pump();
 
       // IM HINTERGRUND: Der Timer des stillen Logins wird abgebrochen.
-      final beobachter =
-          tester.state(find.byType(EmailVerificationScreen))
-              as WidgetsBindingObserver;
+      final beobachter = tester.state(
+        find.byType(EmailVerificationScreen),
+      ) as WidgetsBindingObserver;
       beobachter.didChangeAppLifecycleState(AppLifecycleState.paused);
       await tester.pump(const Duration(seconds: 30));
       expect(

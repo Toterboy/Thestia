@@ -392,9 +392,9 @@ void main() {
       final regler = find.byType(Slider).first;
       await tester.ensureVisible(regler);
       await tester.pump();
-      final prefix = L10n.tWithoutContext(
-        'setupp.maxDistance',
-      ).split('{').first;
+      final prefix = L10n.tWithoutContext('setupp.maxDistance')
+          .split('{')
+          .first;
       final vorher = tester
           .widgetList<Text>(find.byType(Text))
           .map((t) => t.data ?? '')

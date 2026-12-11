@@ -36,6 +36,7 @@ import 'package:thestia/models/transit/transit_models.dart';
 import 'package:thestia/providers/settings/settings_provider.dart';
 import 'package:thestia/providers/transit/transit_provider.dart';
 import 'package:thestia/services/transit/transit_ble_service.dart';
+
 import '../support/ble_mocks.dart';
 import '../support/fake_supabase_server.dart';
 import '../support/plugin_mocks.dart';

@@ -540,9 +540,8 @@ void main() {
       final client = await _eingeloggt(server);
       addTearDown(client.dispose);
 
-      await MfaService(
-        client,
-      ).verifyTotpEnroll(factorId: 'faktor-neu', code: '123456');
+      await MfaService(client)
+          .verifyTotpEnroll(factorId: 'faktor-neu', code: '123456');
 
       expect(server.verifizierteCodes, [
         '123456',
@@ -560,9 +559,8 @@ void main() {
       addTearDown(client.dispose);
 
       await expectLater(
-        MfaService(
-          client,
-        ).verifyTotpEnroll(factorId: 'faktor-neu', code: '000000'),
+        MfaService(client)
+            .verifyTotpEnroll(factorId: 'faktor-neu', code: '000000'),
         throwsA(isA<AuthException>()),
       );
     });

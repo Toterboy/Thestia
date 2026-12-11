@@ -110,9 +110,8 @@ class _EntdeckeCard extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       L10n.t(context, 'home.discoverSub'),
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: scheme.onPrimaryContainer,
-                      ),
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(color: scheme.onPrimaryContainer),
                     ),
                   ],
                 ),
@@ -131,9 +130,10 @@ class _EntdeckeCard extends StatelessWidget {
 /// auf Aktuelles.
 void _goToInteressenTab(BuildContext context, int tab) {
   bestEffortSync('containerOf.read', () {
-    ProviderScope.containerOf(
-      context,
-    ).read(interessenInitialTabProvider.notifier).state = tab;
+    ProviderScope.containerOf(context)
+            .read(interessenInitialTabProvider.notifier)
+            .state =
+        tab;
   });
   context.push(AppRoutes.interessen);
 }
@@ -322,9 +322,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                               verificationState == VerificationState.underReview
                                   ? Icons.hourglass_top
                                   : Icons.verified_user_outlined,
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.onPrimaryContainer,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onPrimaryContainer,
                             ),
                             title: Text(
                               L10n.t(
@@ -335,9 +335,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                     : 'home.verifyHintUnverifiedTitle',
                               ),
                               style: TextStyle(
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onPrimaryContainer,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onPrimaryContainer,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
@@ -350,9 +350,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                     : 'home.verifyHintUnverifiedBody',
                               ),
                               style: TextStyle(
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onPrimaryContainer,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onPrimaryContainer,
                               ),
                             ),
                             trailing:
@@ -361,9 +361,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                 ? null
                                 : Icon(
                                     Icons.chevron_right,
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.onPrimaryContainer,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onPrimaryContainer,
                                   ),
                             onTap:
                                 verificationState ==
@@ -415,25 +415,25 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                     child: ListTile(
                       leading: Icon(
                         Icons.pause_circle_outline,
-                        color: Theme.of(
-                          context,
-                        ).colorScheme.onSecondaryContainer,
+                        color: Theme.of(context)
+                            .colorScheme
+                            .onSecondaryContainer,
                       ),
                       title: Text(
                         L10n.t(context, 'paused.homeTitle'),
                         style: TextStyle(
-                          color: Theme.of(
-                            context,
-                          ).colorScheme.onSecondaryContainer,
+                          color: Theme.of(context)
+                              .colorScheme
+                              .onSecondaryContainer,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
                       subtitle: Text(
                         L10n.t(context, 'paused.homeBody'),
                         style: TextStyle(
-                          color: Theme.of(
-                            context,
-                          ).colorScheme.onSecondaryContainer,
+                          color: Theme.of(context)
+                              .colorScheme
+                              .onSecondaryContainer,
                         ),
                       ),
                       trailing: const Icon(Icons.chevron_right),
@@ -587,9 +587,9 @@ Widget _buildMessagesSection(
                             CircleAvatar(
                               radius: 26,
                               backgroundColor: isPhotosVisible
-                                  ? Theme.of(
-                                      context,
-                                    ).colorScheme.primaryContainer
+                                  ? Theme.of(context)
+                                        .colorScheme
+                                        .primaryContainer
                                   : Colors.grey.shade300,
                               child: !isPhotosVisible
                                   ? const Icon(
@@ -627,9 +627,9 @@ Widget _buildMessagesSection(
                                             vertical: 2,
                                           ),
                                           decoration: BoxDecoration(
-                                            color: Theme.of(
-                                              context,
-                                            ).colorScheme.primary,
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .primary,
                                             borderRadius: BorderRadius.circular(
                                               12,
                                             ),
@@ -651,9 +651,9 @@ Widget _buildMessagesSection(
                                         .textTheme
                                         .bodyMedium
                                         ?.copyWith(
-                                          color: Theme.of(
-                                            context,
-                                          ).colorScheme.onSurfaceVariant,
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onSurfaceVariant,
                                         ),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
@@ -755,9 +755,9 @@ Widget _buildLikesSection(
                                 L10n.t(context, 'home.tapToSeeLikes'),
                                 style: Theme.of(context).textTheme.bodySmall
                                     ?.copyWith(
-                                      color: Theme.of(
-                                        context,
-                                      ).colorScheme.onSurfaceVariant,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurfaceVariant,
                                     ),
                               ),
                             ],
@@ -840,9 +840,9 @@ Widget _buildMatchesSection(
                                 L10n.t(context, 'home.tapToSeeSparks'),
                                 style: Theme.of(context).textTheme.bodySmall
                                     ?.copyWith(
-                                      color: Theme.of(
-                                        context,
-                                      ).colorScheme.onSurfaceVariant,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurfaceVariant,
                                     ),
                               ),
                             ],
@@ -883,9 +883,8 @@ class _SectionHeader extends StatelessWidget {
             title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: Theme.of(
-              context,
-            ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+            style: Theme.of(context).textTheme.titleLarge
+                ?.copyWith(fontWeight: FontWeight.bold),
           ),
         ),
         if (onTap != null)
@@ -924,9 +923,8 @@ class _EmptyStateCard extends StatelessWidget {
       // der Card würde dann einzelne Buchstaben (z. B. das "n" in
       // "Keine neuen Funken") abschneiden.
       clipBehavior: Clip.none,
-      color: Theme.of(
-        context,
-      ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+      color: Theme.of(context).colorScheme.surfaceContainerHighest
+          .withValues(alpha: 0.5),
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(

@@ -129,8 +129,7 @@ const Map<String, Map<String, String>> stringsGeraete = {
     'qr.scanSub': 'Kamera öffnen und Code einscannen',
     'qr.scanTitle': 'QR Code scannen',
     'qr.searchUser': 'Nutzer suchen',
-    'qr.shareHint':
-        'Teile diesen Code oder den QR-Code mit anderen. Sie können dich damit in der App finden und direkt anschreiben.',
+    'qr.shareHint': 'Teile diesen Code oder den QR-Code mit anderen. Sie können dich damit in der App finden und direkt anschreiben.',
     'qr.shareSub': 'Damit andere dich finden können',
     'qr.showMine': 'Meinen QR Code zeigen',
     'qr.showMineBtn': 'Meinen eigenen Code anzeigen',
@@ -331,8 +330,7 @@ const Map<String, Map<String, String>> stringsGeraete = {
     'qr.scanSub': 'Open the camera and scan a code',
     'qr.scanTitle': 'Scan QR code',
     'qr.searchUser': 'Search user',
-    'qr.shareHint':
-        'Share this code or the QR code with others. They can find you in the app and message you directly.',
+    'qr.shareHint': 'Share this code or the QR code with others. They can find you in the app and message you directly.',
     'qr.shareSub': 'So others can find you',
     'qr.showMine': 'Show my QR code',
     'qr.showMineBtn': 'Show my own code',

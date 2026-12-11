@@ -285,9 +285,8 @@ class AuthNotifier extends StateNotifier<AsyncValue<bool>> {
     await bestEffort('SupabaseDatabaseService.updateOwnProfile', () async {
       if (SupabaseService.isInitialized &&
           SupabaseService.client.auth.currentUser != null) {
-        await SupabaseDatabaseService(
-          SupabaseService.client,
-        ).updateOwnProfile({'fcm_token': null});
+        await SupabaseDatabaseService(SupabaseService.client)
+            .updateOwnProfile({'fcm_token': null});
       }
     });
     // Eigenen Geräte-Eintrag entfernen (Best effort, VOR dem Abmelden -

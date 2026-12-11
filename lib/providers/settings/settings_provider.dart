@@ -163,9 +163,8 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
     if (SupabaseService.isInitialized && isPause != wasPause) {
       unawaited(() async {
         try {
-          await SupabaseDatabaseService(
-            SupabaseService.client,
-          ).updateOwnProfile({'paused': isPause});
+          await SupabaseDatabaseService(SupabaseService.client)
+              .updateOwnProfile({'paused': isPause});
         } catch (e) {
           if (kDebugMode) {
             debugPrint('[Settings] Pause-Sync fehlgeschlagen: $e');
@@ -456,9 +455,8 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
   Future<void> _syncThemeNameServer(String name) async {
     try {
       if (!SupabaseService.isInitialized) return;
-      await SupabaseDatabaseService(
-        SupabaseService.client,
-      ).updateOwnProfile({'theme_name': name});
+      await SupabaseDatabaseService(SupabaseService.client)
+          .updateOwnProfile({'theme_name': name});
     } catch (e) {
       if (kDebugMode) {
         debugPrint('[Settings] Theme-Sync fehlgeschlagen: $e');
@@ -617,9 +615,8 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
   Future<void> _syncShowDistanceServer(bool value) async {
     try {
       if (!SupabaseService.isInitialized) return;
-      await SupabaseDatabaseService(
-        SupabaseService.client,
-      ).updateOwnProfile({'show_distance': value});
+      await SupabaseDatabaseService(SupabaseService.client)
+          .updateOwnProfile({'show_distance': value});
     } catch (e) {
       if (kDebugMode) {
         debugPrint('[Settings] show_distance-Sync fehlgeschlagen: $e');
@@ -712,9 +709,8 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
     await _persist();
     try {
       if (!SupabaseService.isInitialized) return;
-      await SupabaseDatabaseService(
-        SupabaseService.client,
-      ).updateOwnProfile({spalte: wert});
+      await SupabaseDatabaseService(SupabaseService.client)
+          .updateOwnProfile({spalte: wert});
     } catch (e) {
       if (kDebugMode) {
         debugPrint('[Settings] $spalte-Sync fehlgeschlagen: $e');
@@ -862,9 +858,8 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
       if (!SupabaseService.isInitialized) return;
       final userId = SupabaseService.currentUser?.id;
       if (userId == null || userId.isEmpty) return;
-      final row = await SupabaseDatabaseService(
-        SupabaseService.client,
-      ).fetchOwnSwitches();
+      final row = await SupabaseDatabaseService(SupabaseService.client)
+          .fetchOwnSwitches();
       await applyServerSwitches(row);
       // PUNKT 5 der Betreiber-Liste (03.12.2026): "Entfernung wird
       // nicht angezeigt obwohl Feature an" - beide Testkonten hatten

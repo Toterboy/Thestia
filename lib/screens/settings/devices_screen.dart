@@ -193,9 +193,8 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
             children: [
               if (result.enrollError != null) ...[
                 Card(
-                  color: Theme.of(
-                    context,
-                  ).colorScheme.errorContainer.withValues(alpha: 0.5),
+                  color: Theme.of(context).colorScheme.errorContainer
+                      .withValues(alpha: 0.5),
                   child: Padding(
                     padding: const EdgeInsets.all(12),
                     child: Row(

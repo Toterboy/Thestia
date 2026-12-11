@@ -152,9 +152,8 @@ class _PrivacySectionCardState extends ConsumerState<PrivacySectionCard> {
         return;
       }
 
-      await SupabaseDatabaseService(
-        SupabaseService.client,
-      ).saveOwnLocation(position.latitude, position.longitude);
+      await SupabaseDatabaseService(SupabaseService.client)
+          .saveOwnLocation(position.latitude, position.longitude);
       if (!mounted) return;
       setState(() => _standortSpeichert = false);
       // Frisch prüfen: der Hinweis verschwindet, sobald die Zeile da ist.

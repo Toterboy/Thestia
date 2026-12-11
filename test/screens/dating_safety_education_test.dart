@@ -175,9 +175,9 @@ void main() {
       );
       expect(
         find.text(
-          L10n.tWithoutContext(
-            'safetyOnboarding.progress',
-          ).replaceAll('{current}', '1').replaceAll('{total}', '5'),
+          L10n.tWithoutContext('safetyOnboarding.progress')
+              .replaceAll('{current}', '1')
+              .replaceAll('{total}', '5'),
         ),
         findsOneWidget,
       );
@@ -260,9 +260,9 @@ void main() {
         await tester.pump(const Duration(milliseconds: 400));
         expect(
           find.text(
-            L10n.tWithoutContext(
-              'safetyOnboarding.progress',
-            ).replaceAll('{current}', '$seite').replaceAll('{total}', '5'),
+            L10n.tWithoutContext('safetyOnboarding.progress')
+                .replaceAll('{current}', '$seite')
+                .replaceAll('{total}', '5'),
           ),
           findsOneWidget,
           reason: 'Die Seite $seite muss zu sehen sein.',
@@ -337,9 +337,9 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(
         find.text(
-          L10n.tWithoutContext(
-            'safetyOnboarding.progress',
-          ).replaceAll('{current}', '3').replaceAll('{total}', '5'),
+          L10n.tWithoutContext('safetyOnboarding.progress')
+              .replaceAll('{current}', '3')
+              .replaceAll('{total}', '5'),
         ),
         findsOneWidget,
         reason:

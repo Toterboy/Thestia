@@ -96,9 +96,8 @@ class Milestone {
   /// Datum-String für den Body (lokales Format: d. MMMM yyyy).
   String formattedDate(String languageCode) {
     try {
-      return DateFormat.yMMMMd(
-        languageCode == 'en' ? 'en_US' : 'de_DE',
-      ).format(date.toLocal());
+      return DateFormat.yMMMMd(languageCode == 'en' ? 'en_US' : 'de_DE')
+          .format(date.toLocal());
     } catch (_) {
       final d = date.toLocal();
       return '${d.day}.${d.month}.${d.year}';

@@ -1,4 +1,4 @@
-﻿// Die Tests 'interessen_screen' (Teil 1).
+// Die Tests 'interessen_screen' (Teil 1).
 //
 // DER WEG: Die Testdatei war zu lang (> 1000 Zeilen). Die Tests
 // sind nach Themen aufgeteilt; die Helfer liegen in
@@ -36,6 +36,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 import 'package:thestia/l10n/app_strings.dart';
 import 'package:thestia/models/chat/find_match_models.dart';
 import 'package:thestia/widgets/chat/funke_overlay.dart';
+
 import '../support/fake_supabase_server.dart';
 import '../support/plugin_mocks.dart';
 

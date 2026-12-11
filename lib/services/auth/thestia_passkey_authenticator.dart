@@ -1,4 +1,5 @@
 import 'package:thestia/utils/common/best_effort.dart';
+
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -29,9 +30,9 @@ class ThestiaPasskeyAuthenticator implements PasskeyAuthenticatorInterface {
       final normalized = base64Url.normalize(clientDataJsonB64);
       final json = utf8.decode(base64Url.decode(normalized));
       final type = RegExp(r'"type"\s*:\s*"([^"]+)"').firstMatch(json)?.group(1);
-      final origin = RegExp(
-        r'"origin"\s*:\s*"([^"]+)"',
-      ).firstMatch(json)?.group(1);
+      final origin = RegExp(r'"origin"\s*:\s*"([^"]+)"')
+          .firstMatch(json)
+          ?.group(1);
       debugPrint('[Passkey] clientDataJSON: type=$type origin=$origin');
       debugPrint(
         '[Passkey] ^ dieser Origin muss in GOTRUE_WEBAUTHN_RP_ORIGINS '

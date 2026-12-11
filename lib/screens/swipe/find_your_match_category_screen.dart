@@ -284,9 +284,8 @@ class _KandidatKarte extends StatelessWidget {
                   child: Text(
                     '${profil.name}'
                     '${profil.age != null ? ', ${profil.age}' : ''}',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: Theme.of(context).textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.bold),
                   ),
                 ),
                 FilledButton.icon(

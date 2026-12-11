@@ -84,9 +84,9 @@ extension _ChatDetailKopfkarten on _ChatDetailScreenState {
                       '${L10n.t(context, milestone.titleKey)}',
                       style: Theme.of(context).textTheme.labelLarge?.copyWith(
                         fontWeight: FontWeight.bold,
-                        color: Theme.of(
-                          context,
-                        ).colorScheme.onTertiaryContainer,
+                        color: Theme.of(context)
+                            .colorScheme
+                            .onTertiaryContainer,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -97,9 +97,9 @@ extension _ChatDetailKopfkarten on _ChatDetailScreenState {
                         ),
                       }),
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(
-                          context,
-                        ).colorScheme.onTertiaryContainer,
+                        color: Theme.of(context)
+                            .colorScheme
+                            .onTertiaryContainer,
                       ),
                     ),
                   ],
@@ -117,11 +117,9 @@ extension _ChatDetailKopfkarten on _ChatDetailScreenState {
                     final raw = await storage.getString(
                       _ChatDetailScreenState._milestoneDismissedKey,
                     );
-                    final dismissed =
-                        (jsonDecode(raw ?? '[]') as List)
-                            .map((e) => '$e')
-                            .toSet()
-                          ..add(key);
+                    final dismissed = (jsonDecode(
+                      raw ?? '[]',
+                    ) as List).map((e) => '$e').toSet()..add(key);
                     await storage.saveString(
                       _ChatDetailScreenState._milestoneDismissedKey,
                       jsonEncode(dismissed.toList()),

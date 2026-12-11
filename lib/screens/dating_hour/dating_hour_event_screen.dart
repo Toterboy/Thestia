@@ -421,9 +421,9 @@ class _DatingHourEventScreenState extends ConsumerState<DatingHourEventScreen>
                           child: Text(
                             L10n.t(context, 'dh.event.cancelledToday'),
                             style: TextStyle(
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.onErrorContainer,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onErrorContainer,
                             ),
                           ),
                         ),

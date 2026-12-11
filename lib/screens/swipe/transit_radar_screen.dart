@@ -180,9 +180,9 @@ class _TransitRadarScreenState extends ConsumerState<TransitRadarScreen> {
                           shape: BoxShape.circle,
                           color: transit.active
                               ? Theme.of(context).colorScheme.primaryContainer
-                              : Theme.of(
-                                  context,
-                                ).colorScheme.surfaceContainerHighest,
+                              : Theme.of(context)
+                                    .colorScheme
+                                    .surfaceContainerHighest,
                         ),
                         child: Icon(
                           transit.active ? Icons.radar : Icons.radar_outlined,
@@ -218,9 +218,9 @@ class _TransitRadarScreenState extends ConsumerState<TransitRadarScreen> {
                       vertical: 6,
                     ),
                     decoration: BoxDecoration(
-                      color: Theme.of(
-                        context,
-                      ).colorScheme.surfaceContainerHighest,
+                      color: Theme.of(context)
+                          .colorScheme
+                          .surfaceContainerHighest,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Row(
@@ -237,9 +237,9 @@ class _TransitRadarScreenState extends ConsumerState<TransitRadarScreen> {
                             L10n.t(context, 'transit.batteryHint'),
                             style: Theme.of(context).textTheme.bodySmall
                                 ?.copyWith(
-                                  color: Theme.of(
-                                    context,
-                                  ).colorScheme.onSurfaceVariant,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
                                 ),
                             textAlign: TextAlign.center,
                           ),
@@ -335,9 +335,9 @@ class _TransitRadarScreenState extends ConsumerState<TransitRadarScreen> {
                           L10n.t(context, 'transit.cleanupToggleSub'),
                           style: Theme.of(context).textTheme.bodySmall
                               ?.copyWith(
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onSurfaceVariant,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
                               ),
                         ),
                         secondary: const Icon(
@@ -390,9 +390,8 @@ class _TransitRadarScreenState extends ConsumerState<TransitRadarScreen> {
                 const SizedBox(height: 20),
                 Text(
                   L10n.t(context, 'transit.greetSection'),
-                  style: Theme.of(
-                    context,
-                  ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+                  style: Theme.of(context).textTheme.titleSmall
+                      ?.copyWith(fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 8),
                 const _EncounterGreetList(),
@@ -426,9 +425,9 @@ class _TransitRadarScreenState extends ConsumerState<TransitRadarScreen> {
                         L10n.t(context, 'transit.howTitle'),
                         style: Theme.of(context).textTheme.titleMedium
                             ?.copyWith(
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.onPrimaryContainer,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onPrimaryContainer,
                               fontWeight: FontWeight.bold,
                             ),
                       ),
@@ -436,18 +435,18 @@ class _TransitRadarScreenState extends ConsumerState<TransitRadarScreen> {
                       Text(
                         L10n.t(context, 'transit.howBody'),
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: Theme.of(
-                            context,
-                          ).colorScheme.onPrimaryContainer,
+                          color: Theme.of(context)
+                              .colorScheme
+                              .onPrimaryContainer,
                         ),
                       ),
                       const SizedBox(height: 8),
                       Text(
                         L10n.t(context, 'transit.privacyNote'),
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Theme.of(
-                            context,
-                          ).colorScheme.onPrimaryContainer,
+                          color: Theme.of(context)
+                              .colorScheme
+                              .onPrimaryContainer,
                         ),
                       ),
                     ],

@@ -120,9 +120,8 @@ class ChatBackgroundView extends StatelessWidget {
           ),
           // Overlay für Lesbarkeit in beiden Modi.
           Container(
-            color: Theme.of(
-              context,
-            ).scaffoldBackgroundColor.withValues(alpha: 0.55),
+            color: Theme.of(context).scaffoldBackgroundColor
+                .withValues(alpha: 0.55),
           ),
         ],
       );

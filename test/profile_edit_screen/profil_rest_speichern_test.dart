@@ -223,9 +223,8 @@ void main() {
   /// gesicherte Weg ist die Nachfrage beim Verlassen - sie hat
   /// denselben Speichern-Knopf und denselben Effekt.
   Future<void> speichernTippen(WidgetTester tester) async {
-    await Navigator.of(
-      tester.element(find.byType(ProfileEditScreen)),
-    ).maybePop();
+    await Navigator.of(tester.element(find.byType(ProfileEditScreen)))
+        .maybePop();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(imDialog(L10n.tWithoutContext('common.save')));
@@ -385,9 +384,8 @@ void main() {
       );
       // DIE SYSTEM-NAVIGATION (zurück per Geste): sie wird vom
       // Schutz abgefangen und fragt nach.
-      await Navigator.of(
-        tester.element(find.byType(ProfileEditScreen)),
-      ).maybePop();
+      await Navigator.of(tester.element(find.byType(ProfileEditScreen)))
+          .maybePop();
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(
@@ -421,9 +419,8 @@ void main() {
         L10n.tWithoutContext('profile.edit.name'),
         'Neuer Name',
       );
-      await Navigator.of(
-        tester.element(find.byType(ProfileEditScreen)),
-      ).maybePop();
+      await Navigator.of(tester.element(find.byType(ProfileEditScreen)))
+          .maybePop();
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       await tester.tap(

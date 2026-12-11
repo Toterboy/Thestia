@@ -64,9 +64,8 @@ class _WhatsNewScreenState extends ConsumerState<WhatsNewScreen> {
     if (SupabaseService.isInitialized) {
       // Fail-open: Lokal gespeichert, Auto-Sync holt es nach.
       await bestEffort('SupabaseDatabaseService.updateOwnProfile', () async {
-        await SupabaseDatabaseService(
-          SupabaseService.client,
-        ).updateOwnProfile({'birthday_style': _pickedStyle ?? currentStyle});
+        await SupabaseDatabaseService(SupabaseService.client)
+            .updateOwnProfile({'birthday_style': _pickedStyle ?? currentStyle});
       });
     }
     if (mounted) {
@@ -121,9 +120,8 @@ class _WhatsNewScreenState extends ConsumerState<WhatsNewScreen> {
                 const SizedBox(height: 12),
                 Text(
                   L10n.t(context, 'whatsnew.inputsTitle'),
-                  style: Theme.of(
-                    context,
-                  ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+                  style: Theme.of(context).textTheme.titleSmall
+                      ?.copyWith(fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 8),
                 BirthdayStylePicker(

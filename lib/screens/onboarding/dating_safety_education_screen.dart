@@ -401,9 +401,9 @@ class _DatingSafetyEducationScreenState
                           L10n.t(context, 'safetyOnboarding.timeHint'),
                           style: Theme.of(context).textTheme.bodySmall
                               ?.copyWith(
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onSurfaceVariant,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
                               ),
                           textAlign: TextAlign.center,
                         ),
@@ -548,9 +548,8 @@ class _DatingSafetyEducationScreenState
                   vertical: 6,
                 ),
                 decoration: BoxDecoration(
-                  color: Theme.of(
-                    context,
-                  ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.7),
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest
+                      .withValues(alpha: 0.7),
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Row(
@@ -608,9 +607,8 @@ class _DatingSafetyEducationScreenState
                   decoration: BoxDecoration(
                     color: i == _progress.page
                         ? Theme.of(context).colorScheme.primary
-                        : Theme.of(
-                            context,
-                          ).colorScheme.outlineVariant.withValues(alpha: 0.7),
+                        : Theme.of(context).colorScheme.outlineVariant
+                              .withValues(alpha: 0.7),
                     borderRadius: BorderRadius.circular(999),
                   ),
                 ),

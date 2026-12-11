@@ -630,9 +630,9 @@ class _VerificationVideoScreenState
                         L10n.t(context, 'verify.taskTitle'),
                         style: Theme.of(context).textTheme.titleMedium
                             ?.copyWith(
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.onPrimaryContainer,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onPrimaryContainer,
                               fontWeight: FontWeight.bold,
                             ),
                       ),
@@ -690,9 +690,8 @@ class _VerificationVideoScreenState
                               vertical: 6,
                             ),
                             decoration: BoxDecoration(
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.surface.withValues(alpha: 0.9),
+                              color: Theme.of(context).colorScheme.surface
+                                  .withValues(alpha: 0.9),
                               borderRadius: BorderRadius.circular(20),
                             ),
                             child: Row(
@@ -752,9 +751,9 @@ class _VerificationVideoScreenState
                             L10n.t(context, 'verify.recordHint'),
                             style: Theme.of(context).textTheme.bodySmall
                                 ?.copyWith(
-                                  color: Theme.of(
-                                    context,
-                                  ).colorScheme.onSurfaceVariant,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
                                 ),
                             textAlign: TextAlign.center,
                           ),
@@ -763,9 +762,9 @@ class _VerificationVideoScreenState
                             L10n.t(context, 'verify.recordFaceHint'),
                             style: Theme.of(context).textTheme.bodySmall
                                 ?.copyWith(
-                                  color: Theme.of(
-                                    context,
-                                  ).colorScheme.onSurfaceVariant,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
                                   fontWeight: FontWeight.bold,
                                 ),
                             textAlign: TextAlign.center,
@@ -797,9 +796,9 @@ class _VerificationVideoScreenState
                                   color:
                                       (_isRecording
                                               ? Colors.red
-                                              : Theme.of(
-                                                  context,
-                                                ).colorScheme.primary)
+                                              : Theme.of(context)
+                                                    .colorScheme
+                                                    .primary)
                                           .withValues(alpha: 0.4),
                                   blurRadius: 20,
                                   spreadRadius: 5,
@@ -822,9 +821,9 @@ class _VerificationVideoScreenState
                           L10n.t(context, 'verify.stopHint'),
                           style: Theme.of(context).textTheme.bodySmall
                               ?.copyWith(
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onSurfaceVariant,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
                               ),
                         ),
                       ),

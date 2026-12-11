@@ -36,9 +36,8 @@ class _SafetyCenterScreenState extends ConsumerState<SafetyCenterScreen> {
         padding: const EdgeInsets.all(16),
         children: [
           Card(
-            color: Theme.of(
-              context,
-            ).colorScheme.errorContainer.withValues(alpha: 0.5),
+            color: Theme.of(context).colorScheme.errorContainer
+                .withValues(alpha: 0.5),
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Row(

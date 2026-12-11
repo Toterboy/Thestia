@@ -8,14 +8,14 @@
 //            gemeldet und bei create_match_if_mutual sogar als Funke
 //            zurückgegeben. Absagen bleiben Absagen.
 //   [MEDIUM] block_user sperrte nicht paarweise (Wettlauf mit like_user)
-//            und liess die Relay-Nachrichten des Paares liegen.
+//            und ließ die Relay-Nachrichten des Paares liegen.
 //   [HIGH]   matches.user_two_id, match_bucket_list.match_id und
 //            transit_signals.user_id ohne Index (Hot Paths).
 //   [HIGH]   verification_integrity_nonces und guardian_consent_audit
 //            ohne Fremdschlüssel - Orphans nach Kontolöschung.
 //   [MEDIUM] delete-user-data löschte transit_soft_pings über Spalten,
 //            die es nicht gibt (from_user_id/to_user_id statt
-//            sender/recipient), und liess bei "Alle Daten löschen"
+//            sender/recipient), und ließ bei "Alle Daten löschen"
 //            mehrere Tabellen aus.
 //
 // DER TEST ist statisch: er liest die Migrationsdatei und die
@@ -30,9 +30,8 @@ void main() {
     late String migration;
 
     setUpAll(() {
-      migration = File(
-        'supabase/migrations/239_audit3_integrity.sql',
-      ).readAsStringSync();
+      migration = File('supabase/migrations/239_audit3_integrity.sql')
+          .readAsStringSync();
     });
 
     /// Der Rumpf einer Funktion (ohne Kommentare - die erwähnen alte
@@ -145,9 +144,8 @@ void main() {
     late String quelle;
 
     setUpAll(() {
-      quelle = File(
-        'supabase/functions/delete-user-data/index.ts',
-      ).readAsStringSync();
+      quelle = File('supabase/functions/delete-user-data/index.ts')
+          .readAsStringSync();
     });
 
     test('transit_soft_pings wird über die echten Spalten gelöscht', () {

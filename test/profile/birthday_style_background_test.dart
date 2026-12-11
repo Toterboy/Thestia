@@ -91,9 +91,9 @@ void main() {
       await tester.pumpAndSettle();
 
       // Der Text erbt die Farbe der Fläche (weiß auf dunkel).
-      final erbung = DefaultTextStyle.of(
-        tester.element(find.text('Hallo')),
-      ).style.color;
+      final erbung = DefaultTextStyle.of(tester.element(find.text('Hallo')))
+          .style
+          .color;
       expect(erbung, Colors.white);
     });
 

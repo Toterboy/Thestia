@@ -96,9 +96,8 @@ class _LanguageSwitchState extends ConsumerState<LanguageSwitch> {
                 ),
                 Text(
                   _label(context, current),
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
+                  style: Theme.of(context).textTheme.bodyMedium
+                      ?.copyWith(color: scheme.onSurfaceVariant),
                 ),
                 AnimatedRotation(
                   turns: _expanded ? 0.5 : 0,

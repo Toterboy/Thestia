@@ -492,9 +492,9 @@ class _ProfileDetailScreenState extends ConsumerState<ProfileDetailScreen> {
                                   Icon(
                                     Icons.favorite,
                                     size: 16,
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.primary,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .primary,
                                   ),
                                   const SizedBox(width: 6),
                                   Text(
@@ -506,9 +506,9 @@ class _ProfileDetailScreenState extends ConsumerState<ProfileDetailScreen> {
                                         .textTheme
                                         .labelLarge
                                         ?.copyWith(
-                                          color: Theme.of(
-                                            context,
-                                          ).colorScheme.primary,
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .primary,
                                         ),
                                   ),
                                 ],
@@ -574,9 +574,9 @@ class _ProfileDetailScreenState extends ConsumerState<ProfileDetailScreen> {
                                 const SizedBox(width: 6),
                                 Text(
                                   L10n.t(context, 'profile.detail.music'),
-                                  style: Theme.of(
-                                    context,
-                                  ).textTheme.titleMedium,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleMedium,
                                 ),
                               ],
                             ),
@@ -588,9 +588,9 @@ class _ProfileDetailScreenState extends ConsumerState<ProfileDetailScreen> {
                                   Icon(
                                     Icons.star_outline,
                                     size: 16,
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.primary,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .primary,
                                   ),
                                   const SizedBox(width: 6),
                                   Expanded(
@@ -600,9 +600,9 @@ class _ProfileDetailScreenState extends ConsumerState<ProfileDetailScreen> {
                                         'profile.detail.favoriteSong',
                                         {'song': profile.favoriteSong!},
                                       ),
-                                      style: Theme.of(
-                                        context,
-                                      ).textTheme.bodyMedium,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodyMedium,
                                     ),
                                   ),
                                 ],
@@ -617,9 +617,9 @@ class _ProfileDetailScreenState extends ConsumerState<ProfileDetailScreen> {
                                   Icon(
                                     Icons.music_note_outlined,
                                     size: 16,
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.primary,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .primary,
                                   ),
                                   const SizedBox(width: 6),
                                   Expanded(
@@ -629,9 +629,9 @@ class _ProfileDetailScreenState extends ConsumerState<ProfileDetailScreen> {
                                         'profile.detail.favoriteBand',
                                         {'band': profile.favoriteBand!},
                                       ),
-                                      style: Theme.of(
-                                        context,
-                                      ).textTheme.bodyMedium,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodyMedium,
                                     ),
                                   ),
                                 ],
@@ -644,9 +644,9 @@ class _ProfileDetailScreenState extends ConsumerState<ProfileDetailScreen> {
                                   Icon(
                                     Icons.favorite,
                                     size: 16,
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.primary,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .primary,
                                   ),
                                   const SizedBox(width: 6),
                                   Text(
@@ -655,9 +655,9 @@ class _ProfileDetailScreenState extends ConsumerState<ProfileDetailScreen> {
                                         .textTheme
                                         .labelLarge
                                         ?.copyWith(
-                                          color: Theme.of(
-                                            context,
-                                          ).colorScheme.primary,
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .primary,
                                         ),
                                   ),
                                 ],
@@ -735,9 +735,9 @@ class _ProfileDetailScreenState extends ConsumerState<ProfileDetailScreen> {
                                   child: Text(
                                     '${L10n.t(context, eintrag.$1)}: '
                                     '${_habitudeLabel(context, eintrag.$2!)}',
-                                    style: Theme.of(
-                                      context,
-                                    ).textTheme.bodyMedium,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodyMedium,
                                   ),
                                 ),
                               ],

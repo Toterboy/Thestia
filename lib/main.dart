@@ -144,9 +144,8 @@ Future<void> main() async {
   // versucht es erneut. Ein unbrauchbarer Keystore kostet Push-Funktionen,
   // aber er darf die App nicht unsichtbar machen.
   try {
-    await migrateLegacyNamespaces(
-      extraSessionKeys: [_supabaseSessionKey()],
-    ).timeout(const Duration(seconds: 8));
+    await migrateLegacyNamespaces(extraSessionKeys: [_supabaseSessionKey()])
+        .timeout(const Duration(seconds: 8));
   } catch (e) {
     debugPrint('[MAIN] Keystore-Migration uebersprungen: $e');
     StartupWatchdog.reached(2, error: e);
@@ -295,11 +294,11 @@ Future<_BootstrapInit?> _initializeApp() async {
     // Preferences können auf manchen Geräten träge sein") - es war nur
     // nie abgesichert.
     unawaited(
-      SecureLocationStorage.migrateFromSharedPreferences(
-        prefs,
-      ).timeout(const Duration(seconds: 8)).catchError((Object e) {
-        debugPrint('[MAIN] Standort-Migration uebersprungen: $e');
-      }),
+      SecureLocationStorage.migrateFromSharedPreferences(prefs)
+          .timeout(const Duration(seconds: 8))
+          .catchError((Object e) {
+            debugPrint('[MAIN] Standort-Migration uebersprungen: $e');
+          }),
     );
 
     // Firebase (FCM) im Hintergrund: Push ist optional und darf den Start
@@ -404,9 +403,8 @@ Future<void> _initializeFirebase() async {
       unawaited(() async {
         try {
           if (!SupabaseService.isInitialized) return;
-          await SupabaseDatabaseService(
-            SupabaseService.client,
-          ).updateOwnProfile({'fcm_token': token});
+          await SupabaseDatabaseService(SupabaseService.client)
+              .updateOwnProfile({'fcm_token': token});
         } catch (e) {
           if (kDebugMode) {
             debugPrint(

@@ -39,6 +39,7 @@ import 'package:thestia/providers/chat/chat_provider.dart';
 import 'package:thestia/providers/profile/pinned_matches_provider.dart';
 import 'package:thestia/screens/interests/interessen_screen.dart';
 import 'package:thestia/services/chat/chat_service.dart';
+
 import '../support/fake_supabase_server.dart';
 import '../support/plugin_mocks.dart';
 

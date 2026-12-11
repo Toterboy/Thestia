@@ -166,8 +166,7 @@ const Map<String, Map<String, String>> stringsProfil = {
         'Audio-Vorstellung konnte nicht geladen werden.',
     'profile.intro.audioMissing': 'Audio-Vorstellung nicht gefunden.',
     'profile.intro.empty': 'Du hast noch keine Text-Vorstellung hinterlegt.',
-    'profile.intro.hint':
-        'Andere lernen dich über diese Vorstellung kennen, bevor sie ein Foto sehen. Bearbeiten kannst du sie unter Profil bearbeiten.',
+    'profile.intro.hint': 'Andere lernen dich über diese Vorstellung kennen, bevor sie ein Foto sehen. Bearbeiten kannst du sie unter Profil bearbeiten.',
     'profile.intro.listen': 'Audio-Vorstellung anhören',
     // Intro-Editor (Audio-Recorder-UX)
     'intro.title': 'Meine Vorstellung',
@@ -192,10 +191,8 @@ const Map<String, Map<String, String>> stringsProfil = {
     'profile.preview.modeBirthday': 'Geburtstag',
     'profile.preview.modeNormal': 'Normal',
     'profile.preview.noBio': 'Noch keine Bio.',
-    'profile.preview.note':
-        'Hinweis: Die tatsächliche Sichtbarkeit hängt vom Alter und den Einstellungen der jeweiligen Betrachter ab.',
-    'profile.preview.photoHidden':
-        'Deine Fotos sind aufgrund deiner Einstellungen (Persönlichkeit vor Aussehen / Altersschutz) für andere nicht sichtbar.',
+    'profile.preview.note': 'Hinweis: Die tatsächliche Sichtbarkeit hängt vom Alter und den Einstellungen der jeweiligen Betrachter ab.',
+    'profile.preview.photoHidden': 'Deine Fotos sind aufgrund deiner Einstellungen (Persönlichkeit vor Aussehen / Altersschutz) für andere nicht sichtbar.',
     'profile.preview.title': 'Profil-Vorschau',
     'profile.preview.type': 'Typ',
     'profile.profileBtn': 'Profil',
@@ -367,8 +364,7 @@ const Map<String, Map<String, String>> stringsProfil = {
     'profile.intro.audioLoadError': 'Audio intro could not be loaded.',
     'profile.intro.audioMissing': 'Audio intro not found.',
     'profile.intro.empty': 'You have not added a text intro yet.',
-    'profile.intro.hint':
-        'Others get to know you through this intro before they see a photo. You can edit it under Edit profile.',
+    'profile.intro.hint': 'Others get to know you through this intro before they see a photo. You can edit it under Edit profile.',
     'profile.intro.listen': 'Listen to audio intro',
     // Intro editor (audio recorder UX)
     'intro.title': 'My intro',
@@ -393,10 +389,8 @@ const Map<String, Map<String, String>> stringsProfil = {
     'profile.preview.modeBirthday': 'Birthday',
     'profile.preview.modeNormal': 'Normal',
     'profile.preview.noBio': 'No bio yet.',
-    'profile.preview.note':
-        'Note: Actual visibility depends on the age and settings of each viewer.',
-    'profile.preview.photoHidden':
-        'Your photos are not visible to others due to your settings (personality first / age protection).',
+    'profile.preview.note': 'Note: Actual visibility depends on the age and settings of each viewer.',
+    'profile.preview.photoHidden': 'Your photos are not visible to others due to your settings (personality first / age protection).',
     'profile.preview.title': 'Profile preview',
     'profile.preview.type': 'Type',
     'profile.profileBtn': 'Profile',

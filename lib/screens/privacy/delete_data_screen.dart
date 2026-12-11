@@ -116,9 +116,8 @@ class _DeleteDataScreenState extends ConsumerState<DeleteDataScreen> {
             const SizedBox(height: 12),
             Text(
               L10n.t(ctx, 'del.irreversible'),
-              style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
-                color: Theme.of(ctx).colorScheme.error,
-              ),
+              style: Theme.of(ctx).textTheme.bodySmall
+                  ?.copyWith(color: Theme.of(ctx).colorScheme.error),
             ),
           ],
         ),

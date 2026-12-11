@@ -442,9 +442,8 @@ class _IntroEditorState extends ConsumerState<IntroEditor> {
           widget.required
               ? L10n.t(context, 'intro.hintRequired')
               : L10n.t(context, 'intro.hintOptional'),
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
         ),
         const SizedBox(height: 12),
         TextFormField(
@@ -618,9 +617,8 @@ class _IntroEditorState extends ConsumerState<IntroEditor> {
           _audioPath != null
               ? L10n.t(context, 'intro.savedState')
               : L10n.t(context, 'profile.intro.audioEmpty'),
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
         ),
         const SizedBox(height: 4),
         Text(
@@ -628,9 +626,8 @@ class _IntroEditorState extends ConsumerState<IntroEditor> {
             'min': '${IntroEditor.minAudioSeconds}',
             'max': '${IntroEditor.maxAudioSeconds}',
           }),
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
         ),
         const SizedBox(height: 12),
         Row(

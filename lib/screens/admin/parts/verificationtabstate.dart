@@ -35,9 +35,8 @@ class _VerificationTabState extends ConsumerState<_VerificationTab> {
       final rows = await db.fetchPendingVerifications();
       _items = rows.map((r) {
         final copy = Map<String, dynamic>.from(r);
-        copy['submittedAt'] = DateTime.tryParse(
-          '${copy['submittedAt']}',
-        )?.toLocal();
+        copy['submittedAt'] = DateTime.tryParse('${copy['submittedAt']}')
+            ?.toLocal();
         return copy;
       }).toList();
       // Größte Altersabweichung zuerst (v0.9.1, 80-als-22-Fälle oben).
@@ -48,9 +47,8 @@ class _VerificationTabState extends ConsumerState<_VerificationTab> {
         final auditRows = await db.fetchAutoVerifications();
         _auditItems = auditRows.map((r) {
           final copy = Map<String, dynamic>.from(r);
-          copy['submittedAt'] = DateTime.tryParse(
-            '${copy['submittedAt']}',
-          )?.toLocal();
+          copy['submittedAt'] = DateTime.tryParse('${copy['submittedAt']}')
+              ?.toLocal();
           return copy;
         }).toList();
       } catch (e) {
@@ -172,9 +170,8 @@ class _VerificationTabState extends ConsumerState<_VerificationTab> {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
         side: BorderSide(
-          color: Theme.of(
-            context,
-          ).colorScheme.outlineVariant.withValues(alpha: 0.5),
+          color: Theme.of(context).colorScheme.outlineVariant
+              .withValues(alpha: 0.5),
         ),
       ),
       child: ListTile(
@@ -282,9 +279,8 @@ class _VerificationTabState extends ConsumerState<_VerificationTab> {
             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
             child: Text(
               L10n.t(context, 'admin.auditTitle'),
-              style: Theme.of(
-                context,
-              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+              style: Theme.of(context).textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.bold),
             ),
           ),
           if (_auditItems.isEmpty)

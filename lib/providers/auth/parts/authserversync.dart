@@ -24,9 +24,8 @@ extension _AuthServerSync on AuthNotifier {
         onTimeout: () => null,
       );
       if (token == null) return;
-      await SupabaseDatabaseService(
-        SupabaseService.client,
-      ).updateOwnProfile({'fcm_token': token});
+      await SupabaseDatabaseService(SupabaseService.client)
+          .updateOwnProfile({'fcm_token': token});
     } catch (e) {
       if (kDebugMode) {
         debugPrint('[AuthNotifier] FCM-Token-Sync fehlgeschlagen: $e');
@@ -84,8 +83,11 @@ extension _AuthServerSync on AuthNotifier {
       // wissen, ob 2FA aktiv ist - sonst zeigt sie nach einem Update fälsch-
       // lich "nicht eingerichtet".
       try {
-        _ref.read(mfaStatusProvider.notifier).state =
-            await MfaService(SupabaseService.client).loadStatus().timeout(
+        _ref
+            .read(mfaStatusProvider.notifier)
+            .state = await MfaService(SupabaseService.client)
+            .loadStatus()
+            .timeout(
               const Duration(seconds: 5),
               onTimeout: () => const MfaStatus.initial(),
             );

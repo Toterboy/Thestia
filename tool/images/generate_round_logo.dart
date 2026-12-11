@@ -141,9 +141,8 @@ void main(List<String> args) {
     }
   }
 
-  File(
-    'assets/images/thestia_logo_round.png',
-  ).writeAsBytesSync(img.encodePng(round));
+  File('assets/images/thestia_logo_round.png')
+      .writeAsBytesSync(img.encodePng(round));
 
   // Dark: Hintergrund-Motive ~12 % abgedunkelt; nahe-weiße Design-Elemente
   // (Schriftzug/Herz) bleiben weiß.
@@ -160,9 +159,8 @@ void main(List<String> args) {
       );
     }
   }
-  File(
-    'assets/images/thestia_logo_round_dark.png',
-  ).writeAsBytesSync(img.encodePng(dark));
+  File('assets/images/thestia_logo_round_dark.png')
+      .writeAsBytesSync(img.encodePng(dark));
 
   stdout.writeln(
     'Rundes Logo erzeugt: ${round.width}px '

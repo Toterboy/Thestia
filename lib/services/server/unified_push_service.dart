@@ -95,9 +95,8 @@ class UnifiedPushService {
     });
     if (SupabaseService.isInitialized) {
       await bestEffort('SupabaseDatabaseService.updateOwnProfile', () async {
-        await SupabaseDatabaseService(
-          SupabaseService.client,
-        ).updateOwnProfile({'up_endpoint': null});
+        await SupabaseDatabaseService(SupabaseService.client)
+            .updateOwnProfile({'up_endpoint': null});
       });
     }
   }
@@ -122,9 +121,8 @@ class UnifiedPushService {
       return;
     }
     try {
-      await SupabaseDatabaseService(
-        SupabaseService.client,
-      ).updateOwnProfile({'up_endpoint': url});
+      await SupabaseDatabaseService(SupabaseService.client)
+          .updateOwnProfile({'up_endpoint': url});
       debugPrint('[UnifiedPush] Endpunkt gespeichert.');
     } catch (e) {
       debugPrint('[UnifiedPush] Endpunkt-Sync fehlgeschlagen: $e');

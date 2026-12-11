@@ -48,9 +48,8 @@ class SelectableTile<T> extends StatelessWidget {
         padding: const EdgeInsets.only(bottom: 4),
         child: Material(
           color: selected
-              ? Theme.of(
-                  context,
-                ).colorScheme.primaryContainer.withAlpha((255 * 0.5).round())
+              ? Theme.of(context).colorScheme.primaryContainer
+                    .withAlpha((255 * 0.5).round())
               : Colors.transparent,
           borderRadius: borderRadius,
           child: InkWell(
@@ -83,9 +82,9 @@ class SelectableTile<T> extends StatelessWidget {
                                 subtitle!,
                                 style: Theme.of(context).textTheme.bodySmall
                                     ?.copyWith(
-                                      color: Theme.of(
-                                        context,
-                                      ).colorScheme.onSurfaceVariant,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurfaceVariant,
                                     ),
                               ),
                             ],

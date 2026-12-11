@@ -51,9 +51,8 @@ void main() {
     });
 
     test('die Vollbild-Ansicht dekodiert nie ungedeckelt', () {
-      final chatimage = File(
-        'lib/screens/chat/parts/chatimage.dart',
-      ).readAsStringSync();
+      final chatimage = File('lib/screens/chat/parts/chatimage.dart')
+          .readAsStringSync();
       final cacheWidthZeile = chatimage
           .split('\n')
           .firstWhere(
@@ -79,9 +78,8 @@ void main() {
     late String quelle;
 
     setUpAll(() {
-      quelle = File(
-        'supabase/functions/report-image/index.ts',
-      ).readAsStringSync();
+      quelle = File('supabase/functions/report-image/index.ts')
+          .readAsStringSync();
     });
 
     test('der Gemeldete muss der Absender des Bildes sein', () {
@@ -104,9 +102,8 @@ void main() {
     late String migration;
 
     setUpAll(() {
-      migration = File(
-        'supabase/migrations/240_received_image_hash.sql',
-      ).readAsStringSync();
+      migration = File('supabase/migrations/240_received_image_hash.sql')
+          .readAsStringSync();
     });
 
     test('die Funktion ist da und für Clients ausführbar', () {

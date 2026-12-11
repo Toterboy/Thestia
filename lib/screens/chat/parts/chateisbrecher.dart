@@ -119,9 +119,8 @@ extension _ChatEisbrecher on _ChatDetailScreenState {
                 ),
                 child: Text(
                   '„$question"',
-                  style: Theme.of(
-                    ctx,
-                  ).textTheme.bodyLarge?.copyWith(fontStyle: FontStyle.italic),
+                  style: Theme.of(ctx).textTheme.bodyLarge
+                      ?.copyWith(fontStyle: FontStyle.italic),
                 ),
               ),
             ],

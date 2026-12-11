@@ -106,18 +106,16 @@ extension _ProfilEditSpeichern on _ProfileEditScreenState {
         // das nicht (die Spalte wäre für jeden angemeldeten Nutzer
         // über PostgREST lesbar).
         try {
-          await SupabaseDatabaseService(
-            SupabaseService.client,
-          ).updateOwnProfile({'state': detectedState});
+          await SupabaseDatabaseService(SupabaseService.client)
+              .updateOwnProfile({'state': detectedState});
         } catch (e) {
           debugPrint('[ProfileEdit] Bundesland-Sync fehlgeschlagen: $e');
         }
 
         // Der eigentliche Ort für die Koordinaten.
         try {
-          await SupabaseDatabaseService(
-            SupabaseService.client,
-          ).saveOwnLocation(snapped.lat, snapped.lng);
+          await SupabaseDatabaseService(SupabaseService.client)
+              .saveOwnLocation(snapped.lat, snapped.lng);
         } catch (e) {
           debugPrint('[ProfileEdit] Standort-Tabelle fehlgeschlagen: $e');
         }
@@ -182,9 +180,8 @@ extension _ProfilEditSpeichern on _ProfileEditScreenState {
                 ? const SizedBox.shrink()
                 : Text(
                     field.errorText!,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: Theme.of(context).colorScheme.error),
                     maxLines: 2,
                     overflow: TextOverflow.visible,
                   ),
@@ -379,9 +376,8 @@ extension _ProfilEditSpeichern on _ProfileEditScreenState {
         // nur lokal landen - der Server kannte das Bild nie. Jetzt sofort
         // + bestätigt schreiben (verifiziert per Read-Back).
         if (SupabaseService.isInitialized) {
-          await SupabaseDatabaseService(
-            SupabaseService.client,
-          ).updateSetupFlagsAndVerify({'photos': finalPhotos});
+          await SupabaseDatabaseService(SupabaseService.client)
+              .updateSetupFlagsAndVerify({'photos': finalPhotos});
         }
         if (!mounted) return false;
         _setzeState(() {

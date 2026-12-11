@@ -65,9 +65,9 @@ class VerificationInfoScreen extends ConsumerWidget {
                         children: [
                           Icon(
                             Icons.info_outline,
-                            color: Theme.of(
-                              context,
-                            ).colorScheme.onPrimaryContainer,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onPrimaryContainer,
                           ),
                           const SizedBox(width: 8),
                           Expanded(
@@ -75,9 +75,9 @@ class VerificationInfoScreen extends ConsumerWidget {
                               L10n.t(context, 'verify.infoCardTitle'),
                               style: Theme.of(context).textTheme.titleMedium
                                   ?.copyWith(
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.onPrimaryContainer,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onPrimaryContainer,
                                     fontWeight: FontWeight.bold,
                                   ),
                             ),
@@ -97,9 +97,9 @@ class VerificationInfoScreen extends ConsumerWidget {
                       Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: Theme.of(
-                            context,
-                          ).colorScheme.tertiaryContainer,
+                          color: Theme.of(context)
+                              .colorScheme
+                              .tertiaryContainer,
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Row(
@@ -108,9 +108,9 @@ class VerificationInfoScreen extends ConsumerWidget {
                             Icon(
                               Icons.smart_toy_outlined,
                               size: 20,
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.onTertiaryContainer,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onTertiaryContainer,
                             ),
                             const SizedBox(width: 10),
                             Expanded(
@@ -118,9 +118,9 @@ class VerificationInfoScreen extends ConsumerWidget {
                                 L10n.t(context, 'verify.infoAiLimits'),
                                 style: Theme.of(context).textTheme.bodySmall
                                     ?.copyWith(
-                                      color: Theme.of(
-                                        context,
-                                      ).colorScheme.onTertiaryContainer,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onTertiaryContainer,
                                     ),
                               ),
                             ),
@@ -150,9 +150,9 @@ class VerificationInfoScreen extends ConsumerWidget {
                         children: [
                           Icon(
                             Icons.location_on,
-                            color: Theme.of(
-                              context,
-                            ).colorScheme.onSecondaryContainer,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSecondaryContainer,
                           ),
                           const SizedBox(width: 8),
                           Expanded(
@@ -160,9 +160,9 @@ class VerificationInfoScreen extends ConsumerWidget {
                               L10n.t(context, 'verify.locationTitle'),
                               style: Theme.of(context).textTheme.titleMedium
                                   ?.copyWith(
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.onSecondaryContainer,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSecondaryContainer,
                                     fontWeight: FontWeight.bold,
                                   ),
                             ),
@@ -175,9 +175,9 @@ class VerificationInfoScreen extends ConsumerWidget {
                           children: _boldSpans(
                             L10n.t(context, 'verify.locationBody'),
                             Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.onSecondaryContainer,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSecondaryContainer,
                             ),
                           ),
                         ),

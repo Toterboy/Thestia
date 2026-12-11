@@ -430,8 +430,15 @@ void main() {
         contentType: 'image/jpeg',
         metadata: null,
       ));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
+      // DER ECHTE ISOLAT-ZUGRIFF: das Saubern der Bilder laeuft im
+      // Hintergrund - der Test braucht Realzeit (wie die Sprachnachricht).
+      for (var i = 0; i < 8; i++) {
+        await tester.runAsync(() async {
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+        });
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 200));
+      }
 
       expect(tester.takeException(), isNull);
       final bilder = aufbau.notifier
@@ -442,11 +449,13 @@ void main() {
         bilder,
         hasLength(1),
         reason:
-            'Ein Bild ueber den direkten Kanal muss im Verlauf stehen - es '
-            'kommt nicht ueber den Server.',
+            'Ein Bild ueber den direkte Kanal muss im Verlauf stehen - es '
+            'kommt nicht ueber den Server. Nur Schund ohne Bildinhalt wird '
+            'verworfen (fail-closed).',
       );
-      // Das Bild kommt als Daten-URL an (so wird es auch angezeigt).
-      expect(bilder.first.mediaUrl, startsWith('data:image/jpeg;base64,'));
+      // Das gesaeuberte Bild kommt als Daten-URL an - der Typ folgt den
+      // BYTES, nicht der Behauptung des Senders (hier PNG).
+      expect(bilder.first.mediaUrl, startsWith('data:image/png;base64,'));
 
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump();

@@ -141,9 +141,8 @@ class _AudioReviewSheetState extends State<_AudioReviewSheet> {
               const SizedBox(height: 8),
               Text(
                 _loadError!,
-                style: Theme.of(
-                  context,
-                ).textTheme.bodySmall?.copyWith(color: scheme.error),
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: scheme.error),
                 textAlign: TextAlign.center,
               ),
             ],
@@ -197,9 +196,8 @@ class _AudioReviewSheetState extends State<_AudioReviewSheet> {
                 L10n.tf(context, 'intro.review.tooShort', {
                   'min': '${widget.minimumSeconds}',
                 }),
-                style: Theme.of(
-                  context,
-                ).textTheme.bodyMedium?.copyWith(color: scheme.error),
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(color: scheme.error),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 16),

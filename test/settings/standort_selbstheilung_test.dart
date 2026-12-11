@@ -17,18 +17,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:thestia/l10n/strings/einstellungen.dart';
 
 void main() {
-  final einstellungen = File(
-    'lib/providers/settings/settings_provider.dart',
-  ).readAsStringSync();
-  final standort = File(
-    'lib/providers/settings/settings_standort.dart',
-  ).readAsStringSync();
-  final provider = File(
-    'lib/providers/settings/standort_anzeige_provider.dart',
-  ).readAsStringSync();
-  final datenschutz = File(
-    'lib/widgets/settings/privacy_section.dart',
-  ).readAsStringSync();
+  final einstellungen = File('lib/providers/settings/settings_provider.dart')
+      .readAsStringSync();
+  final standort = File('lib/providers/settings/settings_standort.dart')
+      .readAsStringSync();
+  final provider = File('lib/providers/settings/standort_anzeige_provider.dart')
+      .readAsStringSync();
+  final datenschutz = File('lib/widgets/settings/privacy_section.dart')
+      .readAsStringSync();
 
   group('Die Selbstheilung (Einstellungen)', () {
     test('refreshServerSwitches startet die Heilung', () {

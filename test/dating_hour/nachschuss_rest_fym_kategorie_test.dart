@@ -207,9 +207,8 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(
         find.text(
-          L10n.tWithoutContext(
-            'match.likeAlreadyMatched',
-          ).replaceAll('{name}', 'Jona'),
+          L10n.tWithoutContext('match.likeAlreadyMatched')
+              .replaceAll('{name}', 'Jona'),
         ),
         findsOneWidget,
         reason:
@@ -308,9 +307,9 @@ void main() {
 
       // Die erste Kategorie (Musik) ist vorgewählt - der Hinweis nennt
       // die andere.
-      final erwartet = L10n.tWithoutContext(
-        'fymb.emptyOther',
-      ).replaceAll('{kategorie}', 'Musik').replaceAll('{liste}', 'Gaming (4)');
+      final erwartet = L10n.tWithoutContext('fymb.emptyOther')
+          .replaceAll('{kategorie}', 'Musik')
+          .replaceAll('{liste}', 'Gaming (4)');
       expect(
         find.text(erwartet),
         findsOneWidget,
@@ -324,9 +323,9 @@ void main() {
       await tester.pump();
       await warteAufServer(tester);
 
-      final zweitErwartet = L10n.tWithoutContext(
-        'fymb.emptyOther',
-      ).replaceAll('{kategorie}', 'Gaming').replaceAll('{liste}', 'Musik (3)');
+      final zweitErwartet = L10n.tWithoutContext('fymb.emptyOther')
+          .replaceAll('{kategorie}', 'Gaming')
+          .replaceAll('{liste}', 'Musik (3)');
       expect(
         find.text(zweitErwartet),
         findsOneWidget,

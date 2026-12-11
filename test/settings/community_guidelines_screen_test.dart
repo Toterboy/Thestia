@@ -49,9 +49,8 @@ GoRouter _router({
       GoRoute(
         path: AppRoutes.communityGuidelines,
         builder: (context, state) => MediaQuery(
-          data: MediaQuery.of(
-            context,
-          ).copyWith(textScaler: TextScaler.linear(scale)),
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(scale)),
           child: const CommunityGuidelinesScreen(),
         ),
       ),

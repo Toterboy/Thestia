@@ -476,9 +476,9 @@ extension _SettingsPrivacyOnceScreenBuild on _SettingsPrivacyOnceScreenState {
                                   children: [
                                     CircleAvatar(
                                       radius: 44,
-                                      backgroundColor: Theme.of(
-                                        context,
-                                      ).colorScheme.primaryContainer,
+                                      backgroundColor: Theme.of(context)
+                                          .colorScheme
+                                          .primaryContainer,
                                       backgroundImage: _avatarBytes != null
                                           ? MemoryImage(_avatarBytes!)
                                           : null,
@@ -624,9 +624,9 @@ extension _SettingsPrivacyOnceScreenBuild on _SettingsPrivacyOnceScreenState {
                             L10n.t(context, 'setup.hintInterests'),
                             style: Theme.of(context).textTheme.bodySmall
                                 ?.copyWith(
-                                  color: Theme.of(
-                                    context,
-                                  ).colorScheme.onSurfaceVariant,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
                                 ),
                           ),
                         ],

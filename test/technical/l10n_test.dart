@@ -29,9 +29,10 @@ import 'package:thestia/models/profile/user_mood.dart';
     final start = matches[i].end;
     final end = i + 1 < matches.length ? matches[i + 1].start : block.length;
     final region = block.substring(start, end);
-    placeholders[key] = RegExp(
-      r'\{([A-Za-z_][A-Za-z0-9_]*)\}',
-    ).allMatches(region).map((m) => m.group(1)!).toSet();
+    placeholders[key] = RegExp(r'\{([A-Za-z_][A-Za-z0-9_]*)\}')
+        .allMatches(region)
+        .map((m) => m.group(1)!)
+        .toSet();
   }
   return (placeholders: placeholders, keys: keys);
 }

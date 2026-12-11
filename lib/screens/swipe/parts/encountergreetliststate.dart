@@ -56,9 +56,8 @@ class _EncounterGreetListState extends ConsumerState<_EncounterGreetList> {
     if (encounters.isEmpty) {
       return Text(
         L10n.t(context, 'transit.noEncounters'),
-        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
-        ),
+        style: Theme.of(context).textTheme.bodySmall
+            ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
       );
     }
     // BEFUND (11.11.2026, Idee 4): Die Liste zeigte höchstens 10

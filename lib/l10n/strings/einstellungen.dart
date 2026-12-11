@@ -165,8 +165,7 @@ const Map<String, Map<String, String>> stringsEinstellungen = {
         'Hilfe bei Belästigung oder Stalking, Blockieren, Melden',
     // Datenschutz & Account
     'privacy.title': 'Datenschutz & Account',
-    'settings.saveFailed':
-        'Die Einstellung konnte nicht gespeichert werden. Bitte einmal neu versuchen.',
+    'settings.saveFailed': 'Die Einstellung konnte nicht gespeichert werden. Bitte einmal neu versuchen.',
     'settings.showDistance': 'Entfernung anzeigen',
     // PUNKT 5 der Betreiber-Liste (03.12.2026): Der Schalter konnte
     // an sein, ohne dass der Server Koordinaten hatte - die Anzeige
@@ -245,8 +244,7 @@ const Map<String, Map<String, String>> stringsEinstellungen = {
         'möglicherweise erneut.',
     'setup.hintBio':
         'Eine kurze Bio (Über mich) hilft anderen, dich kennenzulernen.',
-    'setup.hintInterests':
-        'Ein paar Interessen helfen dem Matching - du kannst sie später ergänzen.',
+    'setup.hintInterests': 'Ein paar Interessen helfen dem Matching - du kannst sie später ergänzen.',
     'setup.locationDetectFail':
         'Standort konnte nicht ermittelt werden. Bitte gib ihn manuell ein '
         'oder erlaube den Zugriff.',

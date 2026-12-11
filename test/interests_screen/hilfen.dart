@@ -39,6 +39,7 @@ import 'package:thestia/routing/app_router.dart';
 import 'package:thestia/screens/interests/interessen_screen.dart';
 import 'package:thestia/services/dating_hour/find_your_match_service.dart';
 import 'package:thestia/services/storage/local_storage.dart';
+
 import '../support/fake_supabase_server.dart';
 
 class FakeLocalStorage implements LocalStorage {
@@ -269,9 +270,8 @@ Future<FakeFindYourMatchService> interessenScreenPump(
         // Die MediaQuery sitzt im `builder` - eine äussere MediaQuery
         // würde vom MaterialApp überschrieben.
         builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(
-            context,
-          ).copyWith(textScaler: TextScaler.linear(scale)),
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(scale)),
           child: child ?? const SizedBox.shrink(),
         ),
       ),

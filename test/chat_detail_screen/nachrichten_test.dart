@@ -29,6 +29,7 @@
 // geprüft, was der Bildschirm ohne Server macht, nicht was er mit
 // Server macht (das macht test/live_message_flow_test.dart).
 import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
@@ -39,6 +40,7 @@ import 'package:thestia/l10n/app_strings.dart';
 import 'package:thestia/models/chat/message.dart';
 import 'package:thestia/models/verification/report_models.dart';
 import 'package:thestia/screens/chat/chat_detail_screen.dart';
+
 import '../support/fake_supabase_server.dart';
 import '../support/plugin_mocks.dart';
 

@@ -20,9 +20,8 @@ void main() {
       expect(withAge(const Duration(hours: 1)).isRecentlyCreated, isTrue);
       expect(withAge(const Duration(days: 3)).isRecentlyCreated, isTrue);
       expect(
-        withAge(
-          const Duration(days: UserProfile.recentAccountDays - 1),
-        ).isRecentlyCreated,
+        withAge(const Duration(days: UserProfile.recentAccountDays - 1))
+            .isRecentlyCreated,
         isTrue,
         reason: '6 von 7 Tagen ist noch neu',
       );
@@ -30,9 +29,8 @@ void main() {
 
     test('ab 7 Tagen gilt das Konto nicht mehr als neu', () {
       expect(
-        withAge(
-          const Duration(days: UserProfile.recentAccountDays),
-        ).isRecentlyCreated,
+        withAge(const Duration(days: UserProfile.recentAccountDays))
+            .isRecentlyCreated,
         isFalse,
         reason: 'die Grenze selbst zaehlt schon als nicht mehr neu',
       );

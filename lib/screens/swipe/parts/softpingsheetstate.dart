@@ -36,9 +36,8 @@ class _SoftPingSheetState extends ConsumerState<_SoftPingSheet> {
         children: [
           Text(
             L10n.t(context, 'transit.pingSheetTitle'),
-            style: Theme.of(
-              context,
-            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+            style: Theme.of(context).textTheme.titleMedium
+                ?.copyWith(fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 4),
           Text(

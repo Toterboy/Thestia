@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart' show kDebugMode;
+
 import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
@@ -694,9 +695,8 @@ class ProfileScreen extends ConsumerWidget {
                             ? (Gender.fromValue(profile.gender) != null
                                   ? L10n.t(
                                       context,
-                                      Gender.fromValue(
-                                        profile.gender,
-                                      )!.labelKey,
+                                      Gender.fromValue(profile.gender)!
+                                          .labelKey,
                                     )
                                   : profile.gender!)
                             : '';
@@ -745,9 +745,9 @@ class ProfileScreen extends ConsumerWidget {
                         children: [
                           Icon(
                             Icons.info_outline,
-                            color: Theme.of(
-                              context,
-                            ).colorScheme.onPrimaryContainer,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onPrimaryContainer,
                           ),
                           const SizedBox(width: 12),
                           Expanded(
@@ -755,9 +755,9 @@ class ProfileScreen extends ConsumerWidget {
                               L10n.t(context, 'profile.preview.photoHidden'),
                               style: Theme.of(context).textTheme.bodyMedium
                                   ?.copyWith(
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.onPrimaryContainer,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onPrimaryContainer,
                                   ),
                             ),
                           ),

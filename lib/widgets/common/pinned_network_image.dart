@@ -84,9 +84,8 @@ class _PinnedNetworkImageState extends State<PinnedNetworkImage> {
       return;
     }
     try {
-      final antwort = await IOClient(
-        CertPinning.pinnedHttpClient(uri.host),
-      ).get(uri);
+      final antwort = await IOClient(CertPinning.pinnedHttpClient(uri.host))
+          .get(uri);
       if (antwort.statusCode != 200) {
         if (mounted) setState(() => _fehler = true);
         return;

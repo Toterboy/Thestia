@@ -353,15 +353,13 @@ class MainNavigation extends ConsumerWidget {
                     // Eine feine Lichtkante: sie hebt das Dock vom
                     // Hintergrund ab, ohne die Kanten zu überzeichnen.
                     border: Border.all(
-                      color: Theme.of(
-                        context,
-                      ).colorScheme.outlineVariant.withValues(alpha: 0.5),
+                      color: Theme.of(context).colorScheme.outlineVariant
+                          .withValues(alpha: 0.5),
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: Theme.of(
-                          context,
-                        ).colorScheme.shadow.withValues(alpha: 0.20),
+                        color: Theme.of(context).colorScheme.shadow
+                            .withValues(alpha: 0.20),
                         blurRadius: 26,
                         offset: const Offset(0, 10),
                       ),

@@ -33,9 +33,8 @@ extension _CallScreenEisbrecher on _CallScreenState {
                   children: [
                     Text(
                       L10n.t(ctx, 'call.icebreakerTitle'),
-                      style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                      style: Theme.of(ctx).textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.bold),
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 4),
@@ -88,9 +87,9 @@ extension _CallScreenEisbrecher on _CallScreenState {
                                   style: Theme.of(ctx).textTheme.labelLarge
                                       ?.copyWith(
                                         fontWeight: FontWeight.bold,
-                                        color: Theme.of(
-                                          ctx,
-                                        ).colorScheme.primary,
+                                        color: Theme.of(ctx)
+                                            .colorScheme
+                                            .primary,
                                       ),
                                 ),
                               ),

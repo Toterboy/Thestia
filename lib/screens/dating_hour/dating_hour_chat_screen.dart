@@ -343,9 +343,9 @@ class _DatingHourChatScreenState extends ConsumerState<DatingHourChatScreen>
                               vertical: 1,
                             ),
                             decoration: BoxDecoration(
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.secondaryContainer,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .secondaryContainer,
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(h, style: const TextStyle(fontSize: 9)),

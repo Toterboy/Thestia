@@ -23,6 +23,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -456,23 +457,26 @@ void main() {
         });
       });
 
-      test('ein Serverfehler beim Speichern bringt nichts zum Absturz', () async {
-        await alsAndroid(() async {
-          await UnifiedPushService.enable();
-          server.profilSchreibStatus = 500;
+      test(
+        'ein Serverfehler beim Speichern bringt nichts zum Absturz',
+        () async {
+          await alsAndroid(() async {
+            await UnifiedPushService.enable();
+            server.profilSchreibStatus = 500;
 
-          await expectLater(
-            connector.onNeuerEndpunkt!(
-              PushEndpoint('https://ntfy.sh/up-abc', null),
-              'default',
-            ),
-            completes,
-            reason:
-                'Der Endpunkt-Sync ist eine Nebenhandlung - ein Fehler darf die '
-                'App nicht zum Absturz bringen.',
-          );
-        });
-      });
+            await expectLater(
+              connector.onNeuerEndpunkt!(
+                PushEndpoint('https://ntfy.sh/up-abc', null),
+                'default',
+              ),
+              completes,
+              reason:
+                  'Der Endpunkt-Sync ist eine Nebenhandlung - ein Fehler darf die '
+                  'App nicht zum Absturz bringen.',
+            );
+          });
+        },
+      );
     },
     // AUF LINUX: Das UnifiedPush-Plugin initialisiert ohne DBus-Namen
     // gar nicht (der Aufruf kehrt sofort zurück) - die Callbacks des

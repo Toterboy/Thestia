@@ -142,8 +142,7 @@ const Map<String, Map<String, String>> stringsDating = {
     'dh.event.welcomeBack':
         'Willkommen zurück! Du bist automatisch wieder dabei.',
     'dh.event.yesPlease': 'Ja, gerne',
-    'dh.feature.e2eSub':
-        'Niemand außer euch beiden kann eure Nachrichten lesen (Signal-Protokoll).',
+    'dh.feature.e2eSub': 'Niemand außer euch beiden kann eure Nachrichten lesen (Signal-Protokoll).',
     'dh.feature.e2eTitle': 'Ende zu Ende verschlüsselt',
     'dh.feature.noPhotos':
         'Keine Fotos, keine Bios, nur 5 Minuten echtes Gespräch.',
@@ -177,8 +176,7 @@ const Map<String, Map<String, String>> stringsDating = {
         'Funke und ihr könnt weiter chatten.',
     'dh.how.step5.title': 'Funken',
     'dh.how.title': 'Wie funktioniert Dating Hour?',
-    'dh.info.liveSub':
-        'Du wirst live mit einer anderen Person verbunden, die genau jetzt ebenfalls aktiv einen Dating Hour Partner sucht.',
+    'dh.info.liveSub': 'Du wirst live mit einer anderen Person verbunden, die genau jetzt ebenfalls aktiv einen Dating Hour Partner sucht.',
     'dh.info.liveTitle': 'Live mit echten Personen',
     'dh.info.retrySub':
         'Bei "Ablehnen" sucht der Algorithmus sofort jemand Neues.',
@@ -207,8 +205,7 @@ const Map<String, Map<String, String>> stringsDating = {
     'dh.prefs.saveHint2':
         'Speichern meldet dich NICHT an. Deine Teilnahme bestätigst '
         'du separat mit "Ich bin dabei" auf dem Event-Screen.',
-    'dh.prefs.savedHint':
-        'Präferenzen gespeichert. Deine Teilnahme meldest du über "Ich bin dabei" am Event-Tag an.',
+    'dh.prefs.savedHint': 'Präferenzen gespeichert. Deine Teilnahme meldest du über "Ich bin dabei" am Event-Tag an.',
     'dh.prefs.setBtn': 'Präferenzen festlegen',
     'dh.prefs.title': 'Dating Hour: Präferenzen',
     'dh.prefs.trait.adventure': 'Abenteuerlust',
@@ -428,8 +425,7 @@ const Map<String, Map<String, String>> stringsDating = {
         'chatting.',
     'dh.how.step5.title': 'Sparks',
     'dh.how.title': 'How does Dating Hour work?',
-    'dh.info.liveSub':
-        'You are connected live with another person who is also actively looking for a Dating Hour partner right now.',
+    'dh.info.liveSub': 'You are connected live with another person who is also actively looking for a Dating Hour partner right now.',
     'dh.info.liveTitle': 'Live with real people',
     'dh.info.retrySub':
         'On "Decline" the algorithm immediately looks for someone new.',

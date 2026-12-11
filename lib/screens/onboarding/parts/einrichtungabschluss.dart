@@ -38,9 +38,8 @@ extension _EinrichtungAbschluss on _SettingsPrivacyOnceScreenState {
         const SizedBox(height: 12),
         Text(
           L10n.t(context, 'setupp.guidelinesWarn'),
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: Theme.of(context).colorScheme.error,
-          ),
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: Theme.of(context).colorScheme.error),
         ),
       ],
     );

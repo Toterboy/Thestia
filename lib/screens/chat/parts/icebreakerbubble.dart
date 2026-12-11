@@ -62,9 +62,8 @@ class _IcebreakerBubble extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 text,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: scheme.onTertiaryContainer,
-                ),
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(color: scheme.onTertiaryContainer),
                 textAlign: TextAlign.center,
               ),
             ],

@@ -52,9 +52,9 @@ class QrProfileScreen extends ConsumerWidget {
                 // Bild vorher nicht sichtbar).
                 CircleAvatar(
                   radius: 36,
-                  backgroundColor: Theme.of(
-                    context,
-                  ).colorScheme.primaryContainer,
+                  backgroundColor: Theme.of(context)
+                      .colorScheme
+                      .primaryContainer,
                   backgroundImage: avatarBytes != null
                       ? MemoryImage(avatarBytes)
                       : null,
@@ -99,9 +99,9 @@ class QrProfileScreen extends ConsumerWidget {
                               L10n.t(context, 'qr.yourCode'),
                               style: Theme.of(context).textTheme.labelMedium
                                   ?.copyWith(
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.onSurfaceVariant,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
                                   ),
                             ),
                             const SizedBox(height: 4),

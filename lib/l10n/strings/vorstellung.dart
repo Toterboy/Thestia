@@ -84,8 +84,7 @@ const Map<String, Map<String, String>> stringsVorstellung = {
     'interests.savedTitle': 'Gespeicherte Profile',
     'interests.sparkAccepted':
         'Ein Funke mit {name} ist entstanden! Ihr könnt direkt chatten.',
-    'interests.sparksLoadFailed':
-        'Die Funken konnten nicht geladen werden. Bitte Netz prüfen und neu laden.',
+    'interests.sparksLoadFailed': 'Die Funken konnten nicht geladen werden. Bitte Netz prüfen und neu laden.',
     'interests.sparksSub':
         'Deine Begegnungen - sie stehen immer hier, unter den Likes.',
     'interests.sparksTitle': 'Funken',
@@ -281,8 +280,7 @@ const Map<String, Map<String, String>> stringsVorstellung = {
     'interests.savedTitle': 'Saved profiles',
     'interests.sparkAccepted':
         'A spark with {name} was created! You can chat right away.',
-    'interests.sparksLoadFailed':
-        'The sparks could not be loaded. Please check your connection and try again.',
+    'interests.sparksLoadFailed': 'The sparks could not be loaded. Please check your connection and try again.',
     'interests.sparksSub':
         'Your encounters - they are always here, below the likes.',
     'interests.sparksTitle': 'Sparks',

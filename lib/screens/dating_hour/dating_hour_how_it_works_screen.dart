@@ -68,9 +68,8 @@ class DatingHourHowItWorksScreen extends ConsumerWidget {
                 if (SupabaseService.isInitialized) {
                   unawaited(() async {
                     try {
-                      await SupabaseDatabaseService(
-                        SupabaseService.client,
-                      ).updateOwnProfile({'dating_hour_intro_seen': true});
+                      await SupabaseDatabaseService(SupabaseService.client)
+                          .updateOwnProfile({'dating_hour_intro_seen': true});
                     } catch (e) {
                       debugPrint(
                         '[DatingHour] Intro-Flag-Sync fehlgeschlagen:'

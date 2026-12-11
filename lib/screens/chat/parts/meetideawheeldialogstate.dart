@@ -74,9 +74,8 @@ class _MeetIdeaWheelDialogState extends State<_MeetIdeaWheelDialog> {
               child: Text(
                 _result?.text ??
                     widget.categories[_index % widget.categories.length].text,
-                style: Theme.of(
-                  context,
-                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.bold),
                 textAlign: TextAlign.center,
               ),
             ),

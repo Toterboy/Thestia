@@ -495,9 +495,8 @@ class _TransitTagPickerSheetState extends State<_TransitTagPickerSheet> {
                             out.add(slug);
                           }
                         }
-                        Navigator.of(
-                          context,
-                        ).pop((tags: out, note: _customCtrl.text.trim()));
+                        Navigator.of(context)
+                            .pop((tags: out, note: _customCtrl.text.trim()));
                       },
                 child: Text(L10n.t(context, 'transit.sheetSend')),
               ),

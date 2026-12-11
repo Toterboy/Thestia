@@ -1,5 +1,6 @@
 // ignore_for_file: avoid_print
 import 'dart:io';
+
 import 'package:image/image.dart' as img;
 
 /// Inspeziert die neuen Logo-Dateien: Größe, Transparenz, Form.

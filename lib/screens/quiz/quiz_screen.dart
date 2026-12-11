@@ -388,9 +388,8 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
         const SizedBox(height: 8),
         Text(
           L10n.t(context, 'quiz.startPersonalHint'),
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 24),
@@ -603,9 +602,8 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
                   children: [
                     Text(
                       L10n.t(context, 'quiz.partnerIntroTitle'),
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                      style: Theme.of(context).textTheme.titleSmall
+                          ?.copyWith(fontWeight: FontWeight.bold),
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 4),

@@ -236,9 +236,9 @@ extension _ChatDetailScreenBuild on _ChatDetailScreenState {
                             Icon(
                               Icons.lock,
                               size: 13,
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.onSecondaryContainer,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSecondaryContainer,
                             ),
                             const SizedBox(width: 4),
                             Text(
@@ -246,9 +246,9 @@ extension _ChatDetailScreenBuild on _ChatDetailScreenState {
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold,
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onSecondaryContainer,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSecondaryContainer,
                               ),
                             ),
                           ],
@@ -498,9 +498,9 @@ extension _ChatDetailScreenBuild on _ChatDetailScreenState {
                         Padding(
                           padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
                           child: Card(
-                            color: Theme.of(
-                              context,
-                            ).colorScheme.secondaryContainer,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .secondaryContainer,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(16),
                             ),
@@ -526,9 +526,9 @@ extension _ChatDetailScreenBuild on _ChatDetailScreenState {
                                               ? Icons.expand_less
                                               : Icons.cloud_sync_outlined,
                                           size: 16,
-                                          color: Theme.of(
-                                            context,
-                                          ).colorScheme.onSecondaryContainer,
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onSecondaryContainer,
                                         ),
                                         const SizedBox(width: 8),
                                         Expanded(
@@ -562,9 +562,9 @@ extension _ChatDetailScreenBuild on _ChatDetailScreenState {
                                             context,
                                             'common.close',
                                           ),
-                                          color: Theme.of(
-                                            context,
-                                          ).colorScheme.onSecondaryContainer,
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onSecondaryContainer,
                                           onPressed: _schliesseRelayHinweis,
                                         ),
                                       ],
@@ -674,9 +674,9 @@ extension _ChatDetailScreenBuild on _ChatDetailScreenState {
                                 L10n.t(context, 'friends.badge'),
                                 style: Theme.of(context).textTheme.labelMedium
                                     ?.copyWith(
-                                      color: Theme.of(
-                                        context,
-                                      ).colorScheme.primary,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .primary,
                                       fontWeight: FontWeight.bold,
                                     ),
                               ),
@@ -757,9 +757,9 @@ extension _ChatDetailScreenBuild on _ChatDetailScreenState {
                                               ),
                                         maxLines: 2,
                                         overflow: TextOverflow.ellipsis,
-                                        style: Theme.of(
-                                          context,
-                                        ).textTheme.bodySmall,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .bodySmall,
                                       ),
                                     ),
                                     const Icon(Icons.chevron_right, size: 18),

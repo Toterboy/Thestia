@@ -19,13 +19,12 @@ import 'package:thestia/services/auth/supabase_service.dart';
 /// Benachrichtigungs-Hook (vom App-Wurzel-Widget mit WidgetRef verdrahtet,
 /// da Ref != WidgetRef). `title` darf null sein (Hook ergänzt den
 /// l10n-Fallback-Namen über seinen Kontext).
-typedef RelayInboxNotifier =
-    Future<void> Function({
-      required int id,
-      String? title,
-      required String body,
-      required String senderId,
-    });
+typedef RelayInboxNotifier = Future<void> Function({
+  required int id,
+  String? title,
+  required String body,
+  required String senderId,
+});
 
 /// True, wenn die App gerade im Vordergrund ist (Delegation, damit der
 /// Inbox-Ticker keine Lifecycle-Imports braucht).

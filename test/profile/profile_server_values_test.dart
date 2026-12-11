@@ -39,9 +39,10 @@ Set<String> dbDomain(String constraintName) {
     final text = File(datei.path).readAsStringSync();
     final treffer = muster.firstMatch(text);
     if (treffer == null) continue;
-    return RegExp(
-      r"'([^']*)'",
-    ).allMatches(treffer.group(1)!).map((m) => m.group(1)!).toSet();
+    return RegExp(r"'([^']*)'")
+        .allMatches(treffer.group(1)!)
+        .map((m) => m.group(1)!)
+        .toSet();
   }
   fail(
     'Die CHECK-Constraint $constraintName wurde in keiner Migration gefunden.',

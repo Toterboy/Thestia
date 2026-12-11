@@ -82,11 +82,10 @@ extension _ProfilEditLaden on _ProfileEditScreenState {
         final encryptedRef = await storage.uploadAvatar(raw);
         await ref.read(profileProvider.notifier).update(photos: [encryptedRef]);
         if (SupabaseService.isInitialized) {
-          await SupabaseDatabaseService(
-            SupabaseService.client,
-          ).updateSetupFlagsAndVerify({
-            'photos': [encryptedRef],
-          });
+          await SupabaseDatabaseService(SupabaseService.client)
+              .updateSetupFlagsAndVerify({
+                'photos': [encryptedRef],
+              });
         }
         if (!mounted) return;
         _setzeState(() {

@@ -200,9 +200,9 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(
         find.textContaining(
-          L10n.tWithoutContext(
-            'distance.bucketRange',
-          ).replaceAll('{from}', '10').replaceAll('{to}', '20'),
+          L10n.tWithoutContext('distance.bucketRange')
+              .replaceAll('{from}', '10')
+              .replaceAll('{to}', '20'),
         ),
         findsWidgets,
         reason:

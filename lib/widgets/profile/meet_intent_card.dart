@@ -206,9 +206,9 @@ class _MeetIntentCardState extends ConsumerState<MeetIntentCard> {
             Wrap(
               spacing: 8,
               runSpacing: 8,
-              children: _dateIdeas(
-                context,
-              ).map((idea) => Chip(label: Text(idea))).toList(),
+              children: _dateIdeas(context)
+                  .map((idea) => Chip(label: Text(idea)))
+                  .toList(),
             ),
             const SizedBox(height: 12),
             TextField(

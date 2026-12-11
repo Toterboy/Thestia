@@ -18,6 +18,23 @@ import 'package:flutter_test/flutter_test.dart';
 /// Publish-Verzeichnis für thestia.de.
 final Directory assets = Directory('${Directory.current.path}/passkey-assets');
 
+/// Die Seite MIT ihren ausgelagerten Skripten.
+///
+/// SECURITY-AUDIT TEIL 3: Die CSP erlaubt kein 'unsafe-inline' mehr -
+/// was früher im <script>-Block der HTML-Datei stand, liegt jetzt in
+/// head-schalter.js und seiten-funktionen.js (Reihenfolge: erst der
+/// Kopf-Schalter, dann die Seiten-Funktionen).
+String seiteMitSkripten(String name) {
+  final html = File('${assets.path}/$name').readAsStringSync();
+  final ordner = name.contains('/') ? '${name.split('/').first}/' : '';
+  final puffer = StringBuffer(html);
+  for (final js in ['head-schalter.js', 'seiten-funktionen.js']) {
+    puffer.write('\n');
+    puffer.write(File('${assets.path}/$ordner$js').readAsStringSync());
+  }
+  return puffer.toString();
+}
+
 void main() {
   // ==== Lichtbox, Ausblick und Animation (02.12.2026) ==================
   //
@@ -44,7 +61,7 @@ void main() {
 
     test('die Lichtbox ist in beiden Sprachen eingebaut', () {
       for (final name in beideSeiten) {
-        final html = File('${assets.path}/$name').readAsStringSync();
+        final html = seiteMitSkripten(name);
 
         expect(
           html,
@@ -120,9 +137,8 @@ void main() {
           'lichtbox-vor',
         ]) {
           expect(
-            RegExp(
-              '<button[^>]*id="$id"[^>]*aria-label="[^"]+"',
-            ).hasMatch(html),
+            RegExp('<button[^>]*id="$id"[^>]*aria-label="[^"]+"')
+                .hasMatch(html),
             isTrue,
             reason: '$name: der Knopf $id braucht ein aria-label.',
           );
@@ -136,13 +152,15 @@ void main() {
         // Die Pfade sind RELATIV zur Seite (auf /en/ die englischen
         // Bilder) - dieselbe Regel wie bei den Kacheln selbst.
         final basis = name.startsWith('en/') ? 'en/' : '';
-        final html = File('${assets.path}/$name').readAsStringSync();
-        final kacheln = RegExp(
-          'src="(screenshots/[^"]+)"',
-        ).allMatches(html).map((m) => m.group(1)!).toList();
-        final gross = RegExp(
-          'data-gross="([^"]+)"',
-        ).allMatches(html).map((m) => m.group(1)!).toList();
+        final html = seiteMitSkripten(name);
+        final kacheln = RegExp('src="(screenshots/[^"]+)"')
+            .allMatches(html)
+            .map((m) => m.group(1)!)
+            .toList();
+        final gross = RegExp('data-gross="([^"]+)"')
+            .allMatches(html)
+            .map((m) => m.group(1)!)
+            .toList();
         expect(
           kacheln.length + gross.length,
           16,
@@ -211,7 +229,7 @@ void main() {
 
     test('die Animation startet nur mit Zustimmung und ohne JS-Verstecken', () {
       for (final name in beideSeiten) {
-        final html = File('${assets.path}/$name').readAsStringSync();
+        final html = seiteMitSkripten(name);
 
         // Die versteckende Regel ist an js-anim gebunden ...
         expect(html, contains('.js-anim .anim { opacity: 0'));

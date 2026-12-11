@@ -140,7 +140,7 @@ class FindYourMatchBrowseNotifier
   /// Das Ergebnis des Servers wird durchgereicht (Migration 197):
   /// `is_match` (es ist ein Funke entstanden) und `already_matched`
   /// (es gab schon einen Funke).
-  /// Ergebnis wie [FindYourMatchNotifier.like]: `matchEnded` heisst, der
+  /// Ergebnis wie [FindYourMatchNotifier.like]: `matchEnded` heißt, der
   /// Funke wurde beendet und bleibt beendet (Absagen bleiben Absagen).
   Future<({bool ok, bool isMatch, bool alreadyMatched, bool matchEnded})> like(
     UserProfile profil,

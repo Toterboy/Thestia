@@ -98,9 +98,8 @@ class _BucketListSheetState extends ConsumerState<BucketListSheet> {
             children: [
               Text(
                 L10n.t(context, 'bucket.title'),
-                style: Theme.of(
-                  context,
-                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.bold),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 4),
@@ -181,9 +180,9 @@ class _BucketListSheetState extends ConsumerState<BucketListSheet> {
                           L10n.t(context, 'bucket.empty'),
                           style: Theme.of(context).textTheme.bodyMedium
                               ?.copyWith(
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onSurfaceVariant,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
                               ),
                           textAlign: TextAlign.center,
                         ),
@@ -203,9 +202,9 @@ class _BucketListSheetState extends ConsumerState<BucketListSheet> {
                                       ? TextDecoration.lineThrough
                                       : TextDecoration.none,
                                   color: item.done
-                                      ? Theme.of(
-                                          context,
-                                        ).colorScheme.onSurfaceVariant
+                                      ? Theme.of(context)
+                                            .colorScheme
+                                            .onSurfaceVariant
                                       : null,
                                 ),
                               ),

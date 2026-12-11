@@ -123,9 +123,8 @@ class _GuardianConsentScreenState extends ConsumerState<GuardianConsentScreen> {
                         validator: (v) {
                           final wert = (v ?? '').trim();
                           if (wert.isEmpty) return null;
-                          if (!RegExp(
-                            r'^[^\s@]+@[^\s@]+\.[^\s@]+$',
-                          ).hasMatch(wert)) {
+                          if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
+                              .hasMatch(wert)) {
                             return L10n.t(
                               context,
                               'guardian.errorInvalidEmail',
