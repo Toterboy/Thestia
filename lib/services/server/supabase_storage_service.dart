@@ -71,13 +71,7 @@ class SupabaseStorageService {
         'bucket=$_bucket size=${data.length}',
       );
     }
-    await _client.storage
-        .from(_bucket)
-        .uploadBinary(
-          path,
-          Uint8List.fromList(data),
-          fileOptions: const FileOptions(contentType: 'image/jpeg'),
-        );
+    await _ladeRohdateiHoch(path, data, upsert: false);
     return path;
   }
 
@@ -362,6 +356,35 @@ class SupabaseStorageService {
   String _introPathForUser(String userId) => '$userId/intro.m4a';
 
   /// Lädt die Audio-Vorstellung hoch und gibt den Storage-Pfad zurück.
+  /// Lädt eine ROHTEXT-Datei über die prüfende Edge Function hoch
+  /// (Security-Audit Teil 3, M-14).
+  ///
+  /// Warum nicht direkt: der Bucket vergleicht nur den vom Client
+  /// DEKLARIERTEN MIME-Type. Die Funktion `storage-upload` prüft die
+  /// Magic Bytes und leitet den Typ aus den BYTES ab; direkte Uploads
+  /// auf diese Pfade sind serverseitig gesperrt (Migration 244).
+  /// (Avatar/Fotos bleiben direkte Uploads - sie sind verschlüsselte
+  /// Blobs ohne Typbehauptung.)
+  Future<void> _ladeRohdateiHoch(
+    String path,
+    List<int> data, {
+    required bool upsert,
+  }) async {
+    final response = await _client.functions.invoke(
+      'storage-upload',
+      body: {'path': path, 'data': base64Encode(data), 'upsert': upsert},
+    );
+    if (response.status != 200) {
+      final daten = response.data;
+      final fehler = (daten is Map) ? daten['error'] : null;
+      throw AppException(
+        fehler is String && fehler.isNotEmpty
+            ? fehler
+            : 'Upload fehlgeschlagen (Status ${response.status}).',
+      );
+    }
+  }
+
   Future<String> uploadIntroAudio(List<int> data) async {
     final userId = _currentUser?.id;
     if (userId == null) {
@@ -375,26 +398,7 @@ class SupabaseStorageService {
       );
     }
 
-    await _client.storage
-        .from(_bucket)
-        .uploadBinary(
-          path,
-          Uint8List.fromList(data),
-          // upsert: Erneutes Hochladen (z. B. zweite Aufnahme in der
-          // Einrichtung) überschreibt das alte Audio - ohne upsert
-          // scheitert es mit StorageException 409 "Duplicate".
-          //
-          // contentType (088): WICHTIG - ohne expliziten Typ landet
-          // 'text/plain' in einem MIME-Whitelist-Bucket (Migration 003)
-          // und der Upload wurde still verweigert ("Vorstellung mit
-          // Audio verschwunden"). AAC/m4a = audio/mp4; der Bucket
-          // erlaubt es seit Migration 088.
-          fileOptions: const FileOptions(
-            upsert: true,
-            contentType: 'audio/mp4',
-          ),
-        );
-
+    await _ladeRohdateiHoch(path, data, upsert: true);
     return path;
   }
 

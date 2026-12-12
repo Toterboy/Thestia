@@ -188,11 +188,16 @@ void main() {
       }
 
       expect(
-        server.pfade.where((p) => p.contains('/appeals/')),
+        server.funktionsAufrufe.where(
+          (a) =>
+              a['funktion'] == 'storage-upload' &&
+              (a['path'] as String? ?? '').contains('/appeals/'),
+        ),
         isNotEmpty,
         reason:
-            'Das abgelehnte Bild wird in den GESCHÜTZTEN '
-            'Prüfungsort hochgeladen - nie als Profilbild.',
+            'Das abgelehnte Bild wird in den GESCHÜTZTEN Prüfungsort '
+            'hochgeladen - über die prüfende Funktion (M-14), nie als '
+            'Profilbild.',
       );
       expect(
         server.rpcAufrufe.where((a) => a['funktion'] == 'submit_photo_appeal'),

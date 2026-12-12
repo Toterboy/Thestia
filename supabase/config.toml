@@ -177,3 +177,9 @@ rp_origins = [
   "https://auth.thestia.de",
   "android:apk-key-hash:jL730I-GZlQuHVO5tCbFRq-CR5Ma3-ggYZ4X95E_Pho",
 ]
+
+
+# storage-upload: prueft Magic Bytes fuer die Rohtext-Uploads
+# (Einspruchs-Bild, Vorstellungs-Audio) - nur angemeldete Nutzer.
+[functions.storage-upload]
+verify_jwt = true
