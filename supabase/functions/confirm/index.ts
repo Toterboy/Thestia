@@ -40,9 +40,15 @@ serve(async (req) => {
   // faellt auf die Standard-Weiterleitung zurueck. (Zusaetzlich prueft
   // GoTrue selbst gegen die Redirect-Allowlist des Projekts.)
   const rawRedirect = url.searchParams.get("redirect") ?? "";
-  const redirectTarget = rawRedirect.startsWith("thestia://")
-    ? rawRedirect
-    : CONFIRM_URL;
+  // C2 (12.12.2026): https://thestia.de/ ist jetzt das Hauptziel der
+  // Recovery-Mails (App-Link statt Custom Scheme); 'thestia://' bleibt
+  // fuer alte Mails akzeptiert. Beides sind Ziele auf eigenem Terrain -
+  // alles andere faellt auf die Standard-Weiterleitung zurueck.
+  const redirectTarget =
+    rawRedirect.startsWith("thestia://") ||
+    rawRedirect.startsWith("https://thestia.de/")
+      ? rawRedirect
+      : CONFIRM_URL;
 
   // Nach erfolgreicher Verifikation landet der Nutzer ohne Token wieder hier ->
   // Erfolgsmeldung als Klartext anzeigen (text/plain wird korrekt gerendert).

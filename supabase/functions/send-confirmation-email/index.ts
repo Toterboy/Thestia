@@ -281,9 +281,13 @@ serve(async (req) => {
     let validity = "Link ist 24 Std. gültig.";
 
     if (actionType === "recovery") {
-      // Das Ziel muss in der Redirect-Allowlist des Projekts stehen -
-      // die App uebergibt genau 'thestia://reset-password'.
-      const target = redirectTo || "thestia://reset-password";
+      // C2 (12.12.2026): Token-Links gehoeren auf HTTPS. Die App
+      // uebergibt 'https://thestia.de/reset-password' - der verifizierte
+      // App-Link oeffnet die echte App, im Zweifel einen echten Browser
+      // (Fallback-Seite), niemals eine nachgemachte App mit demselben
+      // Schema. Alte Mails mit 'thestia://' bleiben gueltig - die
+      // confirm-Funktion akzeptiert beides (PKCE sichert den Link).
+      const target = redirectTo || "https://thestia.de/reset-password";
       confirmUrl = `https://confirm.thestia.de/?token=${encodedToken}` +
         `&type=recovery&redirect=${encodeURIComponent(target)}`;
       subject = "Setze dein neues Passwort – Thestia";

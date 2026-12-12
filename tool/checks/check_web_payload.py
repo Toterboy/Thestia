@@ -402,9 +402,10 @@ def main() -> int:
     #
     # noindex ist NUR richtig, wo die URL pro Nutzer verschieden ist
     # (das Eltern-Portal mit dem Token) oder transient ist (die
-    # Bestätigungsseite).
+    # Bestätigungsseite, die Passwort-Reset-Fallback-Seite - beide
+    # tragen den Einmal-Code in der URL).
     print('\n3b) canonical und noindex:')
-    TRANSIENT = ('bestaetigt.html', 'einstellungen.html')
+    TRANSIENT = ('bestaetigt.html', 'einstellungen.html', 'reset-password.html')
     for seite in sorted(ASSETS.rglob('*.html')):
         rel = seite.relative_to(ASSETS).as_posix()
         inhalt = seite.read_text(encoding='utf-8')

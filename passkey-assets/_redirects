@@ -252,3 +252,7 @@ https://auth.thestia.de/robots.txt          /robots-auth.txt               200!
 # 04.11.2026: jede Seite auf Deutsch und Englisch).
 /en/bestaetigt    /en/bestaetigt.html  200
 /en/bestaetigt/   /en/bestaetigt.html  200
+
+# Passwort-Reset-Fallback (C2): App-Link-Ziel der Recovery-Mails.
+/reset-password    /reset-password.html  200
+/en/reset-password    /en/reset-password.html  200

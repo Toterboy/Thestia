@@ -40,7 +40,13 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
       if (SupabaseService.isInitialized) {
         await SupabaseService.client.auth.resetPasswordForEmail(
           _emailCtrl.text.trim(),
-          redirectTo: 'thestia://reset-password',
+          // C2 (12.12.2026): Token-Links gehören auf HTTPS. Das Ziel ist
+          // der App-Link https://thestia.de/reset-password - er öffnet
+          // per verifizierter assetlinks.json die echte App und im
+          // Zweifel einen echten Browser mit Fallback-Seite. Ein
+          // nachgemachtes Custom-Scheme (thestia://) fängt das so nicht
+          // mehr ab. Der Link selbst ist weiterhin PKCE-geschützt.
+          redirectTo: 'https://thestia.de/reset-password',
         );
       }
       if (mounted) setState(() => _sent = true);
