@@ -318,6 +318,8 @@ def seite(sprache, daten, pfad):
              '</head>',
              '<body>',
              *KOPF_HTML.replace(
+                 '__MODUS_MERKER__',
+                 '  <script src="/modus-merken.js"></script>\n').replace(
                  '__SPRACHKNOPF__',
                  sprachknopf(sprach_ziel, sprach_label)).split('\n'),
              '<main class="inhalt">',

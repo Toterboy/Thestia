@@ -141,6 +141,15 @@ def sprachziel(rel: str) -> tuple[str, str]:
 NUR_CSS = ['index.html', 'bestaetigt.html', 'en/index.html',
            'en/bestaetigt.html']
 
+# Die Pflichtseiten (Rechtstexte): sie müssen skriptfreie, statische
+# Dateien bleiben - "Kein Skript (Projektregel)" in check_web_payload
+# und zwei Testdateien wachen darüber. Für sie gibt es deshalb keinen
+# Modus-Merker: dort folgt die Seite beim Sprachwechsel dem System.
+PFLICHTSEITEN = [
+    'impressum.html', 'kinderschutz.html', 'konto-loeschen.html',
+    'en/impressum.html', 'en/kinderschutz.html', 'en/konto-loeschen.html',
+]
+
 
 def main() -> int:
     # --force: Das Theme wird VORHER entfernt und neu eingespielt.
@@ -170,8 +179,15 @@ def main() -> int:
         # Tabelle in web_theme.py. Die transienten Seiten (Token-URL)
         # stehen auf noindex - für sie gibt es keine.
         text = beschreibung(name, 'en' if name.startswith('en/') else 'de')
-        nachher = apply_theme(quelle, sprach_ziel=ziel, sprache=sprache,
-                              beschreibung=text)
+        nachher = apply_theme(
+            quelle,
+            sprach_ziel=ziel,
+            sprache=sprache,
+            beschreibung=text,
+            # Die Pflichtseiten (Rechtstexte) bleiben skriptfreie,
+            # statische Dateien (Projektregel) - für sie kein Merker.
+            modus_merker=name not in PFLICHTSEITEN,
+        )
         if nachher == vorher:
             print(f'  {name}: bereits bearbeitet - unveraendert')
             continue

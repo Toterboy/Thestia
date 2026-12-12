@@ -422,6 +422,8 @@ def render_html(blocks, sprache: dict):
            # Kopfzeile mit Marke, Umschalt-Knopf und Sprachknopf: reine
            # CSS-Variante, kein Skript.
            *KOPF_HTML.replace(
+               '__MODUS_MERKER__',
+               '').replace(
                '__SPRACHKNOPF__',
                sprachknopf(sprache['sprach_ziel'],
                            sprache['sprach_label'])).split('\n'),

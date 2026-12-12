@@ -764,7 +764,7 @@ KOPF_HTML = (
     'title="Dark- und Light-Mode umschalten">'
     + _SVG_MOND + _SVG_SONNE +
     '</label>\n'
-    '  <script src="/modus-merken.js"></script>\n'
+    '__MODUS_MERKER__'
     '__SPRACHKNOPF__'
     '</header>'
 )
@@ -1090,7 +1090,8 @@ def apply_theme(html: str, css_extra: str = '',
                 insert_chrome: bool = True,
                 sprach_ziel: str = '',
                 sprache: str = 'EN',
-                beschreibung: str = '') -> str:
+                beschreibung: str = '',
+                modus_merker: bool = True) -> str:
     """Hängt Design, Kopfzeile und Umschalt-Knopf in eine HTML-Seite ein.
 
     [css_extra] sind seiten-eigene Regeln, die VOR den gemeinsamen
@@ -1166,7 +1167,13 @@ def apply_theme(html: str, css_extra: str = '',
         return html
 
     # 3) Kopfzeile direkt nach <body>, Inhalt in die Karte.
-    kopf = (KOPF_HTML.replace('__SPRACHKNOPF__', sprachknopf(sprach_ziel, sprache))
+    kopf = (KOPF_HTML
+            .replace(
+                '__MODUS_MERKER__',
+                '  <script src="/modus-merken.js"></script>\n'
+                if modus_merker else '',
+            )
+            .replace('__SPRACHKNOPF__', sprachknopf(sprach_ziel, sprache))
             + '\n<main class="inhalt">\n')
     if '<body>' in html:
         html = html.replace('<body>', '<body>\n' + kopf, 1)
