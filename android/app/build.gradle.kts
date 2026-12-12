@@ -154,8 +154,8 @@ android {
             // FDROID=true sind zwei Schrauben. Ohne --dart-define=FDROID
             // initialisiert der Code trotzdem Firebase (der Abbruch wird
             // abgefangen, "Push deaktiviert"). Die automatisierten Pfade
-            // koppeln beide Seiten (build_release.ps1, ci.yml) - wer von
-            // Hand baut, muss beides mitgeben:
+            // koppeln beide Seiten (build_release.ps1, ci.yml), und der
+            // Check am Dateiende bricht auch den manuellen Bau hart ab:
             //   flutter build apk --release --flavor fdroid
             //       --dart-define=FDROID=true
         }
@@ -253,4 +253,27 @@ val tasksRequested = gradle.startParameter.taskNames.joinToString(" ")
 val isFdroidBuild = tasksRequested.contains("fdroid", ignoreCase = true)
 if (!isFdroidBuild) {
     apply(plugin = "com.google.gms.google-services")
+}
+
+// KOPPLUNG (Security-Audit Teil 3): Der fdroid-Flavor verlangt
+// FDROID=true als Dart-Define - ohne das initialisiert der Code Firebase
+// in einem Build OHNE Firebase-SDK (der Abbruch wird abgefangen, aber
+// "Push deaktiviert" ist ein unsauberer Bau). Die automatisierten Pfade
+// koppeln beide Seiten (build_release.ps1, ci.yml); dieser Check faengt
+// jetzt auch den manuellen Bau ab und bricht mit einer klaren Meldung.
+if (isFdroidBuild) {
+    gradle.taskGraph.whenReady {
+        val roh = (project.findProperty("dart-defines") as String?) ?: ""
+        val paar = try {
+            if (roh.isEmpty()) "" else String(java.util.Base64.getDecoder().decode(roh))
+        } catch (e: IllegalArgumentException) {
+            ""
+        }
+        check(paar.split(',').any { it.trim() == "FDROID=true" }) {
+            "Der fdroid-Flavor braucht --dart-define=FDROID=true " +
+                "(sonst läuft Firebase-Code in einem Build ohne Firebase). " +
+                "Beispiel: flutter build apk --release --flavor fdroid " +
+                "--dart-define=FDROID=true"
+        }
+    }
 }
