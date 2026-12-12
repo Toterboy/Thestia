@@ -126,15 +126,39 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
   }
 
+  /// Wartet begrenzt, bis [weiter] zutrifft.
+  ///
+  /// DER GRUND: Feste Wartezeiten sind unter Volllast (voller CI-Lauf)
+  /// zu knapp - die Aufbereitung läuft im echten Isolat und braucht
+  /// dann länger als kalkuliert. Gewartet wird auf die Sache selbst
+  /// (Zeit-Flake).
+  Future<void> warteBis(WidgetTester tester, bool Function() weiter) async {
+    for (var i = 0; i < 100; i++) {
+      if (weiter()) break;
+      await tester.runAsync(() async {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      });
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.pump();
+    if (!weiter()) {
+      fail('Das Erwartete ist innerhalb der Wartezeit nicht eingetreten.');
+    }
+  }
+
   /// Nimmt auf und beendet die Aufnahme wieder.
   ///
   /// DER GRUND FÜR DIE KLEINEN SCHRITTE: Das Plugin fragt den Pegel
   /// alle 100 ms ab (10 Hz). Ein großer Zeitsprung lässt den Timer nur
   /// einmal feuern - die Messungen kämen dann nicht an, und die App
   /// hält die Aufnahme für "still".
+  ///
+  /// [erwartet] ist das Zeichen, dass die Aufbereitung nach dem Stoppen
+  /// fertig ist - gewartet wird darauf, nicht auf die Zeit.
   Future<void> aufnehmenUndStoppen(
     WidgetTester tester, {
     int sekunden = 0,
+    required Finder erwartet,
   }) async {
     await knopfTippen(tester, L10n.tWithoutContext('intro.record'));
     await tester.pump(const Duration(milliseconds: 300));
@@ -143,13 +167,8 @@ void main() {
     }
     await knopfTippen(tester, L10n.tWithoutContext('intro.stopListen'));
     // Das Stoppen ist echte Datei-Arbeit - sie braucht die echte
-    // Ereignisschleife.
-    for (var i = 0; i < 6; i++) {
-      await tester.runAsync(() async {
-        await Future<void>.delayed(const Duration(milliseconds: 40));
-      });
-      await tester.pump(const Duration(milliseconds: 100));
-    }
+    // Ereignisschleife und unter Last mehr Zeit als sonst.
+    await warteBis(tester, () => erwartet.evaluate().isNotEmpty);
   }
 
   group('Die Aufnahme im Vorstellungs-Editor', () {
@@ -164,7 +183,10 @@ void main() {
       mockAufnahme(amplitude: -60);
       await baueEditor(tester);
 
-      await aufnehmenUndStoppen(tester);
+      await aufnehmenUndStoppen(
+        tester,
+        erwartet: find.text(L10n.tWithoutContext('intro.silentTitle')),
+      );
 
       expect(
         find.text(L10n.tWithoutContext('intro.silentTitle')),
@@ -193,7 +215,11 @@ void main() {
 
       // SECHS SEKUNDEN: Die Aufnahme muss lang genug sein, sonst fragt
       // das Blatt "zu kurz" und bietet nur das Neuaufnehmen an.
-      await aufnehmenUndStoppen(tester, sekunden: 12);
+      await aufnehmenUndStoppen(
+        tester,
+        sekunden: 12,
+        erwartet: find.text(L10n.tWithoutContext('intro.review.title')),
+      );
 
       expect(
         find.text(L10n.tWithoutContext('intro.review.title')),
@@ -205,10 +231,9 @@ void main() {
 
       // VERWERFEN:
       await knopfTippen(tester, L10n.tWithoutContext('intro.review.discard'));
-      await tester.runAsync(() async {
-        await Future<void>.delayed(const Duration(milliseconds: 60));
-      });
-      await tester.pump(const Duration(milliseconds: 200));
+      // Das Löschen ist echte Datei-Arbeit - gewartet wird, bis die Datei
+      // weg ist, nicht auf die Zeit (Zeit-Flake unter Volllast).
+      await warteBis(tester, () => !File(aufnahmeDateien[0]).existsSync());
 
       expect(storage.uploads, 0, reason: 'Wer verwirft, laedt nichts hoch.');
       expect(
@@ -247,7 +272,11 @@ void main() {
             onChanged: (text, pfad) => gemeldeterPfad = pfad,
           );
 
-          await aufnehmenUndStoppen(tester, sekunden: 12);
+          await aufnehmenUndStoppen(
+            tester,
+            sekunden: 12,
+            erwartet: find.text(L10n.tWithoutContext('intro.review.title')),
+          );
 
           expect(
             find.text(L10n.tWithoutContext('intro.review.title')),
@@ -259,12 +288,12 @@ void main() {
             tester,
             L10n.tWithoutContext('intro.review.confirm'),
           );
-          for (var i = 0; i < 8; i++) {
-            await tester.runAsync(() async {
-              await Future<void>.delayed(const Duration(milliseconds: 40));
-            });
-            await tester.pump(const Duration(milliseconds: 100));
-          }
+          // Der Upload ist echte Arbeit - gewartet wird, bis er gemeldet
+          // ist, nicht auf die Zeit (Zeit-Flake unter Volllast).
+          await warteBis(
+            tester,
+            () => storage.uploads > 0 && gemeldeterPfad != null,
+          );
         },
         (fehler, stapel) {
           // Siehe oben: der Fehler kommt vom Test-Ersatz des Players.

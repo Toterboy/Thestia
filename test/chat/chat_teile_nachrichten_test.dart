@@ -105,10 +105,16 @@ void main() {
   }
 
   /// Tippt den Senden-Knopf und lässt die Sendekette DURCHLAUFEN.
-  Future<void> senden(WidgetTester tester) async {
+  ///
+  /// [fertig] ist das Zeichen, dass die Kette am Ende ist - gewartet
+  /// wird darauf, nicht auf die Zeit (Zeit-Flake unter Volllast).
+  Future<void> senden(
+    WidgetTester tester, {
+    required bool Function() fertig,
+  }) async {
     await tester.tap(find.byIcon(Icons.send));
     await tester.pump();
-    await chatTeileEchteZeit(tester, runden: 6);
+    await chatTeileWarteBis(tester, fertig);
   }
 
   group('Der Weg der Nachricht', () {
@@ -116,7 +122,14 @@ void main() {
       tester,
     ) async {
       final aufbau = await chatte(tester, serverFunke: true);
-      await senden(tester);
+      await senden(
+        tester,
+        fertig: () =>
+            server.rpcAufrufe.any(
+              (a) => a['funktion'] == 'bump_match_message_count',
+            ) &&
+            server.funktionsAufrufe.any((f) => f['funktion'] == 'notify-user'),
+      );
 
       expect(tester.takeException(), isNull);
       // SOFORT DA: Die eigene Nachricht steht im Verlauf.
@@ -165,7 +178,7 @@ void main() {
         serverFunke: true,
         einrichten: (a) => a.p2p.kanalOffen = true,
       );
-      await senden(tester);
+      await senden(tester, fertig: () => aufbau.p2p.gesendet.isNotEmpty);
 
       expect(tester.takeException(), isNull);
       expect(
@@ -190,7 +203,7 @@ void main() {
 
     testWidgets('ueber das Relay geht die Huelle raus', (tester) async {
       final aufbau = await chatte(tester, serverFunke: true);
-      await senden(tester);
+      await senden(tester, fertig: () => aufbau.p2p.entfernt.isNotEmpty);
 
       expect(tester.takeException(), isNull);
       expect(
@@ -232,7 +245,7 @@ void main() {
         body: '{"message": "Push kaputt"}',
       );
       final aufbau = await chatte(tester, serverFunke: true);
-      await senden(tester);
+      await senden(tester, fertig: () => aufbau.relay.gespeichert.isNotEmpty);
 
       expect(tester.takeException(), isNull);
       expect(
@@ -257,7 +270,7 @@ void main() {
         serverFunke: true,
         einrichten: (a) => a.relay.speichernWirft = true,
       );
-      await senden(tester);
+      await senden(tester, fertig: () => aufbau.p2p.eingereiht.isNotEmpty);
 
       expect(tester.takeException(), isNull);
       expect(
@@ -299,11 +312,19 @@ void main() {
 
       await tester.longPress(find.text('Das war falsch'));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
+      await chatTeileWarteAuf(
+        tester,
+        find.text(L10n.tWithoutContext('chat.deleteForAllAction')),
+        was: 'Das Löschen-Menü',
+      );
       await tester.tap(
         find.text(L10n.tWithoutContext('chat.deleteForAllAction')),
       );
-      await chatTeileEchteZeit(tester);
+      await chatTeileWarteAuf(
+        tester,
+        find.text(L10n.tWithoutContext('chat.deleteForAllNotPossible')),
+        was: 'Der Hinweis, warum für alle Löschen nicht geht',
+      );
 
       expect(tester.takeException(), isNull);
       expect(
@@ -340,11 +361,19 @@ void main() {
 
       await tester.longPress(find.text('Das war falsch'));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
+      await chatTeileWarteAuf(
+        tester,
+        find.text(L10n.tWithoutContext('chat.deleteForAllAction')),
+        was: 'Das Löschen-Menü',
+      );
       await tester.tap(
         find.text(L10n.tWithoutContext('chat.deleteForAllAction')),
       );
-      await chatTeileEchteZeit(tester);
+      await chatTeileWarteAuf(
+        tester,
+        find.text(L10n.tWithoutContext('chat.deleteForAllFailed')),
+        was: 'Die Fehlermeldung',
+      );
 
       expect(tester.takeException(), isNull);
       expect(
@@ -409,7 +438,11 @@ void main() {
       // Drei-Punkte-Menü).
       await tester.tap(find.byIcon(Icons.send));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
+      await chatTeileWarteAuf(
+        tester,
+        find.byType(NachrichtPruefDialog),
+        was: 'Der Prüf-Dialog',
+      );
 
       // DIE DEUTUNG: Ohne sie ist der Senden-Knopf tot.
       await tester.enterText(
@@ -423,7 +456,13 @@ void main() {
       await tester.tap(
         find.text(L10n.tWithoutContext('chat.nachrichtPruefSenden')),
       );
-      await chatTeileEchteZeit(tester, runden: 6);
+      await chatTeileWarteBis(
+        tester,
+        () => aufbau.notifier
+            .messagesFor(aufbau.match.id)
+            .any((m) => m.text == 'hi'),
+        was: 'Die gesendete Nachricht',
+      );
 
       expect(tester.takeException(), isNull);
       expect(

@@ -815,6 +815,47 @@ Future<void> chatTeileEchteZeit(WidgetTester tester, {int runden = 4}) async {
   }
 }
 
+/// Wartet begrenzt, bis [weiter] zutrifft - nicht auf die Zeit.
+///
+/// DER GRUND: Feste Wartezeiten sind unter Volllast (voller CI-Lauf)
+/// zu knapp - die Sendekette und die Ersatz-Arbeiten brauchen dann
+/// länger als kalkuliert und der Test schaut zu früh nach (Zeit-Flake).
+Future<void> chatTeileWarteBis(
+  WidgetTester tester,
+  bool Function() weiter, {
+  String? was,
+}) async {
+  for (var i = 0; i < 100; i++) {
+    if (weiter()) break;
+    await tester.runAsync(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    });
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+  // Der letzte Zustand muss noch gezeichnet sein - sonst findet der
+  // Finder das gerade erschienene Widget nicht.
+  await tester.pump();
+  if (!weiter()) {
+    fail(
+      '${was ?? 'Das Erwartete'} ist innerhalb der Wartezeit nicht '
+      'eingetreten.',
+    );
+  }
+}
+
+/// Wartet begrenzt, bis [finder] sichtbar ist.
+Future<void> chatTeileWarteAuf(
+  WidgetTester tester,
+  Finder finder, {
+  String? was,
+}) async {
+  await chatTeileWarteBis(
+    tester,
+    () => finder.evaluate().isNotEmpty,
+    was: was ?? 'Das Gesuchte',
+  );
+}
+
 /// Räumt auf: der Bildschirm weg, die Timer abgelaufen.
 ///
 /// DER GRUND: Die Sprachwiedergabe lässt einen Positions-Timer laufen,

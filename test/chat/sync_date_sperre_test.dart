@@ -153,9 +153,20 @@ Future<void> _bereite(ProviderContainer container) async {
   // DER AUTH-ANBIETER: Beim ersten Lesen startet die Wiederherstellung
   // (sie fragt die Session beim Server). Der Test wartet sie ab und setzt
   // den Zustand DANACH - sonst überschreibt die Wiederherstellung ihn und
-  // die Umleitung schickt zum Login.
+  // die Umleitung schickt zum Login. Gewartet wird auf ihren Abschluss,
+  // nicht auf die Zeit: unter Volllast (voller CI-Lauf) war die feste
+  // Wartezeit zu kurz und die Wiederherstellung überschrieb den Zustand
+  // (Zeit-Flake).
   container.read(authProvider.notifier);
-  await Future<void>.delayed(const Duration(milliseconds: 60));
+  for (var i = 0; i < 200; i++) {
+    if (!container.read(authProvider).isLoading) break;
+    await Future<void>.delayed(const Duration(milliseconds: 25));
+  }
+  expect(
+    container.read(authProvider).isLoading,
+    isFalse,
+    reason: 'Die Sitzungs-Wiederherstellung muss abgeschlossen sein.',
+  );
   container.read(authProvider.notifier).state = const AsyncValue.data(true);
   container.read(settingsLoadedProvider.notifier).state = true;
   container.read(serverSyncDoneProvider.notifier).state = true;
