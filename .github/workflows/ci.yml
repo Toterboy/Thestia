@@ -309,6 +309,17 @@ jobs:
       - name: Security-Invarianten
         run: python tool/checks/check_security_invariants.py
 
+      # 3b) Hart (12.12.2026): der Audit-Katalog. Die vier Audit-Durchgaenge
+      #     (Backend/Auth, Frontend/Workflows, DB/Uploads/Infra, Querschnitt)
+      #     endeten in Einzelbefunden, die behoben wurden - und danach
+      #     mehrfach wieder verloren gingen, als Funktionen neu geschrieben
+      #     wurden (248 verlor die Nutzungszeit-Bremse, 245 die
+      #     VOLATILE-Festlegung, notify-moderation kam fast ohne
+      #     verify_jwt=false daher). Der Pruefer schreibt die Kriterien
+      #     aller vier Teile als Katalog fest, mit Negativselbsttest.
+      - name: Audit-Regression (Teil 1-4)
+        run: python tool/checks/check_audit_regression.py
+
       # 4) Hart (Audit 16.11.2026): Die GitHub-Actions muessen auf
       #    Commit-SHAs gepinnt sein. Ein Tag ist eine VERAENDERLICHE
       #    Referenz - wer das Tag-Repo uebernimmt, schiebt Code in den

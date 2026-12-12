@@ -62,6 +62,12 @@ enabled = true
 [functions.send-confirmation-email]
 verify_jwt = false
 
+# notify-moderation: wird vom DB-Trigger notify_user_report_trigger
+# (Migration 246) mit dem internen Secret aufgerufen - kein JWT dabei
+# (eigene Auth im Code, wie notify-user).
+[functions.notify-moderation]
+verify_jwt = false
+
 # confirm: oeffentliche Landing-Page fuer E-Mail-Bestaetigung
 [functions.confirm]
 verify_jwt = false

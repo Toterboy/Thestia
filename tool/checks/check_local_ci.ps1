@@ -251,6 +251,7 @@ if (Soll 'static-checks') {
         (G 'Selbtests der Pruefer (.gitignore)' @($py, 'tool/checks/check_gitignore_selftest.py'))
         (G 'Selbtests der Pruefer (CI-Spiegel)' @($py, 'tool/checks/check_local_ci_sync_selftest.py'))
         (G 'Web-Theme wiederholbar' @($py, 'tool/checks/check_web_theme_idempotenz.py'))
+        (G 'Audit-Regression (Teil 1-4)' @($py, 'tool/checks/check_audit_regression.py'))
         (G 'Uebrige statische Pruefer' @($py, 'tool/checks/check_security_invariants.py'))
         (G 'Uebrige statische Pruefer (Pins)' @($py, 'tool/checks/check_dependency_pins.py'))
         (G 'Uebrige statische Pruefer (Push-Reife)' @($py, 'tool/checks/check_push_readiness.py'))
