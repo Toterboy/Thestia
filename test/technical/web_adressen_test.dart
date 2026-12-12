@@ -28,7 +28,8 @@ void main() {
       expect(
         thestiaSeite('/', 'en'),
         '/en/',
-        reason: 'Die Startseite endet mit einem Slash - /en allein '
+        reason:
+            'Die Startseite endet mit einem Slash - /en allein '
             'würde auf vielen Hosts umleiten oder 404 liefern.',
       );
     });
@@ -45,9 +46,8 @@ void main() {
 
   group('die App öffnet die passende Fassung', () {
     test('der Sicherheitscheck wählt die Sprache', () {
-      final quelle = File(
-        'lib/widgets/settings/captcha_challenge.dart',
-      ).readAsStringSync();
+      final quelle = File('lib/widgets/settings/captcha_challenge.dart')
+          .readAsStringSync();
       expect(
         quelle.contains('thestiaSeite'),
         isTrue,
@@ -57,48 +57,49 @@ void main() {
     });
 
     test('die Kinderschutz-Seite wählt die Sprache', () {
-      final quelle = File(
-        'lib/screens/legal/community_guidelines_screen.dart',
-      ).readAsStringSync();
+      final quelle = File('lib/screens/legal/community_guidelines_screen.dart')
+          .readAsStringSync();
       expect(quelle.contains('thestiaSeite'), isTrue);
     });
   });
 
   group('der Modus-Merker der Website', () {
-    test('jede Seite mit Schalter hat den Merker - außer die Pflichtseiten', () {
-      // Die Rechtstexte (Datenschutz, Impressum, Kinderschutz,
-      // Konto-Löschen) müssen skriptfreie, statische Dateien bleiben
-      // (Projektregel "Kein Skript" in check_web_payload, dazu
-      // web_pages_test und privacy_policy_test). Dort folgt der Modus
-      // beim Sprachwechsel dem System - das ist der Preis der Regel.
-      const pflichtseiten = [
-        'datenschutz.html',
-        'impressum.html',
-        'kinderschutz.html',
-        'konto-loeschen.html',
-      ];
-      for (final seite in Directory('passkey-assets')
-          .listSync(recursive: true)
-          .whereType<File>()
-          .where((f) => f.path.endsWith('.html'))) {
-        final inhalt = seite.readAsStringSync();
-        if (!inhalt.contains('id="modus-umschalter"')) continue;
-        final istPflicht = pflichtseiten.any(seite.path.endsWith);
-        expect(
-          inhalt.contains('modus-merken.js'),
-          isNot(istPflicht),
-          reason: istPflicht
-              ? '${seite.path}: Pflichtseiten bleiben skriptfrei.'
-              : '${seite.path}: ohne den Merker springt der Modus beim '
-                    'Sprachwechsel auf den Systemzustand zurück.',
-        );
-      }
-    });
+    test(
+      'jede Seite mit Schalter hat den Merker - außer die Pflichtseiten',
+      () {
+        // Die Rechtstexte (Datenschutz, Impressum, Kinderschutz,
+        // Konto-Löschen) müssen skriptfreie, statische Dateien bleiben
+        // (Projektregel "Kein Skript" in check_web_payload, dazu
+        // web_pages_test und privacy_policy_test). Dort folgt der Modus
+        // beim Sprachwechsel dem System - das ist der Preis der Regel.
+        const pflichtseiten = [
+          'datenschutz.html',
+          'impressum.html',
+          'kinderschutz.html',
+          'konto-loeschen.html',
+        ];
+        for (final seite
+            in Directory('passkey-assets')
+                .listSync(recursive: true)
+                .whereType<File>()
+                .where((f) => f.path.endsWith('.html'))) {
+          final inhalt = seite.readAsStringSync();
+          if (!inhalt.contains('id="modus-umschalter"')) continue;
+          final istPflicht = pflichtseiten.any(seite.path.endsWith);
+          expect(
+            inhalt.contains('modus-merken.js'),
+            isNot(istPflicht),
+            reason: istPflicht
+                ? '${seite.path}: Pflichtseiten bleiben skriptfrei.'
+                : '${seite.path}: ohne den Merker springt der Modus beim '
+                      'Sprachwechsel auf den Systemzustand zurück.',
+          );
+        }
+      },
+    );
 
     test('das Merker-Skript setzt und speichert den Zustand', () {
-      final quelle = File(
-        'passkey-assets/modus-merken.js',
-      ).readAsStringSync();
+      final quelle = File('passkey-assets/modus-merken.js').readAsStringSync();
       expect(quelle.contains('localStorage'), isTrue);
       expect(quelle.contains('checked = '), isTrue);
       expect(quelle.contains('change'), isTrue);
@@ -106,9 +107,7 @@ void main() {
 
     test('die Kopfzeilen-Vorlage bringt den Merker mit', () {
       // Sonst verschwindet er beim nächsten Theme-Durchlauf wieder.
-      final quelle = File(
-        'tool/helpers/web_theme.py',
-      ).readAsStringSync();
+      final quelle = File('tool/helpers/web_theme.py').readAsStringSync();
       expect(quelle.contains('modus-merken.js'), isTrue);
       expect(
         quelle.contains('__MODUS_MERKER__'),

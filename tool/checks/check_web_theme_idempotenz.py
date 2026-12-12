@@ -68,7 +68,13 @@ from web_theme import apply_theme, strip_theme  # noqa: E402
 # sonst prüft dieser Selbsttest etwas anderes als das echte Werkzeug.
 # Das war die Ursache für einen Fehlalarm: apply_theme() ohne den
 # Sprachknopf entfernt ihn, und die Seite war damit "verändert".
-from apply_web_theme import EN_SEITEN, NUR_CSS, SEITEN, sprachziel  # noqa: E402
+from apply_web_theme import (  # noqa: E402
+    EN_SEITEN,
+    NUR_CSS,
+    PFLICHTSEITEN,
+    SEITEN,
+    sprachziel,
+)
 
 ASSETS = ROOT / 'passkey-assets'
 
@@ -89,7 +95,8 @@ def pruefe_seite(name: str, nur_css: bool) -> None:
     nachher = apply_theme(vorher,
                           insert_chrome=not nur_css,
                           sprach_ziel=ziel,
-                          sprache=sprache)
+                          sprache=sprache,
+                          modus_merker=name not in PFLICHTSEITEN)
     if nachher != vorher:
         FEHLER.append(
             f'{name}: ein Durchlauf aendert die Datei '
@@ -102,7 +109,8 @@ def pruefe_seite(name: str, nur_css: bool) -> None:
     erzwungen = apply_theme(quelle,
                             insert_chrome=not nur_css,
                             sprach_ziel=ziel,
-                            sprache=sprache)
+                            sprache=sprache,
+                            modus_merker=name not in PFLICHTSEITEN)
     if erzwungen != nachher:
         FEHLER.append(f'{name}: --force ergibt ein anderes Ergebnis '
                       f'als der Normalfall')
