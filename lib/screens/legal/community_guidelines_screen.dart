@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:thestia/routing/app_router.dart';
 import 'package:thestia/l10n/app_strings.dart';
+import 'package:thestia/utils/common/web_adressen.dart';
 
 /// Screen mit den Community-Regeln (Netiquette) der App.
 /// Öffentliche Kinderschutz-Seite (Play Child Safety Standards).
@@ -12,7 +13,11 @@ import 'package:thestia/l10n/app_strings.dart';
 /// öffentlich erreichbaren Bereich mit: Verbot von Kindesmissbrauch,
 /// benannter Kontaktperson und beschriebenem Meldeweg. Die Seite
 /// liegt statisch auf dem Webhost neben der Datenschutz-Erklärung.
-const String kChildSafetyUrl = 'https://auth.thestia.de/kinderschutz';
+/// Die Kinderschutz-Seite passend zur App-Sprache (Nutzerwunsch
+/// 12.12.2026): die englische Fassung liegt unter /en/ - wer die App auf
+/// Englisch stellt, soll die Seite auch auf Englisch bekommen.
+String kChildSafetyUrl(String sprachcode) =>
+    'https://auth.thestia.de${thestiaSeite('/kinderschutz', sprachcode)}';
 
 class CommunityGuidelinesScreen extends StatelessWidget {
   const CommunityGuidelinesScreen({super.key});
@@ -83,7 +88,9 @@ class CommunityGuidelinesScreen extends StatelessWidget {
                     const SizedBox(height: 8),
                     OutlinedButton.icon(
                       onPressed: () => launchUrl(
-                        Uri.parse(kChildSafetyUrl),
+                        Uri.parse(
+                          kChildSafetyUrl(L10n.localeOf(context).languageCode),
+                        ),
                         mode: LaunchMode.externalApplication,
                       ),
                       icon: const Icon(Icons.open_in_new, size: 18),

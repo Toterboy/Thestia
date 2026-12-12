@@ -146,9 +146,12 @@ void main() {
     testWidgets('die Adresse der Kinderschutz-Seite stimmt', (tester) async {
       // Der Plugin-Aufruf wird nicht ausgeführt (er würde einen
       // echten Browser öffnen). Geprüft wird die Adresse selbst -
-      // sie muss öffentlich erreichbar sein.
-      expect(kChildSafetyUrl, 'https://auth.thestia.de/kinderschutz');
-      expect(Uri.parse(kChildSafetyUrl).host, 'auth.thestia.de');
+      // sie muss öffentlich erreichbar sein, in BEIDEN Sprachen
+      // (Nutzerwunsch 12.12.2026: die App-Sprache wählt die Fassung).
+      expect(kChildSafetyUrl('de'), 'https://auth.thestia.de/kinderschutz');
+      expect(kChildSafetyUrl('en'), 'https://auth.thestia.de/en/kinderschutz');
+      expect(Uri.parse(kChildSafetyUrl('de')).host, 'auth.thestia.de');
+      expect(Uri.parse(kChildSafetyUrl('en')).host, 'auth.thestia.de');
     });
 
     testWidgets('die erste Regel ist als Einleitung hervorgehoben', (

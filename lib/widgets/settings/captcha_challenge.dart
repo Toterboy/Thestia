@@ -7,6 +7,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 import 'package:thestia/l10n/app_strings.dart';
 import 'package:thestia/utils/chat/captcha_token.dart';
 import 'package:thestia/utils/common/constants.dart';
+import 'package:thestia/utils/common/web_adressen.dart';
 
 /// CAPTCHA-Challenge für Registrierung & Login (Bot-Schutz).
 ///
@@ -54,12 +55,19 @@ Future<String?> showCaptchaChallenge(BuildContext context) async {
   return showDialog<String>(
     context: context,
     barrierDismissible: false,
-    builder: (ctx) => const _CaptchaChallengeDialog(),
+    builder: (ctx) => _CaptchaChallengeDialog(
+      // Die Sprache der App entscheidet über die Fassung der Seite
+      // (Nutzerwunsch 12.12.2026): englische App -> /en/.
+      sprachcode: L10n.localeOf(ctx).languageCode,
+    ),
   );
 }
 
 class _CaptchaChallengeDialog extends StatefulWidget {
-  const _CaptchaChallengeDialog();
+  const _CaptchaChallengeDialog({required this.sprachcode});
+
+  /// Der Sprachcode der App ("de", "en") - wählt die Seitenfassung.
+  final String sprachcode;
 
   @override
   State<_CaptchaChallengeDialog> createState() =>
@@ -77,7 +85,11 @@ class _CaptchaChallengeDialogState extends State<_CaptchaChallengeDialog> {
   /// `https://auth.thestia.de/` ausgeliefert (Webhost, Ordner
   /// `passkey-assets/`, `index.html` als Startseite). Im Cloudflare-
   /// Dashboard muss der Hostname `auth.thestia.de` registriert sein.
-  static const String _captchaPageUrl = 'https://auth.thestia.de/';
+  /// Die Seite passend zur App-Sprache (Nutzerwunsch 12.12.2026):
+  /// englische App -> `https://auth.thestia.de/en/`. Der Host bleibt
+  /// derselbe - Turnstile validiert ihn gegen die Widget-Konfiguration.
+  String get _captchaPageUrl =>
+      'https://auth.thestia.de${thestiaSeite('/', widget.sprachcode)}';
 
   /// Fehlerursache: Der Nutzer hat abgebrochen.
   String? _error;

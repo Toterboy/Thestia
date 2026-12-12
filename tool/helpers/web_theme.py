@@ -764,6 +764,7 @@ KOPF_HTML = (
     'title="Dark- und Light-Mode umschalten">'
     + _SVG_MOND + _SVG_SONNE +
     '</label>\n'
+    '  <script src="/modus-merken.js"></script>\n'
     '__SPRACHKNOPF__'
     '</header>'
 )
@@ -1018,6 +1019,7 @@ def strip_theme(html: str, remove_chrome: bool = True) -> str:
         html = re.sub(
             r'<label[^>]*for="modus-umschalter"[^>]*>.*?</label>\s*', '', html,
             flags=re.S)
+        html = re.sub(r'<script src="/modus-merken\.js"></script>\s*', '', html)
         # 3) Die alte Kopfzeile entfernen, falls sie schon existiert.
         #
         #    WICHTIG: Der Umbruch zwischen <body> und der Kopfzeile
