@@ -75,7 +75,7 @@ def lese(pfad: pathlib.Path) -> str:
     """Liest eine Datei als UTF-8 (fehlende Dateien werden zu '').
 
     Für Dart und TypeScript werden kommentarganze Zeilen entfernt:
-    ein Verweis wie "spaeter HtmlElementView nutzen" im DOKUMENTATIONS-
+    ein Verweis wie "später HtmlElementView nutzen" im DOKUMENTATIONS-
     KommentAR ist keine Nutzung - der erste Prüflauf meldete genau das
     als XSS-Fehlalarm. Strings bleiben unangetastet.
     """
@@ -232,12 +232,12 @@ def selbsttest() -> None:
         probleme.append("consume_rate_limit wird nicht als Schreiber erkannt")
 
     # 8) Kommentare in Dart sind keine Nutzung (live als Fehlalarm
-    #    gesehen: "spaeter HtmlElementView nutzen" im Dokukommentar).
-    if not frei_von("/// spaeter HtmlElementView nutzen", r"HtmlElementView\s*\("):
+    #    gesehen: "später HtmlElementView nutzen" im Dokukommentar).
+    if not frei_von("/// später HtmlElementView nutzen", r"HtmlElementView\s*\("):
         probleme.append("Wortnennung im Kommentar wird als Konstruktion gewertet")
 
     # 9) Eine Wortnennung in einem String ist keine Konstruktion.
-    if not frei_von("Fehler: 'bitte spaeter HtmlElementView nutzen'",
+    if not frei_von("Fehler: 'bitte später HtmlElementView nutzen'",
                     r"HtmlElementView\s*\("):
         probleme.append("Wortnennung im String wird als Konstruktion gewertet")
     if frei_von("final v = HtmlElementView(viewType: 'x');", r"HtmlElementView\s*\("):
@@ -280,7 +280,7 @@ def teil1() -> None:
     print("Teil 1: Backend / Auth / Autorisierung")
 
     # --- Rate-Limits auf den Missbrauchspfaden (Brute-Force, Spam,
-    #     Mass-Scraping). Jede Funktion ohne consume_rate_limit wäre
+    #     Massen-Scraping). Jede Funktion ohne consume_rate_limit wäre
     #     ein ungebremster Hebel (Fund aus Teil 1).
     for name in ("like_user", "create_match_if_mutual", "respond_to_like",
                  "find_user_by_code", "register_chat_image_hash",
