@@ -189,11 +189,20 @@ void main() {
 
       await tester.tap(find.text(L10n.tWithoutContext('bug.gallery')));
       await tester.pump();
-      for (var i = 0; i < 8; i++) {
+      // Das Aufbereiten läuft im echten Isolat - unter Volllast reichte
+      // eine feste Wartezeit nicht (Zeit-Flake). Gewartet wird, bis die
+      // Vorschau da ist (begrenzt).
+      for (var i = 0; i < 50; i++) {
+        if (find
+            .text(L10n.tWithoutContext('bug.preview'))
+            .evaluate()
+            .isNotEmpty) {
+          break;
+        }
         await tester.runAsync(() async {
-          await Future<void>.delayed(const Duration(milliseconds: 40));
+          await Future<void>.delayed(const Duration(milliseconds: 100));
         });
-        await tester.pump(const Duration(milliseconds: 60));
+        await tester.pump(const Duration(milliseconds: 120));
       }
 
       expect(
