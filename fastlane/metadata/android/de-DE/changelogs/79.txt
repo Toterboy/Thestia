@@ -1,0 +1,5 @@
+Sicherheit und Privatsphäre: Entfernungen werden nur noch in groben Stufen gezeigt, und die QR-Codes zum Teilen sind jetzt zeitlich begrenzt – besserer Schutz vor Nachstellen und Tracking.
+
+Verlässlichkeit: Blockieren und Beenden wirken jetzt überall zuverlässig, auch über Direktverbindungen. Push-Meldungen tragen keine sensiblen Metadaten mehr.
+
+Mehr Schutz vor Fake-Profilen und unerlaubten Bildern, dazu viele Detailverbesserungen.

@@ -1,0 +1,5 @@
+Security and privacy: distances are now shown in coarse steps only, and share QR codes expire after a day – stronger protection against stalking and tracking.
+
+Reliability: blocking and ending a spark now works everywhere, including direct connections. Push notifications no longer carry sensitive metadata.
+
+Better protection against fake profiles and inappropriate images, plus many small improvements.
