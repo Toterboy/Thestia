@@ -1,4 +1,5 @@
 import java.util.Properties
+import java.util.Base64
 import java.io.FileInputStream
 import java.io.File
 
@@ -265,7 +266,7 @@ if (isFdroidBuild) {
     gradle.taskGraph.whenReady {
         val roh = (project.findProperty("dart-defines") as String?) ?: ""
         val paar = try {
-            if (roh.isEmpty()) "" else String(java.util.Base64.getDecoder().decode(roh))
+            if (roh.isEmpty()) "" else String(Base64.getDecoder().decode(roh))
         } catch (e: IllegalArgumentException) {
             ""
         }
