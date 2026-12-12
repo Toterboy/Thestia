@@ -139,4 +139,45 @@ void main() {
       );
     });
   });
+
+  group('Migration 243: Dating-Hour-Traits', () {
+    late String migration;
+
+    setUpAll(() {
+      migration = File('supabase/migrations/243_dating_hour_traits.sql')
+          .readAsStringSync();
+    });
+
+    test('die gesuchte Eigenschaft fließt als weicher Faktor ein', () {
+      // Die Einstellung verspricht es wörtlich ("Dies fließt als
+      // weicher Faktor bei den Funken-Vorschlägen ein") - vorher wurde
+      // nur nach Alter und Gender-Mix gepaart.
+      expect(migration.contains('preferredTrait'), isTrue);
+      expect(
+        migration.contains('v_user_trait'),
+        isTrue,
+        reason: 'Die Eigenschaft muss in die Paarung einfließen.',
+      );
+      expect(
+        migration.contains('intro_text'),
+        isTrue,
+        reason:
+            'Gesucht wird, wer die Eigenschaft in seiner Vorstellung '
+            'nennt ("Humor" gesucht -> die Vorstellung erwähnt Humor).',
+      );
+    });
+
+    test('die harten Regeln bleiben unverändert', () {
+      expect(
+        migration.contains('verification_granted(v_user.user_id)'),
+        isTrue,
+      );
+      expect(migration.contains('dh_gender_compatible'), isTrue);
+      expect(
+        migration.contains('guardian_usage_time_allows(q.user_id)'),
+        isTrue,
+      );
+      expect(migration.contains('age_compatible_bidirectional'), isTrue);
+    });
+  });
 }
