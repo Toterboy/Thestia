@@ -14,6 +14,10 @@ import 'package:thestia/generated/privacy_policy_blocks.dart';
 const List<PrivacyBlock> kImprintEn = <PrivacyBlock>[
   PrivacyBlock('h1', 'Imprint'),
   PrivacyBlock(
+    'p',
+    'This page contains the provider identification for the Thestia app and website.',
+  ),
+  PrivacyBlock(
     'h2',
     'Information pursuant to Sec. 5 DDG (German Digital Services Act)',
   ),
