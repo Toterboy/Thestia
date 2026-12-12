@@ -264,13 +264,19 @@ if (!isFdroidBuild) {
 // jetzt auch den manuellen Bau ab und bricht mit einer klaren Meldung.
 if (isFdroidBuild) {
     gradle.taskGraph.whenReady {
+        // Flutter kodiert JEDES --dart-define einzeln base64 und hängt
+        // die Teile mit Komma an (encodeDartDefines) - deshalb Stück
+        // für Stück dekodieren, nicht den ganzen String.
         val roh = (project.findProperty("dart-defines") as String?) ?: ""
-        val paar = try {
-            if (roh.isEmpty()) "" else String(Base64.getDecoder().decode(roh))
-        } catch (e: IllegalArgumentException) {
-            ""
+        val paar = roh.split(",").mapNotNull { teil ->
+            try {
+                if (teil.isEmpty()) null
+                else String(Base64.getDecoder().decode(teil))
+            } catch (e: IllegalArgumentException) {
+                null
+            }
         }
-        check(paar.split(',').any { it.trim() == "FDROID=true" }) {
+        check(paar.any { it.trim() == "FDROID=true" }) {
             "Der fdroid-Flavor braucht --dart-define=FDROID=true " +
                 "(sonst läuft Firebase-Code in einem Build ohne Firebase). " +
                 "Beispiel: flutter build apk --release --flavor fdroid " +
