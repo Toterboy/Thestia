@@ -100,7 +100,7 @@ class DeviceSessionService {
   /// Registriert das FCM-Push-Token DIESES Geräts (Audit 4, M5).
   ///
   /// Token leben gerätescharf in `fcm_tokens` (Migration 249). Vorher
-  /// eine Spalte in profiles: "alle anderen abmelden" liess den Token
+  /// eine Spalte in profiles: "alle anderen abmelden" ließ den Token
   /// des widerrufenen Geräts stehen, und FCM-Zustellung braucht keine
   /// Session - das abgemeldete Gerät empfing weiter alle Konten-Pushes.
   Future<void> registerFcmToken(String token) async {

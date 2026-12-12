@@ -109,7 +109,7 @@ abstract class WebRtcBasis {
   ///
   /// Der Auto-Accept-Pfad nahm Angebote JEDER Kanal-Partner an - auch
   /// von blockierten oder beendeten Matches, solange der Kanal noch
-  /// offen war (Presence hält ihn). Von aussen gesetzt (Provider):
+  /// offen war (Presence hält ihn). Von außen gesetzt (Provider):
   /// geprüft wird die LOKALE Beziehungs-Liste (auch QR-Kontakte, die
   /// nur lokal existieren). Null = keine Prüfung (andere P2P-Instanzen).
   bool Function(String peerId)? peerErlaubt;

@@ -581,7 +581,7 @@ void main() {
             // AUDIT 4 (M-04): Alles, was NICHT auf der Erlaubnisliste
             // steht, darf nicht angezeigt werden - sonst bringt jeder,
             // der die ntfy-Bearer-URL kennt, Thestia-stilisierte
-            // Betrugstexte aufs Geraet.
+            // Betrugstexte aufs Gerät.
             await connector.onNachricht!(
               PushMessage(
                 Uint8List.fromList(
@@ -612,7 +612,7 @@ void main() {
           await UnifiedPushService.enable();
 
           // Nicht-JSON kommt NIE von unserem Server (notify-user sendet
-          // immer JSON) - auch Klartext wird nicht uebernommen.
+          // immer JSON) - auch Klartext wird nicht übernommen.
           await connector.onNachricht!(
             PushMessage(Uint8List.fromList(utf8.encode('Nur Text')), true),
             'default',
