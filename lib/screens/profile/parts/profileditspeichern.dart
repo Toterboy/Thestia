@@ -11,6 +11,19 @@
 part of '../profile_edit_screen.dart';
 
 extension _ProfilEditSpeichern on _ProfileEditScreenState {
+  /// Meldet den SHA-256 eines neuen Profilbildes (Audit 4, M11).
+  Future<void> _registriereFotoHash(Uint8List bytes) async {
+    try {
+      final hash = sha256.convert(bytes).toString();
+      await SupabaseService.client.rpc(
+        'register_profile_photo_hash',
+        params: {'p_photo_hash': hash},
+      );
+    } catch (e) {
+      debugPrint('[ProfilEdit] Foto-Hash nicht registriert: $e');
+    }
+  }
+
   /// Fragt nach, was mit ungespeicherten Änderungen passieren soll.
   /// Rückgabe: 'save' | 'discard' | 'cancel' | null (Dialog abgebrochen).
   Future<String?> _confirmUnsavedChanges() {
@@ -319,6 +332,19 @@ extension _ProfilEditSpeichern on _ProfileEditScreenState {
         }
 
         finalPhotos = slots.whereType<String>().toList(growable: false);
+
+        // AUDIT 4 (M11): SHA-256 der Klartextbilder für die
+        // Wiedererkennung melden (Migration 251): dasselbe Bild bei
+        // zwei Personen ist das klassische Fake-Profil-Muster mit
+        // gestohlenem Gesicht. Best effort - das Speichern hängt nicht
+        // daran.
+        final neueBilder = <Uint8List>[
+          ?_pendingAvatarBytes,
+          ..._pendingExtraBytes.values.whereType<Uint8List>(),
+        ];
+        for (final bild in neueBilder) {
+          unawaited(_registriereFotoHash(bild));
+        }
 
         // Storage-Aufräumen für entfernte Slots (best effort).
         //

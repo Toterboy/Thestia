@@ -150,6 +150,9 @@ serve(async (req: Request) => {
       received_at: eingang,
       source: body.source === "cloudflare" ? "cloudflare" : "imap",
       size_bytes: body.sizeBytes ? Number(body.sizeBytes) : gekuerzt.length,
+      // AUDIT 4 (L-13): Auth-Ergebnisse (DKIM/SPF/DMARC) mit aufnehmen -
+      // die Anzeige markiert sonst gefälschte Absendernamen nicht.
+      auth_results: _kopf(body.authResults),
     })
     .select("id, category")
     .single();

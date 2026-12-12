@@ -172,6 +172,11 @@ class _WebRTCAttrappe extends WebRTCService {
     required String peerId,
   }) async {
     verbindungen.add('$myUserId->$peerId');
+    // Wie in der echten Verbindung (webrtc_signaling.dart:50): der
+    // AKTIVE Partner steht fest. Audit 4 (H3): Outbox-Flush und
+    // Eingangs-Zuordnung lesen ihn - ohne ihn gäbe es keinen
+    // Peer-Abgleich.
+    currentPeerIdForTesting = peerId;
   }
 
   @override

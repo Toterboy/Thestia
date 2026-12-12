@@ -305,6 +305,27 @@ serve(async (req) => {
       );
     }
 
+    // AUDIT 4 (C2): Der Hash-Nachweis allein genügt NICHT für Zeilen
+    // aus der Zeit VOR Migration 246 - die konnten gefälscht werden
+    // (register_received_chat_image_hash ohne Beziehungsprüfung).
+    // Zusätzlich muss zwischen beiden JEDEMALS eine echte Beziehung
+    // bestanden haben (Match, Zufallschat, Dating Hour, Relay).
+    const { data: histOk, error: histErr } = await supabaseAdmin.rpc(
+      "chat_pair_has_history",
+      { p_a: reporter.id, p_b: reportedUserId },
+    );
+    if (histErr || histOk !== true) {
+      return new Response(
+        JSON.stringify({
+          error:
+            "Dieses Bild konnte diesem Chat nicht zugeordnet werden. " +
+            "Nur tatsächlich in diesem Chat versendete/empfangene Bilder " +
+            "können gemeldet werden.",
+        }),
+        { status: 400, headers: { "Content-Type": "application/json" } },
+      );
+    }
+
     // 2) DB-Eintrag (Service-Role; Migration 064 + 069).
     // Status: KI-Fund -> rejected (Auto-Bann-Zählung bleibt Client-/Admin-
     // Sache), Eskalation/KI nicht verfügbar -> pending_review (manuelle
@@ -325,22 +346,28 @@ serve(async (req) => {
     )
       .map((b) => b.toString(16).padStart(2, "0"))
       .join("");
-    try {
-      await supabaseAdmin.from("photo_moderation").insert({
-        user_id: reportedUserId,
-        photo_hash: photoHashHex,
-        status,
-        hf_categories: ai.available ? { nsfw: ai.score } : null,
-        hf_label: ai.label,
-        reporter_id: reporterHash,
-        report_reason: reason,
-        report_details: details || null,
-        escalated: escalate,
-        escalated_at: escalate ? new Date().toISOString() : null,
-      });
-    } catch (dbErr) {
+    // AUDIT 4 (H5): Das Eingabeergebnis PRÜFEN. supabase-js wirft bei
+    // 400 nicht - der Trigger aus 016 liess service-Inserts an der
+    // NOT-NULL-Regel scheitern, und der alte try/catch verschluckte
+    // das still: jede Bild-Meldung erzeugte KEINEN Moderations-Eintrag
+    // (keine Admin-Warteschlange, keine Evidenz, keine Eskalation).
+    // Der Trigger ist ab 246 rollenbewusst - und Fehler sind sichtbar.
+    const { error: dbErr } = await supabaseAdmin.from("photo_moderation").insert({
+      user_id: reportedUserId,
+      photo_hash: photoHashHex,
+      status,
+      hf_categories: ai.available ? { nsfw: ai.score } : null,
+      hf_label: ai.label,
+      reporter_id: reporterHash,
+      report_reason: reason,
+      report_details: details || null,
+      escalated: escalate,
+      escalated_at: escalate ? new Date().toISOString() : null,
+    });
+    if (dbErr) {
       console.error("photo_moderation insert failed:", dbErr);
-      // Weiter machen - die E-Mail ist das wichtige Element.
+      // Weiter machen - die E-Mail ist das wichtigste Element - aber
+      // der Fehler steht jetzt im Log statt spurlos zu verschwinden.
     }
 
     // 3) Betreiber-Mail via Brevo (Bild als Anhang).

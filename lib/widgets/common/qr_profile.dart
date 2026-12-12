@@ -3,31 +3,33 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 /// Zeigt den QR-Code eines Nutzerprofils an.
 ///
-/// Inhalt des QR-Codes (Deep Link): `thestia://user/<userId>`
+/// Inhalt des QR-Codes (Deep Link): `thestia://code/<Kurzcode>`
 ///
-/// Fallback (für Nutzer ohne App): `https://thestia.de/invite/<userId>`
+/// AUDIT 4 (L1): Der Code trägt den rotierenden Kurzcode vom Server
+/// (my_qr_share_code, Migration 251), NIEMALS die permanente User-ID.
+/// Die UUID bleibt auf dem Gerät: ein fotografierter QR machte die
+/// Person sonst über Tage und andere Flächen korrelierbar, und jeder
+/// hätte einen nachgebauten QR mit fremder UUID drucken können (Likes
+/// auf das Opfer umgelenkt). Der Kurzcode wechselt täglich.
 ///
 /// Beim Scannen:
-/// - App installiert → App öffnet, Profil wird geladen, Chat startbar
-/// - App nicht installiert → Fallback-Link öffnet Browser
+/// - App installiert → App öffnet, Code wird serverseitig aufgelöst
+/// - Manuelle Eingabe desselben Codes in der App möglich
 class QrProfileWidget extends StatelessWidget {
   const QrProfileWidget({
     super.key,
-    required this.userId,
+    required this.code,
     this.size = 220,
     this.showLabel = true,
   });
 
-  final String userId;
+  /// Der rotierende Kurzcode (aus `my_qr_share_code`).
+  final String code;
+
   final double size;
   final bool showLabel;
 
-  String get _deepLink => 'thestia://user/$userId';
-  // Fallback für Nutzer ohne App:
-  // String get _fallbackUrl => 'https://thestia.de/invite/$userId';
-
-  /// QR enthält NUR den Deep-Link.
-  String get _qrContent => _deepLink;
+  String get _qrContent => 'thestia://code/$code';
 
   @override
   Widget build(BuildContext context) {
@@ -75,15 +77,4 @@ class QrProfileWidget extends StatelessWidget {
       ],
     );
   }
-}
-
-/// Generiert einen kurzen, teilbaren Nutzer-Code (Threema-Style).
-///
-/// Basiert auf den ersten 8 Zeichen der User-ID.
-/// Kann manuell eingegeben werden, um einen Nutzer zu finden.
-String generateUserCode(String userId) {
-  final normalized = userId.replaceAll('-', '').toUpperCase();
-  return normalized.length >= 8
-      ? normalized.substring(0, 8)
-      : normalized.padRight(8, '0');
 }

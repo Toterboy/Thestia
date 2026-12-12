@@ -8,9 +8,12 @@
 // die Listen stehen jetzt hier - der Safety Center selbst tested nur
 // noch, dass die beiden Einstiege vorhanden sind (siehe
 // safety_center_screen_test.dart).
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hive/hive.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
@@ -30,6 +33,11 @@ void main() {
     await SharedPreferences.getInstance();
     await mockPfadProvider();
     mockKeystore();
+    // Hive mit Temp-Ordner (wie in den anderen Speicher-Tests): der
+    // ReportService legt seine lokale Meldungs-Ablage in einer Box ab.
+    // Ohne init wirft das Microtask des Providers einen HiveError.
+    final hiveOrdner = await Directory.systemTemp.createTemp('safety_lists');
+    Hive.init(hiveOrdner.path);
 
     server = FakeSupabaseServer(userId: 'ich');
     await supabase.Supabase.initialize(

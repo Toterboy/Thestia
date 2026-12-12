@@ -26,6 +26,11 @@ extension _AuthServerSync on AuthNotifier {
       if (token == null) return;
       await SupabaseDatabaseService(SupabaseService.client)
           .updateOwnProfile({'fcm_token': token});
+      // AUDIT 4 (M5): ZUSÄTZLICH gerätescharf registrieren (fcm_tokens).
+      // Die Alt-Spalte bleibt als Rückfallebene - sie allein konnte
+      // "alle anderen abmelden" nicht sauber machen (ein Token pro
+      // Konto, kein Bezug zum Gerät).
+      await _ref.read(deviceSessionServiceProvider).registerFcmToken(token);
     } catch (e) {
       if (kDebugMode) {
         debugPrint('[AuthNotifier] FCM-Token-Sync fehlgeschlagen: $e');

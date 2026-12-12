@@ -229,7 +229,8 @@ class _AppState extends ConsumerState<App> {
 
   /// FCM im Vordergrund: Metadaten-Push in eine Lokal-Benachrichtigung
   /// übersetzen (gleiche Kanäle/Icon wie der System-Pfad). Die Server-
-  /// Metadaten enthalten `kind` + `from_user_id` (seit notify-user-Fix).
+  /// Metadaten enthalten `kind` + `from_hash` (Audit 4, L-4: die rohe
+  /// Absender-UUID reiste sonst mit jedem Push an Google).
   void _setupFcmForegroundListener() {
     if (_fcmListenerRegistered) return;
     try {
@@ -254,7 +255,7 @@ class _AppState extends ConsumerState<App> {
     String? body,
   ) async {
     final kind = data['kind'] ?? '';
-    final from = data['from_user_id'] ?? '';
+    final from = data['from_hash'] ?? '';
     // NUTZERWUNSCH: Chat mit dem Absender offen + App im Vordergrund ->
     // die Nachricht ist gerade sichtbar, keine Benachrichtigung nötig.
     if (shouldSuppressNotificationForPeer(ref, from)) return;

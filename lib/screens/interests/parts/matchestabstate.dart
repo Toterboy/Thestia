@@ -536,6 +536,10 @@ class _MatchesTabState extends ConsumerState<_MatchesTab>
     try {
       await ref.read(findYourMatchServiceProvider).endMatch(match.matchId);
       if (!mounted) return;
+      // AUDIT 4 (H4): Auch lokal aufräumen - sonst hält die
+      // Wiederherstellung die Verbindung zum Ex-Partner offen.
+      await raeumeMatchAuf(ref, match.partner.id);
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(L10n.t(context, 'interests.deleteSparkDone')),
@@ -557,6 +561,8 @@ class _MatchesTabState extends ConsumerState<_MatchesTab>
   Future<void> _hide(MatchWithState match) async {
     try {
       await ref.read(findYourMatchServiceProvider).hideMatch(match.matchId);
+      // AUDIT 4 (H4): wie beim Beenden aufräumen.
+      await raeumeMatchAuf(ref, match.partner.id);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(

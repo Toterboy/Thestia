@@ -82,7 +82,22 @@ class UnifiedPushService {
             'installieren).';
         throw StateError(lastError!);
       }
-      await UnifiedPush.saveDistributor(distributors.first);
+      // AUDIT 4 (M-04): Der Distributor wurde still als "der erste"
+      // gewählt - eine bösartige App konnte sich als Distributor
+      // vordrängeln. Jetzt: die dokumentierte ntfy-App gewinnt; sind
+      // mehrere UNBEKANNT installiert, wird nicht ins Blaue gewählt.
+      const bekannt = 'io.heckel.ntfy';
+      final wahl = distributors.contains(bekannt)
+          ? bekannt
+          : (distributors.length == 1 ? distributors.first : null);
+      if (wahl == null) {
+        lastError =
+            'Mehrere Push-Distributor installiert - bitte in den '
+            'Einstellungen die ntfy-App nutzen (andere könnten Pushes '
+            'mitlesen).';
+        throw StateError(lastError!);
+      }
+      await UnifiedPush.saveDistributor(wahl);
     }
 
     await UnifiedPush.register();
@@ -144,9 +159,33 @@ class UnifiedPushService {
 
   /// Optionaler Unterdrückungs-Hook (NUTZERWUNSCH: keine Benachrichtigung,
   /// wenn der Absender-Chat gerade offen ist). Wird von [App] mit dem
-  /// Riverpod-Ref verdrahtet (der Server liefert `from_user_id` seit
-  /// Build 25 in den Push-Metadaten mit).
-  static bool Function(String fromUserId)? suppressCheck;
+  /// Riverpod-Ref verdrahtet. AUDIT 4 (L-4): die Metadaten tragen nur
+  /// noch `from_hash` (Kurzform der Absender-ID), nicht die rohe UUID.
+  static bool Function(String fromHash)? suppressCheck;
+
+  /// Die vom Server erlaubten Texte (Spiegel der Erlaubnisliste in
+  /// notify-user/index.ts).
+  ///
+  /// AUDIT 4 (M-04): Dieser Weg zeigte den Notification-Text ROH aus
+  /// dem Payload - ein Angreifer (fremde App als Distributor oder
+  /// jeder, der die Bearer-URL des ntfy-Topics kennt) konnte
+  /// Thestia-stilisierte Phishing-Texte aufs Gerät bringen ("Dein Konto
+  /// ist kompromittiert, tippe hier"). Der FCM-Weg ist serverseitig
+  /// durch dieselbe Liste geschützt; hier gilt sie CLIENTSEITIG. Alles
+  /// Unbekannte fällt auf den neutralen Ersatztext.
+  static const Set<String> _erlaubteTexte = {
+    'Thestia|Du hast eine neue Nachricht erhalten.',
+    'Thestia|Jemand hat deine Vorstellung entdeckt.',
+    'Neuer Funke!|Du hast einen neuen Funken - schau in deine Funken!',
+    'Transit Spark|Jemand hat dir nach einer Begegnung gegrüßt. '
+        'Schau in dein Radar.',
+    'Alles geprüft!|Deine Altersprüfung wurde freigegeben - alle Modi '
+        'sind jetzt offen.',
+    'Profilbild-Prüfung|Dein Einspruch wurde geprüft: Das Bild ist '
+        'freigegeben.',
+    'Profilbild-Prüfung|Dein Einspruch wurde geprüft: Das Bild wurde '
+        'abgelehnt.',
+  };
 
   static Future<void> _onMessage(PushMessage message, String instance) async {
     String title = 'Thestia';
@@ -160,11 +199,16 @@ class UnifiedPushService {
         title = map['title'] as String? ?? title;
         body = map['message'] as String? ?? body;
         kind = map['kind'] as String?;
-        from = map['from_user_id'] as String?;
+        from = map['from_hash'] as String?;
       } else {
         body = text;
       }
     });
+    // AUDIT 4 (M-04): Nur Texte aus der Erlaubnisliste anzeigen.
+    if (!_erlaubteTexte.contains('$title|$body')) {
+      title = 'Thestia';
+      body = 'Du hast eine neue Benachrichtigung.';
+    }
     // Chat offen + Vordergrund -> unterdrücken (wie im FCM-Pfad).
     //
     // Der Absender wird in eine eigene Variable geholt: "from" wird

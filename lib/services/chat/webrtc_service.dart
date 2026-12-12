@@ -104,6 +104,23 @@ abstract class WebRtcBasis {
 
   String? _myUserId;
   String? _currentPeerId;
+
+  /// Darf eine Verbindung DIESES Peers angenommen werden (Audit 4, H4)?
+  ///
+  /// Der Auto-Accept-Pfad nahm Angebote JEDER Kanal-Partner an - auch
+  /// von blockierten oder beendeten Matches, solange der Kanal noch
+  /// offen war (Presence hält ihn). Von aussen gesetzt (Provider):
+  /// geprüft wird die LOKALE Beziehungs-Liste (auch QR-Kontakte, die
+  /// nur lokal existieren). Null = keine Prüfung (andere P2P-Instanzen).
+  bool Function(String peerId)? peerErlaubt;
+
+  /// Der aktuell VERBUNDENE Partner (Audit 4, H3).
+  ///
+  /// Outbox-Flush und Eingangs-Zuordnung brauchen den echten Partner
+  /// der offenen Verbindung - nicht den, der zuletzt als Ziel feststand.
+  /// Ohne diesen Blick verliefen Nachrichten für einen Partner in den
+  /// Chat eines anderen (Auto-Accept ohne connect()).
+  String? get currentPeerId => _currentPeerId;
   bool _isConnected = false;
 
   /// True, wenn ein Signaling-Kanal referenziert ist (keine Aussage über
@@ -115,6 +132,13 @@ abstract class WebRtcBasis {
   /// mindestens einmal aus; identische Wiederholungen starten den
   /// Handshake nicht neu).
   String? _lastOfferSdp;
+
+  /// Start des letzten Offer-Handshakes je Peer (Audit 4, L-10).
+  ///
+  /// Jedes abweichende Offer riss die PeerConnection auf und baute sie
+  /// neu (inkl. ice-config-Abruf) - ein Match konnte damit CPU, Akku
+  /// und Datenvolumen des Gegenübers treiben. Gedrosselt wird je Peer.
+  final Map<String, DateTime> _letzteOfferStart = {};
 
   /// True, sobald eine Remote-Description gesetzt wurde. Nach dem ersten
   /// Offer/Answer-Austausch werden weitere ignoriert (Härtung gegen

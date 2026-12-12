@@ -131,6 +131,19 @@ class _UserReportsTabState extends ConsumerState<_UserReportsTab> {
                   'count': '$messagesCount',
                 }),
               ),
+              // AUDIT 4 (M-10): Die Nachrichtenbelege sind CLIENTGELIEFERT
+              // (submit_report nimmt sie ungeprüft an). Ohne diesen Hinweis
+              // wirkten sie wie ein verifizierter Beweis - gefälschte
+              // Chat-Zeilen ließen sich unterjubeln. Das Label "gehasht"
+              // beim Reporter war ebenfalls falsch (die RPC liefert die
+              // Roh-ID).
+              if (messagesCount > 0)
+                Text(
+                  L10n.t(context, 'admin.evidenceHint'),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
               if (description.isNotEmpty) ...[
                 const SizedBox(height: 6),
                 SelectableText(description),

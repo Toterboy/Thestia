@@ -288,6 +288,10 @@ def main() -> int:
                 "receivedAt": empfangen or datetime.now(timezone.utc).isoformat(),
                 "source": "imap",
                 "sizeBytes": len(roh),
+                # Audit 4 (L-13): DKIM/SPF/DMARC-Ergebnis mitliefern -
+                # ohne das sind gefaelschte Absendernamen im
+                # Admin-Postfach unmarkiert.
+                "authResults": (header_value(msg, "Authentication-Results") or "")[:500],
             }
             if not payload["subject"] and not payload["text"]:
                 log(f"Mail {nummer.decode()} ohne Inhalt - uebersprungen")

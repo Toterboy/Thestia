@@ -158,6 +158,19 @@ mixin WebRtcSignaling on WebRtcBasis {
       } else if (status == RealtimeSubscribeStatus.channelError ||
           status == RealtimeSubscribeStatus.timedOut ||
           status == RealtimeSubscribeStatus.closed) {
+        // AUDIT 4 (L-9): Toten Kanal SOFORT entsorgen. Sonst blieb er in
+        // _signalingKanaele stehen, _kanalSichern lieferte ihn für immer
+        // weiter (Early-Return) und der Kommentar "ein toter Kanal wird
+        // beim nächsten connect ersetzt" war falsch: Sends scheiterten
+        // still, nichts kam mehr an. Ohne den Eintrag baut der nächste
+        // _kanalSichern-Aufruf sauber neu auf.
+        //
+        // WICHTIG: hier wird NICHT unsubscribe() aufgerufen - der
+        // realtime_client läuft bei unsubscribe auf einem schon
+        // fehlerhaften Kanal in eine Rekursion (Push.startTimeout,
+        // Stack Overflow, live im Test gesehen). Der tote Kanal wird
+        // ohnehin vom Client entsorgt.
+        _signalingKanaele.remove(topic);
         subscribed.completeError(
           StateError('Signaling-Kanal nicht verfügbar (${status.name}).'),
         );
@@ -244,6 +257,16 @@ mixin WebRtcSignaling on WebRtcBasis {
           }
           return;
         }
+        // AUDIT 4 (H4): Keine Annahme ohne Beziehung. Solange der Kanal
+        // eines blockierten/beendeten Partners noch offen war (Presence
+        // hält die Kanäle), kam dessen Angebot durch - und der
+        // Ex-Partner konnte weiter schreiben, Bilder senden, anrufen.
+        // Geprüft wird die lokale Beziehungs-Liste (auch QR-Kontakte).
+        final erlaubt = peerErlaubt;
+        if (erlaubt != null && !erlaubt(from)) {
+          _melde('Angebot eines Peers ohne Beziehung verworfen.');
+          return;
+        }
         _currentPeerId = from;
       }
       if (from != _currentPeerId) {
@@ -295,6 +318,22 @@ mixin WebRtcSignaling on WebRtcBasis {
         }
         // Identische Offer-Wiederholung: kein Neustart.
         if (sdp == _lastOfferSdp && _peerConnection != null) break;
+        // AUDIT 4 (L-10): Angebots-Drossel je Peer. Jedes abweichende
+        // Offer riss die PeerConnection auf und baute sie neu (inkl.
+        // ice-config-Abruf) - ein Match konnte damit CPU, Akku und
+        // Datenvolumen des Gegenübers treiben. Mindestens 10 s zwischen
+        // Handshake-Starts je Peer; echte Wiederholungen des Senders
+        // kommen beim nächsten Versandfenster durch.
+        final letzteOfferZeit = _letzteOfferStart[_currentPeerId!];
+        if (letzteOfferZeit != null &&
+            DateTime.now().difference(letzteOfferZeit) <
+                const Duration(seconds: 10)) {
+          if (kDebugMode) {
+            _melde('Angebot zu kurz nach dem letzten - gedrosselt.');
+          }
+          break;
+        }
+        _letzteOfferStart[_currentPeerId!] = DateTime.now();
         _lastOfferSdp = sdp;
         await handleOffer(_currentPeerId!, sdp, generation: msg['gen'] as int?);
         break;

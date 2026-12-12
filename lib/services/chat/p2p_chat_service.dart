@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:hive/hive.dart';
 
+import 'package:thestia/providers/chat/chat_provider.dart';
 import 'package:thestia/services/chat/prekey_service.dart';
 import 'package:thestia/services/chat/nachrichtenteilung.dart';
 import 'package:thestia/services/chat/signal_envelope.dart';
@@ -134,7 +135,10 @@ class P2PChatService {
     if (_gepufferterText.length >= _maxTextPuffer) {
       _gepufferterText.removeAt(0);
     }
-    _gepufferterText.add((peerId: _outboxPeerId ?? '', text: text));
+    // AUDIT 4 (H3): Der echte Absender der offenen Verbindung, nicht
+    // der zuletzt festgehaltene Outbox-Peer - sonst landeten Eingänge
+    // im falschen Chat (Auto-Accept ohne connect()).
+    _gepufferterText.add((peerId: _verbundenerPeer ?? '', text: text));
     debugPrint(
       '[P2P] Kein Zuhörer - Text in den Eingangs-Puffer '
       '(${_gepufferterText.length}).',
@@ -173,8 +177,9 @@ class P2PChatService {
     if (_gepufferterBinaer.length >= _maxBinaerPuffer) {
       _gepufferterBinaer.removeAt(0);
     }
+    // AUDIT 4 (H3): echter Absender der offenen Verbindung (siehe Text).
     _gepufferterBinaer.add((
-      peerId: _outboxPeerId ?? '',
+      peerId: _verbundenerPeer ?? '',
       data: ziel.data,
       contentType: ziel.contentType,
       metadata: ziel.metadata,
@@ -357,6 +362,27 @@ class P2PChatService {
   /// Anzahl wartender (noch nicht zugestellter) Nachrichten.
   int get pendingCount => _outbox.length;
 
+  /// Der Partner der gerade offenen P2P-Verbindung (Audit 4, H4):
+  /// Aufräumaktionen sollen nur trennen, wenn WIRKLICH dieser Partner
+  /// verbunden ist - sonst fiele ein laufender Chat mit jemand anderem
+  /// zum Opfer.
+  String? get aktuellerPeer => _webrtc.currentPeerId;
+
+  /// Der Peer für Flush und Eingangs-Zuordnung (Audit 4, H3).
+  ///
+  /// MASSGEBLICH ist der ECHTE Partner der offenen Verbindung. Nur wenn
+  /// die Ebene darunter keinen meldet (Reserve für Test-Attrappen und
+  /// alte Zustände), gilt der Besitzer der Outbox. Im Ernstfall des
+  /// Lecks (Auto-Accept meldet Partner X, Outbox gehört C) ist der
+  /// echte Partner gesetzt - der Peer-Abgleich greift also.
+  String? get _verbundenerPeer => _webrtc.currentPeerId ?? _outboxPeerId;
+
+  /// Setzt die Beziehungs-Prüfung für automatisch angenommene
+  /// Verbindungen (Audit 4, H4) - siehe [WebRtcBasis.peerErlaubt].
+  set peerErlaubt(bool Function(String peerId) pruefung) {
+    _webrtc.peerErlaubt = pruefung;
+  }
+
   /// Verwirft die komplette Outbox inkl. Retry-Zähler (Logout/
   /// Kontowechsel, Audit): Ungesendete Chiffre des Vorgängers dürfen
   /// unter dem neuen Konto weder in einen falschen Chat laufen noch
@@ -512,6 +538,23 @@ class P2PChatService {
   static const int _maxFlushFailures = 5;
 
   Future<void> _flushOutbox() async {
+    // AUDIT 4 (H3): Nur flushen, wenn die Verbindung zum PEER DER
+    // OUTBOX besteht.
+    //
+    // Der Auto-Accept-Pfad (07.12.2026, "sie muss nicht im Chat sein")
+    // öffnet eine Verbindung, OHNE dass connect() läuft - der
+    // Peer-Wechsel-Schutz dort griff also nie. Wurde die Outbox für
+    // Partner C befüllt und meldet sich Partner X, verschickte dieser
+    // Flush C's Nachrichten an X (verschlüsselt mit X's Sitzung -
+    // Inhalt im falschen Chat). Das Leck hat IMMER zwei bekannte
+    // Werte (Besitzer C, Verbindung X) und wird deshalb am MISMATCH
+    // abgefangen - offen bleibt der seltene Fall ohne jeden Peer.
+    final verbunden = _webrtc.currentPeerId;
+    if (_outboxPeerId != null &&
+        verbunden != null &&
+        _outboxPeerId != verbunden) {
+      return;
+    }
     while (_outbox.isNotEmpty) {
       final item = _outbox.first;
       try {
@@ -695,6 +738,14 @@ class P2PChatService {
   }
 
   Future<void> _flushControlQueue() async {
+    // AUDIT 4 (H3): wie die Outbox - Anruf-Steuerung nur an den Peer,
+    // für den sie befüllt wurde (MISMATCH-Sperre, siehe _flushOutbox).
+    final verbunden = _webrtc.currentPeerId;
+    if (_outboxPeerId != null &&
+        verbunden != null &&
+        _outboxPeerId != verbunden) {
+      return;
+    }
     while (_controlQueue.isNotEmpty) {
       final item = _controlQueue.first;
       try {
@@ -726,6 +777,14 @@ final p2pChatServiceProvider = Provider<P2PChatService>((ref) {
     ref.watch(webRTCServiceProvider),
     ref.watch(preKeyServiceProvider),
   );
+  // AUDIT 4 (H4): Angebote nur von Personen annehmen, mit denen lokal
+  // eine Beziehung besteht (Match, QR-Kontakt, Dating-Hour-Partner).
+  // Sonst kam das Angebot eines Blockierten/Beendeten durch, solange
+  // dessen Signaling-Kanal noch offen war.
+  service.peerErlaubt = (peerId) {
+    final matches = ref.read(chatProvider);
+    return matches.any((m) => m.partner.id == peerId);
+  };
   // Outbox beim Start wiederherstellen (B2-Rest, 09.12.2026):
   // "zwischengespeichert" überlebt jetzt auch den App-Neustart.
   unawaited(service.restoreOutbox());

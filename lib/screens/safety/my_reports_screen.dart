@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:thestia/l10n/app_strings.dart';
-import 'package:thestia/services/auth/supabase_service.dart';
 import 'package:thestia/services/profile/report_service.dart';
 
 /// Die eigenen Meldungen mit ihrem Bearbeitungsstand.
@@ -26,6 +25,7 @@ class MyReportsScreen extends ConsumerStatefulWidget {
 
 class _MyReportsScreenState extends ConsumerState<MyReportsScreen> {
   List<MyReportEntry>? _reports;
+  bool _fehler = false;
 
   @override
   void initState() {
@@ -35,17 +35,23 @@ class _MyReportsScreenState extends ConsumerState<MyReportsScreen> {
 
   Future<void> _load() async {
     try {
-      final response = await SupabaseService.client.rpc('list_my_reports');
-      final rows = (response as List<dynamic>? ?? <dynamic>[]);
-      final reports = rows
-          .map(
-            (row) =>
-                MyReportEntry.fromJson(Map<String, dynamic>.from(row as Map)),
-          )
-          .toList();
-      if (mounted) setState(() => _reports = reports);
+      // AUDIT 4 (H11): über den getesteten ReportService - vorher lief
+      // hier ein eigener RPC-Aufruf parallel zum Service.
+      final reports = await ref.read(reportServiceProvider).listMyReports();
+      if (mounted) {
+        setState(() {
+          _reports = reports;
+          _fehler = false;
+        });
+      }
     } catch (_) {
-      if (mounted) setState(() => _reports = []);
+      // AUDIT 4 (L12): Ein Ladefehler ist NICHT "keine Meldungen".
+      if (mounted) {
+        setState(() {
+          _reports = null;
+          _fehler = true;
+        });
+      }
     }
   }
 
@@ -54,13 +60,33 @@ class _MyReportsScreenState extends ConsumerState<MyReportsScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(L10n.t(context, 'safety.myReports'))),
       body: _reports == null
-          ? const Center(
-              child: SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
-            )
+          ? (_fehler
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            L10n.t(context, 'common.error'),
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 12),
+                          FilledButton(
+                            onPressed: _load,
+                            child: Text(L10n.t(context, 'common.retry')),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                : const Center(
+                    child: SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  ))
           : _reports!.isEmpty
           ? Center(
               child: Padding(

@@ -1043,14 +1043,15 @@ check(not like_probleme,
       '(escapeLike) - sonst loescht "%@domain.de" fremde Zaehler',
       ', '.join(sorted(set(like_probleme))))
 
-# (6) check-location verglich sein internes Secret NICHT constant-time,
-#     obwohl der Kommentar genau das behauptete. Die neun anderen
-#     internen Funktionen nutzen timingSafeEqual.
-check_location = read(FN / 'check-location' / 'index.ts')
-check('timingSafeEqual' in check_location
-      and '[...internalSecret].every' not in check_location,
-      'EDGE: check-location vergleicht das interne Secret constant-time '
-      '(timingSafeEqual)')
+# (6) check-location war TOT (Audit 4, H11): seit Migration 180 ohne
+#     Aufrufer - aber deployed, mit Secret-Handling, und in config.toml
+#     fälschlich als "wird intern von process-location-check aufgerufen"
+#     beschrieben. Gelöscht (Audit 4, H11): eine aufrufbare, aber
+#     ungenutzte Funktion mit Secret-Vergleich ist reine Angriffs- und
+#     Verwirrungsfläche. Sie darf nicht wiederkommen.
+check(not (FN / 'check-location').exists(),
+      'EDGE: check-location bleibt gelöscht (tote Funktion mit '
+      'Secret-Handling, Audit 4 H11)')
 
 # (7) Die Nutzungszeit im Elternportal wurde ungeprüft gespeichert
 #     und bei einem unvollständigen Request gelöscht.

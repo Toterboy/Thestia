@@ -1,26 +1,32 @@
+import 'package:thestia/l10n/app_strings.dart';
 import 'package:thestia/utils/common/formatters.dart';
+import 'package:thestia/utils/location/distance_bucket.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('Formatters - distance', () {
-    test('Unter 1 km wird als "< 1 km" formatiert', () {
-      expect(Formatters.distance(0.0), '< 1 km');
-      expect(Formatters.distance(0.3), '< 1 km');
-      expect(Formatters.distance(0.9), '< 1 km');
+    // AUDIT 4 (L-3): Niemals exakte Kilometer - die Anzeige geht IMMER
+    // über DistanceBucket (10-km-Stufen, Zusage der Datenschutzerklärung).
+    test('Unter 5 km zeigt die Funktion nichts an', () {
+      expect(Formatters.distance(0.0), '');
+      expect(Formatters.distance(0.9), '');
+      expect(Formatters.distance(4.9), '');
     });
 
-    test('Ganze km werden ohne Dezimalstellen formatiert', () {
-      expect(Formatters.distance(1.0), '1 km');
-      expect(Formatters.distance(5.0), '5 km');
-      expect(Formatters.distance(10.0), '10 km');
-      expect(Formatters.distance(100.0), '100 km');
+    test('Werte in derselben Stufe zeigen denselben Text', () {
+      expect(Formatters.distance(5.0), Formatters.distance(9.9));
+      expect(Formatters.distance(10.0), Formatters.distance(19.5));
     });
 
-    test('Dezimale km werden gerundet', () {
-      expect(Formatters.distance(1.4), '1 km');
-      expect(Formatters.distance(1.5), '2 km');
-      expect(Formatters.distance(5.7), '6 km');
-      expect(Formatters.distance(9.9), '10 km');
+    test('Es wird an DistanceBucket delegiert', () {
+      expect(
+        Formatters.distance(23),
+        DistanceBucket.labelForKm(23, L10n.tWithoutContext),
+      );
+      expect(
+        Formatters.distance(120),
+        DistanceBucket.labelForKm(120, L10n.tWithoutContext),
+      );
     });
   });
 

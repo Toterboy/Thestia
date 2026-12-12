@@ -4,9 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:thestia/l10n/app_strings.dart';
 import 'package:thestia/providers/profile/profile_provider.dart';
+import 'package:thestia/services/auth/supabase_service.dart';
 import 'package:thestia/services/server/supabase_storage_service.dart';
 import 'package:thestia/widgets/common/qr_profile.dart';
-import 'package:thestia/utils/common/constants.dart';
 
 /// Entschlüsselte Bild-Bytes des eigenen Avatars (Speicher-Cache im
 /// Storage-Service macht dies nach dem ersten Laden sofort verfügbar).
@@ -21,6 +21,16 @@ final _qrAvatarBytesProvider = FutureProvider.autoDispose
       }
     });
 
+/// Der rotierende QR-Kurzcode (Audit 4, L1).
+///
+/// Serverseitig, tagesstabil (my_qr_share_code, Migration 251) - die
+/// permanente User-ID taucht im QR und im angezeigten Code nicht mehr
+/// auf. Ohne Code (Netz/Ladefehler) wird kein QR gezeigt.
+final _qrCodeProvider = FutureProvider.autoDispose<String>((ref) async {
+  final res = await SupabaseService.client.rpc('my_qr_share_code');
+  return (res as String? ?? '').trim();
+});
+
 /// Zeigt den eigenen QR-Code und den teilbaren Nutzer-Code an.
 ///
 /// Andere Nutzer können diesen Code scannen (via Kamera-App oder
@@ -31,8 +41,7 @@ class QrProfileScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(profileProvider);
-    final userId = AppConstants.currentUserId;
-    final userCode = generateUserCode(userId);
+    final userCode = ref.watch(_qrCodeProvider).valueOrNull ?? '';
     final photoRef = profile.photos.isNotEmpty ? profile.photos.first : null;
     final avatarBytes = photoRef == null
         ? null
@@ -77,8 +86,14 @@ class QrProfileScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 32),
 
-                // QR-Code
-                QrProfileWidget(userId: userId),
+                // QR-Code (nur mit geladenem Kurzcode - Audit 4, L1).
+                if (userCode.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.all(32),
+                    child: CircularProgressIndicator(),
+                  )
+                else
+                  QrProfileWidget(code: userCode),
 
                 const SizedBox(height: 24),
 
@@ -92,28 +107,37 @@ class QrProfileScreen extends ConsumerWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              L10n.t(context, 'qr.yourCode'),
-                              style: Theme.of(context).textTheme.labelMedium
-                                  ?.copyWith(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurfaceVariant,
-                                  ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              userCode,
-                              style: Theme.of(context).textTheme.headlineMedium
-                                  ?.copyWith(
-                                    letterSpacing: 2,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                            ),
-                          ],
+                        Flexible(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                L10n.t(context, 'qr.yourCode'),
+                                style: Theme.of(context).textTheme.labelMedium
+                                    ?.copyWith(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurfaceVariant,
+                                    ),
+                              ),
+                              const SizedBox(height: 4),
+                              // AUDIT 4 (L1): 12 Zeichen - auf schmalen
+                              // Geräten herunterskalieren statt überlaufen.
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  userCode.isEmpty ? '…' : userCode,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .headlineMedium
+                                      ?.copyWith(
+                                        letterSpacing: 2,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                         const Spacer(),
                         IconButton(

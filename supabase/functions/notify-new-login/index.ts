@@ -221,7 +221,7 @@ serve(async (req: Request) => {
   <p>War das <strong>nicht</strong> du, ist das ein Zeichen, dass jemand
   dein Passwort kennt. Bitte &auml;ndere dein Passwort und melde alle
   fremden Sitzungen ab (in derselben Liste). Wenn du 2FA aktiviert hast,
-  sch&auml;tze sie ebenfalls.</p>
+  pr&uuml;fe bitte auch deine 2FA-Einrichtung.</p>
 </td></tr>
 <tr><td style="background:#f7f5fa;padding:20px 30px">
   <p style="margin:0;color:#8b8b96;font-size:12px;line-height:1.6">

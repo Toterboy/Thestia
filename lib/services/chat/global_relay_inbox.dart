@@ -183,16 +183,25 @@ class GlobalRelayInbox with WidgetsBindingObserver {
       // vorher koppelte sich die App beim Zurückkommen bedingungslos
       // wieder an den gerade blockierten Partner an, und seine
       // Nachrichten landeten weiter im Chat.
+      // AUDIT 4 (M7): BEIDSEITIG prüfen. Vorher nur "von mir blockiert" -
+      // wer MICH blockiert hatte, wurde weiter angesteuert (Dauer-
+      // Signalisierung an das Ex-Gegenüber).
+      // AUDIT 4 (H3): Und nur mit lokaler Beziehung - ein beendeter
+      // Funke wurde sonst nach jedem Resume wieder aufgemacht.
       final treffer = await SupabaseService.client
           .from('blocked_users')
-          .select('blocked')
-          .eq('blocker', ich)
+          .select('id')
+          .or(
+            'and(blocker.eq.$ich,blocked.eq.$peer),'
+            'and(blocker.eq.$peer,blocked.eq.$ich)',
+          )
+          .limit(1)
           .timeout(const Duration(seconds: 8));
-      final blockiert = <String>{
-        for (final row in treffer)
-          if (row['blocked'] != null) row['blocked'].toString(),
-      };
-      if (blockiert.contains(peer)) return;
+      if (treffer.isNotEmpty) return;
+      final hatBeziehung = _ref
+          .read(chatProvider)
+          .any((m) => m.partner.id == peer);
+      if (!hatBeziehung) return;
       await dienst.connect(myUserId: ich, peerId: peer);
       debugPrint('[RelayInbox] P2P zum letzten Partner wieder verbunden.');
     } catch (e) {

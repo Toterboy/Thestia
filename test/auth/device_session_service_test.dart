@@ -97,6 +97,10 @@ class _FakeServer {
   /// Wie oft und mit welchem Umfang abgemeldet wurde.
   final List<String> abmeldungen = [];
 
+  /// Die Push-Token-Tabelle (fcm_tokens, Audit 4, M5).
+  final List<Map<String, dynamic>> fcmUpserts = [];
+  final List<String> fcmAnfragen = [];
+
   Map<String, dynamic> _sessionJson() => {
     'access_token': _jwt(),
     'token_type': 'bearer',
@@ -165,6 +169,22 @@ class _FakeServer {
         if (loeschenFehler) {
           return _json({'code': '42501', 'message': 'denied'}, 403);
         }
+        return http.Response('', 204, request: anfrage);
+      }
+    }
+
+    // fcm_tokens (Audit 4, M5): Push-Tokens je Gerät.
+    if (pfad.endsWith('/rest/v1/fcm_tokens')) {
+      fcmAnfragen.add('${anfrage.method} ${anfrage.url.query}');
+      if (anfrage.method == 'GET') {
+        return _json(fcmUpserts);
+      }
+      if (anfrage.method == 'POST') {
+        final koerper = jsonDecode(anfrage.body) as Map<String, dynamic>;
+        fcmUpserts.add(koerper);
+        return _json([koerper], 201);
+      }
+      if (anfrage.method == 'DELETE') {
         return http.Response('', 204, request: anfrage);
       }
     }
@@ -499,6 +519,16 @@ void main() {
           reason:
               'Die Zeilen der anderen Geraete muessen aus der Liste '
               'verschwinden.',
+        );
+        // AUDIT 4 (M5): Auch die PUSH-TOKEN der widerrufenen Geräte
+        // müssen weg - FCM-Zustellung braucht keine Session, sonst
+        // empfängt das abgemeldete Gerät weiter alle Konten-Pushes.
+        expect(
+          server.fcmAnfragen.any(
+            (a) => a.startsWith('DELETE') && a.contains('device_id=neq.dev-1'),
+          ),
+          isTrue,
+          reason: 'Die Push-Token der anderen Geräte müssen gelöscht werden.',
         );
       },
     );

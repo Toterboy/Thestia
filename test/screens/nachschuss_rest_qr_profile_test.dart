@@ -29,7 +29,6 @@ import 'package:thestia/providers/profile/profile_provider.dart';
 import 'package:thestia/screens/qr/qr_profile_screen.dart';
 import 'package:thestia/services/storage/local_storage.dart';
 import 'package:thestia/services/storage/secure_storage.dart';
-import 'package:thestia/utils/common/constants.dart';
 import 'package:thestia/widgets/common/qr_profile.dart';
 
 import '../support/fake_supabase_server.dart';
@@ -82,6 +81,8 @@ void main() {
   /// Der Text, der zuletzt in die Zwischenablage gelegt wurde.
   String? kopierterText;
 
+  late FakeSupabaseServer server;
+
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
     SharedPreferences.setMockInitialValues(<String, Object>{});
@@ -90,7 +91,7 @@ void main() {
     mockKeystore();
     mockZeitzone();
 
-    final server = FakeSupabaseServer(userId: 'ich');
+    server = FakeSupabaseServer(userId: 'ich');
     await supabase.Supabase.initialize(
       url: 'https://example.supabase.co',
       publishableKey: 'test-key',
@@ -102,6 +103,9 @@ void main() {
       ),
     );
     await alsNutzerAnmelden(supabase.Supabase.instance.client, 'ich');
+    // AUDIT 4 (L1): Der angezeigte Code kommt vom Server (rotierend,
+    // my_qr_share_code) - nicht mehr aus der User-ID.
+    server.rpcAntworten['my_qr_share_code'] = 'abc123def456';
   });
 
   setUp(() {
@@ -174,11 +178,8 @@ void main() {
             'Ohne Bild braucht der Kreis einen Inhalt - der Anfangsbuchstabe '
             'des Namens ist die Zusage.',
       );
-      // Der teilbare Code steht da (aus der eigenen User-ID).
-      expect(
-        find.text(generateUserCode(AppConstants.currentUserId)),
-        findsOneWidget,
-      );
+      // Der teilbare Code steht da (vom Server, rotierend).
+      expect(find.text('abc123def456'), findsOneWidget);
       expect(find.byType(QrProfileWidget), findsOneWidget);
     });
 
@@ -208,7 +209,7 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(
         kopierterText,
-        generateUserCode(AppConstants.currentUserId),
+        'abc123def456',
         reason:
             'Der Code muss in der Zwischenablage landen - sonst kann ihn '
             'niemand weitergeben.',

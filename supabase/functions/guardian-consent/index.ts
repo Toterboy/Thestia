@@ -115,13 +115,47 @@ const rateMap = new Map<string, number[]>();
 const RATE_LIMIT = 30;
 const RATE_WINDOW_MS = 60 * 60 * 1000;
 
-function isRateLimited(ip: string): boolean {
+function isMemoryRateLimited(ip: string): boolean {
   const now = Date.now();
   const timestamps =
     rateMap.get(ip)?.filter((t) => now - t < RATE_WINDOW_MS) ?? [];
   timestamps.push(now);
   rateMap.set(ip, timestamps);
   return timestamps.length > RATE_LIMIT;
+}
+
+// AUDIT 4 (L-8): Das In-Memory-Limit ist bei jedem Cold Start wieder
+// bei null - jeder andere Funktionsteil im Projekt nutzt die persistente
+// RPC consume_rate_limit. Zweite, persistente Wand (fail-closed):
+// doppelte Grenze, damit im Normalfall die In-Memory-Wall zuerst greift.
+async function isPersistentRateLimited(ip: string): Promise<boolean> {
+  try {
+    const { data, error } = await supabaseAdmin.rpc("consume_rate_limit", {
+      p_key: `guardian_portal:${ip}`,
+      p_max_hits: 60,
+      p_window_seconds: 3600,
+    });
+    if (error) {
+      console.error("consume_rate_limit error (fail-closed):", error);
+      return true;
+    }
+    return data !== true;
+  } catch (e) {
+    console.error("consume_rate_limit exception (fail-closed):", e);
+    return true;
+  }
+}
+
+// AUDIT 4 (L-7): Der Name des Jugendlichen ist eine Kind-Angabe und
+// geht in den E-Mail-BETREFF. Zeilenumbrueche/Steuerzeichen raus,
+// Laenge begrenzt - ein Betreff darf keine Mail-Header formen und
+// keinen beliebigen Text tragen.
+function sanitizeSubjectName(name: string): string {
+  return name
+    .replace(/[\r\n\t]+/g, " ")
+    .replace(/[^\p{L}\p{N} .'\-]/gu, "")
+    .trim()
+    .slice(0, 40) || "Dein Kind";
 }
 
 function clientIp(req: Request): string {
@@ -269,7 +303,7 @@ Bitte leite diese E-Mail nicht weiter. Der Link ist 24 Stunden gültig.</p>`,
   );
   return await sendMail(
     guardianEmail,
-    `${childName} möchte Thestia nutzen - bitte bestätigen`,
+    `${sanitizeSubjectName(childName)} möchte Thestia nutzen - bitte bestätigen`,
     html,
   );
 }
@@ -376,7 +410,10 @@ serve(async (req: Request) => {
   // ---------------------------------------------------------------------
   // Oeffentlicher Weg (Eltern-Portal)
   // ---------------------------------------------------------------------
-  if (isRateLimited(clientIp(req))) {
+  if (
+    isMemoryRateLimited(clientIp(req)) ||
+    await isPersistentRateLimited(clientIp(req))
+  ) {
     return json({ error: "rate_limited" }, 429);
   }
 

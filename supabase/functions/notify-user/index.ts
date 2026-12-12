@@ -168,6 +168,26 @@ function isPrivateIPv6(ip: string): boolean {
 }
 
 /**
+ * SHA-256-Kurzform einer Nutzer-ID für die Transport-Metadaten.
+ *
+ * AUDIT 4 (L-4/L-6): Die rohe Absender-UUID reiste bisher in jedem
+ * FCM-Datenpaket an Google und im UnifiedPush-Transport an den (ggf.
+ * öffentlichen) Ntfy-Betreiber - "wer schreibt mit wem" trotz E2E-
+ * Chat sichtbar. Die App vergleicht nur, ob der Absender der OFFENE
+ * Chat ist - dafür reicht eine Kurzform, die sie lokal nachrechnet.
+ */
+async function shortIdHash(id: string): Promise<string> {
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(id),
+  );
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("")
+    .slice(0, 32);
+}
+
+/**
  * DB-basiertes Rate-Limit pro Absender (Audit B4).
  * Nutzt die persistente RPC consume_rate_limit (Migration 042) –
  * überlebt Cold Starts und ist über alle Instanzen hinweg gültig.
@@ -361,16 +381,12 @@ async function hasRelationshipBetween(
       .maybeSingle();
     if (dhSession) return true;
 
-    // Noch kein Match: ein eigener (auch unbeantworteter) Like genügt,
-    // damit Like-Benachrichtigungen zustellen können.
-    const { data: like } = await admin
-      .from("likes")
-      .select("id")
-      .eq("user_id", callerId)
-      .eq("liked_user_id", targetUserId)
-      .limit(1)
-      .maybeSingle();
-    return !!like;
+    // AUDIT 4 (M3): Ein eigener, unbeantworteter Like genügt NICHT mehr
+    // als "Beziehung". Damit konnte ein Angreifer nach EINEM Like
+    // "neue Nachricht"-Pushes an das Ziel schicken (10/h je Paar), ohne
+    // dass je ein Chat existierte. Like-Benachrichtigungen sind
+    // Server-Sache (DB-Trigger) und laufen über den internen Zweig.
+    return false;
   } catch (e) {
     console.error("relationship check failed:", e);
     // Fail-closed: ohne Beziehungsnachweis wird nicht gepusht.
@@ -505,7 +521,10 @@ serve(async (req) => {
   let title: string;
   let text: string;
   if (isInternal) {
-    if (await isRateLimited("internal:global")) {
+    // AUDIT 4 (L-5): Auch der interne Zweig zählt das Paar mit - sonst
+    // konnte ein Ziel mit dem vollen globalen Budget traktiert werden,
+    // während legitime Pushes anderer Nutzer still wegbrechen.
+    if (await isRateLimited("internal:global", targetUserId)) {
       return new Response(JSON.stringify({ ok: false, reason: "rate_limited" }), {
         status: 200, headers: { "Content-Type": "application/json" },
       });
@@ -613,9 +632,14 @@ serve(async (req) => {
           title,
           message: text,
           kind,
-          from_user_id: isInternal
-            ? String((body as Record<string, unknown>).from_user_id ?? "")
-            : callerId,
+          // AUDIT 4 (L-6): keine rohe UUID an den (ggf. öffentlichen)
+          // Ntfy-Betreiber - nur die Kurzform zum Unterdrücken im
+          // offenen Chat.
+          from_hash: await shortIdHash(
+            isInternal
+              ? String((body as Record<string, unknown>).from_user_id ?? "")
+              : callerId,
+          ),
         }),
       });
       if (!upResp.ok) {
@@ -635,8 +659,22 @@ serve(async (req) => {
     }
   }
 
-  const fcmToken = profile.fcm_token;
-  if (!fcmToken) {
+  // AUDIT 4 (M5): Push-Tokens JE GERÄT (fcm_tokens, Migration 249).
+  // Vorher eine Spalte: "alle anderen abmelden" liess den Token des
+  // widerrufenen Geräts stehen - FCM-Zustellung braucht keine Session
+  // und lieferte weiter dorthin. Rückfallebene: der alte Ein-Spalten-
+  // Token, falls noch nichts registriert ist.
+  const { data: tokenRows } = await admin
+    .from("fcm_tokens")
+    .select("token")
+    .eq("user_id", targetUserId)
+    .order("updated_at", { ascending: false })
+    .limit(5);
+  const tokens: string[] = (tokenRows ?? []).map((r) => String(r.token));
+  if (tokens.length === 0 && profile.fcm_token) {
+    tokens.push(String(profile.fcm_token));
+  }
+  if (tokens.length === 0) {
     return new Response(JSON.stringify({ ok: false, reason: "no_fcm_token" }), {
       status: 200, headers: { "Content-Type": "application/json" },
     });
@@ -659,43 +697,54 @@ serve(async (req) => {
     // zeigt FCM-Nachrichten im VORDERGRUND selbst an - dafür braucht sie
     // die Metadaten (kind + Absender), um den push im offenen Chat des
     // Absenders zu unterdrücken. Nur Metadaten (keine Inhalte, E2E).
+    // AUDIT 4 (L-4): als Kurzform, nicht als rohe UUID - Google soll
+    // nicht mitlesen, WER mit wem schreibt.
     const fromUserId = isInternal
       ? String((body as Record<string, unknown>).from_user_id ?? "")
       : callerId;
+    const fromHash = await shortIdHash(fromUserId);
 
-    const resp = await fetch(
-      `https://fcm.googleapis.com/v1/projects/${projectId}/messages:send`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${accessToken}`,
-        },
-        body: JSON.stringify({
-          message: {
-            token: fcmToken,
-            notification: { title, body: text },
-            data: { kind: kind, from_user_id: fromUserId },
-            android: {
-              priority: "high",
-              // WICHTIG: Ohne icon zeigt Android in der Statusleiste das
-              // App-Launcher-Icon (opakes Viereck). Das rund maskierte
-              // drawable der App sorgt für das Thestia-Zeichen.
-              notification: { icon: "notification_icon" },
-            },
+    let delivered = 0;
+    for (const token of tokens) {
+      const resp = await fetch(
+        `https://fcm.googleapis.com/v1/projects/${projectId}/messages:send`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${accessToken}`,
           },
-        }),
-      },
-    );
-    const respBody = await resp.text();
-    if (!resp.ok) {
-      console.error("FCM-Send-Fehler:", resp.status, respBody);
+          body: JSON.stringify({
+            message: {
+              token,
+              notification: { title, body: text },
+              // AUDIT 4 (L-4): nur die Kurzform der Absender-ID (fromHash).
+              data: { kind: kind, from_hash: fromHash },
+              android: {
+                priority: "high",
+                // WICHTIG: Ohne icon zeigt Android in der Statusleiste das
+                // App-Launcher-Icon (opakes Viereck). Das rund maskierte
+                // drawable der App sorgt für das Thestia-Zeichen.
+                notification: { icon: "notification_icon" },
+              },
+            },
+          }),
+        },
+      );
+      const respBody = await resp.text();
+      if (resp.ok) {
+        delivered++;
+        console.log("FCM OK:", respBody.slice(0, 200));
+      } else {
+        console.error("FCM-Send-Fehler:", resp.status, respBody);
+      }
+    }
+    if (delivered === 0) {
       return new Response(JSON.stringify({ ok: false, reason: "fcm_error" }), {
         status: 200, headers: { "Content-Type": "application/json" },
       });
     }
-    console.log("FCM OK:", respBody.slice(0, 200));
-    return new Response(JSON.stringify({ ok: true }), {
+    return new Response(JSON.stringify({ ok: true, delivered }), {
       status: 200, headers: { "Content-Type": "application/json" },
     });
   } catch (e) {

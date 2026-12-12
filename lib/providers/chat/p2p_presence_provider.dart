@@ -24,6 +24,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:thestia/providers/chat/chat_provider.dart';
+import 'package:thestia/services/auth/supabase_service.dart';
 import 'package:thestia/services/chat/webrtc_service.dart';
 import 'package:thestia/utils/common/constants.dart';
 
@@ -66,6 +67,27 @@ class P2pLebenszyklus extends WidgetsBindingObserver {
         for (final match in matches)
           if (match.partner.id != myId) match.partner.id,
       };
+      // AUDIT 4 (M7/H4): Gegen BEIDE Block-Richtungen filtern. Solange
+      // die Match-Liste lokal noch den Blockierten zeigte (Server hat
+      // das Match gelöscht), wurde sein Kanal bei jedem Resume wieder
+      // geöffnet - Dauer-Signalisierung an jemanden, der den Kontakt
+      // abgebrochen hat. Fehler: Präsenz bleibt aus (kein Pfad).
+      if (peerIds.isNotEmpty && SupabaseService.isInitialized) {
+        final sperren = await SupabaseService.client
+            .from('blocked_users')
+            .select('blocker, blocked')
+            .or('blocker.eq.$myId,blocked.eq.$myId')
+            .timeout(const Duration(seconds: 8));
+        final gesperrt = <String>{
+          for (final row in sperren)
+            if (row['blocker']?.toString() == myId && row['blocked'] != null)
+              row['blocked'].toString()
+            else if (row['blocked']?.toString() == myId &&
+                row['blocker'] != null)
+              row['blocker'].toString(),
+        };
+        peerIds.removeAll(gesperrt);
+      }
       if (peerIds.isEmpty) return;
       await _lese(webRTCServiceProvider)
           .praezenzStarten(myUserId: myId, peerIds: peerIds.toList());

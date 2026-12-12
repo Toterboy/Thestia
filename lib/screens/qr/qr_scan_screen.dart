@@ -218,7 +218,7 @@ class _QrScanScreenState extends ConsumerState<QrScanScreen> {
 
   /// Löst den eingegebenen Kurz-Code serverseitig in eine User-ID auf.
   Future<void> _submitCode() async {
-    final code = _codeCtrl.text.replaceAll(' ', '').trim().toUpperCase();
+    final code = _codeCtrl.text.replaceAll(' ', '').trim();
     if (code.length < 8) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -228,6 +228,13 @@ class _QrScanScreenState extends ConsumerState<QrScanScreen> {
       );
       return;
     }
+    await _loeseCode(code);
+  }
+
+  /// Löst EINEN Kurz-Code auf (Tastatur- UND Kamera-Weg, Audit 4, L1:
+  /// beide gehen über die serverseitige Code-Auflösung - die UUID ist
+  /// in keinem Code mehr enthalten).
+  Future<void> _loeseCode(String code) async {
     if (_resolving) return;
     setState(() => _resolving = true);
 
@@ -376,9 +383,33 @@ class _QrScanScreenState extends ConsumerState<QrScanScreen> {
               if (barcode == null || barcode.rawValue == null) return;
               final raw = barcode.rawValue!;
               final uri = Uri.tryParse(raw);
-              if (uri == null ||
-                  uri.scheme != 'thestia' ||
-                  uri.host != 'user') {
+              if (uri == null || uri.scheme != 'thestia') {
+                _showInvalidQrHint();
+                return;
+              }
+              // AUDIT 4 (L1): Der QR trägt den rotierenden Kurzcode
+              // (thestia://code/<code>) - die UUID wird nie angezeigt.
+              // Aufgelöst wird serverseitig; der alte UUID-Link
+              // (thestia://user/) bleibt als Kompatibilität scanbar.
+              if (uri.host == 'code') {
+                final code = uri.pathSegments.isNotEmpty
+                    ? uri.pathSegments.first
+                    : '';
+                if (code.length < 8 || code.length > 64) {
+                  _showInvalidQrHint();
+                  return;
+                }
+                _processing = true;
+                try {
+                  await _loeseCode(code);
+                } finally {
+                  if (mounted && _mode == _QrMode.camera) {
+                    _processing = false;
+                  }
+                }
+                return;
+              }
+              if (uri.host != 'user') {
                 _showInvalidQrHint();
                 return;
               }

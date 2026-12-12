@@ -1,4 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
+
+import 'package:thestia/services/server/crash_journal.dart';
 
 /// Führt einen Schritt aus, dessen Fehler den Ablauf nicht stoppen darf.
 ///
@@ -87,9 +91,38 @@ T bestEffortOrSync<T>(String beschreibung, T Function() schritt, T fallback) {
   }
 }
 
+/// Wiedereintritts-Schutz für [_melde].
+///
+/// Der Kreis: [CrashJournal.capture] läuft SELBST über [bestEffort] -
+/// scheitert der Journal-Speicher, meldet das der innere Aufruf wieder
+/// über _melde ins Journal (Rekursion bis zum Stack-Overflow, live in
+/// den Tests gesehen). Während das Journal also beschäftigt ist, geht
+/// es nicht noch einmal hinein.
+bool _imJournal = false;
+
 void _melde(String beschreibung, Object fehler, StackTrace stapel) {
-  debugPrint('[BEST-EFFORT] $beschreibung fehlgeschlagen: $fehler');
-  if (kDebugMode) {
-    debugPrintStack(stackTrace: stapel, label: beschreibung);
+  // DER FEHLERKANAL DARF SELBST NICHTS AUSLÖSEN: debugPrintStack
+  // nutzt den Flutter-Stackfilter, der an Fremd-Stacks scheitern kann
+  // (FormatException im Fehlerkanal = Testabbruch, live gesehen). Und
+  // alles hier ist in eigenem try/catch gekapselt.
+  try {
+    debugPrint('[BEST-EFFORT] $beschreibung fehlgeschlagen: $fehler');
+    if (kDebugMode) {
+      debugPrint('[BEST-EFFORT] $stapel');
+    }
+    // AUDIT 4 (M-15): Auch ins CrashJournal. Im Release ist debugPrint
+    // stumm - die verschluckten Stellen (Aufräum- und Nebenpfade über
+    // bestEffort) waren damit für niemanden sichtbar. Jetzt landen ihre
+    // Fehler in der einzigen Auswertungsspur, die es gibt.
+    if (_imJournal) return;
+    _imJournal = true;
+    unawaited(
+      CrashJournal.capture(
+        'bestEffort: $beschreibung: $fehler',
+        stapel,
+      ).whenComplete(() => _imJournal = false),
+    );
+  } catch (stoerung) {
+    debugPrint('[BEST-EFFORT] Fehlerkanal gestoert: $stoerung');
   }
 }

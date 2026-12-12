@@ -151,6 +151,11 @@ export default {
       receivedAt: new Date().toISOString(),
       source: "cloudflare",
       sizeBytes: raw.length,
+      // AUDIT 4 (L-13): DKIM/SPF/DMARC-Ergebnis mitliefern. Ohne das
+      // steht ein gefaelschter Absendername unmarkiert im
+      // Admin-Postfach (Sozial-Engineering gegen die Sichtung).
+      authResults: String(headers.get("authentication-results") || "")
+        .slice(0, 500),
     };
 
     try {

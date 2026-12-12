@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:thestia/l10n/app_strings.dart';
-import 'package:thestia/services/auth/supabase_service.dart';
 import 'package:thestia/services/profile/report_service.dart';
 
 /// Die blockierten Nutzer - mit der Möglichkeit, sie zu entsperren.
@@ -25,6 +24,7 @@ class BlockedUsersScreen extends ConsumerStatefulWidget {
 
 class _BlockedUsersScreenState extends ConsumerState<BlockedUsersScreen> {
   List<BlockedUserEntry>? _blocked;
+  bool _fehler = false;
 
   @override
   void initState() {
@@ -34,27 +34,32 @@ class _BlockedUsersScreenState extends ConsumerState<BlockedUsersScreen> {
 
   Future<void> _load() async {
     try {
-      final response = await SupabaseService.client.rpc('list_blocked_users');
-      final rows = (response as List<dynamic>? ?? <dynamic>[]);
-      final blocked = rows
-          .map(
-            (row) => BlockedUserEntry.fromJson(
-              Map<String, dynamic>.from(row as Map),
-            ),
-          )
-          .toList();
-      if (mounted) setState(() => _blocked = blocked);
+      // AUDIT 4 (H11): über den getesteten ReportService - vorher liefen
+      // hier eigene RPC-Aufrufe parallel zum Service (die ~5.000 Tests
+      // zertifizierten den Pfad, den die Produktion nicht nutzte).
+      final blocked = await ref.read(reportServiceProvider).listBlockedUsers();
+      if (mounted) {
+        setState(() {
+          _blocked = blocked;
+          _fehler = false;
+        });
+      }
     } catch (_) {
-      if (mounted) setState(() => _blocked = []);
+      // AUDIT 4 (L12): Ein Ladefehler ist NICHT "keine Blockierungen" -
+      // sonst sieht die Person eine leere Liste und glaubt, alles sei
+      // frei. Fehler wird gezeigt, mit erneutem Versuch.
+      if (mounted) {
+        setState(() {
+          _blocked = null;
+          _fehler = true;
+        });
+      }
     }
   }
 
   Future<void> _unblock(BlockedUserEntry entry) async {
     try {
-      await SupabaseService.client.rpc(
-        'unblock_user',
-        params: {'p_blocked': entry.blockedUserId},
-      );
+      await ref.read(reportServiceProvider).unblockUser(entry.blockedUserId);
       _load();
     } catch (_) {
       if (mounted) {
@@ -73,13 +78,33 @@ class _BlockedUsersScreenState extends ConsumerState<BlockedUsersScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(L10n.t(context, 'safety.blockedUsers'))),
       body: _blocked == null
-          ? const Center(
-              child: SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
-            )
+          ? (_fehler
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            L10n.t(context, 'common.error'),
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 12),
+                          FilledButton(
+                            onPressed: _load,
+                            child: Text(L10n.t(context, 'common.retry')),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                : const Center(
+                    child: SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  ))
           : _blocked!.isEmpty
           ? Center(
               child: Padding(

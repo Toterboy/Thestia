@@ -5,7 +5,6 @@
 #   THESTIA_INTERNAL_SECRET     – NEU rotieren (altes war im Repo)! Muss zum
 #                              Vault-Secret 'thestia_internal_secret' passen
 #                              (Migration 040, Audit K1).
-#   INTERNAL_SECRET          – für den internen Aufruf von check-location.
 #   FIREBASE_SERVICE_ACCOUNT_JSON – FCM-Push (Service-Account-JSON).
 #   BREVO_API_KEY            – Bug-Report-E-Mails (send-bug-report).
 #
@@ -55,10 +54,9 @@ verify_jwt = true
 enabled = true
 
 # --- Edge Functions OHNE JWT-Verifikation ---
-# check-location: wird INTERN von process-location-check via x-internal-secret aufgerufen
-# (eigene Auth im Code). verify_jwt auf Gateway-Ebene wuerde interne Calls blockieren.
-[functions.check-location]
-verify_jwt = false
+# (check-location ist GELÖSCHT, Audit 4, H11: tote Funktion, deren
+#  interner Aufruf seit Migration 180 entfiel - der Kommentar hier war
+#  falsch und die Funktion reine Angriffsfläche.)
 
 # send-confirmation-email: wird von Supabase Auth als Hook aufgerufen (eigenes Secret)
 [functions.send-confirmation-email]

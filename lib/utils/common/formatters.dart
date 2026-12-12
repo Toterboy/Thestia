@@ -1,14 +1,21 @@
 // Hilfsfunktionen zur Formatierung von Werten in der UI.
 
+import 'package:thestia/l10n/app_strings.dart';
 import 'package:thestia/utils/location/age_calculator.dart';
+import 'package:thestia/utils/location/distance_bucket.dart';
 
 class Formatters {
   Formatters._();
 
-  /// Formatiert eine Distanz in km (z. B. "3 km" oder "< 1 km").
+  /// Formatiert eine Distanz in km.
+  ///
+  /// AUDIT 4 (L-3): NIEMALS exakte Kilometer ("< 1 km", "3 km"). Die
+  /// alte Umsetzung war eine Anzeige-Falle - jede zukünftige Stelle
+  /// hätte Rohwerte gezeigt, obwohl die Datenschutzerklärung nur
+  /// 10-km-Stufen verspricht. Jetzt IMMER über [DistanceBucket],
+  /// wie auf allen echten Anzeigen (Null unter 5 km: kein Wert).
   static String distance(double km) {
-    if (km < 1) return '< 1 km';
-    return '${km.round()} km';
+    return DistanceBucket.labelForKm(km, L10n.tWithoutContext) ?? '';
   }
 
   /// Formatiert einen Zeitstempel als Uhrzeit (HH:MM).

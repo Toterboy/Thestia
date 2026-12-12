@@ -544,15 +544,16 @@ void main() {
           await alsAndroid(() async {
             await UnifiedPushService.enable();
 
+            // Ein Text aus der Server-Erlaubnisliste (notify-user).
             await connector.onNachricht!(
               PushMessage(
                 Uint8List.fromList(
                   utf8.encode(
                     jsonEncode({
-                      'title': 'Neue Nachricht',
-                      'message': 'Hallo, hast du Zeit?',
+                      'title': 'Thestia',
+                      'message': 'Du hast eine neue Nachricht erhalten.',
                       'kind': 'messages',
-                      'from_user_id': 'partner-1',
+                      'from_hash': 'hash-1',
                     }),
                   ),
                 ),
@@ -562,26 +563,65 @@ void main() {
             );
 
             expect(plugin.gezeigt.length, 1);
-            expect(plugin.gezeigt.single.title, 'Neue Nachricht');
-            expect(plugin.gezeigt.single.body, 'Hallo, hast du Zeit?');
+            expect(plugin.gezeigt.single.title, 'Thestia');
+            expect(
+              plugin.gezeigt.single.body,
+              'Du hast eine neue Nachricht erhalten.',
+            );
           });
         },
       );
 
-      test('ein reiner Text wird als Nachrichtentext uebernommen', () async {
+      test(
+        'fremde Texte werden neutralisiert - kein Phishing im App-Look',
+        () async {
+          await alsAndroid(() async {
+            await UnifiedPushService.enable();
+
+            // AUDIT 4 (M-04): Alles, was NICHT auf der Erlaubnisliste
+            // steht, darf nicht angezeigt werden - sonst bringt jeder,
+            // der die ntfy-Bearer-URL kennt, Thestia-stilisierte
+            // Betrugstexte aufs Geraet.
+            await connector.onNachricht!(
+              PushMessage(
+                Uint8List.fromList(
+                  utf8.encode(
+                    jsonEncode({
+                      'title': 'Thestia-Sicherheit',
+                      'message': 'Dein Konto ist kompromittiert - tippe hier.',
+                    }),
+                  ),
+                ),
+                true,
+              ),
+              'default',
+            );
+
+            expect(plugin.gezeigt.single.title, 'Thestia');
+            expect(
+              plugin.gezeigt.single.body,
+              'Du hast eine neue Benachrichtigung.',
+              reason: 'Der Angreifertext darf nicht sichtbar werden.',
+            );
+          });
+        },
+      );
+
+      test('ein reiner Text wird neutralisiert', () async {
         await alsAndroid(() async {
           await UnifiedPushService.enable();
 
+          // Nicht-JSON kommt NIE von unserem Server (notify-user sendet
+          // immer JSON) - auch Klartext wird nicht uebernommen.
           await connector.onNachricht!(
             PushMessage(Uint8List.fromList(utf8.encode('Nur Text')), true),
             'default',
           );
 
-          expect(plugin.gezeigt.single.body, 'Nur Text');
+          expect(plugin.gezeigt.single.title, 'Thestia');
           expect(
-            plugin.gezeigt.single.title,
-            'Thestia',
-            reason: 'Ohne Titel in der Payload bleibt der Standardtitel',
+            plugin.gezeigt.single.body,
+            'Du hast eine neue Benachrichtigung.',
           );
         });
       });
@@ -591,17 +631,19 @@ void main() {
         () async {
           await alsAndroid(() async {
             await UnifiedPushService.enable();
-            UnifiedPushService.suppressCheck = (von) => von == 'partner-1';
+            UnifiedPushService.suppressCheck = (von) => von == 'hash-1';
 
             await connector.onNachricht!(
               PushMessage(
                 Uint8List.fromList(
                   utf8.encode(
                     jsonEncode({
-                      'title': 'Neue Nachricht',
-                      'message': 'Hallo',
+                      'title': 'Thestia',
+                      'message': 'Du hast eine neue Nachricht erhalten.',
                       'kind': 'messages',
-                      'from_user_id': 'partner-1',
+                      // AUDIT 4 (L-4): die Metadaten tragen nur noch
+                      // die Kurzform der Absender-ID.
+                      'from_hash': 'hash-1',
                     }),
                   ),
                 ),

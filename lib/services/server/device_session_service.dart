@@ -97,6 +97,42 @@ class DeviceSessionService {
     return 'dev-$rnd-$rand';
   }
 
+  /// Registriert das FCM-Push-Token DIESES Geräts (Audit 4, M5).
+  ///
+  /// Token leben gerätescharf in `fcm_tokens` (Migration 249). Vorher
+  /// eine Spalte in profiles: "alle anderen abmelden" liess den Token
+  /// des widerrufenen Geräts stehen, und FCM-Zustellung braucht keine
+  /// Session - das abgemeldete Gerät empfing weiter alle Konten-Pushes.
+  Future<void> registerFcmToken(String token) async {
+    final user = SupabaseService.currentUser;
+    if (user == null) return;
+    final deviceId = await getDeviceId();
+    await SupabaseService.client.from('fcm_tokens').upsert({
+      'user_id': user.id,
+      'device_id': deviceId,
+      'token': token,
+      'updated_at': DateTime.now().toIso8601String(),
+    }, onConflict: 'user_id,device_id');
+  }
+
+  /// Löscht die Push-Tokens aller Geräte AUSSER diesem (Widerruf).
+  Future<void> removeOtherFcmTokens() async {
+    final deviceId = await getDeviceId();
+    await SupabaseService.client
+        .from('fcm_tokens')
+        .delete()
+        .neq('device_id', deviceId);
+  }
+
+  /// Löscht das Push-Token DIESES Geräts (Abmelden).
+  Future<void> removeOwnFcmToken() async {
+    final deviceId = await getDeviceId();
+    await SupabaseService.client
+        .from('fcm_tokens')
+        .delete()
+        .eq('device_id', deviceId);
+  }
+
   /// Lesbarer Gerätename (Plattform + Version), z. B. "Android 14".
   static String describeDevice() {
     try {
@@ -196,6 +232,24 @@ class DeviceSessionService {
     // aufräumen - schlägt der Logout fehl, bleibt alles wie es war.
     await SupabaseService.client.auth.signOut(scope: SignOutScope.others);
     await _db.deleteOtherOwnDevices(await getDeviceId());
+    // AUDIT 4 (M5): Auch die PUSH-TOKEN der widerrufenen Geräte löschen.
+    // FCM-Zustellung braucht keine Session - ohne diesen Schritt liefen
+    // alle Konten-Pushes weiter auf das abgemeldete Gerät.
+    await removeOtherFcmTokens();
+    // Und die Alt-Spalte (Rückfallebene von notify-user) auf das Token
+    // DIESES Geräts setzen - sonst stünde dort weiter das des
+    // abgemeldeten.
+    try {
+      final deviceId = await getDeviceId();
+      final eigene = await SupabaseService.client
+          .from('fcm_tokens')
+          .select('token')
+          .eq('device_id', deviceId)
+          .maybeSingle();
+      await _db.updateOwnProfile({'fcm_token': eigene?['token'] as String?});
+    } catch (e) {
+      debugPrint('[DeviceSession] Alt-Spalte fcm_token nicht gesäubert: $e');
+    }
   }
 
   /// Entfernt den eigenen Eintrag (beim Ausloggen dieses Geräts).
@@ -203,6 +257,8 @@ class DeviceSessionService {
     if (!SupabaseService.isInitialized) return;
     try {
       await _db.deleteOwnDevice(await getDeviceId());
+      // AUDIT 4 (M5): Auch das eigene Push-Token löschen.
+      await removeOwnFcmToken();
     } catch (e) {
       // Best-Effort: Ohne Netz bleibt der Eintrag liegen und verschwindet
       // spätestens beim "Überall abmelden" bzw. wenn die Session abläuft.

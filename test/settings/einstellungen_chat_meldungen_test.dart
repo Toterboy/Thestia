@@ -229,16 +229,21 @@ void main() {
         );
         ref.read(activeChatPeerIdProvider.notifier).state = 'partner-1';
 
+        // AUDIT 4 (L-4): Die Push-Metadaten tragen nur noch die
+        // Kurzform (from_hash) - verglichen wird die nachgerechnete.
         expect(
-          shouldSuppressNotificationForPeer(ref, 'partner-1'),
+          shouldSuppressNotificationForPeer(ref, shortIdHash('partner-1')),
           isTrue,
           reason: 'Der Chat mit der Person ist offen und die App läuft.',
         );
         expect(
-          shouldSuppressNotificationForPeer(ref, 'jemand-anderes'),
+          shouldSuppressNotificationForPeer(ref, shortIdHash('jemand-anderes')),
           isFalse,
         );
-        expect(shouldSuppressNotificationForPeer(null, 'partner-1'), isFalse);
+        expect(
+          shouldSuppressNotificationForPeer(null, shortIdHash('partner-1')),
+          isFalse,
+        );
         expect(shouldSuppressNotificationForPeer(ref, ''), isFalse);
       });
     });
@@ -250,7 +255,7 @@ void main() {
         tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
 
         expect(
-          shouldSuppressNotificationForPeer(ref, 'partner-1'),
+          shouldSuppressNotificationForPeer(ref, shortIdHash('partner-1')),
           isFalse,
           reason:
               'Im Hintergrund sieht der Nutzer die Nachricht nicht - '

@@ -9,7 +9,16 @@ import 'package:thestia/models/verification/photo_moderation_models.dart';
 import 'package:thestia/services/server/huggingface_service.dart';
 import 'package:thestia/utils/common/constants.dart';
 
-/// Service für Foto-Moderation (NSFW via Hugging Face, FaceMatch Mock).
+/// Service für die Moderations-VERWALTUNG (Admin-Queue, Bild-Meldungen).
+///
+/// STAND (Audit 4, H8): Die AKTIVE Foto-Moderation läuft on-device bei
+/// der Bildauswahl (ImageSafetyService, ONNX) - flaggte Bilder verlassen
+/// das Gerät nicht, der Einspruch-Flow holt die Admin-Freigabe ein.
+/// Der Hugging-Face-Pfad ([checkNudityContent]) ist DORMANT
+/// (Feature-Flag `nsfwModerationEnabled` aus, Betreiber-Entscheidung:
+/// Nutzerbilder nicht an Dritte). Die Queue (photo_moderation) füllt
+/// die Edge Function report-image bei Chat-Bild-Meldungen (seit Audit 4,
+/// H5 wieder zuverlässig - der Insert-Trigger war service-blind).
 class PhotoModerationService {
   PhotoModerationService(this._supabase);
 

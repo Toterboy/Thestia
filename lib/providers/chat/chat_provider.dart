@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:convert';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/widgets.dart' show WidgetsBinding, AppLifecycleState;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -33,12 +35,27 @@ bool appInForeground() =>
     WidgetsBinding.instance.lifecycleState == null ||
     WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
 
-/// True, wenn für einen Push von [peerId] gerade die Benachrichtigung
-/// unterdrückt werden soll (Chat mit dem Absender offen + Vordergrund).
-bool shouldSuppressNotificationForPeer(WidgetRef? ref, String peerId) {
-  if (ref == null || peerId.isEmpty) return false;
+/// SHA-256-Kurzform einer Nutzer-ID (Audit 4, L-4/L-6).
+///
+/// Die Push-Transport-Metadaten (FCM-Datenpaket, UnifiedPush-Body)
+/// tragen nur noch diese Kurzform (`from_hash`) - die rohe UUID ging
+/// sonst an Google bzw. an den (ggf. öffentlichen) UnifiedPush-
+/// Betreiber: "wer schreibt mit wem" war trotz E2E-Chat sichtbar.
+/// Die Unterdrückung "Chat ist offen" rechnet dieselbe Kurzform lokal
+/// nach (Muss zum Server-Code in notify-user/index.ts passen).
+String shortIdHash(String id) {
+  return sha256.convert(utf8.encode(id)).toString().substring(0, 32);
+}
+
+/// True, wenn für einen Push mit Absender-Kurzform [fromHash] gerade
+/// die Benachrichtigung unterdrückt werden soll (Chat mit dem Absender
+/// offen + Vordergrund).
+bool shouldSuppressNotificationForPeer(WidgetRef? ref, String fromHash) {
+  if (ref == null || fromHash.isEmpty) return false;
   final openPeer = ref.read(activeChatPeerIdProvider);
-  return openPeer != null && openPeer == peerId && appInForeground();
+  return openPeer != null &&
+      shortIdHash(openPeer) == fromHash &&
+      appInForeground();
 }
 
 /// Verwaltet Matches und Chats. Reagiert auf Likes aus dem Swipe.
@@ -260,6 +277,26 @@ class ChatNotifier extends StateNotifier<List<Match>> {
       state = _chat.getMatches();
     }
     return success;
+  }
+
+  /// Löst alle lokalen Matches mit [personId] auf (Audit 4, H4).
+  ///
+  /// Blockieren und "Funke beenden" müssen auch den lokalen Chat-State
+  /// kippen: solange das Match lokal stand, zogen Presence und die
+  /// P2P-Wiederherstellung die Verbindung zum Blockierten immer wieder
+  /// auf - die serverseitige Sperre wurde über den WebRTC-Kanal umgangen.
+  void dissolveMatchesWith(String personId) {
+    final betroffen = state
+        .where((m) => m.partner.id == personId)
+        .map((m) => m.id)
+        .toList();
+    var geaendert = false;
+    for (final id in betroffen) {
+      geaendert = _chat.dissolveMatch(id) || geaendert;
+    }
+    if (geaendert) {
+      state = _chat.getMatches();
+    }
   }
 
   /// Setzt ein Match vollständig zurück (L): verwirft alten Chat-State und

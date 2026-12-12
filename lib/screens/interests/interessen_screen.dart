@@ -459,6 +459,21 @@ class _MenueEintrag {
 /// dann blockieren, dann melden. Zwei getrennte Funktionen gab es bis
 /// hierher - die eine konnte nur einen Funke blockieren, und genau
 /// deshalb war das Blockieren bei einem blossen Like nicht erreichbar.
+/// Räumt nach Block/Ende/Ausblenden lokal auf (Audit 4, H4).
+///
+/// Ohne das hielten Presence und P2P-Wiederherstellung die Verbindung
+/// zur Person offen: sie konnte weiter schreiben, Bilder senden und
+/// anrufen, obwohl der Server (Migration 237, F5) neue Relay-
+/// Nachrichten längst ablehnt. Getrennt wird nur, wenn WIRKLICH diese
+/// Person verbunden ist - ein laufender Chat mit jemand anderem bleibt.
+Future<void> raeumeMatchAuf(WidgetRef ref, String personId) async {
+  ref.read(chatProvider.notifier).dissolveMatchesWith(personId);
+  final p2p = ref.read(p2pChatServiceProvider);
+  if (p2p.aktuellerPeer == personId) {
+    await p2p.disconnect();
+  }
+}
+
 Future<void> bestaetigeBlockieren(
   BuildContext context,
   WidgetRef ref,
@@ -495,7 +510,12 @@ Future<void> bestaetigeBlockieren(
     if (!context.mounted) return;
     // SECURITY-AUDIT 08.12.2026 (F4): Die P2P-Verbindung zum
     // Blockierten trennen - sonst läuft der Kanal weiter.
-    await ref.read(p2pChatServiceProvider).disconnect();
+    // AUDIT 4 (H4): VORHER auch die lokalen Matches auflösen. Der
+    // Chat-Pfad (chatdialoge) tat es, dieser Block-Pfad nicht: Presence
+    // und P2P-Wiederherstellung koppelten den Blockierten beim nächsten
+    // App-Start wieder an - die serverseitige Sperre wurde über den
+    // WebRTC-Kanal komplett umgangen.
+    await raeumeMatchAuf(ref, personId);
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(

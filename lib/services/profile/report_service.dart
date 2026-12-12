@@ -311,7 +311,18 @@ class ReportService {
 /// Provider für den ReportService.
 final reportServiceProvider = Provider<ReportService>((ref) {
   final service = ReportService();
-  Future.microtask(() => service.initialize());
+  // AUDIT 4 (H11): Best effort. Der lokale Speicher braucht nur die
+  // Ablage eigener Meldungen - die Listen-Wege (blockiert, gemeldet)
+  // gehen über den Server. Kann die Box nicht aufgehen (Tests, kaputter
+  // Speicher), soll der Dienst trotzdem laufen; vorher lief das
+  // Microtask unbeobachtet und riss jeden Nutzer des Providers mit.
+  Future.microtask(() async {
+    try {
+      await service.initialize();
+    } catch (e) {
+      debugPrint('[ReportService] lokaler Speicher nicht verfügbar: $e');
+    }
+  });
   ref.onDispose(service.dispose);
   return service;
 });
