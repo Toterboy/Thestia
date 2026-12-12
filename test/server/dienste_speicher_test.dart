@@ -176,9 +176,15 @@ void main() {
 
       expect(pfad, startsWith('ich/appeals/'));
       expect(
-        server.pfade.any((p) => p.contains('ich/appeals/')),
+        server.funktionsAufrufe.any(
+          (a) =>
+              a['funktion'] == 'storage-upload' &&
+              (a['path'] as String? ?? '').contains('ich/appeals/'),
+        ),
         isTrue,
-        reason: 'Das Bild muss wirklich beim Server ankommen.',
+        reason:
+            'Das Bild geht über die prüfende Funktion an den Server '
+            '(M-14: Magic Bytes statt Typbehauptung).',
       );
     });
 
@@ -422,11 +428,16 @@ void main() {
 
       expect(pfad, 'ich/intro.m4a');
       expect(
-        server.pfade.any((p) => p.contains('ich/intro.m4a')),
+        server.funktionsAufrufe.any(
+          (a) =>
+              a['funktion'] == 'storage-upload' &&
+              (a['path'] as String? ?? '') == 'ich/intro.m4a',
+        ),
         isTrue,
         reason:
-            'Der Upload muss die Datei wirklich ablegen (mit audio/mp4 '
-            'als Typ - sonst verweigert der Bucket sie still).',
+            'Der Upload geht über die prüfende Funktion - sie leitet den '
+            'Typ aus den Magic Bytes ab (audio/mp4) und legt die Datei '
+            'ab (sonst verweigert der Bucket sie still).',
       );
     });
 

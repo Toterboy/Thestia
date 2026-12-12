@@ -110,7 +110,15 @@ void main() {
       final pfad = await storage.uploadIntroAudio(<int>[1, 2, 3]);
 
       expect(pfad, 'ich/intro.m4a');
-      expect(server.pfade.any((p) => p.contains('intro.m4a')), isTrue);
+      expect(
+        server.funktionsAufrufe.any(
+          (a) =>
+              a['funktion'] == 'storage-upload' &&
+              (a['path'] as String? ?? '') == 'ich/intro.m4a',
+        ),
+        isTrue,
+        reason: 'Der Weg geht über die prüfende Funktion (M-14).',
+      );
     });
 
     test('das Verifizierungs-Video landet verschluesselt', () async {

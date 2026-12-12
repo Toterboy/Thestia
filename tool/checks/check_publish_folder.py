@@ -384,7 +384,8 @@ def main() -> int:
                 # DER GRUND: Die Seiten heißen auf Deutsch ('einstellungen.html').
         transient = ("einstellungen" in rel(p)
                      or "settings" in rel(p)
-                     or rel(p).endswith("bestaetigt.html"))
+                     or rel(p).endswith("bestaetigt.html")
+                     or rel(p).endswith("reset-password.html"))
         if transient:
             if not n:
                 fehler.append("%s: noindex fehlt (Token-URL bzw. transient)"
@@ -407,8 +408,11 @@ def main() -> int:
         t = p.read_text(encoding="utf-8")
         for m in re.finditer(r'(?:href|src)="([^"]+)"', t):
             ziel = m.group(1)
+            # thestia: ist das App-Schema (Deep Links wie
+            # thestia://reset-password) - kein Web-Link, den die Seite
+            # aufloesen muesste.
             if ziel.startswith(("http://", "https://", "mailto:",
-                                "data:", "#", "tel:")):
+                                "data:", "#", "tel:", "thestia:")):
                 continue
             if ziel.startswith("/"):
                 # absolut: /pfad oder /pfad.html

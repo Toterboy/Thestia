@@ -1,0 +1,5 @@
+Shorter setup: Onboarding is down to three steps - add profile, interests and introduction later, right where you need them.
+
+Better matching: Suggestions follow your settings (distance, shared interests, music). Random chat respects your gender preference, shows your shared interests and pairs smarter.
+
+Safety: Hardened against foreign images in chats, clearer reporting paths and under-the-hood fixes.
