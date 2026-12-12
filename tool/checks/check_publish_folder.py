@@ -410,7 +410,7 @@ def main() -> int:
             ziel = m.group(1)
             # thestia: ist das App-Schema (Deep Links wie
             # thestia://reset-password) - kein Web-Link, den die Seite
-            # aufloesen muesste.
+            # auflösen müsste.
             if ziel.startswith(("http://", "https://", "mailto:",
                                 "data:", "#", "tel:", "thestia:")):
                 continue
