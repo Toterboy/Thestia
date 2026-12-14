@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:image/image.dart' as img;
@@ -78,6 +79,19 @@ class ImageSafetyService {
       'assets/models/image-safety-classifier-s.onnx';
   static const int _inputSize = 224;
 
+  /// Erwarteter SHA-256 der gebündelten Modell-Datei (Audit 4, M3).
+  ///
+  /// DER WEG: wie beim Altersdienst (v0.9.0) - wurde die Datei
+  /// ausgetauscht, gilt die lokale Prüfung als nicht vertrauenswürdig
+  /// und wird deaktiviert (der serverseitige Fallback bleibt). Bei
+  /// jedem Modellwechsel hier aktualisieren.
+  static const String expectedImageSafetyModelSha256 =
+      'fd4158ad12075b3e8330e31fa5f9323f8e812d2dc7ebcd05ee8d45b2ec7c2703';
+
+  /// Reiner Hash-Vergleich (testbar, wie beim Altersdienst).
+  static bool isExpectedSha256(String actualHex, String expectedHex) =>
+      actualHex.toLowerCase() == expectedHex.toLowerCase();
+
   OrtSession? _session;
   List<String> _inputNames = const [];
   Future<bool>? _initFuture;
@@ -102,6 +116,19 @@ class ImageSafetyService {
         data.offsetInBytes,
         data.lengthInBytes,
       );
+      // AUDIT 4 (M3): Manipulationsschutz wie beim Altersdienst - ein
+      // ausgetauschtes Modell wird nicht geladen.
+      final hash = await compute(_hashArgs, bytes);
+      if (!isExpectedSha256(hash, expectedImageSafetyModelSha256)) {
+        debugPrint(
+          '[ImageSafety] Modell-Hash weicht ab (Modell ausgetauscht?) '
+          '- lokale Prüfung deaktiviert.',
+        );
+        // N1: ein Fehlschlag darf nicht für die ganze Sitzung kleben -
+        // ein späterer Versuch (z. B. nach einem Update) soll greifen.
+        _initFuture = null;
+        return false;
+      }
 
       OrtEnv.instance.init();
       final session = OrtSession.fromBuffer(bytes, OrtSessionOptions());
@@ -118,9 +145,14 @@ class ImageSafetyService {
         '(lokale Prüfung deaktiviert): $e',
       );
       _session = null;
+      // N1: siehe oben - nicht für die ganze Sitzung fest verwerfen.
+      _initFuture = null;
       return false;
     }
   }
+
+  /// Die Arbeit für [compute] - muss statisch und top-level sein.
+  static String _hashArgs(Uint8List bytes) => sha256.convert(bytes).toString();
 
   /// Klassifiziert Bildbytes LOKAL. Liefert `null`, wenn die lokale
   /// Prüfung nicht verfügbar ist (Modell fehlt/Fehler) - der Aufrufer

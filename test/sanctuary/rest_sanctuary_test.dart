@@ -127,6 +127,15 @@ class _FakeEngine implements SanctuaryEngine {
   /// Die offene Erzeugung (für [haeltOffen]).
   final StreamController<String> offen = StreamController<String>.broadcast();
 
+  /// Die Pfade, die geladen wurden (in der Reihenfolge).
+  final List<String> geladenePfade = <String>[];
+
+  /// Wurde die Erzeugung angehalten? (Audit 4, K2)
+  bool gestoppt = false;
+
+  /// Wurde das Modell wieder freigegeben? (Audit 4, H1)
+  bool freigegeben = false;
+
   @override
   bool get verfuegbar => true;
 
@@ -136,7 +145,9 @@ class _FakeEngine implements SanctuaryEngine {
     required int threads,
     required int kontext,
     int? groesseBytes,
-  }) async {}
+  }) async {
+    geladenePfade.add(pfad);
+  }
 
   @override
   Stream<String> erzeuge(
@@ -159,7 +170,17 @@ class _FakeEngine implements SanctuaryEngine {
   }
 
   @override
-  Future<void> aufraeumen() async {}
+  Future<void> stopp() async {
+    // AUDIT 4 (K2): wie das echte Modell endet die Erzeugung nach dem
+    // Anhalten - der Strom hört auf.
+    gestoppt = true;
+    if (!offen.isClosed) await offen.close();
+  }
+
+  @override
+  Future<void> aufraeumen() async {
+    freigegeben = true;
+  }
 }
 
 /// Der Dienst-Ersatz (ohne echte Dateiarbeit).
@@ -250,6 +271,18 @@ void main() {
     await tester.drag(find.byType(Scrollable).first, const Offset(0, 4000));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 200));
+  }
+
+  /// Scrollt bis zum Ende der Liste (für die Fuß-Bereiche).
+  ///
+  /// DER WEG: In Schritten ziehen - ein einzelner Riesenzug bleibt am
+  /// Rand hängen (Gummiband). Erst unten angekommen ist geprüft, dass
+  /// etwas WIRKLICH fehlt und nicht bloß nicht gebaut wurde.
+  Future<void> ganzNachUnten(WidgetTester tester) async {
+    for (var i = 0; i < 12; i++) {
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -600));
+      await tester.pump();
+    }
   }
 
   /// Tippt den Import-Knopf und wartet auf die Meldung.
@@ -518,6 +551,116 @@ void main() {
         find.text(L10n.tWithoutContext('sanctuary.modellFremd')),
         findsOneWidget,
         reason: 'Ein Modell ohne Prüfung muss als solches erkennbar sein.',
+      );
+    });
+
+    testWidgets('ein gelöschtes Modell startet nicht mehr', (tester) async {
+      // AUDIT 4 (H2): die Auswahl zeigte nach dem Löschen weiter auf die
+      // gelöschte Datei - der Start lief dann gegen einen Pfad ins
+      // Nichts und meldete fälschlich "Speicher voll".
+      dienst.modelle
+        ..add(modell('eins.gguf'))
+        ..add(modell('zwei.gguf'));
+      final engine = _FakeEngine(haeltOffen: false);
+      await baueScreen(tester, engine: engine);
+
+      await tester.tap(find.text('zwei.gguf'));
+      await tester.pump();
+
+      // DAS LÖSCHEN der ausgewählten Datei (der Mülleimer der zweiten
+      // Karte).
+      await tester.tap(find.byIcon(Icons.delete_outline).at(1));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(tester.takeException(), isNull);
+      expect(
+        find.textContaining(
+          L10n.tf(
+            tester.element(find.byType(Scaffold)),
+            'sanctuary.modellGewaehlt',
+            {'modell': 'eins.gguf'},
+          ),
+        ),
+        findsOneWidget,
+        reason:
+            'Nach dem Löschen fällt die Auswahl auf das übrig '
+            'gebliebene Modell zurück.',
+      );
+
+      // UND DER START lädt genau dieses - nicht die gelöschte Datei.
+      await tester.enterText(find.byType(TextField), 'Mir geht es schlecht.');
+      await tester.pump();
+      await tester.tap(find.text(L10n.tWithoutContext('sanctuary.starten')));
+      await tester.pump();
+      for (var i = 0; i < 6; i++) {
+        await tester.runAsync(() async {
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+        });
+        await tester.pump(const Duration(milliseconds: 120));
+      }
+
+      expect(engine.geladenePfade, <String>['/geraet/sanctuary/eins.gguf']);
+    });
+
+    testWidgets('ohne Modell steht der "noch kein Modell"-Hinweis', (
+      tester,
+    ) async {
+      // AUDIT 4 (M7): der Hinweis ("Die Antworten kommen, sobald auf
+      // diesem Gerät ein Modell läuft") stand IMMER da - auch direkt
+      // unter einer fertigen Antwort.
+      await baueScreen(tester);
+      await tester.scrollUntilVisible(
+        find.text(L10n.tWithoutContext('sanctuary.inferenzOffen')),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pump();
+      expect(
+        find.text(L10n.tWithoutContext('sanctuary.inferenzOffen')),
+        findsOneWidget,
+        reason: 'Ohne Modell ist der Hinweis wichtig.',
+      );
+    });
+
+    testWidgets('mit Modell verschwindet der Hinweis', (tester) async {
+      // AUDIT 4 (M7): mit einem Modell ist der Hinweis falsch - er
+      // erzählt von einem Zustand, der nicht mehr besteht. Geprüft
+      // wird unten angekommen - damit die träge Liste ihn nicht bloß
+      // nicht gebaut hat, obwohl er da wäre.
+      dienst.modelle.add(modell('eins.gguf'));
+      await baueScreen(tester);
+      await ganzNachUnten(tester);
+      expect(
+        find.text(L10n.tWithoutContext('sanctuary.inferenzOffen')),
+        findsNothing,
+        reason: 'Der Hinweis gilt nur, solange kein Modell importiert ist.',
+      );
+    });
+
+    testWidgets('beim Verlassen des Screens gibt das Modell frei', (
+      tester,
+    ) async {
+      // AUDIT 4 (H1): ein geladenes Modell belegt 1-3 GB RAM - es blieb
+      // sonst für die Lebenszeit der App im Speicher.
+      final engine = _FakeEngine(stuecke: <String>['ok'], haeltOffen: false);
+      dienst.ergebnis = SanctuaryImportErgebnis.erfolg(modell('gemma.gguf'));
+      await baueScreen(
+        tester,
+        waehler: () async => '/geraet/Downloads/gemma.gguf',
+        engine: engine,
+      );
+      await reflexion(tester, 'Mir geht es schlecht.');
+      expect(engine.geladenePfade, isNotEmpty);
+
+      // DER WEG ZURÜCK: der Screen verschwindet.
+      await tester.pumpWidget(const MaterialApp(home: SizedBox()));
+      await tester.pump();
+
+      expect(
+        engine.freigegeben,
+        isTrue,
+        reason: 'Beim Verlassen muss der Modell-Speicher frei werden.',
       );
     });
   });

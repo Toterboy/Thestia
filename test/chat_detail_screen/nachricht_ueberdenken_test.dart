@@ -21,6 +21,7 @@ import 'package:thestia/screens/chat/chat_detail_screen.dart';
 import 'package:thestia/widgets/chat/nachricht_ueberdenken.dart';
 import 'package:thestia/widgets/chat/secure_composer.dart';
 
+import '../support/eigene_tastatur_tippen.dart';
 import '../support/fake_supabase_server.dart';
 import '../support/plugin_mocks.dart';
 
@@ -35,6 +36,14 @@ Future<void> tippeText(WidgetTester tester, String text) async {
     await tester.pump();
   }
 }
+
+/// Tippt die Deutung in den Dialog (über die EIGENE Tastatur des
+/// Dialogs - die Systemtastatur darf hier nichts sehen, Audit 4, #6).
+///
+/// Großbuchstaben laufen über die Umschalt-Taste; gemieden werden
+/// Zeichen ohne eigene Taste (Leerzeichen, ß).
+Future<void> tippeDialog(WidgetTester tester, String text) =>
+    tippeMitEigenerTastatur(tester, find.byType(NachrichtPruefDialog), text);
 
 void main() {
   setUpAll(() async {
@@ -159,14 +168,9 @@ void main() {
       );
       expect(knopf.onPressed, isNull);
 
-      // Die Deutung eintippen - dann wird der Knopf aktiv.
-      await tester.enterText(
-        find.descendant(
-          of: find.byType(NachrichtPruefDialog),
-          matching: find.byType(TextField),
-        ),
-        'Ich will dich freundlich grüßen',
-      );
+      // Die Deutung eintippen - über die eigene Tastatur des Dialogs
+      // (Audit 4, #6). Dann wird der Knopf aktiv.
+      await tippeDialog(tester, 'freundlich');
       await tester.pump();
 
       await tester.tap(find.text('So senden'));
@@ -176,6 +180,61 @@ void main() {
       expect(
         chat.notifier.messagesFor(chat.match.id).any((m) => m.text == 'hi'),
         isTrue,
+      );
+
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('die Deutung wird mit der EIGENEN Tastatur getippt', (
+      tester,
+    ) async {
+      // AUDIT 4 (#6): Der Dialog sitzt mitten im Senden einer
+      // Chat-Nachricht - dort verspricht die App: "Die Tastatur deines
+      // Handys sieht keinen einzigen Buchstaben." Das Feld muss deshalb
+      // readOnly sein (keine Eingabeverbindung zur Systemtastatur), und
+      // die eigene Tastatur muss im Dialog da sein.
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final chat = chatMitNachricht();
+      await chatDetailScreenPump(
+        tester,
+        ChatDetailScreen(matchId: chat.match.id),
+        chat.notifier,
+        settings: <String, dynamic>{'nachrichtPruefModus': 'immer'},
+      );
+
+      await tippeText(tester, 'hi');
+      await tester.tap(find.byIcon(Icons.send));
+      await tester.pumpAndSettle();
+
+      final feld = tester.widget<TextField>(
+        find.descendant(
+          of: find.byType(NachrichtPruefDialog),
+          matching: find.byType(TextField),
+        ),
+      );
+      expect(
+        feld.readOnly,
+        isTrue,
+        reason:
+            'Ohne readOnly entsteht eine Eingabeverbindung - die '
+            'Systemtastatur sähe die ganze Deutung.',
+      );
+      expect(
+        feld.keyboardType,
+        TextInputType.none,
+        reason: 'Die Systemtastatur darf gar nicht erst erscheinen.',
+      );
+      // UND die eigene Tastatur ist im Dialog da (die Löschtaste sitzt
+      // in ihren Reihen).
+      expect(
+        find.descendant(
+          of: find.byType(NachrichtPruefDialog),
+          matching: find.byIcon(Icons.backspace_outlined),
+        ),
+        findsWidgets,
+        reason: 'Der Dialog tippt mit der eigenen Tastatur.',
       );
 
       await tester.pumpWidget(const SizedBox());

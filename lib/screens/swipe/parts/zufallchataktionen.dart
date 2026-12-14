@@ -106,6 +106,22 @@ extension _ZufallChatAktionen on _RandomChatScreenState {
   Future<void> _send() async {
     final text = _ctrl.text.trim();
     if (text.isEmpty) return;
+    // SECURITY-AUDIT (B1): Länge VOR dem Senden prüfen - wie im 1:1-Chat.
+    // Die eigene Tastatur (und die Hardwaretastatur) umgehen die
+    // maxLength-Bremse des Feldes; ohne diese Prüfung verschlucken
+    // Kanal und Server zu lange Nachrichten still - der Absender sah
+    // "gesendet", der Partner nie etwas (B1).
+    if (text.length > AppConstants.maxMessageLength) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(L10n.t(context, 'chat.messageTooLong')),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+      return;
+    }
     if (_partnerId == null || _myUserId == null) {
       // Allein in der Warteschlange (Test mit nur einem Konto) oder ohne
       // Session: still verwerfen statt irreführendem Sende-Fehler.

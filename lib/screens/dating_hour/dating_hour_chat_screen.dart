@@ -17,6 +17,7 @@ import 'package:thestia/screens/interests/interessen_screen.dart'
     show interessenInitialTabProvider;
 import 'package:thestia/services/auth/supabase_service.dart';
 import 'package:thestia/utils/chat/chat_backgrounds.dart';
+import 'package:thestia/utils/common/constants.dart';
 import 'package:thestia/widgets/chat/chat_bubbles.dart';
 import 'package:thestia/widgets/chat/funke_overlay.dart';
 import 'package:thestia/widgets/chat/secure_composer.dart';

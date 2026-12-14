@@ -109,12 +109,22 @@ class _KeyCapState extends State<_KeyCap> {
   Timer? _halteStart;
   Timer? _halteWiederholung;
 
+  /// Hat die Wiederholung beim Halten schon getippt? (Audit 4, #3)
+  ///
+  /// DER WEG: Nach langem Halten feuert beim Loslassen zusätzlich der
+  /// Tap der Taste - es wurde ein Zeichen ZU VIEL gelöscht (beim System
+  /// löscht das Loslassen nichts). Dieser Merker schluckt genau diesen
+  /// Trailing-Tap.
+  bool _wiederholt = false;
+
   /// Halten beginnt: nach der Verzögerung läuft [onTap] im Takt.
   void _starteWiederholung() {
+    _wiederholt = false;
     if (!widget.repeatOnHold || widget.onTap == null) return;
     _stoppeWiederholung();
     _halteStart = Timer(_halteVerzoegerung, () {
       _halteWiederholung = Timer.periodic(_halteTempo, (_) {
+        _wiederholt = true;
         widget.onTap?.call();
       });
     });
@@ -125,6 +135,16 @@ class _KeyCapState extends State<_KeyCap> {
     _halteStart = null;
     _halteWiederholung?.cancel();
     _halteWiederholung = null;
+  }
+
+  /// Der Tipp auf die Taste (Audit 4, #3): nach einer Wiederholung beim
+  /// Halten ist das Loslassen KEIN neuer Tipp mehr.
+  void _tippe() {
+    if (_wiederholt) {
+      _wiederholt = false;
+      return;
+    }
+    widget.onTap?.call();
   }
 
   @override
@@ -148,6 +168,9 @@ class _KeyCapState extends State<_KeyCap> {
       child: Semantics(
         button: true,
         label: widget.label,
+        // AUDIT 4 (#16): ohne [excludeSemantics] las der Screenreader
+        // Buchstabentasten doppelt (Label + eigener Text des Kindes).
+        excludeSemantics: true,
         child: Padding(
           // DER ABSTAND (27.11.2026): Die Systemtastatur lässt zwischen
           // den Tasten etwas Luft - ohne sie kleben die Tasten
@@ -191,7 +214,7 @@ class _KeyCapState extends State<_KeyCap> {
                 shadowColor: Colors.black.withValues(alpha: 0.3),
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
-                  onTap: widget.onTap,
+                  onTap: widget.onTap == null ? null : _tippe,
                   // Langdruck (0.11.0): die Alternativ-Zeichen über der
                   // Taste (ä, é, ß, die Striche, ...). Der Kontext der
                   // Taste selbst wandert mit - darüber wird die Auswahl

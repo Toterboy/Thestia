@@ -71,6 +71,12 @@ class _FakeEngine implements SanctuaryEngine {
   /// Wurde ein Modell geladen?
   bool geladen = false;
 
+  /// Wurde die Erzeugung angehalten? (Audit 4, K2)
+  bool gestoppt = false;
+
+  /// Wurde das Modell wieder freigegeben? (Audit 4, H1)
+  bool freigegeben = false;
+
   @override
   bool get verfuegbar => true;
 
@@ -97,7 +103,14 @@ class _FakeEngine implements SanctuaryEngine {
   }
 
   @override
-  Future<void> aufraeumen() async {}
+  Future<void> stopp() async {
+    gestoppt = true;
+  }
+
+  @override
+  Future<void> aufraeumen() async {
+    freigegeben = true;
+  }
 }
 
 /// Der Dienst-Ersatz (ohne echte Dateiarbeit).

@@ -75,8 +75,16 @@ class SanctuaryInferenzNotifier extends StateNotifier<SanctuaryInferenz> {
   /// Die Engine (siehe [sanctuaryEngineProvider]).
   final SanctuaryEngine _engine;
 
-  /// Der Abbruch der laufenden Erzeugung.
-  bool _abgebrochen = false;
+  /// Zähler der Läufe (Audit 4, K3).
+  ///
+  /// Jeder Start bekommt eine neue Nummer, jeder Abbruch erhöht den
+  /// Zähler - damit ist ein Lauf beendet, sobald ein NEUER beginnt oder
+  /// abgebrochen wurde. Ein geteilter Bool genügte nicht: ein zweiter
+  /// Start setzte ihn zurück, der erste lief weiter und beide schrieben
+  /// in denselben Zustand.
+  int _laufId = 0;
+
+  bool _gestoppt(int id) => _laufId != id;
 
   /// Startet die Reflexion (der Text kommt vom Nutzer).
   ///
@@ -91,7 +99,7 @@ class SanctuaryInferenzNotifier extends StateNotifier<SanctuaryInferenz> {
   }) async {
     if (state.laeuft) return;
     if (nutzertext.trim().isEmpty) return;
-    _abgebrochen = false;
+    final id = ++_laufId;
     state = const SanctuaryInferenz(phase: InferenzPhase.laedt);
     try {
       await _engine.laden(
@@ -100,45 +108,57 @@ class SanctuaryInferenzNotifier extends StateNotifier<SanctuaryInferenz> {
         kontext: 2048,
         groesseBytes: modellGroesse,
       );
-      if (_abgebrochen) return;
+      if (_gestoppt(id)) return;
       state = const SanctuaryInferenz(phase: InferenzPhase.laeuft);
       final antwort = StringBuffer();
       await for (final stueck in _engine.erzeuge(
         sanctuarySystemPrompt,
         nutzertext,
       )) {
-        if (_abgebrochen) return;
+        if (_gestoppt(id)) return;
         antwort.write(stueck);
         state = SanctuaryInferenz(
           phase: InferenzPhase.laeuft,
           antwort: antwort.toString(),
         );
       }
-      if (_abgebrochen) return;
+      if (_gestoppt(id)) return;
       state = SanctuaryInferenz(
         phase: InferenzPhase.fertig,
         antwort: antwort.toString(),
       );
     } on SanctuaryEngineFehler catch (fehler) {
-      if (_abgebrochen) return;
+      if (_gestoppt(id)) return;
       state = SanctuaryInferenz(
         phase: InferenzPhase.fehler,
         antwort: state.antwort,
         fehler: fehler.text,
       );
-    } catch (_) {
-      if (_abgebrochen) return;
+    } catch (fehler) {
+      if (_gestoppt(id)) return;
+      // AUDIT 4 (M4): der Grund wird nicht mehr verschluckt. Ein
+      // StateError ("Already generating/loading") ist KEIN
+      // Speicherproblem - die alte pauschale Meldung "Vielleicht ist
+      // der Speicher zu voll" war irreführend.
+      final text = fehler is StateError
+          ? 'Das Modell wird gerade geladen oder läuft noch - bitte '
+                'einen Moment warten und dann erneut versuchen.'
+          : SanctuaryEngineFehler.ladenFehlgeschlagen.text;
       state = SanctuaryInferenz(
         phase: InferenzPhase.fehler,
         antwort: state.antwort,
-        fehler: SanctuaryEngineFehler.ladenFehlgeschlagen.text,
+        fehler: text,
       );
     }
   }
 
   /// Bricht die laufende Erzeugung ab.
   void abbrechen() {
-    _abgebrochen = true;
+    _laufId++;
+    // AUDIT 4 (K2): auch die NATIVE Erzeugung anhalten - sonst
+    // dekodiert llama.cpp bis zum Ende weiter (CPU/Akku) und ein
+    // neuer Start meldet "Already generating".
+    unawaited(_engine.stopp());
     // DER WEG: Auch während des Ladens muss der Abbruch gelten - sonst
     // bliebe der Bildschirm im Zustand "lädt" stehen.
     if (state.laeuft || state.phase == InferenzPhase.laedt) {
@@ -151,8 +171,21 @@ class SanctuaryInferenzNotifier extends StateNotifier<SanctuaryInferenz> {
 
   /// Setzt den Zustand zurück (der Screen wird verlassen).
   Future<void> zuruecksetzen() async {
-    _abgebrochen = true;
+    _laufId++;
     state = const SanctuaryInferenz();
+    await _engine.aufraeumen();
+  }
+
+  /// Gibt das Modell frei, OHNE den Zustand anzufassen (Audit 4, H1).
+  ///
+  /// DER WEG: Das ist der Aufruf beim Verlassen des Bildschirms. Ein
+  /// Zustands-Schreiben wäre hier falsch: beim Weggehen ist das
+  /// Element schon abgebaut, und der Notify liefe auf ein totes
+  /// Element (live gesehen: "markNeedsBuild on defunct element").
+  /// Sehen kann den Zustand ohnehin niemand. Eine noch laufende
+  /// Erzeugung hält der Lauf-Zähler an - sie schreibt nicht mehr.
+  Future<void> modellFreigeben() async {
+    _laufId++;
     await _engine.aufraeumen();
   }
 }

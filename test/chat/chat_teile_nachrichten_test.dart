@@ -36,6 +36,7 @@ import 'package:thestia/l10n/app_strings.dart';
 import 'package:thestia/services/chat/message_envelope.dart';
 import 'package:thestia/widgets/chat/nachricht_ueberdenken.dart';
 
+import '../support/eigene_tastatur_tippen.dart';
 import '../support/fake_supabase_server.dart';
 import '../support/plugin_mocks.dart';
 import 'chat_teile_hilfen.dart';
@@ -444,13 +445,13 @@ void main() {
         was: 'Der Prüf-Dialog',
       );
 
-      // DIE DEUTUNG: Ohne sie ist der Senden-Knopf tot.
-      await tester.enterText(
-        find.descendant(
-          of: find.byType(NachrichtPruefDialog),
-          matching: find.byType(TextField),
-        ),
-        'Ich grüße freundlich',
+      // DIE DEUTUNG: Ohne sie ist der Senden-Knopf tot. Getippt wird
+      // über die EIGENE Tastatur des Dialogs (Audit 4, #6) - readOnly-
+      // Felder lassen kein enterText zu.
+      await tippeMitEigenerTastatur(
+        tester,
+        find.byType(NachrichtPruefDialog),
+        'freundlich',
       );
       await tester.pump();
       await tester.tap(

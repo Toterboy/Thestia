@@ -55,7 +55,7 @@ class SecureKeyboard extends StatefulWidget {
     this.onHide,
     this.onPaste,
     this.onResize,
-    this.aktuellerText,
+    this.textVorCursor,
     this.layout,
     this.stil,
     this.farbe,
@@ -132,13 +132,16 @@ class SecureKeyboard extends StatefulWidget {
   /// über die gespeicherte Höhe wieder herein.
   final ValueChanged<double>? onResize;
 
-  /// Der Text, der schon im Feld steht (für die Großschreibung).
+  /// Der Text BIS ZUM CURSOR (für die Großschreibung).
   ///
   /// BETREIBERWUNSCH (07.12.2026): "nach Punkt und Leerzeichen den
-  /// ersten Buchstaben groß" - dafür muss die Tastatur den bisherigen
-  /// Text kennen. Es geht nur der Textstand in die Tastatur, und der
+  /// ersten Buchstaben groß" - dafür muss die Tastatur den Text vor
+  /// dem Cursor kennen. AUDIT 4 (#8): Es zählt die Stelle VOR dem
+  /// Cursor, nicht das TextENDE - wer mitten im Text weitermacht,
+  /// bekommt die Großschreibung zur Cursor-Position, nicht zum
+  /// Zufalls-Ende. Es geht nur der Textstand in die Tastatur, und der
   /// bleibt auf dem Gerät.
-  final String Function()? aktuellerText;
+  final String Function()? textVorCursor;
 
   /// Die kleinste Tastenhöhe (mehr Bildschirmplatz geht nicht).
   ///
@@ -294,8 +297,10 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
     late final OverlayEntry eintrag;
     eintrag = OverlayEntry(
       builder: (context) => GestureDetector(
-        // Durchsichtig: ein Tippen auf eine Taste darunter schließt
-        // die Auswahl UND tippt die Taste - wie beim System.
+        // Durchsichtig: ein Tippen außerhalb schließt die Auswahl.
+        // (Die Taste DARUNTER tippt dabei NICHT mit - der Overlay-
+        // Finger gewinnt die Geste. Audit 4, #7: der alte Kommentar
+        // versprach das zu Unrecht.)
         behavior: HitTestBehavior.translucent,
         onTap: _versteckeAlternativen,
         child: Stack(
@@ -313,7 +318,11 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
                     for (final alt in alts)
                       InkWell(
                         onTap: () {
-                          widget.onCharacter(alt);
+                          // AUDIT 4 (#7): über dieselbe Weg wie jeder
+                          // andere Tipp - so gelten Auto-Groß und die
+                          // Einmal-Umschaltung auch hier ("ä" nach
+                          // ". " wird "Ä", Umschaltung wird verbraucht).
+                          _tippeZeichen(alt);
                           _versteckeAlternativen();
                         },
                         borderRadius: BorderRadius.circular(10),
@@ -404,13 +413,20 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
     final scheme = Theme.of(context).colorScheme;
     final stil = widget.stil;
     if (stil == null || stil == TastaturStil.wieApp) {
+      // DARK MODE (Audit 4, #13): im dunklen Thema war die Hierarchie
+      // auf dem Kopf - die Buchstabentasten (surface) waren DUNKLER als
+      // der Grund (surfaceContainer). Die Systemtastatur zeigt helle
+      // Tasten auf dunklem Grund; jetzt auch diese.
+      final dunkel = Theme.of(context).brightness == Brightness.dark;
       return _TastaturFarben(
         // Der Grund ist grau, die Tasten weiß - wie beim System.
         hintergrund: scheme.surfaceContainer,
-        taste: scheme.surface,
+        taste: dunkel ? scheme.surfaceContainerHighest : scheme.surface,
         // Die Funktionstasten (Umschaltung, Ziffern, Löschen) sind
         // einen Tick dunkler als die Buchstabentasten.
-        aktion: scheme.surfaceContainerHighest,
+        aktion: dunkel
+            ? scheme.surfaceContainerHigh
+            : scheme.surfaceContainerHighest,
         aktiv: scheme.primaryContainer,
         text: scheme.onSurface,
         aktivText: scheme.onPrimaryContainer,
@@ -421,18 +437,23 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
     }
     final eigene = stil == TastaturStil.eigeneFarbe && widget.farbe != null;
     final flaeche = eigene ? Color(widget.farbe!) : scheme.primary;
+    // AUDIT 4 (#4): Die AKTIVE Taste (Umschaltung an) war von der
+    // ruhenden nicht zu unterscheiden (dieselbe Fläche, dieselbe
+    // Icon-Farbe). Jetzt ist die aktive Fläche sichtbar aufgehellt
+    // (bzw. abgedunkelt) - der Text darauf bleibt lesbar.
+    final text = _lesbarerText(flaeche);
     return _TastaturFarben(
       hintergrund: scheme.surfaceContainer,
       taste: flaeche,
       aktion: flaeche,
-      aktiv: flaeche,
+      aktiv: Color.lerp(flaeche, text, 0.22)!,
       // DER KONTRAST: Auf einer dunklen Fläche braucht es einen hellen
       // Text und umgekehrt. Das rechnet die Helligkeit der Fläche -
       // geraten wäre hier ein Fehler, den der Nutzer sieht.
-      text: _lesbarerText(flaeche),
-      aktivText: _lesbarerText(flaeche),
+      text: text,
+      aktivText: text,
       enter: flaeche,
-      enterText: _lesbarerText(flaeche),
+      enterText: text,
     );
   }
 
@@ -540,7 +561,7 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
   /// die Regel des Betreibers ist "erst nach Punkt und danach
   /// Leerzeichen".
   void _tippeZeichen(String c) {
-    final text = widget.aktuellerText?.call() ?? '';
+    final text = widget.textVorCursor?.call() ?? '';
     // AUTO-GROSS: erst nach Punkt + Leerzeichen (die Reihenfolge
     // zählt: direkt nach dem Punkt bleibt es noch klein).
     final satzAnfang = text.endsWith('. ');
@@ -569,6 +590,15 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
     padding: const EdgeInsets.symmetric(vertical: 3),
     child: Row(children: children),
   );
+
+  /// Eine leere Spalte zum Ausgleich der Reihenlängen (Audit 4, #12).
+  Widget _leer(int flex) => flex <= 0
+      ? const SizedBox.shrink()
+      : Expanded(flex: flex, child: const SizedBox.shrink());
+
+  /// Die Breiteneinheit, die alle Reihen bekommen (die breiteste gewinnt).
+  static int _zielBreite(List<int> breiten) =>
+      breiten.isEmpty ? 0 : breiten.reduce((a, b) => a > b ? a : b);
 
   Widget _charCap(String c) {
     final alts = _alternativenFuer(c);
@@ -628,7 +658,13 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
         // GLEICHES GEWICHT WIE DIE BUCHSTABEN (02.12.2026): 20 statt
         // 22 Pixel sah neben den 22er-Buchstaben verloren aus.
         size: 22,
-        color: enter ? palette.enterText : palette.text,
+        // AUDIT 4 (#4): die AKTIVE Taste (Umschaltung an) zeigt ihren
+        // Zustand auch in der Icon-Farbe - vorher war sie unverändert.
+        color: enter
+            ? palette.enterText
+            : active
+            ? palette.aktivText
+            : palette.text,
       ),
     );
   }
@@ -669,10 +705,11 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
   /// Der Griff über der Tastatur (0.11.0).
   ///
   /// Der Wunsch des Betreibers: "ziehbar, mehr Bildschirmplatz". Hoch-
-  /// oder runterziehen ändert die Tastenhöhe (32 bis 64 Pixel),
-  /// doppelt tippen setzt zurück auf den Standard. Der Zug wird beim
-  /// Loslassen gespeichert - die Tastatur selbst bleibt privat, es
-  /// verlässt nur die Zahl den Bildschirm, kein Text.
+  /// oder runterziehen ändert die Tastenhöhe (44 bis 64 Pixel - die
+  /// Untergrenze liegt bei [minTasteHoehe]), doppelt tippen setzt
+  /// zurück auf den Standard. Der Zug wird beim Loslassen gespeichert
+  /// - die Tastatur selbst bleibt privat, es verlässt nur die Zahl den
+  /// Bildschirm, kein Text.
   ///
   /// 0.11.0 sitzt rechts daneben der Ausblenden-Knopf - in der
   /// Fußzeile war kein Platz mehr, dort steht jetzt die mittige
@@ -754,10 +791,20 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
       // standen Buchstaben UND Zeichen untereinander (sechs Reihen) -
       // das war der "nicht korrekte" Aufbau.
       final zeilen = belegung.zeichen;
+      // AUSGLEICH (Audit 4, #12): jede Reihe bekommt dieselbe
+      // Breiteneinheit - vorher hatten die Reihen verschiedene
+      // Flex-Summen, die Zeichentasten der letzten Reihe waren breiter
+      // als oben und die Kanten fluchteten nicht.
+      final ziel = _zielBreite(<int>[
+        for (var i = 0; i < zeilen.length; i++)
+          zeilen[i].length + (i == zeilen.length - 1 ? 2 : 0),
+      ]);
       for (var i = 0; i < zeilen.length; i++) {
         final letzte = i == zeilen.length - 1;
+        final rest = ziel - (zeilen[i].length + (letzte ? 2 : 0));
         rows.add(
           _row(<Widget>[
+            _leer(rest ~/ 2),
             for (final z in zeilen[i]) _charCap(z),
             // Das Löschen sitzt am rechten Rand der letzten Reihe -
             // wie bei der Systemtastatur. BREITER (08.12.2026,
@@ -770,6 +817,7 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
                 repeat: true,
                 flex: 2,
               ),
+            _leer(rest - rest ~/ 2),
           ]),
         );
       }
@@ -782,10 +830,21 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
       final buchstaben = _upperCase
           ? _grossZeilen(belegung.buchstaben)
           : belegung.buchstaben;
+      // AUSGLEICH (Audit 4, #12): wie oben - alle Reihen bekommen
+      // dieselbe Breiteneinheit, damit die Tasten überall gleich breit
+      // sind und die Kanten fluchten. Die letzte Reihe trägt Umschaltung
+      // (2) und Löschen (2).
+      final ziel = _zielBreite(<int>[
+        for (var i = 0; i < buchstaben.length; i++)
+          buchstaben[i].length + (i == buchstaben.length - 1 ? 4 : 0),
+      ]);
       for (var i = 0; i < buchstaben.length; i++) {
-        if (i == buchstaben.length - 1) {
+        final letzte = i == buchstaben.length - 1;
+        final rest = ziel - (buchstaben[i].length + (letzte ? 4 : 0));
+        if (letzte) {
           rows.add(
             _row(<Widget>[
+              _leer(rest ~/ 2),
               _actionCap(
                 icon: Icons.arrow_upward,
                 label: L10n.t(context, 'keyboard.shift'),
@@ -801,10 +860,17 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
                 repeat: true,
                 flex: 2,
               ),
+              _leer(rest - rest ~/ 2),
             ]),
           );
         } else {
-          rows.add(_row(<Widget>[for (final z in buchstaben[i]) _charCap(z)]));
+          rows.add(
+            _row(<Widget>[
+              _leer(rest ~/ 2),
+              for (final z in buchstaben[i]) _charCap(z),
+              _leer(rest - rest ~/ 2),
+            ]),
+          );
         }
       }
     }
@@ -835,7 +901,18 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
             _emoji ? 'keyboard.letters' : 'keyboard.emoji',
           ),
           active: _emoji,
-          onTap: () => setState(() => _emoji = !_emoji),
+          // AUDIT 4 (#10): zurück geht es zu den BUCHSTABEN - das sagt
+          // die Taste ("Buchstaben") und so bleibt die Zifferntaste
+          // stimmig. Vorher landete, wer von der Zeichenebene in die
+          // Emoji-Auswahl ging, wieder auf der Zeichenebene.
+          onTap: () => setState(() {
+            _emoji = !_emoji;
+            if (!_emoji) _symbols = false;
+          }),
+          // AUDIT 4 (#5): auf der Emoji-Seite ist die Taste breiter -
+          // das hält die Leertaste mittig, wenn rechts die Löschtaste
+          // dazukommt.
+          flex: _emoji ? 2 : 1,
         ),
         // Komma und Punkt rahmen die Leertaste - mit Langdruck auf den
         // Punkt kommen Auslassungspunkt und Aufzählungszeichen.
@@ -853,6 +930,17 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
           child: const SizedBox.shrink(),
         ),
         _charCap('.'),
+        // AUDIT 4 (#5): die Emoji-Seite hatte KEINE Löschtaste -
+        // falsch getippte Emoji ließen sich nur über den Seitenwechsel
+        // löschen. Die Systemtastatur zeigt die Löschtaste auch in der
+        // Emoji-Auswahl.
+        if (_emoji)
+          _actionCap(
+            icon: Icons.backspace_outlined,
+            label: L10n.t(context, 'keyboard.backspace'),
+            onTap: widget.onBackspace,
+            repeat: true,
+          ),
         if (widget.onPaste != null)
           _actionCap(
             icon: Icons.content_paste_outlined,
@@ -871,15 +959,23 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
       ]),
     );
 
-    return Material(
-      color: _farben(context).hintergrund,
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(4, 4, 4, 4),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [_griff(context), ...rows],
+    // AUDIT 4 (#2): Große Systemschrift skalierte die Beschriftungen
+    // der Tasten über ihre Fläche (fontSize 24 in 46 Pixel Höhe), die
+    // Tastenhöhen selbst wuchsen nicht - die Labels wurden abgeschnitten.
+    // Die Tastatur bleibt deshalb bei 1,3 stehen: lesbar, aber nie
+    // überlaufend (Emoji-Kacheln und Popup ebenso).
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.3,
+      child: Material(
+        color: _farben(context).hintergrund,
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(4, 4, 4, 4),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [_griff(context), ...rows],
+            ),
           ),
         ),
       ),

@@ -20,16 +20,27 @@ import 'package:flutter/services.dart' show MissingPluginException;
 import 'package:llama_flutter_android/llama_flutter_android.dart';
 
 import 'package:thestia/services/sanctuary/sanctuary_engine.dart';
+import 'package:thestia/services/server/crash_journal.dart';
 
 /// Die Engine auf llama.cpp.
 class SanctuaryLlamaEngine implements SanctuaryEngine {
   SanctuaryLlamaEngine({LlamaController? controller, bool? verfuegbar})
     : _controller = controller ?? LlamaController(),
+      _eigenerController = controller == null,
       // ignore: prefer_initializing_formals
       _verfuegbar = verfuegbar;
 
   /// Die Brücke zum nativen Teil.
-  final LlamaController _controller;
+  ///
+  /// NICHT final (Audit 4, N4): dispose() schließt die Streams des
+  /// Controllers dauerhaft - nach dem Entladen braucht die Engine einen
+  /// FRISCHEN Controller, sonst würde jede spätere Fortschrittsmeldung
+  /// auf einen geschlossenen Strom laufen. Bei injizierten Controllern
+  /// (Tests) bleibt derselbe.
+  LlamaController _controller;
+
+  /// Haben wir den Controller selbst erzeugt (dann darf ersetzt werden)?
+  final bool _eigenerController;
 
   /// Die Antwort auf "läuft das hier?" (null = die Plattform prüfen).
   ///
@@ -40,6 +51,19 @@ class SanctuaryLlamaEngine implements SanctuaryEngine {
 
   /// Läuft die Engine gerade? (dann darf kein zweites Modell laden)
   bool _laeuft = false;
+
+  /// Das gerade GELADENE Modell (Audit 4, K1).
+  ///
+  /// Ohne diesen Merker war ein Modellwechsel ein stiller No-Op: die
+  /// zweite laden()-Anfrage kehrte ab, und die "Reflexion" lief weiter
+  /// mit dem ALTEN Modell - ohne dass jemandes merkte.
+  String? _geladenerPfad;
+
+  /// Der laufende Ladevorgang (Audit 4, K3).
+  ///
+  /// Zwei gleichzeitige loadModel-Aufrufe werfen im Controller
+  /// 'Already loading' - die Aufrufe werden deshalb serialisiert.
+  Future<void>? _laedtgerade;
 
   @override
   bool get verfuegbar {
@@ -57,9 +81,47 @@ class SanctuaryLlamaEngine implements SanctuaryEngine {
     required int threads,
     required int kontext,
     int? groesseBytes,
+  }) {
+    // K3: Ladevorgänge serialisieren. Zwei gleichzeitige
+    // loadModel-Aufrufe werfen im Controller 'Already loading' - und
+    // dieser Fehler landete als "Speicher voll" beim Nutzer (falsch
+    // und irreführend).
+    final vorher = _laedtgerade;
+    final lauf = Future<void>(() async {
+      if (vorher != null) {
+        try {
+          await vorher;
+        } catch (_) {
+          // Der Fehler des vorigen Laufs interessiert nicht - dieser
+          // Lauf lädt jetzt.
+        }
+      }
+      await _laden(
+        pfad,
+        threads: threads,
+        kontext: kontext,
+        groesseBytes: groesseBytes,
+      );
+    });
+    _laedtgerade = lauf;
+    return lauf;
+  }
+
+  Future<void> _laden(
+    String pfad, {
+    required int threads,
+    required int kontext,
+    int? groesseBytes,
   }) async {
     if (!verfuegbar) throw SanctuaryEngineFehler.keineBibliothek;
-    if (_laeuft) return;
+    // K1: dasselbe Modell bleibt geladen (schneller Weg).
+    if (_laeuft && _geladenerPfad == pfad) return;
+    // K1: ein ANDERES Modell? Erst das alte freigeben - sonst wäre der
+    // Wechsel ein stiller No-Op, und die Antwort käme weiter vom alten
+    // Modell, obwohl der Nutzer ein anderes gewählt hat.
+    if (_laeuft) {
+      await aufraeumen();
+    }
     // DER ARBEITSSPEICHER (28.11.2026): Bevor das Modell geladen wird,
     // prüft die Engine den freien RAM. Ein Modell passt nicht in einen
     // RAM, der schon voll ist - der Fehler käme sonst erst mitten im
@@ -83,6 +145,7 @@ class SanctuaryLlamaEngine implements SanctuaryEngine {
         contextSize: kontext,
       );
       _laeuft = true;
+      _geladenerPfad = pfad;
     } on MissingPluginException {
       // DER FALL: Die Bibliothek fehlt (ein 32-Bit-Gerät oder ein
       // Build ohne den nativen Teil).
@@ -94,6 +157,20 @@ class SanctuaryLlamaEngine implements SanctuaryEngine {
       // ungehandelt durchgerutscht.
       if (fehler is MissingPluginException) {
         throw SanctuaryEngineFehler.keineBibliothek;
+      }
+      // AUDIT 4 (M4): die URSACHE war bisher weg - kaputte Datei,
+      // falsches Format und "Already loading" hießen alle "Vielleicht
+      // ist der Speicher zu voll". Der Nutzer sieht weiter die ruhige
+      // Meldung, aber die echte Ursache landet im CrashJournal.
+      try {
+        unawaited(
+          CrashJournal.capture(
+            'sanctuary.laden fehlgeschlagen ($pfad): $fehler',
+            StackTrace.current,
+          ),
+        );
+      } catch (_) {
+        // Der Fehlerkanal darf selbst nichts auslösen.
       }
       throw SanctuaryEngineFehler.ladenFehlgeschlagen;
     }
@@ -138,11 +215,32 @@ class SanctuaryLlamaEngine implements SanctuaryEngine {
   }
 
   @override
+  Future<void> stopp() async {
+    // K2: Die NATIVE Erzeugung anhalten - ohne das läuft llama.cpp bis
+    // maxTokens weiter (CPU/Akku), und ein neuer Start meldet
+    // "Already generating". Wie das Aufräumen darf das Anhalten nie
+    // einen Fehler werfen.
+    try {
+      await _controller.stop();
+    } catch (_) {
+      // Absichtlich verschluckt: Stoppen ist ein Sauber-Machen.
+    }
+  }
+
+  @override
   Future<void> aufraeumen() async {
+    _geladenerPfad = null;
     if (!_laeuft) return;
     _laeuft = false;
+    final alt = _controller;
+    // N4: dispose() schließt die Streams des Controllers dauerhaft -
+    // ein SELBST erzeugter Controller wird ersetzt, sonst würde jede
+    // spätere Fortschrittsmeldung auf einen geschlossenen Strom laufen.
+    if (_eigenerController) {
+      _controller = LlamaController();
+    }
     try {
-      await _controller.dispose();
+      await alt.dispose();
     } on Exception {
       // DER WEG: Das Aufräumen darf nie einen Fehler werfen - der
       // Speicher wird beim Beenden des Bildschirms ohnehin freigegeben.

@@ -182,13 +182,23 @@ class SanctuaryKatalog {
   /// dem Repository). Bei zwei ähnlichen Namen ("spark25" und
   /// "spark25gross") gewinnt der LÄNGERE - sonst würde das kleine Modell
   /// immer zum großen passen.
+  ///
+  /// AUDIT 4 (M1): Beide Seiten werden NORMALISIERT (Bindestriche,
+  /// Punkte, Unterstriche raus). Echte Dateinamen tragen Trennzeichen
+  /// ("gemma-4-e2b-q4_k_m.gguf"), die Katalog-IDs nicht ("gemma4e2b") -
+  /// der reine contains-Vergleich erkannte damit JEDE echte Datei
+  /// nicht und warnte fälschlich vor einem "Fremdmodell".
   static SanctuaryEmpfehlung? passendZu(String dateiname) {
-    final kurz = dateiname.toLowerCase();
+    final kurz = _normalisiert(dateiname);
     SanctuaryEmpfehlung? best;
     for (final e in alle) {
-      if (!kurz.contains(e.id.toLowerCase())) continue;
+      if (!kurz.contains(_normalisiert(e.id))) continue;
       if (best == null || e.id.length > best.id.length) best = e;
     }
     return best;
   }
+
+  /// Ein Name ohne Trennzeichen (für den Vergleich).
+  static String _normalisiert(String name) =>
+      name.toLowerCase().replaceAll(RegExp(r'[-_.\s]'), '');
 }

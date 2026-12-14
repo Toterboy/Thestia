@@ -3,7 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:thestia/l10n/app_strings.dart';
 import 'package:thestia/models/settings/nachricht_ueberdenken.dart';
+import 'package:thestia/models/settings/tastatur_einstellungen.dart';
 import 'package:thestia/providers/settings/settings_provider.dart';
+import 'package:thestia/widgets/chat/secure_composer.dart';
+import 'package:thestia/widgets/chat/secure_keyboard.dart';
 
 /// Der Dialog "Nachricht überdenken" (NUTZERWUNSCH 26.11.2026).
 ///
@@ -11,20 +14,32 @@ import 'package:thestia/providers/settings/settings_provider.dart';
 /// Dialog zeigt die Nachricht und fragt, wie er sie selbst versteht.
 /// Erst wenn er seine Deutung eintippt, wird der Senden-Knopf aktiv.
 ///
+/// DIE DEUTUNG WIRD MIT DER EIGENEN TASTATUR GETIPPT (Audit 4, #6):
+/// der Dialog sitzt mitten im Senden einer Chat-Nachricht - dort
+/// verspricht die App: "Die Tastatur deines Handys sieht keinen
+/// einzigen Buchstaben." Das Feld steht deshalb auf readOnly (keine
+/// Eingabeverbindung zur Systemtastatur), und die Zeichen kommen aus
+/// [SecureKeyboard]. Die alte Anmerkung "wie überall sonst in der App"
+/// war dabei falsch - die Systemtastatur sah hier die ganze Deutung.
+///
 /// DIE DEUTUNG BLEIBT LOKAL: Sie wird nirgends gespeichert und nirgends
 /// gesendet - sie ist ein Spiegel, kein Bericht.
-class NachrichtPruefDialog extends StatefulWidget {
+class NachrichtPruefDialog extends ConsumerStatefulWidget {
   const NachrichtPruefDialog({required this.text, super.key});
 
   /// Die Nachricht, die geprüft wird.
   final String text;
 
   @override
-  State<NachrichtPruefDialog> createState() => _NachrichtPruefDialogState();
+  ConsumerState<NachrichtPruefDialog> createState() =>
+      _NachrichtPruefDialogState();
 }
 
-class _NachrichtPruefDialogState extends State<NachrichtPruefDialog> {
+class _NachrichtPruefDialogState extends ConsumerState<NachrichtPruefDialog> {
   final TextEditingController _feld = TextEditingController();
+
+  /// Ist die eigene Tastatur sichtbar?
+  bool _tastaturOffen = true;
 
   @override
   void dispose() {
@@ -34,6 +49,14 @@ class _NachrichtPruefDialogState extends State<NachrichtPruefDialog> {
 
   @override
   Widget build(BuildContext context) {
+    // DIE EINSTELLUNGEN DER TASTATUR (0.11.0): wie im Composer holt
+    // sich der Dialog die Werte selbst - so kann keine Stelle sie
+    // vergessen.
+    final settings = ref.watch(settingsProvider);
+    final layout = TastaturBelegungWert.ausWert(settings.tastaturBelegung);
+    final stil = TastaturStilWert.ausWert(settings.tastaturStil);
+    final farbe = settings.tastaturFarbe;
+
     return AlertDialog(
       // scrollable: Bei großer Systemschrift ist der Dialog (Text +
       // Feld + Knöpfe) höher als der Bildschirm. Ohne Scrollview läuft
@@ -71,12 +94,16 @@ class _NachrichtPruefDialogState extends State<NachrichtPruefDialog> {
               maxLines: 3,
               minLines: 1,
               autofocus: true,
-              onChanged: (_) => setState(() {}),
-              // Datenschutz (06.12.2026): Die Tastatur soll aus dieser
-              // Eingabe nichts lernen - wie überall sonst in der App.
+              // DIE EIGENE TASTATUR (Audit 4, #6): readOnly - bei einem
+              // solchen Feld entsteht keine Eingabeverbindung, die
+              // Systemtastatur wird gar nicht erst geöffnet. Getippt
+              // wird mit [SecureKeyboard] unten.
+              readOnly: true,
+              keyboardType: TextInputType.none,
               enableIMEPersonalizedLearning: false,
               enableSuggestions: false,
               autocorrect: false,
+              onTap: () => setState(() => _tastaturOffen = true),
               decoration: InputDecoration(
                 hintText: L10n.t(context, 'chat.nachrichtPruefFeld'),
                 border: const OutlineInputBorder(),
@@ -86,6 +113,39 @@ class _NachrichtPruefDialogState extends State<NachrichtPruefDialog> {
             Text(
               L10n.t(context, 'chat.nachrichtPruefHinweis'),
               style: const TextStyle(fontSize: 12),
+            ),
+            // DIE EIGENE TASTATUR (Audit 4, #6): dieselbe wie im Chat -
+            // gleiche Einstellungen, gleiche Wege (TextfeldEingabe).
+            AnimatedSize(
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOutCubic,
+              alignment: Alignment.bottomCenter,
+              child: _tastaturOffen
+                  ? SecureKeyboard(
+                      layout: layout,
+                      stil: stil,
+                      farbe: farbe,
+                      hoehe:
+                          (settings.tastaturHoehe ??
+                                  SecureKeyboard.standardTasteHoehe)
+                              .toDouble(),
+                      textVorCursor: () {
+                        final wert = _feld.value;
+                        final ende =
+                            wert.selection.isValid && wert.selection.start >= 0
+                            ? wert.selection.start
+                            : wert.text.length;
+                        return wert.text.substring(0, ende);
+                      },
+                      onCharacter: (c) =>
+                          setState(() => TextfeldEingabe.fuegeEin(_feld, c)),
+                      onBackspace: () =>
+                          setState(() => TextfeldEingabe.loesche(_feld)),
+                      onEnter: () =>
+                          setState(() => TextfeldEingabe.fuegeEin(_feld, '\n')),
+                      onHide: () => setState(() => _tastaturOffen = false),
+                    )
+                  : const SizedBox.shrink(),
             ),
           ],
         ),

@@ -175,6 +175,23 @@ extension _DatingHourP2p on _DatingHourChatScreenState {
     final text = _messageController.text.trim();
     if (text.isEmpty || _session == null) return;
 
+    // SECURITY-AUDIT (B1): Länge VOR dem Senden prüfen - wie im 1:1-Chat.
+    // Die eigene Tastatur (und die Hardwaretastatur) umgehen die
+    // maxLength-Bremse des Feldes; ohne diese Prüfung verschlucken
+    // Kanal und Server zu lange Nachrichten still - der Absender sah
+    // "gesendet", der Partner nie etwas (B1).
+    if (text.length > AppConstants.maxMessageLength) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(L10n.t(context, 'chat.messageTooLong')),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+      return;
+    }
+
     // IDs ZUERST prüfen (Fix: _currentUserId!-Crash bei fehlender Session
     // + Ghost-Bubble mit receiverId '' bei fehlendem Peer).
     final myId = _currentUserId;

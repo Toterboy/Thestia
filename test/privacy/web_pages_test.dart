@@ -437,7 +437,7 @@ void main() {
       expect(h, contains('Thestia'));
       // NUTZERWUNSCH (14.12.2026): kein Personenname auf der Eltern-
       // Seite - er erschien dadurch direkt im Suchergebnis. Rechtlich
-      // ist er hier nicht noetig (nur das Impressum braucht ihn).
+      // ist er hier nicht nötig (nur das Impressum braucht ihn).
       expect(
         h,
         isNot(contains('Thoralf Illg')),

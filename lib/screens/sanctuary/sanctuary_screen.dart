@@ -10,9 +10,11 @@
 //   * die importierten Modelle und der Import-Knopf,
 //   * der Katalog der empfohlenen Modelle (die App lädt nichts selbst).
 //
-// WAS NOCH FEHLT: die Inferenz selbst (llama.cpp über FFI - die
-// native Abhängigkeit ist noch nicht im Haus). Der Screen sagt das
-// offen, statt eine Antwort vorzutäuschen.
+// STAND (0.11.0): die Inferenz läuft - llama.cpp über den lokalen
+// Fork (third_party/llama_flutter_android), geladen wird nur, was der
+// Nutzer selbst importiert hat. Der Rest des Screens bleibt wie er ist.
+import 'dart:async';
+
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -100,13 +102,26 @@ class _SanctuaryScreenState extends ConsumerState<SanctuaryScreen> {
     // angestoßen und nicht erst beim Senden - die Hilfe soll da sein,
     // solange jemand schreibt.
     _feld.addListener(_pruefe);
+    // AUDIT 4 (H1): gemerkt für das Aufräumen beim Verlassen. ref.read
+    // DARF im dispose nicht mehr benutzt werden (Riverpod 2.6: "Cannot
+    // use ref after the widget was disposed") - der Notifier selbst
+    // lebt im Container weiter und ist hier erreichbar.
+    _inferenz = ref.read(sanctuaryInferenzProvider.notifier);
   }
+
+  /// Der Inferenz-Notifier (für das Aufräumen beim Verlassen).
+  late final SanctuaryInferenzNotifier _inferenz;
 
   @override
   void dispose() {
     _feld
       ..removeListener(_pruefe)
       ..dispose();
+    // AUDIT 4 (H1): ein geladenes Modell belegt 1-3 GB RAM. Der
+    // Bildschirm gibt ihn hier frei - vorher blieb er für die Lebenszeit
+    // der App im Speicher (der Provider ist nicht autoDispose). OHNE
+    // Zustands-Schreiben: beim Weggehen ist das Element schon abgebaut.
+    unawaited(_inferenz.modellFreigeben());
     super.dispose();
   }
 
@@ -143,6 +158,12 @@ class _SanctuaryScreenState extends ConsumerState<SanctuaryScreen> {
   /// Löscht ein Modell.
   Future<void> _loeschen(SanctuaryModell modell) async {
     await ref.read(sanctuaryModelleProvider.notifier).loeschen(modell.pfad);
+    // AUDIT 4 (H2): die Auswahl darf nicht auf eine gelöschte Datei
+    // zeigen - sonst startet die Reflexion mit einem Pfad ins Nichts
+    // (die Meldung "Speicher voll" war dann falsch).
+    if (_gewaehltesModell?.pfad == modell.pfad && mounted) {
+      setState(() => _gewaehltesModell = null);
+    }
   }
 
   /// Startet die Reflexion (das Modell antwortet).
@@ -172,8 +193,16 @@ class _SanctuaryScreenState extends ConsumerState<SanctuaryScreen> {
 
   /// Das Modell, mit dem reflektiert wird (das neueste, solange der
   /// Nutzer keines auswählt).
+  ///
+  /// AUDIT 4 (H2): eine Auswahl, die es nicht mehr gibt (gelöscht),
+  /// wird ignoriert - sonst hieß es weiter "Für diese Reflexion: X"
+  /// und der Start lief gegen eine gelöschte Datei.
   SanctuaryModell? _modellFuer(List<SanctuaryModell> modelle) {
-    return _gewaehltesModell ?? (modelle.isEmpty ? null : modelle.first);
+    final gewaehlt = _gewaehltesModell;
+    if (gewaehlt != null && modelle.any((m) => m.pfad == gewaehlt.pfad)) {
+      return gewaehlt;
+    }
+    return modelle.isEmpty ? null : modelle.first;
   }
 
   /// Bricht die laufende Reflexion ab.
@@ -416,10 +445,15 @@ class _SanctuaryScreenState extends ConsumerState<SanctuaryScreen> {
               titel: L10n.t(context, 'sanctuary.stufe2'),
             ),
             const SizedBox(height: 24),
-            Text(
-              L10n.t(context, 'sanctuary.inferenzOffen'),
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
+            // AUDIT 4 (M7): dieser Hinweis ("Die Antworten kommen,
+            // sobald auf diesem Gerät ein Modell läuft") stand bisher
+            // IMMER da - auch direkt unter einer fertigen Antwort.
+            // Er gilt nur, solange kein Modell da ist.
+            if (modelle.isEmpty)
+              Text(
+                L10n.t(context, 'sanctuary.inferenzOffen'),
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
             const SizedBox(height: 24),
           ],
         ],

@@ -195,15 +195,27 @@ class SanctuaryModellService {
 
     final ordner = await _verzeichnis();
     final ziel = File('${ordner.path}/${_dateiname(quelle.path)}');
+    // AUDIT 4 (H3): erst in eine Zwischen-Datei kopieren, dann
+    // umbenennen. Scheitert der Kopiervorgang (z. B. "Speicher voll"),
+    // blieb bisher eine HALB kopierte Datei zurück - sie wurde als
+    // Modell gelistet und scheiterte beim Laden mit einer kryptischen
+    // Meldung. rename im selben Ordner ist atomar.
+    final zwischen = File('${ziel.path}.tmp');
     final kopiert = await bestEffortOr<bool>(
       'sanctuary.import kopieren',
       () async {
-        await quelle.copy(ziel.path);
+        await quelle.copy(zwischen.path);
+        await zwischen.rename(ziel.path);
         return true;
       },
       false,
     );
     if (!kopiert) {
+      // Der Rest der halben Datei darf nicht liegenbleiben.
+      await bestEffort(
+        'sanctuary.import Rest entfernen',
+        () => zwischen.delete(),
+      );
       return const SanctuaryImportErgebnis.fehler(
         SanctuaryImportFehler.kopierenFehlgeschlagen,
       );

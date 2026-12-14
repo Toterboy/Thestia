@@ -54,6 +54,13 @@ abstract class SanctuaryEngine {
     double temperatur = 0.7,
   });
 
+  /// Hält die laufende Erzeugung AN (ohne das Modell zu entladen).
+  ///
+  /// AUDIT 4 (K2): "Abbrechen" muss auch die NATIVE Erzeugung stoppen -
+  /// sonst dekodiert llama.cpp bis maxTokens weiter (CPU/Akku) und ein
+  /// neuer Start meldet "Already generating".
+  Future<void> stopp();
+
   /// Gibt den Speicher wieder frei (das Modell aus dem RAM).
   Future<void> aufraeumen();
 }

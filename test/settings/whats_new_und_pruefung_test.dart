@@ -13,24 +13,67 @@
 //   * nach dem Update auf Build 77 stehen die v0.11-Punkte VORN und
 //     die alten Punkte kommen nicht mehr dran (die Liste ist voll).
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:thestia/l10n/app_strings.dart';
 import 'package:thestia/services/server/whats_new_service.dart';
+import 'package:thestia/services/storage/local_storage.dart';
 import 'package:thestia/widgets/chat/nachricht_ueberdenken.dart';
+
+import '../support/eigene_tastatur_tippen.dart';
+
+/// Der schnelle Zwischenspeicher (der Dialog fragt die Tastatur-
+/// Einstellungen ab).
+class _Speicher implements LocalStorage {
+  final Map<String, String> _daten = <String, String>{};
+
+  @override
+  Future<void> saveString(String key, String value) async =>
+      _daten[key] = value;
+
+  @override
+  Future<String?> getString(String key) async => _daten[key];
+
+  @override
+  Future<void> saveBool(String key, bool value) async =>
+      _daten[key] = value.toString();
+
+  @override
+  Future<bool?> getBool(String key) async =>
+      _daten[key] == null ? null : _daten[key] == 'true';
+
+  @override
+  Future<void> remove(String key) async => _daten.remove(key);
+
+  @override
+  Future<void> saveInt(String key, int value) async =>
+      _daten[key] = value.toString();
+
+  @override
+  Future<int?> getInt(String key) async =>
+      _daten[key] == null ? null : int.tryParse(_daten[key]!);
+}
 
 void main() {
   group('Der Dialog "Nachricht überdenken"', () {
     /// Zeigt den Dialog über den Weg der App.
     Future<void> zeigeDialog(WidgetTester tester) async {
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: Builder(
-              builder: (context) => ElevatedButton(
-                onPressed: () =>
-                    frageNachrichtNach(context, text: 'Das ist der Text.'),
-                child: const Text('auf'),
+        // ProviderScope: der Dialog tippt mit der EIGENEN Tastatur und
+        // holt deren Einstellungen selbst (Audit 4, #6).
+        ProviderScope(
+          overrides: <Override>[
+            localStorageProvider.overrideWithValue(_Speicher()),
+          ],
+          child: MaterialApp(
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => ElevatedButton(
+                  onPressed: () =>
+                      frageNachrichtNach(context, text: 'Das ist der Text.'),
+                  child: const Text('auf'),
+                ),
               ),
             ),
           ),
@@ -69,7 +112,13 @@ void main() {
     ) async {
       await zeigeDialog(tester);
 
-      await tester.enterText(find.byType(TextField), 'Ich klinge grantig.');
+      // Getippt wird über die EIGENE Tastatur des Dialogs (Audit 4,
+      // #6) - readOnly-Felder lassen kein enterText zu.
+      await tippeMitEigenerTastatur(
+        tester,
+        find.byType(NachrichtPruefDialog),
+        'grantig',
+      );
       await tester.pump();
       final senden = tester.widget<FilledButton>(
         find.widgetWithText(

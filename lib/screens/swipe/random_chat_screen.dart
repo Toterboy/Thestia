@@ -22,6 +22,7 @@ import 'package:thestia/services/auth/supabase_service.dart';
 import 'package:thestia/widgets/chat/chat_bubbles.dart';
 import 'package:thestia/widgets/chat/secure_composer.dart';
 import 'package:thestia/l10n/app_strings.dart';
+import 'package:thestia/utils/common/constants.dart';
 import 'package:thestia/utils/common/best_effort.dart';
 
 part 'parts/zufallchataktionen.dart';

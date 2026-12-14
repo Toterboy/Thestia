@@ -37,7 +37,7 @@ void main() {
         layout: TastaturBelegung.deutsch,
         onCharacter: (c) => zeichen.add(c),
         onBackspace: () {},
-        aktuellerText: text ?? () => stand,
+        textVorCursor: text ?? () => stand,
       ),
     ),
   );

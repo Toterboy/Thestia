@@ -26,6 +26,86 @@ import 'package:thestia/widgets/chat/secure_keyboard.dart';
 ///   eingefügt. Auch dabei läuft nichts über die Systemtastatur.
 /// * **Einfügen** aus der Zwischenablage gibt es als eigene Taste -
 ///   mit `readOnly` wäre es sonst deaktiviert.
+/// Text-Eingaben für Felder mit eigener Tastatur.
+///
+/// DER WEG: Die Logik (Cursor, Auswahl, Grapheme, Längenbremse) lebt
+/// an EINER Stelle - der Composer und die Dialoge benutzen dieselben
+/// Wege. Eine Kopie wäre irgendwann eine zweite, leicht andere Logik
+/// (und die Längenbremse B1 müsste doppelt gepflegt werden).
+class TextfeldEingabe {
+  TextfeldEingabe._();
+
+  /// Fügt [text] an der Cursor-Position ein (ersetzt eine Auswahl).
+  ///
+  /// SECURITY-AUDIT (B1): hart auf [AppConstants.maxMessageLength]
+  /// begrenzt. Die maxLength-Bremse des Feldes greift nur bei Eingaben
+  /// über die System-Verbindung - hier wird controller.value direkt
+  /// gesetzt. Ohne diese Grenze wurde die Nachricht zu lang, der
+  /// Versand scheiterte still (B1: "Absender sah 'gesendet', der
+  /// Partner nie etwas").
+  static void fuegeEin(TextEditingController ziel, String text) {
+    final value = ziel.value;
+    var start = value.selection.start;
+    var end = value.selection.end;
+    if (!value.selection.isValid || start < 0 || end < 0) {
+      // Kein Cursor (z. B. direkt nach `clear()`) - dann wird angehängt.
+      start = value.text.length;
+      end = value.text.length;
+    }
+    if (start > end) {
+      final tausch = start;
+      start = end;
+      end = tausch;
+    }
+    var neu = text;
+    final erlaubt =
+        AppConstants.maxMessageLength - (value.text.length - (end - start));
+    if (erlaubt <= 0) return;
+    if (neu.length > erlaubt) {
+      // Graphem-sicher kürzen: ein Schnitt mitten durch ein Emoji
+      // hinterließe eine Surrogate-Hälfte (wie B4).
+      final rest = StringBuffer();
+      for (final zeichen in neu.characters) {
+        if (rest.length + zeichen.length > erlaubt) break;
+        rest.write(zeichen);
+      }
+      if (rest.isEmpty) return;
+      neu = rest.toString();
+    }
+    ziel.value = value.copyWith(
+      text: value.text.replaceRange(start, end, neu),
+      selection: TextSelection.collapsed(offset: start + neu.length),
+      composing: TextRange.empty,
+    );
+  }
+
+  /// Das Zeichen vor dem Cursor löschen.
+  ///
+  /// QUALITÄTS-BOGEN (08.12.2026, B4): ein Emoji besteht aus zwei
+  /// UTF-16-Einheiten - "minus 1" hinterließe eine Surrogate-Hälfte.
+  /// Wie bei der Systemtastatur wird ein ganzes Graphem gelöscht.
+  static void loesche(TextEditingController ziel) {
+    final value = ziel.value;
+    if (value.text.isEmpty) return;
+    var start = value.selection.start;
+    var end = value.selection.end;
+    if (!value.selection.isValid || start < 0 || end < 0) {
+      start = value.text.length - value.text.characters.last.length;
+      end = value.text.length;
+    }
+    if (start == end) {
+      if (start == 0) return;
+      final davor = value.text.substring(0, start);
+      start -= davor.isEmpty ? 1 : davor.characters.last.length;
+    }
+    ziel.value = value.copyWith(
+      text: value.text.replaceRange(start, end, ''),
+      selection: TextSelection.collapsed(offset: start),
+      composing: TextRange.empty,
+    );
+  }
+}
+
 class SecureComposer extends ConsumerStatefulWidget {
   const SecureComposer({
     required this.controller,
@@ -142,52 +222,15 @@ class _SecureComposerState extends ConsumerState<SecureComposer> {
   }
 
   /// Zeichen an der Cursor-Position einfügen (ersetzt eine Auswahl).
+  ///
+  /// Die Logik liegt in [TextfeldEingabe] - geteilt mit den Dialogen.
   void _insert(String text) {
-    final value = widget.controller.value;
-    var start = value.selection.start;
-    var end = value.selection.end;
-    if (!value.selection.isValid || start < 0 || end < 0) {
-      // Kein Cursor (z. B. direkt nach `clear()`) - dann wird angehängt.
-      start = value.text.length;
-      end = value.text.length;
-    }
-    if (start > end) {
-      final tausch = start;
-      start = end;
-      end = tausch;
-    }
-    widget.controller.value = value.copyWith(
-      text: value.text.replaceRange(start, end, text),
-      selection: TextSelection.collapsed(offset: start + text.length),
-      composing: TextRange.empty,
-    );
+    TextfeldEingabe.fuegeEin(widget.controller, text);
   }
 
   /// Das Zeichen vor dem Cursor löschen.
   void _backspace() {
-    final value = widget.controller.value;
-    if (value.text.isEmpty) return;
-    var start = value.selection.start;
-    var end = value.selection.end;
-    if (!value.selection.isValid || start < 0 || end < 0) {
-      start = value.text.length - value.text.characters.last.length;
-      end = value.text.length;
-    }
-    if (start == end) {
-      if (start == 0) return;
-      // QUALITÄTS-BOGEN (08.12.2026, B4): Ein Emoji besteht aus zwei
-      // UTF-16-Einheiten - "minus 1" hinterließ eine Surrogate-Hälfte
-      // (das Feld zeigt "?", beim Senden wird daraus U+FFFD). Wie bei
-      // der Systemtastatur wird ein ganzes Graphem gelöscht - damit
-      // bleiben auch ZWJ-Familien und Flaggen heil.
-      final davor = value.text.substring(0, start);
-      start -= davor.isEmpty ? 1 : davor.characters.last.length;
-    }
-    widget.controller.value = value.copyWith(
-      text: value.text.replaceRange(start, end, ''),
-      selection: TextSelection.collapsed(offset: start),
-      composing: TextRange.empty,
-    );
+    TextfeldEingabe.loesche(widget.controller);
   }
 
   /// Text aus der Zwischenablage einfügen.
@@ -392,9 +435,17 @@ class _SecureComposerState extends ConsumerState<SecureComposer> {
                   onResize: (h) => ref
                       .read(settingsProvider.notifier)
                       .setTastaturHoehe(h.round()),
-                  // Die Großschreibung kennt den Textstand (für "am
-                  // Anfang und nach Punkt + Leerzeichen groß").
-                  aktuellerText: () => widget.controller.text,
+                  // Die Großschreibung kennt den Textstand VOR dem
+                  // Cursor (für "nach Punkt + Leerzeichen groß") -
+                  // Audit 4 (#8): nicht das Textende zählt.
+                  textVorCursor: () {
+                    final value = widget.controller.value;
+                    final ende =
+                        value.selection.isValid && value.selection.start >= 0
+                        ? value.selection.start
+                        : value.text.length;
+                    return value.text.substring(0, ende);
+                  },
                   onCharacter: _insert,
                   onBackspace: _backspace,
                   onEnter: _enter,

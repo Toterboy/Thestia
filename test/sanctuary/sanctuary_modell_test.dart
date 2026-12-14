@@ -94,6 +94,37 @@ void main() {
       expect(SanctuaryKatalog.nachId('gibtesnicht'), isNull);
     });
 
+    test('erkennt echte Dateinamen mit Trennzeichen', () {
+      // AUDIT 4 (M1): echte Dateinamen tragen Bindestriche und Punkte
+      // ("gemma-4-e2b-q4_k_m.gguf"), die Katalog-IDs nicht. Ohne
+      // Normalisierung wurde JEDE echte Datei nicht erkannt und als
+      // "Fremdmodell: ungeprüfte Qualität" gewarnt.
+      expect(
+        SanctuaryKatalog.passendZu('gemma-4-e2b-q4_k_m.gguf')?.id,
+        'gemma4e2b',
+      );
+      expect(SanctuaryKatalog.passendZu('Qwen3.5-Q4_K_M.gguf')?.id, 'qwen35');
+    });
+
+    test('bei zwei passenden Namen gewinnt der längere', () {
+      expect(
+        SanctuaryKatalog.passendZu('spark-2-5-gross-q4.gguf')?.id,
+        'spark25gross',
+        reason: 'Das große Modell darf nicht zum kleinen passen.',
+      );
+      expect(SanctuaryKatalog.passendZu('spark-2-5-q4.gguf')?.id, 'spark25');
+    });
+
+    test('eine unbekannte Datei bleibt fremd', () {
+      expect(
+        SanctuaryKatalog.passendZu('unbekanntes-modell.gguf'),
+        isNull,
+        reason:
+            'Nur echte Empfehlungen dürfen als geprüft gelten - sonst '
+            'verschwindet die Warnung vor Fremdmodellen.',
+      );
+    });
+
     test('nennt die Größe je Quantisierung', () {
       final empfehlung = SanctuaryKatalog.alle.first;
       final groessen = empfehlung.quantisierungenGroessen;

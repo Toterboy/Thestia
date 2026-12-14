@@ -140,9 +140,9 @@ void main() {
     ) async {
       await zeigeNavigation(tester);
 
-      // ZIEHEN OHNE LOSLASSEN: die naechste Seite muss schon sichtbar
-      // mitgehen (NUTZERWUNSCH 14.12.2026: "der Uebergang soll beide
-      // Screens gleichzeitig zeigen koennen, bis halt losgelassen wird").
+      // ZIEHEN OHNE LOSLASSEN: die nächste Seite muss schon sichtbar
+      // mitgehen (NUTZERWUNSCH 14.12.2026: "der Übergang soll beide
+      // Screens gleichzeitig zeigen können, bis halt losgelassen wird").
       final geste = await tester.startGesture(
         tester.getCenter(find.text('SEITE-HOME')),
       );
@@ -168,7 +168,7 @@ void main() {
       await zeigeNavigation(tester);
 
       // Unter der Einrast-Grenze (30 % der Breite) gezogen und
-      // losgelassen: es wird NICHT gewechselt - und waehrend des
+      // losgelassen: es wird NICHT gewechselt - und während des
       // Ziehens war der Reiter noch derselbe.
       final geste = await tester.startGesture(
         tester.getCenter(find.text('SEITE-HOME')),

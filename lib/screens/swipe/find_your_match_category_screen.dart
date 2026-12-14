@@ -145,7 +145,7 @@ class _FindYourMatchCategoryScreenState
             height: 52,
             // AUDIT-UX (14.12.2026): "zeigt doppelt an, dass es gerade
             // niemanden gibt. Eins ist schon direkt da und das andere
-            // laedt." Die Leiste zeigte die Leer-Meldung SOFORT, waehrend
+            // lädt." Die Leiste zeigte die Leer-Meldung SOFORT, während
             // unten noch geladen wurde - zwei "niemand"-Meldungen
             // gleichzeitig. Jetzt: beim Laden bleibt die Leiste still
             // (die Meldung unten zeigt den Lade-Kreis), die

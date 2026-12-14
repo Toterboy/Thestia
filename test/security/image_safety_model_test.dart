@@ -7,6 +7,7 @@
 // der CI-Workflow installiert sie vor `flutter test`. Fehlt sie in einer
 // Umgebung trotzdem, werden NUR die Asset-/Header-Checks übersprungen -
 // der Test bleibt grün, ohne die Regression Blind zu stellen.
+import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart' show Uint8List, rootBundle;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
@@ -50,6 +51,22 @@ void main() {
       reason:
           'ir_version muss 9 sein (Runtime-Support-Grenze) - '
           'IR 10 lässt die Runtime still scheitern.',
+    );
+
+    // 2b) Manipulationsschutz (Audit 4, M3): die Datei muss GENAU die
+    // erwartete sein. Der Pin schützt vor einem stillen Austausch des
+    // Moderations-Modells - ein Modellwechsel aktualisiert ihn hier.
+    final hash = sha256.convert(modelBytes).toString();
+    expect(
+      ImageSafetyService.isExpectedSha256(
+        hash,
+        ImageSafetyService.expectedImageSafetyModelSha256,
+      ),
+      isTrue,
+      reason:
+          'Der SHA-256 der Modell-Datei weicht vom Pin ab - entweder '
+          'wurde die Datei ausgetauscht oder getauscht, ohne den Pin '
+          '(image_safety_service.dart) zu aktualisieren. Hash: $hash',
     );
 
     // 3) Echte Inferenz - nur mit verfügbarer nativer Runtime.
