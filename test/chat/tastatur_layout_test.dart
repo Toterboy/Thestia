@@ -41,7 +41,6 @@ void main() {
       ),
     ),
   );
-
   group('Der ISO-DE-Aufbau', () {
     testWidgets('die Umlaute stehen am Reihenende, nicht in einer Leiste', (
       tester,
@@ -270,6 +269,55 @@ void main() {
       await tester.tap(find.text('w'));
       await tester.pump();
       expect(zeichen.last, 'W', reason: 'Nach Punkt + Leerzeichen groß.');
+    });
+  });
+
+  group('Halten und inaktive Tasten', () {
+    testWidgets('Halten auf einer Buchstabentaste wiederholt im Takt', (
+      tester,
+    ) async {
+      // AUDIT 4 (#15): das Halten wiederholt jetzt auch Buchstaben -
+      // wie beim Löschen. AUDIT 4 (#3): beim Loslassen kommt KEIN
+      // Extrazeichen dazu (vorher tippte der Tap nach der Wiederholung
+      // noch einmal). Wo der Langdruck die Alternativ-Zeichen zeigt
+      // (a, e, s, ...), ist der Langdruck dieselbe Geste - dort wird
+      // nicht wiederholt.
+      final zeichen = <String>[];
+      await tester.pumpWidget(hause(zeichen: zeichen));
+      await tester.pump();
+
+      final finger = await tester.startGesture(
+        tester.getCenter(find.text('h')),
+      );
+      // 400 ms Verzögerung, dann alle 60 ms ein Takt: bei 1010 ms sind
+      // das genau 10 - und beim Loslassen kommt keiner mehr dazu.
+      await tester.pump(const Duration(milliseconds: 1010));
+      await finger.up();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(zeichen.length, 10);
+      expect(zeichen.toSet(), <String>{'h'});
+    });
+
+    testWidgets('die Eingabetaste ohne Aktion wirkt inaktiv', (tester) async {
+      // AUDIT 4 (#9): was keine Aktion hat, wird als inaktiv gezeigt -
+      // vorher sah die Taste aus wie eine aktive (nur ohne Wellen).
+      final zeichen = <String>[];
+      await tester.pumpWidget(hause(zeichen: zeichen));
+      await tester.pump();
+
+      final enter = find.byIcon(Icons.keyboard_return);
+      final opacities = tester
+          .widgetList<Opacity>(
+            find.ancestor(of: enter, matching: find.byType(Opacity)),
+          )
+          .toList();
+      expect(
+        opacities.any((o) => o.opacity < 1),
+        isTrue,
+        reason: 'Ohne Aktion wirkt die Taste gedimmt.',
+      );
     });
   });
 }

@@ -156,6 +156,10 @@ class _KeyCapState extends State<_KeyCap> {
   @override
   Widget build(BuildContext context) {
     final palette = widget.farben(context);
+    // AUDIT 4 (#9): eine Taste OHNE Aktion (z. B. Enter ohne onEnter)
+    // wird als inaktiv gezeigt - vorher sah sie aus wie eine aktive
+    // (nur ohne Wellen-Effekt). Das Dokumentierte gilt jetzt auch.
+    final inaktiv = widget.onTap == null;
     final flaeche = widget.enter
         ? palette.enter
         : widget.aktion
@@ -195,7 +199,7 @@ class _KeyCapState extends State<_KeyCap> {
               // seit 0.11.0 ziehbar (der Griff über der Tastatur).
               height: widget.hoehe,
               child: Material(
-                color: flaeche,
+                color: inaktiv ? flaeche.withValues(alpha: 0.5) : flaeche,
                 // Etwas rundere Ecken als vorher (8 -> 10): die Tasten
                 // sind jetzt höher, mit 8 wirkten sie gedrückt.
                 shape: RoundedRectangleBorder(
@@ -209,12 +213,13 @@ class _KeyCapState extends State<_KeyCap> {
                 ),
                 // DER SCHATTEN: Die Tasten der Systemtastatur stehen
                 // reliefartig - vorher elevation 1 bei 25 % Schwarz,
-                // was bei der neuen Höhe verpuffte.
-                elevation: 2,
+                // was bei der neuen Höhe verpuffte. Inaktive Tasten
+                // bleiben flach (Audit 4, #9).
+                elevation: inaktiv ? 0 : 2,
                 shadowColor: Colors.black.withValues(alpha: 0.3),
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
-                  onTap: widget.onTap == null ? null : _tippe,
+                  onTap: inaktiv ? null : _tippe,
                   // Langdruck (0.11.0): die Alternativ-Zeichen über der
                   // Taste (ä, é, ß, die Striche, ...). Der Kontext der
                   // Taste selbst wandert mit - darüber wird die Auswahl
@@ -222,7 +227,11 @@ class _KeyCapState extends State<_KeyCap> {
                   onLongPress: widget.onLongPress == null
                       ? null
                       : () => widget.onLongPress!(context),
-                  child: Center(child: widget.child),
+                  child: Center(
+                    child: inaktiv
+                        ? Opacity(opacity: 0.55, child: widget.child)
+                        : widget.child,
+                  ),
                 ),
               ),
             ),

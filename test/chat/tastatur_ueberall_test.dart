@@ -278,6 +278,42 @@ void main() {
             'sein - sonst sieht die Systemtastatur mit.',
       );
     });
+
+    testWidgets('die Umschaltung überlebt den Wechsel der Tastatur', (
+      tester,
+    ) async {
+      // AUDIT 4 (#17): die eigene Tastatur wird beim Wechsel nur
+      // abseits gestellt (Offstage), nicht entfernt - Umschaltung und
+      // Ebenen bleiben erhalten. Vorher verschwand sie aus dem Baum
+      // und kam "vergesslich" zurück.
+      final controller = TextEditingController();
+      addTearDown(controller.dispose);
+
+      await tester.pumpWidget(hause(controller));
+      await tastaturOeffnen(tester);
+
+      // Umschaltung an.
+      await tester.tap(find.byIcon(Icons.arrow_upward));
+      await tester.pump();
+
+      // Wechsel zur Systemtastatur und zurück.
+      await tester.tap(find.byIcon(Icons.keyboard_outlined));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.keyboard));
+      await tester.pumpAndSettle();
+
+      // Die Umschaltung ist sichtbar da (die Taste zeigt "Q") - und
+      // der nächste Buchstabe ist groß.
+      await tester.tap(find.text('Q'));
+      await tester.pump();
+      expect(
+        controller.text,
+        'Q',
+        reason:
+            'Die Tastatur erinnert sich wie das System - der Zustand '
+            'geht beim Wechsel nicht verloren.',
+      );
+    });
   });
 
   group('Die Farbe folgt der Einstellung', () {

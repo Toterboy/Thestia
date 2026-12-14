@@ -417,42 +417,48 @@ class _SecureComposerState extends ConsumerState<SecureComposer> {
         // DIE EINFUG-ANIMATION (27.11.2026): Die Tastatur fährt von
         // unten ein, statt einfach da zu sein. Das ist einer der
         // Unterschiede zur Systemtastatur - die fährt ebenfalls auf.
+        //
+        // DER ZUSTAND BLEIBT (Audit 4, #17): die Tastatur wird beim
+        // Verstecken und beim Wechsel zur Systemtastatur NICHT entfernt,
+        // sondern nur abseits gestellt (Offstage). Sonst wären
+        // Umschaltung, Ziffern- und Emoji-Seite beim Zurückkehren
+        // verloren - jetzt erinnert sich die Tastatur wie das System.
         AnimatedSize(
           duration: const Duration(milliseconds: 200),
           curve: Curves.easeOutCubic,
           alignment: Alignment.bottomCenter,
-          child: _keyboardOpen && !_systemTastatur
-              ? SecureKeyboard(
-                  layout: layout,
-                  stil: stil,
-                  farbe: farbe,
-                  // Die Tastenhöhe (0.11.0): ziehbar über den Griff,
-                  // gespeichert in den Einstellungen.
-                  hoehe:
-                      (settings.tastaturHoehe ??
-                              SecureKeyboard.standardTasteHoehe)
-                          .toDouble(),
-                  onResize: (h) => ref
-                      .read(settingsProvider.notifier)
-                      .setTastaturHoehe(h.round()),
-                  // Die Großschreibung kennt den Textstand VOR dem
-                  // Cursor (für "nach Punkt + Leerzeichen groß") -
-                  // Audit 4 (#8): nicht das Textende zählt.
-                  textVorCursor: () {
-                    final value = widget.controller.value;
-                    final ende =
-                        value.selection.isValid && value.selection.start >= 0
-                        ? value.selection.start
-                        : value.text.length;
-                    return value.text.substring(0, ende);
-                  },
-                  onCharacter: _insert,
-                  onBackspace: _backspace,
-                  onEnter: _enter,
-                  onHide: _closeKeyboard,
-                  onPaste: _paste,
-                )
-              : const SizedBox.shrink(),
+          child: Offstage(
+            offstage: !_keyboardOpen || _systemTastatur,
+            child: SecureKeyboard(
+              layout: layout,
+              stil: stil,
+              farbe: farbe,
+              // Die Tastenhöhe (0.11.0): ziehbar über den Griff,
+              // gespeichert in den Einstellungen.
+              hoehe:
+                  (settings.tastaturHoehe ?? SecureKeyboard.standardTasteHoehe)
+                      .toDouble(),
+              onResize: (h) => ref
+                  .read(settingsProvider.notifier)
+                  .setTastaturHoehe(h.round()),
+              // Die Großschreibung kennt den Textstand VOR dem
+              // Cursor (für "nach Punkt + Leerzeichen groß") -
+              // Audit 4 (#8): nicht das Textende zählt.
+              textVorCursor: () {
+                final value = widget.controller.value;
+                final ende =
+                    value.selection.isValid && value.selection.start >= 0
+                    ? value.selection.start
+                    : value.text.length;
+                return value.text.substring(0, ende);
+              },
+              onCharacter: _insert,
+              onBackspace: _backspace,
+              onEnter: _enter,
+              onHide: _closeKeyboard,
+              onPaste: _paste,
+            ),
+          ),
         ),
       ],
     );

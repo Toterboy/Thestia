@@ -212,17 +212,25 @@ class _FarbKreis extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(24),
-        child: Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: Color(farbe),
-            border: Border.all(
-              width: gewaehlt ? 3.5 : 1.5,
-              color: gewaehlt
-                  ? Theme.of(context).colorScheme.primary
-                  : Theme.of(context).colorScheme.outlineVariant,
+        // TOUCH-ZIEL (Audit 4, #11): 48x48 wie empfohlen - der Kreis
+        // bleibt bei 40, das Trefferfeld wächst drumherum.
+        child: SizedBox(
+          width: 48,
+          height: 48,
+          child: Center(
+            child: Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Color(farbe),
+                border: Border.all(
+                  width: gewaehlt ? 3.5 : 1.5,
+                  color: gewaehlt
+                      ? Theme.of(context).colorScheme.primary
+                      : Theme.of(context).colorScheme.outlineVariant,
+                ),
+              ),
             ),
           ),
         ),

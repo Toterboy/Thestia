@@ -612,6 +612,11 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
       onLongPress: alts.isEmpty
           ? null
           : (taste) => _zeigeAlternativen(taste, c),
+      // HALTEN WIEDERHOLT (Audit 4, #15): wie beim System - wo der
+      // Langdruck die Alternativ-Zeichen zeigt, ist DIESER dieselbe
+      // Geste (kein Wiederholen), alle anderen Tasten wiederholen im
+      // Takt (die Löschtaste hatte das schon).
+      repeatOnHold: alts.isEmpty,
       child: Text(
         c,
         style: TextStyle(
@@ -679,8 +684,9 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
         crossAxisCount: 6,
         // Feste Zeilenhöhe statt Seitenverhältnis: sonst wäre eine
         // Zelle so breit wie das Gitter (132 Pixel) und die Auswahl
-        // wäre unbrauchbar.
-        mainAxisExtent: 40,
+        // wäre unbrauchbar. TOUCH-ZIEL (Audit 4, #11): 48 statt 40 -
+        // die Zellen sind die Tasten der Emoji-Auswahl.
+        mainAxisExtent: 48,
         mainAxisSpacing: 2,
         crossAxisSpacing: 2,
       ),
@@ -720,7 +726,10 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
       button: true,
       label: L10n.t(context, 'keyboard.resize'),
       child: SizedBox(
-        height: 30,
+        // TOUCH-ZIEL (Audit 4, #11): 48 Pixel wie empfohlen - vorher
+        // war der Griff nur 30 hoch (der Ausblenden-Knopf damit auch).
+        // Die Handhabung (ziehen) profitiert direkt davon.
+        height: 48,
         child: Stack(
           alignment: Alignment.center,
           children: [
@@ -760,7 +769,9 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
                 top: 0,
                 bottom: 0,
                 child: IconButton(
-                  visualDensity: VisualDensity.compact,
+                  // TOUCH-ZIEL (Audit 4, #11): ohne VisualDensity.compact
+                  // hat der Knopf seine 48x48 wie empfohlen (vorher
+                  // gedrängt auf 30 Pixel Höhe).
                   icon: const Icon(Icons.keyboard_hide_outlined, size: 20),
                   tooltip: L10n.t(context, 'keyboard.hide'),
                   onPressed: widget.onHide,

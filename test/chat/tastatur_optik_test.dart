@@ -30,6 +30,10 @@ void main() {
         farbe: farbe,
         onCharacter: (_) {},
         onBackspace: () {},
+        // Wie in der App hat die Eingabetaste eine Aktion - nur dann
+        // zeigt sie die Akzentfarbe (ohne Aktion wirkt sie inaktiv,
+        // Audit 4, #9).
+        onEnter: () {},
       ),
     ),
   );

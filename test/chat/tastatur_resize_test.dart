@@ -73,6 +73,7 @@ void main() {
     List<String>? zeichen,
     List<double>? hoehen,
     VoidCallback? loeschen,
+    VoidCallback? onHide,
   }) => MaterialApp(
     theme: ThemeData(useMaterial3: true),
     home: Scaffold(
@@ -82,6 +83,7 @@ void main() {
         onCharacter: (c) => zeichen?.add(c),
         onBackspace: loeschen ?? () {},
         onResize: (h) => hoehen?.add(h),
+        onHide: onHide,
       ),
     ),
   );
@@ -260,6 +262,44 @@ void main() {
         zaehler,
         lessThan(15),
         reason: 'Die Wiederholung bleibt im menschlichen Tempo.',
+      );
+    });
+
+    testWidgets('Griff und Ausblenden-Knopf haben 48 Pixel Trefferfläche', (
+      tester,
+    ) async {
+      // AUDIT 4 (#11): Touch-Ziele wie empfohlen (48 dp) - vorher war
+      // der Griff nur 30 hoch, der Knopf darin gedrängt auf 30.
+      await tester.pumpWidget(hause(onHide: () {}));
+      await tester.pump();
+
+      expect(
+        tester.getSize(griff()).height,
+        greaterThanOrEqualTo(48),
+        reason: 'Der Griff ist auch der Ausblenden-Knopf - beide 48.',
+      );
+      final groesse = tester.getSize(
+        find.widgetWithIcon(IconButton, Icons.keyboard_hide_outlined),
+      );
+      expect(groesse.width, greaterThanOrEqualTo(48));
+      expect(groesse.height, greaterThanOrEqualTo(48));
+    });
+
+    testWidgets('die Emoji-Kacheln sind 48 hoch', (tester) async {
+      // AUDIT 4 (#11): die Zellen der Emoji-Auswahl sind die Tasten
+      // dieser Seite - 48 wie empfohlen (vorher 40).
+      await tester.pumpWidget(hause());
+      await tester.pump();
+      await tester.tap(find.byIcon(Icons.emoji_emotions_outlined));
+      await tester.pump();
+
+      final kachel = find
+          .descendant(of: find.byType(GridView), matching: find.byType(InkWell))
+          .first;
+      expect(
+        tester.getSize(kachel).height,
+        greaterThanOrEqualTo(48),
+        reason: 'Eine Emoji-Kachel ist eine Taste.',
       );
     });
   });
