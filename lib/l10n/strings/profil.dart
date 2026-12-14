@@ -134,6 +134,12 @@ const Map<String, Map<String, String>> stringsProfil = {
     'profile.edit.photoNsfwUnderstood': 'Verstanden',
     'profile.edit.photoNsfwVerdict': 'Lokaler Befund: {label} ({score} %).',
     'profile.edit.photoOkBody': 'Dein Bild ist okay und kann verwendet werden.',
+    'profile.edit.photoPreviewCrop': 'Neu zuschneiden',
+    'profile.edit.photoPreviewHint':
+        'Das Profil zeigt das Bild länglich - so wird es angezeigt. '
+        'Wenn es nicht passt, schneide neu zu.',
+    'profile.edit.photoPreviewOk': 'Bestätigen',
+    'profile.edit.photoPreviewTitle': 'So wirkt das Bild im Profil',
     'profile.edit.photoRemoved': 'Foto entfernt',
     'profile.edit.photoUploadError': 'Fehler beim Hochladen: {error}',
     'profile.edit.radiusMinorHint':
@@ -334,6 +340,12 @@ const Map<String, Map<String, String>> stringsProfil = {
     'profile.edit.photoNsfwUnderstood': 'Understood',
     'profile.edit.photoNsfwVerdict': 'Local verdict: {label} ({score} %).',
     'profile.edit.photoOkBody': 'Your image is fine and can be used.',
+    'profile.edit.photoPreviewCrop': 'Crop again',
+    'profile.edit.photoPreviewHint':
+        'The profile shows the picture in a tall format - this is how it '
+        'will be displayed. If it does not fit, crop again.',
+    'profile.edit.photoPreviewOk': 'Confirm',
+    'profile.edit.photoPreviewTitle': 'How the picture looks in the profile',
     'profile.edit.photoRemoved': 'Photo removed',
     'profile.edit.photoUploadError': 'Upload failed: {error}',
     'profile.edit.radiusMinorHint':

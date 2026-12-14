@@ -40,6 +40,7 @@ import 'package:go_router/go_router.dart';
 // ignore: depend_on_referenced_packages
 import 'package:permission_handler_platform_interface/permission_handler_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:thestia/l10n/app_strings.dart';
 // Präfix, weil supabase_flutter ein eigenes LocalStorage mitbringt.
 import 'package:thestia/models/profile/user_profile.dart';
 import 'package:thestia/providers/profile/profile_provider.dart';
@@ -286,6 +287,37 @@ Future<ProviderContainer> profileEditScreenPump(
 Future<void> pumpFrames(WidgetTester tester) async {
   for (var i = 0; i < 6; i++) {
     await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
+/// Bestätigt die Bild-Vorschau (NUTZERWUNSCH 14.12.2026).
+///
+/// Nach dem Zuschnitt zeigt die App das Bild in der Profilform ("So
+/// wirkt das Bild im Profil") mit "Neu zuschneiden"/"Bestätigen" - die
+/// Tests nehmen das Bild an und müssen deshalb bestätigen. Ohne offene
+/// Vorschau ist der Aufruf ein No-Op (dann wurde kein Bild gewählt).
+Future<void> vorschauBestaetigen(WidgetTester tester) async {
+  // skipOffstage: false ist wichtig: im Test-Baum liegt die Dialog-
+  // Route abseits (Artefakt der Testumgebung - auf dem Gerät erscheint
+  // der Dialog normal), und die Standard-Finder übergehen abseits
+  // liegende Elemente.
+  final knopf = find.text(
+    L10n.tWithoutContext('profile.edit.photoPreviewOk'),
+    skipOffstage: false,
+  );
+  if (knopf.evaluate().isEmpty) return;
+  await tester.tap(knopf);
+  await tester.pump();
+  await pumpFrames(tester);
+  // Die Kette NACH dem Bestätigen (Bildprüfung, Hinweis) läuft als
+  // asynchrone Fortsetzung - im Test braucht sie echte Ereignis-
+  // schleifen-Fenster, sonst bleibt sie stehen (Zeit-Flake unter
+  // Volllast, gesehen in der CI).
+  for (var i = 0; i < 10; i++) {
+    await tester.runAsync(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+    });
+    await tester.pump();
   }
 }
 

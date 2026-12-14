@@ -133,6 +133,9 @@ void main() {
 
       await profileEditScreenPump(tester, profileEditScreenProfil);
       await tippe(tester, find.byIcon(Icons.camera_alt).first);
+      // NUTZERWUNSCH (14.12.2026): nach dem Zuschnitt die Vorschau
+      // bestätigen - dann läuft die Prüfung weiter.
+      await vorschauBestaetigen(tester);
 
       // UX-BEFUND (08.12.2026): "Bagatell-Dialog nach JEDEM Foto-Check" -
       // ein Modal-Dialog zum Wegtippen für eine Selbstverständlichkeit.
@@ -171,6 +174,9 @@ void main() {
         reason: 'Die leeren Slots müssen sichtbar sein.',
       );
       await tippe(tester, plus.first);
+      // NUTZERWUNSCH (14.12.2026): auch das Zusatzbild zeigt die
+      // Vorschau - bestätigen, dann landet es im Slot.
+      await vorschauBestaetigen(tester);
 
       expect(tester.takeException(), isNull);
       expect(

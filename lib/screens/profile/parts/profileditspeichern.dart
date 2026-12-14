@@ -32,6 +32,8 @@ extension _ProfilEditSpeichern on _ProfileEditScreenState {
       builder: (ctx) => AlertDialog(
         title: Text(L10n.t(context, 'profile.edit.unsavedTitle')),
         content: Text(L10n.t(context, 'profile.edit.unsavedBody')),
+        // NUTZERWUNSCH (14.12.2026): Buttons mittig statt rechts.
+        actionsAlignment: MainAxisAlignment.center,
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop('cancel'),

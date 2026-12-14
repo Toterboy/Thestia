@@ -142,27 +142,36 @@ class SanctuaryKriseBanner extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 12),
+            // NUTZERWUNSCH (14.12.2026): "der Text nicht ganz richtig
+            // dargestellt" - der lange Schutzhinweis wurde neben den
+            // Knopf gequetscht (Flexible, rechtsbündig) und brach auf
+            // schmalen Geräten unschön um. Jetzt: Hinweis in ganzer
+            // Breite, darunter der Knopf mittig.
             Row(
               children: [
-                TextButton(
-                  onPressed: aufGedrueckt,
-                  child: Text(L10n.t(context, 'sanctuary.kriseWeg')),
-                ),
-                const Spacer(),
                 Icon(
                   Icons.lock_outline,
                   size: 14,
                   color: thema.colorScheme.onErrorContainer,
                 ),
                 const SizedBox(width: 6),
-                Flexible(
+                Expanded(
                   child: Text(
                     L10n.t(context, 'sanctuary.kriseSchutzHinweis'),
                     style: thema.textTheme.bodySmall?.copyWith(
                       color: thema.colorScheme.onErrorContainer,
                     ),
-                    textAlign: TextAlign.end,
                   ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                TextButton(
+                  onPressed: aufGedrueckt,
+                  child: Text(L10n.t(context, 'sanctuary.kriseWeg')),
                 ),
               ],
             ),

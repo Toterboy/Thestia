@@ -143,13 +143,23 @@ class _FindYourMatchCategoryScreenState
           ),
           SizedBox(
             height: 52,
+            // AUDIT-UX (14.12.2026): "zeigt doppelt an, dass es gerade
+            // niemanden gibt. Eins ist schon direkt da und das andere
+            // laedt." Die Leiste zeigte die Leer-Meldung SOFORT, waehrend
+            // unten noch geladen wurde - zwei "niemand"-Meldungen
+            // gleichzeitig. Jetzt: beim Laden bleibt die Leiste still
+            // (die Meldung unten zeigt den Lade-Kreis), die
+            // Leer-Meldung erscheint erst, wenn wirklich keine
+            // Kategorien da sind.
             child: state.kategorien.isEmpty
-                ? Center(
-                    child: Text(
-                      L10n.t(context, 'fymb.noCategories'),
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  )
+                ? (state.laedt
+                      ? const SizedBox.shrink()
+                      : Center(
+                          child: Text(
+                            L10n.t(context, 'fymb.noCategories'),
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ))
                 : ListView(
                     scrollDirection: Axis.horizontal,
                     padding: const EdgeInsets.symmetric(horizontal: 16),

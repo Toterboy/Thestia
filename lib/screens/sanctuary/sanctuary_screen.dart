@@ -212,10 +212,14 @@ class _SanctuaryScreenState extends ConsumerState<SanctuaryScreen> {
         actions: [
           // DER KNÖPF BLEIBT: Auch wenn der Hinweis weggetippt wurde,
           // ist die Hilfe einen Fingertipp entfernt.
+          // NUTZERWUNSCH (14.12.2026): "komme ich nicht unbedingt
+          // darauf, dass mir das Herz helfen kann" - ein nacktes
+          // Herz-Symbol wird nicht als Hilfe gelesen. Jetzt mit
+          // sichtbarem Text.
           if (krise == null)
-            IconButton(
+            TextButton.icon(
               icon: const Icon(Icons.favorite_outline),
-              tooltip: L10n.t(context, 'sanctuary.kriseHilfeKnopf'),
+              label: Text(L10n.t(context, 'sanctuary.kriseHilfeKnopf')),
               onPressed: () => _zeigeHilfe(context),
             ),
         ],

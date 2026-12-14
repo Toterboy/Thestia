@@ -127,6 +127,10 @@ void main() {
     });
     await tester.pump();
     await pumpFrames(tester);
+    // NUTZERWUNSCH (14.12.2026): nach dem Zuschnitt kommt die Vorschau
+    // in Profilform ("Neu zuschneiden"/"Bestätigen"). Die Tests nehmen
+    // das Bild an - also hier bestätigen.
+    await vorschauBestaetigen(tester);
   }
 
   group('Die Bildauswahl im Profil-Editor', () {
@@ -255,6 +259,9 @@ void main() {
       });
       await tester.pump();
       await pumpFrames(tester);
+      // Der neue Durchlauf hat dieselben Schritte: erst die Vorschau
+      // bestätigen, dann erscheint der NSFW-Dialog erneut.
+      await vorschauBestaetigen(tester);
 
       expect(tester.takeException(), isNull);
       // Die Bildauswahl wird erneut geöffnet - der Nutzer darf ein

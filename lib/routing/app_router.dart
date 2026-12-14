@@ -790,7 +790,8 @@ List<RouteBase> appRoutes() {
     ),
     GoRoute(path: '/likes', redirect: (context, state) => AppRoutes.interessen),
     ShellRoute(
-      builder: (context, state, child) => MainNavigation(child: child),
+      builder: (context, state, child) =>
+          MainNavigation(nachbarBuilder: _tabSeite, child: child),
       routes: [
         GoRoute(
           path: AppRoutes.home,
@@ -896,6 +897,20 @@ List<RouteBase> appRoutes() {
     ),
   ];
 }
+
+/// Die Seite eines Haupt-Reiters als WIDGET - für den Wisch-Übergang.
+///
+/// Beim Wischen zwischen den Reitern liegen BEIDE Seiten gleichzeitig
+/// am Finger (NUTZERWUNSCH 14.12.2026: "so smooth halt"). Der Übergang
+/// braucht deshalb die Seite des Nachbar-Reiters, bevor der Router
+/// dorthin navigiert - genau diese Funktion liefert sie.
+Widget? _tabSeite(int index) => switch (index) {
+  0 => const HomeScreen(),
+  1 => const SwipeModeSelectionScreen(),
+  2 => const InteressenScreen(),
+  3 => const ProfileScreen(),
+  _ => null,
+};
 
 /// Provider für den Router (abhängig von auth/settings via Ref).
 final routerProvider = Provider<GoRouter>((ref) {

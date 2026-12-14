@@ -72,6 +72,8 @@ class _BugReportScreenState extends ConsumerState<BugReportScreen> {
       builder: (ctx) => AlertDialog(
         title: Text(L10n.t(ctx, 'profile.edit.unsavedTitle')),
         content: Text(L10n.t(ctx, 'bug.unsavedBody')),
+        // NUTZERWUNSCH (14.12.2026): Buttons mittig statt rechts.
+        actionsAlignment: MainAxisAlignment.center,
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop('cancel'),

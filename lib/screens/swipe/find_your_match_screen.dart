@@ -150,6 +150,8 @@ class _FindYourMatchScreenState extends ConsumerState<FindYourMatchScreen> {
       builder: (ctx) => AlertDialog(
         title: Text(L10n.t(ctx, 'profile.edit.unsavedTitle')),
         content: Text(L10n.t(ctx, 'fym.introUnsavedBody')),
+        // NUTZERWUNSCH (14.12.2026): Buttons mittig statt rechts.
+        actionsAlignment: MainAxisAlignment.center,
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop('cancel'),

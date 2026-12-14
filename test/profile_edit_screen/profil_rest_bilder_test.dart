@@ -169,6 +169,9 @@ void main() {
 
       await profileEditScreenPump(tester, profilMitBildern);
       await knopfTippen(tester, find.byIcon(Icons.camera_alt).first);
+      // NUTZERWUNSCH (14.12.2026): nach dem Zuschnitt die Vorschau
+      // bestätigen - dann erscheint der NSFW-Dialog.
+      await vorschauBestaetigen(tester);
 
       expect(
         find.text(L10n.tWithoutContext('profile.edit.photoNsfwTitle')),

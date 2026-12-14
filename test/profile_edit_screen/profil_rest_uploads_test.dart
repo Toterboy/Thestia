@@ -195,6 +195,9 @@ void main() {
 
       await profileEditScreenPump(tester, profileEditScreenProfil);
       await symbolTippen(tester, find.byIcon(Icons.camera_alt).first);
+      // NUTZERWUNSCH (14.12.2026): nach dem Zuschnitt die Vorschau
+      // bestätigen - erst dann ist das Bild angenommen.
+      await vorschauBestaetigen(tester);
       await speichern(tester);
 
       expect(
@@ -218,6 +221,8 @@ void main() {
 
       await profileEditScreenPump(tester, profileEditScreenProfil);
       await symbolTippen(tester, find.byIcon(Icons.add).first);
+      // NUTZERWUNSCH (14.12.2026): Vorschau des Zusatzbildes bestätigen.
+      await vorschauBestaetigen(tester);
       await speichern(tester);
 
       expect(
@@ -251,6 +256,8 @@ void main() {
       // Slot 1 wird ersetzt: erst freigeben, dann neu belegen.
       await symbolTippen(tester, find.byIcon(Icons.close).at(1));
       await symbolTippen(tester, find.byIcon(Icons.add).first);
+      // NUTZERWUNSCH (14.12.2026): Vorschau des Ersatzbildes bestätigen.
+      await vorschauBestaetigen(tester);
       await speichern(tester);
 
       expect(
@@ -280,6 +287,9 @@ void main() {
 
       await profileEditScreenPump(tester, profileEditScreenProfil);
       await symbolTippen(tester, find.byIcon(Icons.camera_alt).first);
+      // NUTZERWUNSCH (14.12.2026): Vorschau bestätigen - dann wird
+      // gespeichert (und der Upload schlägt fehl).
+      await vorschauBestaetigen(tester);
       await speichern(tester);
 
       final vorlage = L10n.tWithoutContext('profile.edit.photoUploadError');

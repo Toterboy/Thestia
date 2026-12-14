@@ -31,6 +31,17 @@ import 'package:thestia/widgets/chat/dock_tab_bar.dart';
 
 import '../support/router_harness.dart';
 
+/// Die Seite eines Nachbar-Reiters für den Wisch-Übergang - im Test
+/// dieselben Platzhalter wie die gerouteten Seiten (NUTZERWUNSCH
+/// 14.12.2026: beim Ziehen müssen BEIDE Seiten sichtbar sein).
+Widget _nachbarSeite(int index) => switch (index) {
+  0 => const Scaffold(body: Center(child: Text('SEITE-HOME'))),
+  1 => const Scaffold(body: Center(child: Text('SEITE-ENTDECKEN'))),
+  2 => const Scaffold(body: Center(child: Text('SEITE-INTERESSEN'))),
+  3 => const Scaffold(body: Center(child: Text('SEITE-PROFIL'))),
+  _ => const SizedBox.shrink(),
+};
+
 void main() {
   /// Der Speicher, in dem die gesicherte Route landet.
   late TestSpeicher speicher;
@@ -61,24 +72,28 @@ void main() {
         GoRoute(
           path: AppRoutes.home,
           builder: (context, state) => const MainNavigation(
+            nachbarBuilder: _nachbarSeite,
             child: Scaffold(body: Center(child: Text('SEITE-HOME'))),
           ),
         ),
         GoRoute(
           path: AppRoutes.swipeModeSelection,
           builder: (context, state) => const MainNavigation(
+            nachbarBuilder: _nachbarSeite,
             child: Scaffold(body: Center(child: Text('SEITE-ENTDECKEN'))),
           ),
         ),
         GoRoute(
           path: AppRoutes.interessen,
           builder: (context, state) => const MainNavigation(
+            nachbarBuilder: _nachbarSeite,
             child: Scaffold(body: Center(child: Text('SEITE-INTERESSEN'))),
           ),
         ),
         GoRoute(
           path: AppRoutes.profile,
           builder: (context, state) => const MainNavigation(
+            nachbarBuilder: _nachbarSeite,
             child: Scaffold(body: Center(child: Text('SEITE-PROFIL'))),
           ),
         ),
@@ -120,6 +135,60 @@ void main() {
       expect(find.text('SEITE-ENTDECKEN'), findsOneWidget);
     });
 
+    testWidgets('beim Ziehen liegen beide Seiten gleichzeitig am Finger', (
+      tester,
+    ) async {
+      await zeigeNavigation(tester);
+
+      // ZIEHEN OHNE LOSLASSEN: die naechste Seite muss schon sichtbar
+      // mitgehen (NUTZERWUNSCH 14.12.2026: "der Uebergang soll beide
+      // Screens gleichzeitig zeigen koennen, bis halt losgelassen wird").
+      final geste = await tester.startGesture(
+        tester.getCenter(find.text('SEITE-HOME')),
+      );
+      await geste.moveBy(const Offset(-150, 0));
+      await tester.pump();
+
+      expect(find.text('SEITE-HOME'), findsOneWidget);
+      expect(
+        find.text('SEITE-ENTDECKEN'),
+        findsOneWidget,
+        reason:
+            'Beim Ziehen liegt die naechste Seite am Finger - sie darf '
+            'nicht erst nach dem Loslassen erscheinen.',
+      );
+
+      await geste.up();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('entschieden wird erst beim Loslassen (Einrasten)', (
+      tester,
+    ) async {
+      await zeigeNavigation(tester);
+
+      // Unter der Einrast-Grenze (30 % der Breite) gezogen und
+      // losgelassen: es wird NICHT gewechselt - und waehrend des
+      // Ziehens war der Reiter noch derselbe.
+      final geste = await tester.startGesture(
+        tester.getCenter(find.text('SEITE-HOME')),
+      );
+      await geste.moveBy(const Offset(-100, 0));
+      await tester.pump();
+      expect(
+        find.text('SEITE-HOME'),
+        findsOneWidget,
+        reason:
+            'Waehrend des Ziehens darf der Reiter nicht mitten in der '
+            'Geste wechseln - genau das wirkte vorher "verschoben".',
+      );
+      await geste.up();
+      await tester.pumpAndSettle();
+
+      expect(find.text('SEITE-HOME'), findsOneWidget);
+      expect(find.text('SEITE-ENTDECKEN'), findsNothing);
+    });
+
     testWidgets('am linken Rand geht es nicht zurueck', (tester) async {
       await zeigeNavigation(tester);
 
@@ -139,8 +208,8 @@ void main() {
     testWidgets('ein zu kleiner Wischen wechselt nichts', (tester) async {
       await zeigeNavigation(tester);
 
-      // NUR 30 PIXEL: Das ist unter der Schwelle (64 Pixel) - die Seite
-      // federt zurück.
+      // NUR 30 PIXEL: Das ist weit unter der Einrast-Grenze (30 % der
+      // Breite) - die Seite federt zurück.
       await tester.drag(find.text('SEITE-HOME'), const Offset(-30, 0));
       await tester.pumpAndSettle();
 

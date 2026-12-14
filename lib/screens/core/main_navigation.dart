@@ -33,9 +33,15 @@ final currentNavIndexProvider = StateProvider<int>((ref) => 0);
 
 /// Bottom-Navigation als Shell für die Hauptbereiche der App.
 class MainNavigation extends ConsumerWidget {
-  const MainNavigation({required this.child, super.key});
+  const MainNavigation({required this.child, this.nachbarBuilder, super.key});
 
   final Widget child;
+
+  /// Baut die Seite eines Nachbar-Reiters für den Wisch-Übergang
+  /// (beide Seiten liegen während des Ziehens gleichzeitig am Finger).
+  /// Ohne diesen Builder gibt es beim Wischen nur einen weichen
+  /// Widerstand ohne Nachbar-Vorschau.
+  final Widget? Function(int tabIndex)? nachbarBuilder;
 
   static const _tabs = [
     DockTab(route: AppRoutes.home, icon: Icons.newspaper, labelKey: 'nav.home'),
@@ -156,6 +162,8 @@ class MainNavigation extends ConsumerWidget {
         builder: (ctx) => AlertDialog(
           title: Text(L10n.t(ctx, 'nav.unsavedTitle')),
           content: Text(L10n.t(ctx, 'nav.unsavedBody')),
+          // NUTZERWUNSCH (14.12.2026): Buttons mittig statt rechts.
+          actionsAlignment: MainAxisAlignment.center,
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop('cancel'),
@@ -324,6 +332,7 @@ class MainNavigation extends ConsumerWidget {
             : _TabSwipe(
                 enabled: swipeAktiv,
                 index: index,
+                nachbarBuilder: nachbarBuilder,
                 onSwipe: (richtung) {
                   final ziel = index + richtung;
                   if (ziel < 0 || ziel >= _tabs.length) return;
@@ -382,17 +391,35 @@ class MainNavigation extends ConsumerWidget {
   }
 }
 
-/// Wischen zwischen den Haupt-Reitern der App.
+/// Wischen zwischen den Haupt-Reitern der App - der Übergang.
 ///
-/// NUTZERWUNSCH (28.10.2026): das Wischen soll NICHT mehr zwischen den
-/// Unterreitern der Interessen-Seite gehen, sondern zwischen den vier
-/// großen Reitern der App (Aktuelles, Entdecken, Interessen, Profil).
-/// NUTZERWUNSCH (30.10.2026): "die Wisch-Animation soll flüssiger
-/// werden" - die Seite folgt dem Finger jetzt mit einer gedämpften
-/// Bewegung, federt beim Loslassen weich zurück und der neue Reiter
-/// gleitet von der passenden Seite herein.
+/// NUTZERWUNSCH (14.12.2026): "Der Übergang soll beide Screens
+/// gleichzeitig zeigen können, bis halt losgelassen wird und einer
+/// sozusagen einrastet. So smooth halt."
 ///
-/// Umsetzung: ein waagerechter Geste-Erkner über dem Seiteninhalt.
+/// DER BEFUND VORHER: Der Übergang war ein Ein-Seiten-Schieber mit
+/// hartem Reiterwechsel an einer Schwelle (64 Pixel) - MITTEN im
+/// Ziehen tauschte der Router die Seite. Genau in diesem Moment wirkte
+/// der Screen "verschoben und nicht komplett sichtbar": die eine Seite
+/// fuhr gerade raus, die andere war noch nicht da, und der Hintergrund
+/// blieb sichtbar. Drei Nachbesserungen (01.11., 03.11., 07.12.) hatten
+/// das nicht geheilt, weil die Form falsch war.
+///
+/// JETZT ist es ein echter Zwei-Seiten-Übergang wie ein Karussell:
+///
+///   * BEIM ZIEHEN liegen BEIDE Seiten gleichzeitig am Finger und
+///     bewegen sich 1:1 mit ihm. Nichts wechselt mitten in der Geste.
+///   * BEIM LOSLASSEN rastet ein: weit genug gezogen (30 % der Breite)
+///     oder schneller Wisch (700 px/s), und die Seite rastet ein.
+///     Sonst federt alles in die Ausgangslage zurück.
+///   * Auch ein TIPP auf den Reiter gleitet als derselbe Zwei-Seiten-
+///     Übergang herein - beide Seiten sichtbar bis zum Einrasten.
+///
+/// Der Nachbar ([nachbarBuilder]) wird beim Ziehen einmalig gebaut und
+/// liegt dann am Finger. Nach dem Einrasten liefert der Router die
+/// Zielseite - es ist derselbe Widget-Typ, der Element-Baum bleibt
+/// also erhalten und der Seitenzustand geht nicht verloren.
+///
 /// Er wird nur aktiv, wenn die Reiterleiste sichtbar ist - im Chat oder
 /// im Quiz würde ein Wischen sonst unerwartet den Reiter wechseln.
 class _TabSwipe extends StatefulWidget {
@@ -401,6 +428,7 @@ class _TabSwipe extends StatefulWidget {
     required this.onSwipe,
     required this.enabled,
     required this.index,
+    this.nachbarBuilder,
   });
 
   final Widget child;
@@ -410,320 +438,220 @@ class _TabSwipe extends StatefulWidget {
 
   final bool enabled;
 
-  /// Aktueller Reiter. Ändert er sich, gleitet der neue Inhalt herein.
+  /// Aktueller Reiter.
   final int index;
+
+  /// Baut die Seite eines Nachbar-Reiters für den Übergang. Rückgabe
+  /// null heißt: in diese Richtung gibt es nichts (dann gibt es einen
+  /// weichen Gummi-Widerstand am Rand).
+  final Widget? Function(int tabIndex)? nachbarBuilder;
 
   @override
   State<_TabSwipe> createState() => _TabSwipeState();
 }
 
-class _TabSwipeState extends State<_TabSwipe> with TickerProviderStateMixin {
-  /// Weg der aktuellen Geste in Pixeln (mit Widerstand gedämpft).
+class _TabSwipeState extends State<_TabSwipe>
+    with SingleTickerProviderStateMixin {
+  /// Der Inhalt des AKTUELLEN Reiters - immer eingebaut.
+  late Widget _aktuell;
+
+  /// Der zweite sichtbare Inhalt während eines Übergangs (Nachbar beim
+  /// Wischen, alter Reiter beim Tippen). Null = kein Übergang.
+  Widget? _zweit;
+
+  /// Auf welcher Seite [_zweit] liegt: +1 rechts vom aktuellen, -1 links.
+  int _zweitSeite = 1;
+
+  /// Versatz des AKTUELLEN Inhalts in Pixeln: 0 = eingerastet,
+  /// -_zweitSeite * Breite = der Zweite ist vollständig eingerastet.
   double _weg = 0;
 
-  /// Startwert der Rückfeder-Animation.
-  double _federStart = 0;
+  /// Der Reiter, zu dem nach dem Einrastet gewechselt wird (für [onSwipe]).
+  int? _zweitIndex;
 
-  /// Ob die Reitergrenze in dieser Geste schon überschritten wurde.
-  bool _geTickt = false;
+  /// Wird nach der Animation der Reiter gewechselt? Beim Tippen ist der
+  /// Wechsel schon passiert - dort gleitet nur noch die Darstellung.
+  bool _wechsleNachLauf = false;
 
-  /// Ob der Reiterwechsel WÄHREND des Ziehens läuft.
-  ///
-  /// BETREIBERWUNSCH (07.12.2026): "Es soll so sein wie bei Whatsapp,
-  /// wo beim Swipe schon die nächste Seite sichtbar ist." Deshalb
-  /// wechselt der Reiter schon beim Überschreiten der Grenze - beide
-  /// Seiten liegen dann am Finger, die nächste Seite ist sichtbar,
-  /// während der Finger noch zieht.
-  bool _wechselLaueft = false;
+  /// Diese Geste fand in einer Richtung ohne Nachbarn statt
+  /// (Rubber-Band am Rand) - dann wird nicht bei jedem Fingerpixel
+  /// erneut der Nachbar angefragt.
+  bool _ohneNachbar = false;
 
-  /// Ob der Finger schon losgelassen wurde, während der Wechsel noch
-  /// einläuft (dann führt die Restbewegung die Animation zu Ende).
-  bool _zugBeendet = false;
-
-  /// Richtung des hereingleitenden Reiters: +1 von rechts, -1 von links.
-  int _enterRichtung = 1;
-
-  /// Der Inhalt, der gerade ANGEZEIGT wird.
-  ///
-  /// NUTZERWUNSCH (01.11.2026): "Das swipen in der App zwischen den
-  /// Reitern ist noch immer nicht flüssig."
-  ///
-  /// Der Grund war nicht die Animation, sondern dass die alte Seite
-  /// SOFORT verschwand: der Router tauschte sie aus, und die neue
-  /// Seite fuhr von der Seite herein. Zwischen "alt" und "neu" gab es
-  /// keinen Übergang - das ist ein Schnitt, und ein Schnitt wirkt
-  /// immer abrupt, egal wie schön die Bewegung danach aussieht.
-  ///
-  /// Deshalb hält dieser State den Inhalt selbst. Der Wechsel wird
-  /// hier zu Ende geführt: die alte Seite bleibt eingebaut und
-  /// blendet aus, die neue blendet ein und gleitet herein.
-  ///
-  /// Wichtig: Die alte Seite wird hier NICHT neu eingebaut. Sie war
-  /// vorher ein Kind dieses Staates und bleibt es - ein erneutes
-  /// Einbauen würde ihren State neu aufsetzen und zurückflackern.
-  late Widget _angezeigt;
-
-  /// Der vorherige Inhalt, der beim Wechsel ausblendet.
-  Widget? _ausblendend;
-
-  /// Der Weg, den der Finger beim Wechsel zurückgelegt hatte.
-  ///
-  /// Die alte Seite startet dort - sie springt nicht auf 0 zurück und
-  /// fährt dann weiter. Ohne das wirkt der Wechsel wie ein Schnitt mit
-  /// einem verschobenen Bild.
-  double _wegBeimWechsel = 0;
-
-  /// Ab dieser Wegerstrecke wird gewechselt.
-  static const double _schwelle = 64;
-
-  /// Anteil des Fingerwegs, den die Seite sichtbar mitgeht.
-  ///
-  /// NUTZERWUNSCH (03.11.2026): "Das Swipen zwischen den Reitern
-  /// (links und rechts) sieht nicht nach einem flüssigen Swipe aus."
-  ///
-  /// DER BEFUND: Die Seite folgte dem Finger nur mit 42 %. Das fühlt
-  /// sich an, als hätte die Seite einen Widerstand - der Finger
-  /// zieht, die Seite zöodert hinterher. Ein Wischen, das sich
-  /// wäch wie ein Wischen anfühlt, geht 1:1 mit dem Finger.
-  static const double _folge = 1.0;
-
-  /// Dauer des Hereinflugs bei einem Reiterwechsel per Tippen.
-  ///
-  /// Der Weg, den die neue Seite zurücklegt, ist die Bildschirmbreite
-  /// minus dem, was der Finger schon geschafft hat - die Dauer wächst
-  /// also mit der Reststrecke. Das ist der Unterschied zwischen
-  /// "abrupt" und "flüssig": eine kurze Bewegung wird zügiger
-  /// beendet, eine lange braucht ihre Zeit.
-  static const int _wechselMs = 300;
-
-  late final AnimationController _enter = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 320),
-    value: 1,
-  )..addStatusListener(_onEnterStatus);
-
-  /// Nach der Überblendung wird der alte Inhalt freigegeben.
-  ///
-  /// Bis dahin bleibt er eingebaut (sonst würde er neu eingebaut
-  /// und zurückflackern). Danach hat er nichts mehr zu tun - er
-  /// würde sonst ewig weiterlaufen (Timer, Streams, Abos).
-  void _onEnterStatus(AnimationStatus status) {
-    if (status != AnimationStatus.completed) return;
-    if (!mounted) return;
-    setState(() => _ausblendend = null);
-  }
-
-  late final AnimationController _feder = AnimationController(
+  late final AnimationController _lauf = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 260),
-    value: 1,
-  )..addListener(_onFederTick);
+  );
+  double _laufStart = 0;
+  double _laufZiel = 0;
 
-  void _onFederTick() {
-    if (!mounted) return;
-    if (_feder.isCompleted) {
-      setState(() => _weg = 0);
-    } else {
-      setState(() {});
-    }
-  }
+  /// Anteil der Bildschirmbreite, ab dem einrastet wird.
+  static const double _einrastAnteil = 0.3;
+
+  /// Wischgeschwindigkeit (px/s), ab der auch eine kurze Strecke
+  /// einrastet - ein Flick soll ein Flick sein.
+  static const double _wischTempo = 700;
+
+  /// Mindeststrecke, ab der ein schnelles Wischen einrastet. Ohne sie
+  /// würde schon der kleinste Wisch bei hoher Tempo-Aufzeichnung
+  /// wechseln (die Geste-Tests zeichnen hohe Tempi auf).
+  static const double _flickAnteil = 0.15;
+
+  /// Wie weit der Gummiband-Effekt am Rand zulässt (Anteil je Fingerweg).
+  static const double _gummi = 0.25;
+
+  double get _breite => MediaQuery.sizeOf(context).width;
 
   @override
   void initState() {
     super.initState();
-    _angezeigt = widget.child;
+    _aktuell = widget.child;
+    _lauf.addListener(() {
+      final t = Curves.easeOutCubic.transform(_lauf.value.clamp(0.0, 1.0));
+      setState(() => _weg = _laufStart + (_laufZiel - _laufStart) * t);
+    });
+    _lauf.addStatusListener(_beiLaufEnde);
+  }
+
+  void _beiLaufEnde(AnimationStatus status) {
+    if (status != AnimationStatus.completed || !mounted) return;
+    if (_wechsleNachLauf) {
+      _wechsleNachLauf = false;
+      final ziel = _zweitIndex;
+      if (ziel != null) {
+        widget.onSwipe(ziel - widget.index);
+      }
+      // Der Router liefert die Zielseite, die dann aufgeräumt wird.
+      // Rückfrage-Bremse: hat der Router NICHT mitgezogen (z. B. wegen
+      // der Nachfrage zu ungespeicherten Änderungen), darf die Ansicht
+      // nicht am falschen Ende stehen bleiben - dann zurückfedern.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        if (_zweit == null) return;
+        _animiere(0);
+      });
+      return;
+    }
+    // Rückfederung oder Tipp-Gleiten zu Ende: der Zweite verschwindet.
+    setState(() => _zweit = null);
+  }
+
+  /// Fährt [_weg] animiert auf [ziel] und räumt am Ende auf.
+  void _animiere(double ziel, {bool wechseln = false}) {
+    _laufStart = _weg;
+    _laufZiel = ziel;
+    _wechsleNachLauf = wechseln;
+    _lauf.duration = Duration(
+      milliseconds: (140 + (_laufZiel - _laufStart).abs() / _breite * 180)
+          .round(),
+    );
+    _lauf.forward(from: 0);
+  }
+
+  /// Zeigt den Nachbar-Reiter für den Übergang (oder Gummiband am Rand).
+  void _nachbarZeigen(int richtung) {
+    final ziel = widget.index + richtung;
+    final nachbar = widget.nachbarBuilder?.call(ziel);
+    if (nachbar == null) {
+      _ohneNachbar = true;
+      return;
+    }
+    _zweit = nachbar;
+    _zweitIndex = ziel;
+    // Der Nachbar liegt auf der Seite, in die gewischt wird: beim
+    // Wischen nach links (nächster Reiter) kommt er von rechts.
+    _zweitSeite = richtung > 0 ? 1 : -1;
   }
 
   @override
   void didUpdateWidget(covariant _TabSwipe oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.index != oldWidget.index) {
-      // Der Inhalt wurde vom Router ausgetauscht: von der Seite
-      // hereinholen, in deren Richtung gewischt wurde.
-      _enterRichtung = widget.index > oldWidget.index ? 1 : -1;
-      // Die alte Seite bleibt eingebaut und blendet aus. Sie war
-      // vorher ein Kind dieses Staates - sie wird hier also NICHT neu
-      // eingebaut (kein Zurückflackern).
-      _ausblendend = _angezeigt;
-      _angezeigt = widget.child;
-      if (_wechselLaueft) {
-        // DER WECHSEL IM ZUG (07.12.2026, Betreiber: "wie bei
-        // Whatsapp, wo beim Swipe schon die nächste Seite sichtbar
-        // ist"): der Weg bleibt am Finger, und die Stufe folgt ihm.
-        // Mit _wegBeimWechsel = 0 decken sich die Positionen der
-        // Formel exakt mit den Fingerpositionen (alter Weg = Finger,
-        // neuer Weg = Finger plus Bildschirmbreite).
-        _wegBeimWechsel = 0;
-        _enter.value = (_weg.abs() / MediaQuery.sizeOf(context).width).clamp(
-          0.0,
-          1.0,
-        );
-        if (_zugBeendet) {
-          // Der Finger war schon weg: nur noch zu Ende führen.
-          _wechselLaueft = false;
-          _enter.forward();
-        }
+      if (_zweitIndex == widget.index) {
+        // Der Abschluss eines Wisch-Einrastens: die Seite steht schon
+        // genau da, wo sie hingehört - nur die Zuordnung wechselt.
+        _aktuell = widget.child;
+        _zweit = null;
+        _zweitIndex = null;
+        _wechsleNachLauf = false;
+        _weg = 0;
         return;
       }
-      // Der Weg, den der Finger zurückgelegt hat, wandert in die alte
-      // Seite - sie startet dort, wo der Finger sie verlassen hat.
-      _wegBeimWechsel = _weg;
-      // Der Weg wird HIER zurückgesetzt - beim Loslassen blieb er
-      // stehen, damit die Seite nicht für ein Bild zurücksprang.
+      // TIPP: der Wechsel ist schon entschieden, die Darstellung
+      // gleitet aber wie beim Wischen herein - beide Seiten sichtbar.
+      _zweit = _aktuell;
+      _zweitSeite = widget.index > oldWidget.index ? -1 : 1;
+      _aktuell = widget.child;
+      _zweitIndex = null;
+      _weg = -_zweitSeite * _breite;
+      _animiere(0);
+      return;
+    }
+    if (widget.child != oldWidget.child) {
+      // Innerhalb desselben Reiters (Unterscreen): direkter Tausch.
+      _aktuell = widget.child;
+      _zweit = null;
+      _zweitIndex = null;
       _weg = 0;
-      _feder.stop();
-      // Die Dauer hängt an der Reststrecke: die neue Seite kommt von
-      // neben dem Bildschirm und legt (Bildschirmbreite minus dem
-      // Fingerweg) zurück. Ein kurzer Wisch wird also zügiger
-      // beendet als ein langer.
-      final breite = MediaQuery.sizeOf(context).width;
-      final restweg = (breite + _wegBeimWechsel).abs();
-      _enter.duration = Duration(
-        milliseconds: (140 + (restweg / breite).clamp(0.0, 1.0) * _wechselMs)
-            .round(),
-      );
-      _enter.forward(from: 0);
-    } else if (widget.child != oldWidget.child) {
-      // Innerhalb des GLEICHEN Reiters (Detailseite, Chat, Profil):
-      // der Inhalt wird direkt getauscht.
-      //
-      // Wichtig: Das Kind des ShellRoute wechselt bei JEDER Navigation
-      // - nicht nur beim Reiterwechsel. Ohne diese Unterscheidung
-      // würde die Überblendung bei jedem Aufruf einer Detailseite
-      // ausgelöst, und die vorige Seite stünde noch 320 ms über
-      // der neuen.
-      _angezeigt = widget.child;
-      _ausblendend = null;
     }
   }
 
   @override
   void dispose() {
-    _enter.dispose();
-    _feder.dispose();
+    _lauf.dispose();
     super.dispose();
-  }
-
-  /// Sichtbarer Versatz durch die laufende Rückfeder.
-  double get _federWeg {
-    if (!_feder.isAnimating) return _weg;
-    // Geklemmt: der Wert eines Controllers kann knapp über 1,0 landen -
-    // und Flutter wirft dann die Assertion "parametric value is outside
-    // of [0, 1] range" (BEFUND 14.11.2026, gefunden von einem Test in
-    // der Funke-Animation).
-    final t = Curves.easeOutCubic.transform(_feder.value.clamp(0.0, 1.0));
-    return _federStart * (1 - t);
   }
 
   @override
   Widget build(BuildContext context) {
     if (!widget.enabled) return widget.child;
 
-    final breite = MediaQuery.sizeOf(context).width;
-
+    final breite = _breite;
     return GestureDetector(
       behavior: HitTestBehavior.translucent,
       onHorizontalDragStart: (_) {
-        _feder.stop();
-        _weg = 0;
-        _geTickt = false;
-        _wechselLaueft = false;
-        _zugBeendet = false;
+        _lauf.stop();
+        _ohneNachbar = false;
       },
       onHorizontalDragUpdate: (details) {
-        // 1:1 am Finger - kein Widerstand, keine Klemmung
-        // (Betreiberwunsch 07.12.2026: "wie bei Whatsapp").
-        final next = (_weg + details.delta.dx).clamp(-breite, breite);
-        setState(() => _weg = next);
-        if (_wechselLaueft && _ausblendend != null) {
-          // Der Wechsel läuft: beide Seiten folgen dem Finger.
-          _enter.value = (_weg.abs() / breite).clamp(0.0, 1.0);
-        } else if (!_geTickt && _weg.abs() >= _schwelle) {
-          _geTickt = true;
-          _wechselLaueft = true;
-          HapticFeedback.selectionClick();
-          // WECHSEL IM ZUG: die neue Seite kommt SOFORT herein und ist
-          // beim weiteren Ziehen sichtbar - genau wie bei Whatsapp.
-          widget.onSwipe(_weg < 0 ? 1 : -1);
+        if (_zweit == null && !_ohneNachbar) {
+          if (details.delta.dx.abs() < 0.5) return;
+          _nachbarZeigen(details.delta.dx > 0 ? -1 : 1);
         }
+        final faktor = _zweit == null ? _gummi : 1.0;
+        setState(() {
+          _weg = (_weg + details.delta.dx * faktor).clamp(-breite, breite);
+        });
       },
-      onHorizontalDragEnd: (_) {
-        if (_wechselLaueft) {
-          if (_ausblendend != null) {
-            // Beide Seiten liegen schon am Finger - der Rest wird
-            // nur noch zu Ende geführt.
-            _wechselLaueft = false;
-            _enter.forward();
-          } else {
-            // Der Router liefert die Seite noch nach - sobald sie da
-            // ist, führt didUpdateWidget die Bewegung weiter. Kommt
-            // keine (kein weiterer Reiter in diese Richtung), federt
-            // die Seite im Post-Frame-Callback zurück.
-            _zugBeendet = true;
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (!mounted) return;
-              if (_ausblendend != null) return;
-              _wechselLaueft = false;
-              _federStart = _weg;
-              _feder.forward(from: 0);
-            });
-          }
+      onHorizontalDragEnd: (details) {
+        final tempo = details.primaryVelocity ?? 0;
+        final schnellerWisch =
+            tempo.abs() > _wischTempo &&
+            (tempo < 0) == (_weg < 0) &&
+            _weg.abs() >= breite * _flickAnteil;
+        if (_zweit != null &&
+            (_weg.abs() >= breite * _einrastAnteil || schnellerWisch)) {
+          // EINRASTEN: die Seite fährt ganz rein, dann wechselt der
+          // Reiter. Der Wechsel liegt bewusst am ENDE der Geste.
+          HapticFeedback.selectionClick();
+          _animiere(-_zweitSeite * breite, wechseln: true);
           return;
         }
-        // Nicht weit genug: weich in die Ausgangslage zurück.
-        _federStart = _weg;
-        _feder.forward(from: 0);
+        // Zurückfedern in die Ausgangslage.
+        _animiere(0);
       },
-      onHorizontalDragCancel: () {
-        _federStart = _weg;
-        _feder.forward(from: 0);
-      },
+      onHorizontalDragCancel: () => _animiere(0),
       child: AnimatedBuilder(
-        animation: Listenable.merge([_enter, _feder]),
-        builder: (context, child) {
-          final t = Curves.easeOutCubic.transform(_enter.value.clamp(0.0, 1.0));
-
-          // NUTZERWUNSCH (03.11.2026): "Das Swipen ... sieht nicht nach
-          // einem flüssigen Swipe aus."
-          //
-          // DER BEFUND: Die neue Seite kam mit 18 % Hereinflug und der
-          // alte Inhalt blendete nur aus. Das ist eine Überblendung mit
-          // einem kleinen Rutsch - kein Wischen.
-          //
-          // JETZT: Die beiden Seiten fahren GLEICHZEITIG und mit
-          // derselben Strecke: Die alte fährt vom Fingerweg aus weiter
-          // hinaus, die neue kommt von neben dem Bildschirm hinterher.
-          // Weil beide dieselbe Strecke zurücklegen, wirkt es wie eine
-          // einzige durchgehende Bewegung.
-          //
-          // Der Weg der neuen Seite ist die Bildschirmbreite minus dem,
-          // was der Finger schon geschafft hat - sie setzt also genau
-          // dort an, wo die alte Seite gerade ist. Kein Sprung, keine
-          // Lücke.
-          final alterWeg =
-              _wegBeimWechsel * (1 - t) + (-_enterRichtung * breite) * t;
-          final neuerWeg =
-              (_enterRichtung * (breite + _wegBeimWechsel)) * (1 - t);
-
-          // Beim Ziehen (kein Wechsel) ist t = 1: die neue Seite folgt
-          // dem Finger 1:1 (_federWeg ist dann der Fingerweg). Läuft
-          // der Wechsel IM ZUG, liegt die neue Seite schon am Finger -
-          // dann zählt nur noch ihr Weg.
-          final x = _wechselLaueft ? neuerWeg : _federWeg * _folge + neuerWeg;
+        animation: _lauf,
+        builder: (context, _) {
           return Stack(
             children: [
-              if (_ausblendend != null)
-                Opacity(
-                  // Der alte Inhalt weicht zurück, während er
-                  // ausblendet - so bleibt die Bewegung eine
-                  // durchgehende.
-                  opacity: (1 - t).clamp(0.0, 1.0),
-                  child: Transform.translate(
-                    offset: Offset(alterWeg, 0),
-                    child: _ausblendend,
-                  ),
+              if (_zweit != null)
+                Transform.translate(
+                  offset: Offset(_weg + _zweitSeite * breite, 0),
+                  child: _zweit,
                 ),
-              Transform.translate(offset: Offset(x, 0), child: _angezeigt),
+              Transform.translate(offset: Offset(_weg, 0), child: _aktuell),
             ],
           );
         },

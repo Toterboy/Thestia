@@ -435,7 +435,16 @@ void main() {
     test('Die Eltern-Seite nennt die Schritte, die Daten und die Rechte', () {
       final h = eltern();
       expect(h, contains('Thestia'));
-      expect(h, contains('Thoralf Illg'));
+      // NUTZERWUNSCH (14.12.2026): kein Personenname auf der Eltern-
+      // Seite - er erschien dadurch direkt im Suchergebnis. Rechtlich
+      // ist er hier nicht noetig (nur das Impressum braucht ihn).
+      expect(
+        h,
+        isNot(contains('Thoralf Illg')),
+        reason:
+            'Der Entwicklername gehoert nicht auf die Eltern-Seite - '
+            'er landete sonst im Snippet der Suchergebnisse.',
+      );
       // Die Schritte für die Eltern.
       expect(h, contains('E-Mail'));
       expect(h, contains('bestätigen'));

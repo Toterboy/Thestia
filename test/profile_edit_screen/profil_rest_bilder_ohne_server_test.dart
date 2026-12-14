@@ -120,6 +120,10 @@ void main() {
     await tester.pump();
     await pumpFrames(tester);
 
+    // NUTZERWUNSCH (14.12.2026): nach dem Zuschnitt die Vorschau
+    // bestätigen - dann erscheint der NSFW-Dialog.
+    await vorschauBestaetigen(tester);
+
     expect(
       find.text(L10n.tWithoutContext('profile.edit.photoNsfwTitle')),
       findsOneWidget,
