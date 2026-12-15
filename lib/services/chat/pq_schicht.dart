@@ -101,12 +101,12 @@ class PqSchicht {
   /// HKDF-SHA256 (RFC 5869).
   ///
   /// [ikm] ist das Ausgangsgeheimnis, [salt] der Salz (optional),
-  /// [info] trennt die Zwecke ab, [laenge] ist die gewünschte Größe.
+  /// [info] trennt die Zwecke ab, [ausgabeBytes] ist die gewünschte Größe.
   static Uint8List hkdf({
     required Uint8List ikm,
     Uint8List? salt,
     required List<int> info,
-    required int laenge,
+    required int ausgabeBytes,
   }) {
     // Extract: PRK = HMAC-SHA256(salt, ikm).
     final extrakt = Hmac(sha256, salt ?? Uint8List(32));
@@ -116,17 +116,20 @@ class PqSchicht {
     final ausgabe = BytesBuilder();
     var t = <int>[];
     var zaehler = 1;
-    while (ausgabe.length < laenge) {
+    while (ausgabe.length < ausgabeBytes) {
       t = expand.convert(<int>[...t, ...info, zaehler]).bytes;
       ausgabe.add(t);
       zaehler++;
     }
-    return Uint8List.fromList(ausgabe.takeBytes().sublist(0, laenge));
+    return Uint8List.fromList(ausgabe.takeBytes().sublist(0, ausgabeBytes));
   }
 
   /// Die Sitzungswurzel aus dem ML-KEM-Shared-Secret.
-  static Uint8List wurzelAus(Uint8List sharedSecret) =>
-      hkdf(ikm: sharedSecret, info: utf8.encode('thestia-pq-v1'), laenge: 32);
+  static Uint8List wurzelAus(Uint8List sharedSecret) => hkdf(
+    ikm: sharedSecret,
+    info: utf8.encode('thestia-pq-v1'),
+    ausgabeBytes: 32,
+  );
 
   /// Der Nachrichtenschlüssel (pro Nachricht eigener).
   ///
@@ -148,7 +151,7 @@ class PqSchicht {
       ikm: wurzel,
       salt: nonce,
       info: utf8.encode('thestia-pq-msg-v1'),
-      laenge: 32,
+      ausgabeBytes: 32,
     );
   }
 
@@ -258,13 +261,14 @@ class PqSchicht {
       if (roh.length < offset + 2) {
         throw const PqSchichtFehler('KEM-Länge fehlt');
       }
-      final laenge = (roh[offset] << 8) | roh[offset + 1];
+      final ausgabeBytes = (roh[offset] << 8) | roh[offset + 1];
       offset += 2;
-      if (laenge != kemChiffreBytes || roh.length < offset + laenge) {
+      if (ausgabeBytes != kemChiffreBytes ||
+          roh.length < offset + ausgabeBytes) {
         throw const PqSchichtFehler('KEM-Chiffre hat die falsche Länge');
       }
-      kemCt = Uint8List.fromList(roh.sublist(offset, offset + laenge));
-      offset += laenge;
+      kemCt = Uint8List.fromList(roh.sublist(offset, offset + ausgabeBytes));
+      offset += ausgabeBytes;
     }
     if (roh.length <= offset) {
       throw const PqSchichtFehler('kein Inhalt');

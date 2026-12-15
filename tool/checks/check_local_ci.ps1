@@ -232,6 +232,7 @@ if (Soll 'dependency-audit') {
     Gates 'dependency-audit' @(
         (G 'Pin-Audit (--lock)' @($py, 'tool/checks/check_dependency_pins.py', '--lock'))
         (G 'Security-Invarianten' @($py, 'tool/checks/check_security_invariants.py'))
+        (G 'Sicherheits-Config-Anker' @($py, 'tool/checks/check_sicherheits_config.py'))
         (G 'Namespace-Migration' @($py, 'tool/checks/check_namespace_migration.py'))
     )
 }

@@ -258,6 +258,24 @@ def _notes_aktualisieren(zeilen_oeffentlich, zeilen_admin) -> None:
                      + "```\n" + "\n".join(inhalt) + "\n"
                      + abschnitt[ende:])
 
+    if zeilen_admin and len(bloecke) < 2:
+        # BEFUND (15.12.2026): Die Release-Notes waren ÄLTER als die
+        # Admin-Builds und hatten nur EINEN Code-Block - der zweite
+        # wurde dann still nie geschrieben, und der Prüfsummen-Check
+        # meldete "nicht genannt". Der Admin-Block kommt jetzt hinter
+        # den ersten (beim nächsten Lauf ersetzen ihn die Blöcke
+        # oben wieder - das ist damit idempotent).
+        schliessen = bloecke[0][1] + 3
+        admin_block = (
+            "\n\nUnd die Admin-Builds (nur Team-intern, "
+            "**nicht** verteilen):\n\n```\n"
+            + "\n".join(zeilen_admin)
+            + "\n```"
+        )
+        abschnitt = (
+            abschnitt[:schliessen] + admin_block + abschnitt[schliessen:]
+        )
+
     text = text[:i] + abschnitt + text[j:]
     NOTES.write_text(text, encoding="utf-8", newline="\n")
     print("  Die Pruefsummen in den Release-Notes sind aktualisiert.")

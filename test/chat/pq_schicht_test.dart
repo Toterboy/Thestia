@@ -26,7 +26,12 @@ void main() {
       final ikm = Uint8List.fromList(List<int>.filled(22, 0x0b));
       final salt = Uint8List.fromList(List<int>.generate(13, (i) => i));
       final info = Uint8List.fromList(List<int>.generate(10, (i) => 0xf0 + i));
-      final okm = PqSchicht.hkdf(ikm: ikm, salt: salt, info: info, laenge: 42);
+      final okm = PqSchicht.hkdf(
+        ikm: ikm,
+        salt: salt,
+        info: info,
+        ausgabeBytes: 42,
+      );
 
       expect(
         okm.map((b) => b.toRadixString(16).padLeft(2, '0')).join(),

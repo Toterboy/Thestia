@@ -43,6 +43,7 @@ import 'dart:typed_data';
 import 'package:pqcrypto/pqcrypto.dart';
 
 import 'package:thestia/services/security/sicherheits_config.dart';
+import 'package:thestia/utils/security/sicherheits_config_trust.dart';
 
 const String _standardSchluesselDatei = 'security_config_key.private';
 
@@ -60,13 +61,60 @@ Future<void> main(List<String> args) async {
     await _signieren(pfad, schluesselDatei);
     return;
   }
+  if (args.first == 'verify' && args.length >= 3) {
+    await _pruefen(args[1], args[2]);
+    return;
+  }
   stderr.writeln('Aufruf:');
   stderr.writeln('  dart run tool/scripts/security_config_tools.dart keys');
   stderr.writeln(
     '  dart run tool/scripts/security_config_tools.dart sign <payload.json> '
     '[--key <datei>]',
   );
+  stderr.writeln(
+    '  dart run tool/scripts/security_config_tools.dart verify '
+    '<payload.json> <signatur.b64>',
+  );
   exit(64);
+}
+
+/// Prüft Signatur und Inhalt GEGEN DEN EINGEBAUTEN VERTRAUENSANKER.
+///
+/// DER WEG: Das ist der Vor-Publish-Check des Betreibers - genau die
+/// Prüfung, die die App später macht. Wenn sie hier durchläuft, läuft
+/// sie auch dort.
+Future<void> _pruefen(String payloadPfad, String signaturPfad) async {
+  final payloadDatei = File(payloadPfad);
+  final signaturDatei = File(signaturPfad);
+  if (!payloadDatei.existsSync() || !signaturDatei.existsSync()) {
+    stderr.writeln('Payload oder Signatur nicht gefunden.');
+    exit(66);
+  }
+  try {
+    // DIE KANONISCHE FORM wird geprüft - dieselbe Bildung wie beim
+    // Signieren. Sonst würde die Prüfung an Format-Details scheitern,
+    // obwohl die Signatur stimmt.
+    final rohtext = SicherheitsConfig.kanonisch(
+      (jsonDecode(payloadDatei.readAsStringSync()) as Map)
+          .cast<String, dynamic>(),
+    );
+    final config = SicherheitsConfig.pruefe(
+      rohtext: rohtext,
+      signaturBase64: signaturDatei.readAsStringSync().trim(),
+      oeffentlichBase64: kSicherheitsConfigOeffentlich,
+    );
+    stdout.writeln('OK: Signatur und Inhalt stimmen.');
+    stdout.writeln('  Version: ${config.version}');
+    stdout.writeln('  Protokoll-Version: ${config.protokollVersion}');
+    stdout.writeln('  Pins: ${config.certPins.keys.join(', ')}');
+    stdout.writeln('  Neustart nötig: ${config.brauchtNeustart}');
+  } on SicherheitsConfigFehler catch (e) {
+    stderr.writeln('ABGELEHNT: $e');
+    exit(65);
+  } on FormatException catch (e) {
+    stderr.writeln('ABGELEHNT: kein gültiges JSON: $e');
+    exit(65);
+  }
 }
 
 /// Erzeugt das Schlüsselpaar und schreibt den privaten Teil in die
@@ -153,4 +201,16 @@ Future<void> _signieren(String payloadPfad, String schluesselDatei) async {
   stdout.writeln('');
   stdout.writeln('-- Zum Einfügen im Supabase-Dashboard:');
   stdout.writeln(sql);
+
+  // UND als Datei: so lässt sich das Ganze vor dem Veröffentlichen
+  // noch einmal gegen den eingebauten Vertrauensanker prüfen
+  // (`verify <payload.json> <payload.json.sig>`).
+  final sigDatei = File('$payloadPfad.sig');
+  sigDatei.writeAsStringSync(base64Encode(signatur));
+  stdout.writeln('');
+  stdout.writeln('-- Geprüft werden kann das mit:');
+  stdout.writeln(
+    '  dart run tool/scripts/security_config_tools.dart verify '
+    '$payloadPfad ${sigDatei.path}',
+  );
 }

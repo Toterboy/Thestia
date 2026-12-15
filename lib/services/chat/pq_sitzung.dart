@@ -16,8 +16,8 @@
 // angekommene Hülle ohne zugehörige Sitzung wird VERWORFEN (die
 // GCM-Schicht ohne Schlüssel zu umgehen, wäre der Abstieg).
 import 'dart:convert';
-import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:hive/hive.dart';
 import 'package:libsignal_protocol_dart/libsignal_protocol_dart.dart';
 import 'package:pqcrypto/pqcrypto.dart';
@@ -84,8 +84,10 @@ class PqSitzung {
         if (p != null && s != null) {
           try {
             return (oeffentlich: base64Decode(p), geheim: base64Decode(s));
-          } catch (_) {
-            // Kaputt - unten wird neu erzeugt.
+          } catch (fehler) {
+            // Kaputt - unten wird neu erzeugt. GEMELDET wird es
+            // trotzdem: kein stilles Verschlucken.
+            debugPrint('[PqSitzung] ML-KEM-Schlüssel unlesbar: $fehler');
           }
         }
       }
@@ -112,9 +114,11 @@ class PqSitzung {
         peerId,
         _Wurzel(wurzel: PqSchicht.wurzelAus(ss), kemCt: ct),
       );
-    } catch (_) {
+    } catch (fehler) {
       // FAIL-CLOSED auf den Klassik-Fall: schlägt die Kapselung fehl
       // (kaputter Schlüssel), läuft die Sitzung ohne PQ-Ebene weiter.
+      // GEMELDET wird es trotzdem: kein stilles Verschlucken.
+      debugPrint('[PqSitzung] Kapselung fehlgeschlagen: $fehler');
     }
   }
 

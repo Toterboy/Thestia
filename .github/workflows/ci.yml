@@ -309,6 +309,13 @@ jobs:
       - name: Security-Invarianten
         run: python tool/checks/check_security_invariants.py
 
+      # 3a) Hart (15.12.2026): der Vertrauensanker der Sicherheits-Updates
+      #     muss gesetzt und in der richtigen Größe sein - der
+      #     Platzhalter ließe das Feature still inaktiv, und ein
+      #     Tippfehler beim Eintragen würde ALLE Updates ablehnen.
+      - name: Sicherheits-Config-Anker
+        run: python tool/checks/check_sicherheits_config.py
+
       # 3b) Hart (12.12.2026): der Audit-Katalog. Die vier Audit-Durchgaenge
       #     (Backend/Auth, Frontend/Workflows, DB/Uploads/Infra, Querschnitt)
       #     endeten in Einzelbefunden, die behoben wurden - und danach
