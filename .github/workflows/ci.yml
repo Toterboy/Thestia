@@ -777,8 +777,10 @@ jobs:
             python3 tool/checks/check_no_empty_catches.py
             # Umlaute in nutzersichtbaren Texten (16.11.2026): "ae/oe/ue/ss"
             # statt "ae/oe/ue/ss" - in einem deutschen Text faellt das
-            # sofort auf. Die Kommentare im Quelltext bleiben bewusst
-            # ASCII; geprueft werden nur die Texte, die der Nutzer liest.
+            # sofort auf. SEIT 25.11.2026 werden AUCH die Kommentare im
+            # Quelltext geprueft (echte Umlaute auch dort) - vorher
+            # galten sie als bewusst ASCII, was zu zwei roten Laeufen
+            # fuehrte (736/737), weil Kommentare trotzdem geprueft wurden.
             echo "PRUEFER: tool/checks/check_umlauts.py"
             python3 tool/checks/check_umlauts.py
             echo "PRUEFER: tool/checks/check_async_setstate.py"

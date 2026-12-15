@@ -1656,7 +1656,8 @@ def lies_string_literale(
 ) -> list[tuple[int, str]] | list[tuple[int, str, bool]]:
     """Holt die String-Literale (mit Zeilennummer) aus einem Quelltext.
 
-    Kommentare werden übersprungen - die sind im Projekt bewusst ASCII.
+    Kommentare werden hier übersprungen - geprüft werden sie getrennt
+    (Abschnitt "kommentare_ordner": echte Umlaute, seit 25.11.2026).
     """
     treffer: list[tuple[int, str]] = []
     zeile = 1
