@@ -4,6 +4,7 @@ import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
@@ -227,9 +228,11 @@ class HardwareKeystore(private val activity: FragmentActivity) {
         val info = BiometricPrompt.PromptInfo.Builder()
             .setTitle(call.argument<String>("titel") ?: "Thestia")
             .setSubtitle(call.argument<String>("untertitel"))
+            // Die Authenticators-Konstanten liegen bei BiometricManager
+            // (androidx.biometric 1.1.0 - NICHT BiometricPrompt!).
             .setAllowedAuthenticators(
-                BiometricPrompt.Authenticators.BIOMETRIC_STRONG or
-                    BiometricPrompt.Authenticators.DEVICE_CREDENTIAL
+                BiometricManager.Authenticators.BIOMETRIC_STRONG or
+                    BiometricManager.Authenticators.DEVICE_CREDENTIAL
             )
             .build()
         prompt.authenticate(info, BiometricPrompt.CryptoObject(cipher))
