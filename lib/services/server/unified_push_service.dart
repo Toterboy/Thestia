@@ -74,7 +74,20 @@ class UnifiedPushService {
       onMessage: _onMessage,
     );
 
-    if (!hasDistributor) {
+    // BEFUND (15.12.2026, CI auf Linux): Die Paket-Fassade gibt auf
+    // LINUX ohne Linux-Optionen SOFORT false zurueck (Desktop-Schutz
+    // des Pakets), OHNE den gespeicherten Distributor zu pruefen. Auf
+    // der CI (Linux-Runner) fiel die App damit in die Neuauswahl und
+    // scheiterte an "mehrere Distributoren" - obwohl einer gespeichert
+    // war (der Test "mit bereits gespeichertem Distributor" war nur
+    // unter Windows gruen). Die Paket-Doku sagt: "if getDistributor
+    // is not null, you should register directly" - genau das prueft
+    // der Dienst deshalb jetzt SELBST, plattformunabhaengig.
+    final gespeichert = hasDistributor
+        ? true
+        : await UnifiedPush.getDistributor() != null;
+
+    if (!gespeichert) {
       final distributors = await UnifiedPush.getDistributors();
       if (distributors.isEmpty) {
         lastError =
