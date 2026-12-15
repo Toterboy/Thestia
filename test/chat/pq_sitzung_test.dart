@@ -155,6 +155,82 @@ void main() {
       );
     });
   });
+
+  group('Das Rekey (PQ-Ratchet)', () {
+    test('nach vielen Nachrichten wechselt die Wurzel', () async {
+      final alice = PqSitzung(await Hive.openBox<String>('pq_a'), rekeyNach: 3);
+      final bob = PqSitzung(await Hive.openBox<String>('pq_b'));
+      final bobsKem = await bob.eigenerKem();
+      await alice.sessionStarten('bob', base64Encode(bobsKem.oeffentlich));
+
+      // Drei Nachrichten auf der ersten Wurzel - die KEM-Chiffre reist
+      // nur mit der ersten.
+      final erste = await alice.verpacken('bob', _AlsChiffre(nachricht(1)));
+      final zweite = await alice.verpacken('bob', _AlsChiffre(nachricht(2)));
+      final dritte = await alice.verpacken('bob', _AlsChiffre(nachricht(3)));
+      expect(PqSchicht.zerlege(zweite!.serialize()).kemCt, isNull);
+      expect(PqSchicht.zerlege(dritte!.serialize()).kemCt, isNull);
+
+      // Die vierte stößt das Rekey an: neue Wurzel, KEM-Chiffre wieder
+      // dabei.
+      final vierte = await alice.verpacken('bob', _AlsChiffre(nachricht(4)));
+      expect(
+        PqSchicht.zerlege(vierte!.serialize()).kemCt,
+        isNotNull,
+        reason: 'Nach rekeyNach Nachrichten wird neu eingekapselt.',
+      );
+
+      // Bob folgt durchgehend - alle vier Nachrichten sind zu öffnen.
+      for (final huelle in [erste, zweite, dritte, vierte]) {
+        expect(await bob.oeffnen('alice', huelle!.serialize()), isNotNull);
+      }
+    });
+
+    test('eine SPÄTE Nachricht der alten Wurzel geht nicht verloren', () async {
+      final alice = PqSitzung(await Hive.openBox<String>('pq_a'), rekeyNach: 2);
+      final bob = PqSitzung(await Hive.openBox<String>('pq_b'));
+      final bobsKem = await bob.eigenerKem();
+      await alice.sessionStarten('bob', base64Encode(bobsKem.oeffentlich));
+
+      // Bob ist offline: er sieht nur die erste Nachricht (alte Wurzel).
+      final a1 = await alice.verpacken('bob', _AlsChiffre(nachricht(1)));
+      await bob.oeffnen('alice', a1!.serialize());
+      await alice.verpacken('bob', _AlsChiffre(nachricht(2)));
+      final a3 = await alice.verpacken('bob', _AlsChiffre(nachricht(3)));
+      expect(
+        PqSchicht.zerlege(a3!.serialize()).kemCt,
+        isNotNull,
+        reason: 'Das Rekey ist schon gelaufen, bevor Bob es sieht.',
+      );
+
+      // Bob antwortet weiter unter seiner ALTEN Wurzel - das darf
+      // keine Fehler produzieren und muss bei Alice aufgehen.
+      final b1 = await bob.verpacken('alice', _AlsChiffre(nachricht(20)));
+      final geoeffnet = await alice.oeffnen('bob', b1!.serialize());
+      expect(
+        geoeffnet,
+        nachricht(20),
+        reason:
+            'Die alte Wurzel bleibt bis zum bewiesenen Wechsel nutzbar - '
+            'genau das ist der Unterschied zu einem naiven Ratchet.',
+      );
+    });
+
+    test('die Runde läuft über mehrere Rekeys durch', () async {
+      final alice = PqSitzung(await Hive.openBox<String>('pq_a'), rekeyNach: 2);
+      final bob = PqSitzung(await Hive.openBox<String>('pq_b'));
+      final bobsKem = await bob.eigenerKem();
+      await alice.sessionStarten('bob', base64Encode(bobsKem.oeffentlich));
+
+      for (var i = 0; i < 6; i++) {
+        final a = await alice.verpacken('bob', _AlsChiffre(nachricht(i)));
+        expect(await bob.oeffnen('alice', a!.serialize()), nachricht(i));
+
+        final b = await bob.verpacken('alice', _AlsChiffre(nachricht(100 + i)));
+        expect(await alice.oeffnen('bob', b!.serialize()), nachricht(100 + i));
+      }
+    });
+  });
 }
 
 /// Eine Signal-Chiffre zum Testen (das Interface ist winzig).

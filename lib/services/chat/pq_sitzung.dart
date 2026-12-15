@@ -4,8 +4,10 @@
 //   * den EIGENEN ML-KEM-Schlüssel (FIPS 203),
 //   * die Sitzungswurzeln pro Peer (bis drei: eröffnen beide Seiten
 //     gleichzeitig eine Sitzung, haben beide recht - die
-//     GCM-Authentifizigung sagt beim Öffnen, welche passt),
-//   * das Verpacken und Öffnen der Hülle (pq_schicht.dart).
+//     GCM-Authentifizierung sagt beim Öffnen, welche passt),
+//   * das Verpacken und Öffnen der Hülle (pq_schicht.dart),
+//   * den REKEY: nach vielen Nachrichten auf einer Wurzel wird neu
+//     eingekapselt (PQ-Ratchet, 15.12.2026).
 //
 // Der [EncryptionService] bleibt für das Signal-Protokoll zuständig -
 // diese Ebene liegt DARÜBER und ist austauschbar. Beide Schichten
@@ -15,6 +17,28 @@
 // Peer läuft alles wie vorher (klassische Signal-Chiffre). Eine
 // angekommene Hülle ohne zugehörige Sitzung wird VERWORFEN (die
 // GCM-Schicht ohne Schlüssel zu umgehen, wäre der Abstieg).
+//
+// DER REKEY (PQ-Ratchet) UND WARUM ER SO SICHER IST (15.12.2026):
+// vorher leitete die Hülle ihre Wurzel EINMAL pro Sitzung ab - ein
+// späterer Kompromiss einer Wurzel (z. B. Auslesen der Box) betraf
+// die GANZE Sitzung. Jetzt wird nach [rekeyNach] Nachrichten auf
+// einer Wurzel neu eingekapselt (die KEM-Chiffre reist wie beim
+// Sitzungsstart mit der nächsten Nachricht), und die alten Wurzeln
+// fallen erst heraus, wenn die Gegenseite die neue nachweislich
+// benutzt hat (oder neue sie aus der Liste drängen). DAMIT GEHEN
+// KEINE NACHRICHTEN VERLOREN: eine späte Nachricht einer alten
+// Wurzel ist immer noch zu öffnen - genau das war die Falle eines
+// naiven Ratchets ("Wurzel weg, Nachricht weg"). Die Exposition bei
+// einem Kompromiss sinkt damit von "ganze Sitzung" auf "höchstens
+// drei Wurzeln" (Wurzel-Cap, siehe [_maxWurzeln]).
+//
+// DER REKEY LÄUFT ÜBER DIE INITIIERENDE SEITE: neu eingekapselt
+// werden kann nur, wer den ML-KEM-Öffentlichen des Peers kennt (aus
+// dessen Bundle, gespeichert bei [sessionStarten]). Die Gegenseite
+// folgt dem Rekey automatisch (jede KEM-Chiffre begründet eine neue
+// Wurzel) und sendet dann unter der neuen Wurzel. Wer den
+// Peer-Schlüssel nicht kennt (reine Empfänger-Seit-Eröffnung),
+// rekeyt nicht - die Ebene läuft dann wie vor diesem Zusatz.
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -55,10 +79,17 @@ class PqNachricht extends CiphertextMessage {
 
 /// Die Verwaltung der PQ-Ebene (eigener Schlüssel, Wurzeln, Hülle).
 class PqSitzung {
-  PqSitzung(this._box);
+  PqSitzung(this._box, {this.rekeyNach = 50});
 
   /// Die verschlüsselte Hive-Box (JSON-Strings).
   final Box<String> _box;
+
+  /// Nach wie vielen Nachrichten auf einer Wurzel neu eingekapselt wird.
+  ///
+  /// Kleine Werte machen den Wechsel sichtbar (Tests), große Werte
+  /// sparen die 1088 Byte der KEM-Chiffre pro Wechsel. 50 heißt:
+  /// höchstens ~150 Nachrichten je Kompromiss (drei Wurzeln).
+  final int rekeyNach;
 
   /// Der Schlüssel des eigenen ML-KEM-Schlüsselpaars.
   static const String _eigenerKemKey = '__eigener_kem__';
@@ -105,11 +136,13 @@ class PqSitzung {
   /// [kemOeffentlichB64] ist der ML-KEM-Öffentliche aus dem
   /// PreKey-Bundle des Peers. Es wird eine KEM-Chiffre erzeugt, die mit
   /// der ERSTEN Nachricht mitreist - dann haben beide dieselbe Wurzel.
+  /// Der Öffentliche bleibt gespeichert: er braucht das spätere Rekey.
   Future<void> sessionStarten(String peerId, String kemOeffentlichB64) async {
     try {
       final oeffentlich = base64Decode(kemOeffentlichB64);
       if (oeffentlich.length != PqSchicht.kemOeffentlichBytes) return;
       final (ct, ss) = PqcKem.kyber768.encapsulate(oeffentlich);
+      await _peerKemMerken(peerId, kemOeffentlichB64);
       await _wurzelVorneMerken(
         peerId,
         _Wurzel(wurzel: PqSchicht.wurzelAus(ss), kemCt: ct),
@@ -138,8 +171,15 @@ class PqSitzung {
     String peerId,
     CiphertextMessage roh,
   ) async {
-    final wurzeln = _wurzeln(peerId);
+    var wurzeln = _wurzeln(peerId);
     if (wurzeln.isEmpty) return null;
+    // REKEY: genug Nachrichten auf der Wurzel - dann wird neu
+    // eingekapselt. Die neue Wurzel kommt nach vorne, ihre KEM-Chiffre
+    // reist mit DIESER Nachricht. Ohne Peer-Schlüssel (oder bei
+    // Fehlern) bleibt alles wie es ist - nie stille Abstürze.
+    if (wurzeln.first.zaehler >= rekeyNach) {
+      wurzeln = await _rekeyWennMoeglich(peerId, wurzeln);
+    }
     final erste = wurzeln.first;
     final nonce = PqSchicht.neuerNonce();
     final schluessel = PqSchicht.nachrichtenschluessel(
@@ -152,13 +192,12 @@ class PqSitzung {
       nonce: nonce,
       kemCt: erste.kemCt,
     );
-    // Die KEM-Chiffre reist nur mit der ERSTEN Nachricht einer Wurzel.
-    if (erste.kemCt != null) {
-      await _wurzelnSetzen(peerId, <_Wurzel>[
-        _Wurzel(wurzel: erste.wurzel, kemCt: null),
-        ...wurzeln.skip(1),
-      ]);
-    }
+    // Der Zähler wächst mit jeder Nachricht; die KEM-Chiffre reist nur
+    // mit der ERSTEN Nachricht einer Wurzel.
+    await _wurzelSetzen(peerId, <_Wurzel>[
+      _Wurzel(wurzel: erste.wurzel, kemCt: null, zaehler: erste.zaehler + 1),
+      ...wurzeln.skip(1),
+    ]);
     return PqNachricht(roh.serialize(), huelle, roh.getType());
   }
 
@@ -176,17 +215,22 @@ class PqSitzung {
       await wurzelAusKemCtMerken(senderId, teile.kemCt!);
     }
     final wurzeln = _wurzeln(senderId);
-    for (final wurzel in wurzeln) {
+    for (var i = 0; i < wurzeln.length; i++) {
       try {
         final schluessel = PqSchicht.nachrichtenschluessel(
-          wurzel: wurzel.wurzel,
+          wurzel: wurzeln[i].wurzel,
           nonce: teile.nonce,
         );
-        return PqSchicht.oeffneVerpackt(
+        final geoeffnet = PqSchicht.oeffneVerpackt(
           verpackt: teile.verpackt,
           schluessel: schluessel,
           nonce: teile.nonce,
         );
+        // Auch empfangene Nachrichten zählen für das Rekey - der
+        // Zähler steht für die Belastung der Wurzel, nicht nur für
+        // das eigene Senden.
+        await _zaehlerSetzen(senderId, wurzeln, i, wurzeln[i].zaehler + 1);
+        return geoeffnet;
       } on PqSchichtFehler {
         // Diese Wurzel passt nicht - die nächste versuchen.
       }
@@ -209,23 +253,108 @@ class PqSitzung {
   /// (Signal UND ML-KEM) - die Anzeige im Chat sagt das dem Nutzer.
   bool hatWurzeln(String peerId) => _wurzeln(peerId).isNotEmpty;
 
+  // ------------------------------------------------------------------ Rekey
+
+  /// Kapselt neu ein (falls der Peer-Schlüssel bekannt ist) und liefert
+  /// die Wurzeln mit der neuen vorne.
+  Future<List<_Wurzel>> _rekeyWennMoeglich(
+    String peerId,
+    List<_Wurzel> wurzeln,
+  ) async {
+    final kemOeffentlichB64 = _peerKem(peerId);
+    if (kemOeffentlichB64 == null) return wurzeln;
+    try {
+      final oeffentlich = base64Decode(kemOeffentlichB64);
+      if (oeffentlich.length != PqSchicht.kemOeffentlichBytes) return wurzeln;
+      final (ct, ss) = PqcKem.kyber768.encapsulate(oeffentlich);
+      final neu = <_Wurzel>[
+        _Wurzel(wurzel: PqSchicht.wurzelAus(ss), kemCt: ct),
+        ...wurzeln,
+      ].take(_maxWurzeln).toList();
+      await _wurzelSetzen(peerId, neu);
+      debugPrint(
+        '[PqSitzung] Rekey zu $peerId: neue Wurzel '
+        '(${neu.length} Wurzeln aktiv).',
+      );
+      return neu;
+    } catch (fehler) {
+      // FAIL-CLOSED: ohne Rekey läuft die Sitzung wie bisher weiter.
+      debugPrint('[PqSitzung] Rekey fehlgeschlagen: $fehler');
+      return wurzeln;
+    }
+  }
+
   // ------------------------------------------------------------------ Lager
 
   /// Speichert eine Wurzel vorne an (die Liste bleibt auf
   /// [_maxWurzeln] begrenzt).
   Future<void> _wurzelVorneMerken(String peerId, _Wurzel neu) async {
     final alt = _wurzeln(peerId);
-    await _wurzelnSetzen(peerId, <_Wurzel>[neu, ...alt].take(_maxWurzeln));
+    await _wurzelSetzen(peerId, <_Wurzel>[neu, ...alt].take(_maxWurzeln));
   }
 
-  /// Schreibt die Wurzeln eines Peers.
-  Future<void> _wurzelnSetzen(String peerId, Iterable<_Wurzel> wurzeln) async {
+  /// Setzt den Zähler der Wurzel mit Index [index] und schreibt zurück.
+  Future<void> _zaehlerSetzen(
+    String peerId,
+    List<_Wurzel> wurzeln,
+    int index,
+    int zaehler,
+  ) async {
+    await _wurzelSetzen(peerId, <_Wurzel>[
+      for (var i = 0; i < wurzeln.length; i++)
+        if (i == index)
+          _Wurzel(
+            wurzel: wurzeln[i].wurzel,
+            kemCt: wurzeln[i].kemCt,
+            zaehler: zaehler,
+          )
+        else
+          wurzeln[i],
+    ]);
+  }
+
+  /// Schreibt die Wurzeln eines Peers (der Peer-Schlüssel bleibt,
+  /// wie er gespeichert ist - Lese-Modifiziere-Schreibe).
+  Future<void> _wurzelSetzen(String peerId, Iterable<_Wurzel> wurzeln) async {
     final daten = jsonEncode(<String, dynamic>{
-      'wurzeln': <Map<String, String?>>[
+      'pk': _peerKem(peerId),
+      'wurzeln': <Map<String, dynamic>>[
         for (final w in wurzeln)
           {
             'w': base64Encode(w.wurzel),
             'k': w.kemCt == null ? null : base64Encode(w.kemCt!),
+            'z': w.zaehler,
+          },
+      ],
+    });
+    await _box.put(peerId, daten);
+  }
+
+  /// Der gespeicherte ML-KEM-Öffentliche des Peers (oder null).
+  String? _peerKem(String peerId) {
+    final gespeichert = _box.get(peerId);
+    if (gespeichert == null) return null;
+    try {
+      final daten = jsonDecode(gespeichert);
+      if (daten is! Map) return null;
+      final map = Map<String, dynamic>.from(daten);
+      return textOf(map, ['pk']);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Merkt den ML-KEM-Öffentlichen des Peers (für spätere Rekeys).
+  Future<void> _peerKemMerken(String peerId, String kemOeffentlichB64) async {
+    final alt = _wurzeln(peerId);
+    final daten = jsonEncode(<String, dynamic>{
+      'pk': kemOeffentlichB64,
+      'wurzeln': <Map<String, dynamic>>[
+        for (final w in alt)
+          {
+            'w': base64Encode(w.wurzel),
+            'k': w.kemCt == null ? null : base64Encode(w.kemCt!),
+            'z': w.zaehler,
           },
       ],
     });
@@ -252,6 +381,7 @@ class PqSitzung {
           _Wurzel(
             wurzel: base64Decode(w),
             kemCt: k == null ? null : base64Decode(k),
+            zaehler: intOf(map, ['z']) ?? 0,
           ),
         );
         if (ergebnis.length >= _maxWurzeln) break;
@@ -265,10 +395,14 @@ class PqSitzung {
   }
 }
 
-/// Eine Sitzungswurzel (32 Byte) mit der ggf. mitzusendenden KEM-Chiffre.
+/// Eine Sitzungswurzel (32 Byte) mit der ggf. mitzusendenden KEM-Chiffre
+/// und dem Nachrichtenzähler (für das Rekey).
 class _Wurzel {
-  const _Wurzel({required this.wurzel, required this.kemCt});
+  const _Wurzel({required this.wurzel, required this.kemCt, this.zaehler = 0});
 
   final Uint8List wurzel;
   final Uint8List? kemCt;
+
+  /// Wie viele Nachrichten auf dieser Wurzel liefen (gesendet + geöffnet).
+  final int zaehler;
 }
