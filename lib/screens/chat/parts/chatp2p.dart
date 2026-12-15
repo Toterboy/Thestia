@@ -187,6 +187,11 @@ extension _ChatP2p on _ChatDetailScreenState {
       type: draht.kind == WireKind.icebreaker
           ? MessageType.icebreaker
           : MessageType.text,
+      // DAS ANTWORT-ZIEL (Audit 15.12.2026): nur bei Antworten
+      // gesetzt, dann aber mit dem bespielten Bereich der
+      // Sprachnachricht ("von Anfang bis hierher").
+      replyToId: draht.replyId,
+      replyAudioBis: draht.replyBis,
     );
     ref.read(chatProvider.notifier).addMessage(match.id, msg, ref: ref);
   }
@@ -205,10 +210,26 @@ extension _ChatP2p on _ChatDetailScreenState {
     final data = record.data;
     final contentType = record.contentType;
     final metadata = record.metadata;
-    final msgId = Message.newId('p2p_bin');
+    // DIE NACHRICHTEN-ID (Audit 15.12.2026): der VERSENDENDE vergibt
+    // sie und schickt sie mit (Feld `msgId`) - so kennen beide Seiten
+    // dieselbe ID, und eine ANTWORT auf diese Sprachnachricht ist
+    // möglich. Ohne Feld (alter Client) wie bisher lokal.
+    final msgIdRoh = metadata?['msgId'];
+    final msgId = msgIdRoh is String && msgIdRoh.isNotEmpty
+        ? msgIdRoh
+        : Message.newId('p2p_bin');
     if (_seenMessageIds.contains(msgId)) return;
     _seenMessageIds.add(msgId);
     final empfaenger = _myUserId ?? AppConstants.currentUserId;
+
+    // DAS ANTWORT-ZIEL (Audit 15.12.2026): toleranter gelesen als alles
+    // andere - Müll hier macht die Nachricht nicht unlesbar.
+    final replyRoh = metadata?['replyId'];
+    final replyBisRoh = metadata?['replyBis'];
+    final replyId = replyRoh is String && replyRoh.isNotEmpty ? replyRoh : null;
+    final replyBis = replyBisRoh is int
+        ? replyBisRoh
+        : int.tryParse('$replyBisRoh');
 
     final isVoice = contentType.startsWith('audio/');
     if (isVoice) {
@@ -224,6 +245,8 @@ extension _ChatP2p on _ChatDetailScreenState {
           mediaUrl: path,
           durationSeconds: duration,
           type: MessageType.voice,
+          replyToId: replyId,
+          replyAudioBis: replyBis,
         );
         ref.read(chatProvider.notifier).addMessage(match.id, msg, ref: ref);
       });

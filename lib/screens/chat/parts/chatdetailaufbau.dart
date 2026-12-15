@@ -878,18 +878,31 @@ extension _ChatDetailScreenBuild on _ChatDetailScreenState {
                             alignment: mine
                                 ? Alignment.centerRight
                                 : Alignment.centerLeft,
-                            child: _MessageBubble(
-                              msg: msg,
-                              mine: mine,
-                              blurEnabled: _blurChatImages,
-                              onDelete: _canDeleteMessage(msg)
-                                  ? _deleteMessageForAll
-                                  : null,
-                              onReportImage: _reportImage,
-                              showName: group.showName,
-                              senderName: mine
-                                  ? L10n.t(context, 'chat.you')
-                                  : partner.name,
+                            // DER SPRUNG ZU ZITATEN (Audit 15.12.2026):
+                            // jede Blase trägt ihren Key, damit ein Tap
+                            // auf ein Antwort-Zitat sie finden kann.
+                            child: KeyedSubtree(
+                              key: _bubbleKeys.putIfAbsent(
+                                msg.id,
+                                GlobalKey.new,
+                              ),
+                              child: _MessageBubble(
+                                msg: msg,
+                                mine: mine,
+                                blurEnabled: _blurChatImages,
+                                onDelete: _canDeleteMessage(msg)
+                                    ? _deleteMessageForAll
+                                    : null,
+                                onAntwort: msg.type == MessageType.voice
+                                    ? _setzeAntwort
+                                    : null,
+                                onAntwortZiel: _springeZurAntwort,
+                                onReportImage: _reportImage,
+                                showName: group.showName,
+                                senderName: mine
+                                    ? L10n.t(context, 'chat.you')
+                                    : partner.name,
+                              ),
                             ),
                           );
                         },
@@ -899,55 +912,16 @@ extension _ChatDetailScreenBuild on _ChatDetailScreenState {
               // unabhängig möglich. Vorschlag erst nach 50-70 Nachrichten
               // pro Chat (v0.9.1, Schwelle je Match deterministisch).
               if (showQuizBanner)
-                Container(
-                  width: double.infinity,
-                  color: Theme.of(context).colorScheme.tertiaryContainer,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 10,
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.photo_outlined, size: 18),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          L10n.t(context, 'chat.quizBanner'),
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      FilledButton.tonal(
-                        onPressed: () {
-                          final serverId = int.tryParse(widget.matchId);
-                          if (serverId == null) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  L10n.t(context, 'chat.quizUnavailable'),
-                                ),
-                                behavior: SnackBarBehavior.floating,
-                              ),
-                            );
-                            return;
-                          }
-                          // Push: Zurück landet wieder in DIESEM Chat.
-                          context.push(AppRoutes.quizPath(serverId));
-                        },
-                        child: Text(L10n.t(context, 'chat.quizOpen')),
-                      ),
-                      // SCHLIESSEN (07.12.2026): vorher ließ sich das
-                      // Banner gar nicht wegtun - es kam bei jedem
-                      // Öffnen wieder.
-                      IconButton(
-                        visualDensity: VisualDensity.compact,
-                        icon: const Icon(Icons.close, size: 18),
-                        tooltip: L10n.t(context, 'common.close'),
-                        onPressed: _schliesseQuizBanner,
-                      ),
-                    ],
-                  ),
+                _QuizBanner(
+                  matchId: widget.matchId,
+                  onWeg: _schliesseQuizBanner,
                 ),
+              // DIE ANTWORT-LEISTE (Audit 15.12.2026): zeigt, WORAUF
+              // die nächste Nachricht (oder Aufnahme) antwortet - bei
+              // Sprache mit dem bespielten Bereich ("bis 0:42"), damit
+              // erkennbar ist, um welchen Teil es geht.
+              if (_antwortAufId != null)
+                _AntwortLeiste(bisSekunden: _antwortBis, onWeg: _antwortWeg),
               // Neues Aufnahme-Design (v0.9.1, wie IntroEditor): Live-Dauer,
               // Lautstärke-Balken, Pause/Fortsetzen, Verwerfen, Stoppen/Senden
               // in einer Karte OBERHALB der Eingabezeile - statt nur Mic/X und

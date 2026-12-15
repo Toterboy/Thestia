@@ -71,6 +71,16 @@ class Message {
   /// der Empfänger (nicht Sender) ist.
   final bool viewed;
 
+  /// Die ID der Nachricht, auf die diese hier ANTWORTET (Audit
+  /// 15.12.2026, Nutzerwunsch "Antwort auf den bisher abgespielten
+  /// Bereich der Audio"). Null = keine Antwort.
+  final String? replyToId;
+
+  /// Bei Antworten auf eine SPRACHNACHRICHT: das Ende des bespielten
+  /// Bereichs in Sekunden ("von Anfang bis hierher"). Null bei
+  /// Antworten auf andere Nachrichten.
+  final int? replyAudioBis;
+
   const Message({
     required this.id,
     required this.senderId,
@@ -82,6 +92,8 @@ class Message {
     required this.timestamp,
     this.viewOnce = false,
     this.viewed = false,
+    this.replyToId,
+    this.replyAudioBis,
   });
 
   /// Erzeugt eine Nachricht aus einem JSON-Map.
@@ -109,6 +121,8 @@ class Message {
           dateOf(json, ['timestamp']) ?? DateTime.fromMillisecondsSinceEpoch(0),
       viewOnce: boolOf(json, ['viewOnce']) ?? false,
       viewed: boolOf(json, ['viewed']) ?? false,
+      replyToId: textOf(json, ['replyToId']),
+      replyAudioBis: intOf(json, ['replyAudioBis']),
     );
   }
 
@@ -124,6 +138,8 @@ class Message {
     'timestamp': timestamp.millisecondsSinceEpoch,
     'viewOnce': viewOnce,
     'viewed': viewed,
+    'replyToId': replyToId,
+    'replyAudioBis': replyAudioBis,
   };
 
   /// True, wenn die Nachricht vom aktuellen Nutzer gesendet wurde.
@@ -140,6 +156,8 @@ class Message {
     DateTime? timestamp,
     bool? viewOnce,
     bool? viewed,
+    String? replyToId,
+    int? replyAudioBis,
   }) {
     return Message(
       id: id ?? this.id,
@@ -152,6 +170,8 @@ class Message {
       timestamp: timestamp ?? this.timestamp,
       viewOnce: viewOnce ?? this.viewOnce,
       viewed: viewed ?? this.viewed,
+      replyToId: replyToId ?? this.replyToId,
+      replyAudioBis: replyAudioBis ?? this.replyAudioBis,
     );
   }
 }

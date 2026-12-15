@@ -319,15 +319,26 @@ extension _ChatSprache on _ChatDetailScreenState {
         }
 
         // E2E-verschlüsselt via P2P-DataChannel senden (inkl. Duration).
+        //
+        // DIE NACHRICHTEN-ID REIST MIT (Audit 15.12.2026): beide Seiten
+        // kennen so dieselbe ID - die Voraussetzung, damit man auf
+        // diese Sprachnachricht ANTWORTEN kann (wie früher beim
+        // Löschen brauchte das dieselbe ID auf beiden Seiten).
+        final lokalId = Message.newId('local_voice');
         await _p2p?.sendBinary(
           Uint8List.fromList(bytes),
           contentType: 'audio/m4a',
-          metadata: {'durationSeconds': seconds},
+          metadata: {
+            'durationSeconds': seconds,
+            'msgId': lokalId,
+            if (_antwortAufId != null) 'replyId': _antwortAufId,
+            if (_antwortBis != null) 'replyBis': _antwortBis,
+          },
         );
 
-        // Lokale Vorschau anzeigen.
+        // Lokale Vorschau anzeigen (dieselbe ID, dasselbe Antwort-Ziel).
         final localMsg = Message(
-          id: Message.newId('local_voice'),
+          id: lokalId,
           senderId: _myUserId ?? AppConstants.currentUserId,
           receiverId: match.partner.id,
           text: '',
@@ -335,6 +346,8 @@ extension _ChatSprache on _ChatDetailScreenState {
           mediaUrl: effectivePath,
           durationSeconds: seconds,
           type: MessageType.voice,
+          replyToId: _antwortAufId,
+          replyAudioBis: _antwortBis,
         );
         ref
             .read(chatProvider.notifier)
@@ -345,8 +358,14 @@ extension _ChatSprache on _ChatDetailScreenState {
         // (Relay-Timer, Verbindungsstatus). Der Nutzer dachte, seine
         // Sprachnachricht sei nicht angekommen, und hat sie noch einmal
         // aufgenommen. Beim Text ist es seit dem 13.11.2026 genauso
-        // (siehe _send) - jetzt auch hier.
-        if (mounted) _setzeState(() {});
+        // (siehe _send) - jetzt auch hier. Das Antwort-Ziel ist mit der
+        // Antwort verbraucht.
+        if (mounted) {
+          _setzeState(() {
+            _antwortAufId = null;
+            _antwortBis = null;
+          });
+        }
         if (mounted && !_p2pConnected) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
@@ -394,6 +413,18 @@ extension _ChatSprache on _ChatDetailScreenState {
             );
           }
           return;
+        }
+
+        // ANTWORT-ZIEL + F2 (Audit 15.12.2026, Nutzerwunsch): beim
+        // Start einer Aufnahme pausiert die laufende Wiedergabe - und
+        // der "bisher abgespielte Bereich" wird zum Antwort-Ziel. So
+        // weiß die Gegenseite, um WELCHEN Teil der Audio es geht.
+        final ziel = await AudioWiedergabe.pausiereFuerAufnahme();
+        if (ziel != null && mounted) {
+          _setzeState(() {
+            _antwortAufId = ziel.msgId;
+            _antwortBis = ziel.bisSekunden;
+          });
         }
 
         final dir = Directory.systemTemp;

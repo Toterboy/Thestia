@@ -63,14 +63,26 @@ class _MessageBubbleState extends State<_MessageBubble> {
               ),
             ),
           ),
+        // DAS ANTWORT-ZITAT (Audit 15.12.2026, Nutzerwunsch "Antwort auf
+        // den bisher abgespielten Bereich der Audio"): über der Bubble,
+        // mit Tap zurück zur zitierten Stelle.
+        if (msg.replyToId != null)
+          _AntwortZitat(
+            bisSekunden: msg.replyAudioBis,
+            onTap: () => widget.onAntwortZiel?.call(
+              msg.replyToId!,
+              msg.replyAudioBis ?? 0,
+            ),
+          ),
         GestureDetector(
           // BEFUND (11.11.2026): Long-Press auf eine eigene Textnachricht
           // bietet "Für alle löschen" an (wie bei Whatsapp). Fremde
           // Nachrichten lassen sich nicht löschen - das wäre eine
-          // Rechteausweitung.
-          onLongPress: widget.onDelete == null
+          // Rechteausweitung. AUDIT 15.12.2026: bei Sprachnachrichten
+          // kommt das Antwort-Menü dazu.
+          onLongPress: (widget.onDelete == null && widget.onAntwort == null)
               ? null
-              : () => _confirmDelete(context),
+              : () => _zeigeAktionen(context),
           child: Container(
             margin: const EdgeInsets.symmetric(vertical: 4),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -257,6 +269,48 @@ class _MessageBubbleState extends State<_MessageBubble> {
     );
     if (ok != true) return;
     onDelete(widget.msg);
+  }
+
+  /// Der Langdruck auf eine Nachricht (Audit 15.12.2026).
+  ///
+  /// Sprachnachrichten bekommen ein kleines Menü: "Antworten" (für
+  /// alle) und - wo das Löschen erlaubt ist - "Für alle löschen".
+  /// Alles andere bleibt wie gehabt (Löschen, wo erlaubt).
+  void _zeigeAktionen(BuildContext context) {
+    final msg = widget.msg;
+    final kannAntworten = widget.onAntwort != null;
+    final kannLoeschen = widget.onDelete != null;
+    if (msg.type == MessageType.voice && kannAntworten) {
+      showModalBottomSheet<void>(
+        context: context,
+        builder: (blatt) => SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.reply_outlined),
+                title: Text(L10n.t(context, 'chat.replyAntworten')),
+                onTap: () {
+                  Navigator.of(blatt).pop();
+                  widget.onAntwort!(msg);
+                },
+              ),
+              if (kannLoeschen)
+                ListTile(
+                  leading: const Icon(Icons.delete_outline),
+                  title: Text(L10n.t(context, 'chat.deleteForAllAction')),
+                  onTap: () {
+                    Navigator.of(blatt).pop();
+                    _confirmDelete(context);
+                  },
+                ),
+            ],
+          ),
+        ),
+      );
+      return;
+    }
+    if (kannLoeschen) _confirmDelete(context);
   }
 
   /// Bestätigt das Entzerren eines verpixelten Bildes mit Warnhinweis.

@@ -16,6 +16,9 @@ class _VoiceMessageState extends State<_VoiceMessage> {
   bool _sourceLoaded = false;
   Duration _position = Duration.zero;
 
+  /// Ist der Player beim Koordinator bekannt (Audit 15.12.2026)?
+  bool _registriert = false;
+
   /// Die Länge der Aufnahme. Sie kommt aus den Metadaten der Nachricht
   /// - fehlen die, wird sie beim Laden aus der Datei gelesen (damit
   /// immer eine Dauer angezeigt wird).
@@ -43,7 +46,84 @@ class _VoiceMessageState extends State<_VoiceMessage> {
     _posSub?.cancel();
     _stateSub?.cancel();
     _player?.dispose();
+    // AUDIT 15.12.2026: der Koordinator darf die Blase nicht halten.
+    AudioWiedergabe.abmelden(widget.msgId);
     super.dispose();
+  }
+
+  /// Lädt die Datei (einmalig) und verdrahtet die Ströme.
+  ///
+  /// AUDIT 15.12.2026: Auch beim SPRINGEN (Antwort-Zitat) wird die
+  /// Quelle gebraucht - deshalb ist das hier ausgezogen und der Player
+  /// meldet sich beim Koordinator an (pausieren/springen).
+  Future<void> _ladeQuelle() async {
+    final player = _player ??= AudioPlayer();
+    if (!_registriert) {
+      _registriert = true;
+      AudioWiedergabe.anmelden(
+        WiedergabeEintrag(
+          msgId: widget.msgId,
+          player: player,
+          pausieren: _pausiere,
+          springen: _springen,
+        ),
+      );
+    }
+    if (_sourceLoaded) return;
+    await player.setFilePath(widget.path);
+    _sourceLoaded = true;
+    // Die Dauer aus der Datei, wenn die Nachricht keine mitbringt.
+    //
+    // BEFUND (07.11.2026, Betreiber): "Dauer der Sprachnachricht
+    // anzeigen." Die Dauer kam nur aus den Metadaten der Nachricht.
+    // Kamen die nicht an (ältere Geräte, ein Weg ohne Metadaten),
+    // stand da "0:00" - obwohl die Datei eine echte Länge hat.
+    // Der Player kennt sie: nach dem Laden auslesen.
+    final laenge = player.duration;
+    if (laenge != null && laenge > Duration.zero) {
+      _length = laenge;
+    }
+    await _posSub?.cancel();
+    _posSub = player.positionStream.listen((p) {
+      if (mounted) setState(() => _position = p);
+    });
+    await _stateSub?.cancel();
+    _stateSub = player.playerStateStream.listen((state) {
+      if (state.processingState == ProcessingState.completed && mounted) {
+        AudioWiedergabe.hieltAn(widget.msgId);
+        setState(() {
+          _playing = false;
+          _position = Duration.zero;
+          _sourceLoaded = false;
+          _consumed = true;
+        });
+        // Audit M-17: Nach der Wiedergabe wird die entschlüsselte Datei
+        // sofort entfernt.
+        unawaited(_deletePlayedFile());
+      }
+    });
+  }
+
+  /// Hält diese Wiedergabe an (der Koordinator ruft das auf).
+  Future<void> _pausiere() async {
+    if (!_playing) return;
+    await _player?.pause();
+    AudioWiedergabe.hieltAn(widget.msgId);
+    if (mounted) setState(() => _playing = false);
+  }
+
+  /// Springt zu einer Stelle (Tap auf ein Antwort-Zitat).
+  Future<void> _springen(int sekunden) async {
+    if (_consumed) return;
+    try {
+      await _ladeQuelle();
+      await _player!.seek(Duration(seconds: sekunden));
+      if (mounted) {
+        setState(() => _position = Duration(seconds: sekunden));
+      }
+    } catch (e) {
+      debugPrint('[VoiceMessage] Springen fehlgeschlagen: $e');
+    }
   }
 
   Future<void> _toggle() async {
@@ -57,46 +137,13 @@ class _VoiceMessageState extends State<_VoiceMessage> {
       return;
     }
     try {
-      final player = _player ??= AudioPlayer();
+      await _ladeQuelle();
+      final player = _player!;
       if (_playing) {
         // Echte Pause (v0.9.1): Position bleibt, Fortsetzen per erneutem
         // Tap statt Neustart.
-        await player.pause();
-        if (mounted) setState(() => _playing = false);
+        await _pausiere();
         return;
-      }
-      if (!_sourceLoaded) {
-        await player.setFilePath(widget.path);
-        _sourceLoaded = true;
-        // Die Dauer aus der Datei, wenn die Nachricht keine mitbringt.
-        //
-        // BEFUND (07.11.2026, Betreiber): "Dauer der Sprachnachricht
-        // anzeigen." Die Dauer kam nur aus den Metadaten der Nachricht.
-        // Kamen die nicht an (ältere Geräte, ein Weg ohne Metadaten),
-        // stand da "0:00" - obwohl die Datei eine echte Länge hat.
-        // Der Player kennt sie: nach dem Laden auslesen.
-        final laenge = player.duration;
-        if (laenge != null && laenge > Duration.zero) {
-          _length = laenge;
-        }
-        await _posSub?.cancel();
-        _posSub = player.positionStream.listen((p) {
-          if (mounted) setState(() => _position = p);
-        });
-        await _stateSub?.cancel();
-        _stateSub = player.playerStateStream.listen((state) {
-          if (state.processingState == ProcessingState.completed && mounted) {
-            setState(() {
-              _playing = false;
-              _position = Duration.zero;
-              _sourceLoaded = false;
-              _consumed = true;
-            });
-            // Audit M-17: Nach der Wiedergabe wird die entschlüsselte Datei
-            // sofort entfernt.
-            unawaited(_deletePlayedFile());
-          }
-        });
       }
       // WICHTIG: `play()` NICHT abwarten. just_audio liefert das Future
       // erst fertig, wenn die Aufnahme ZU ENDE ist - während der
@@ -104,6 +151,9 @@ class _VoiceMessageState extends State<_VoiceMessage> {
       // Pause-Knopf kam nicht und die Oberfläche tat, als sei nichts
       // passiert.
       unawaited(player.play());
+      // AUDIT 15.12.2026: der Koordinator weiß jetzt, WAS spielt -
+      // die Aufnahme kann diese Wiedergabe anhalten und beantworten.
+      AudioWiedergabe.spielt(widget.msgId);
       if (mounted) setState(() => _playing = true);
     } catch (e) {
       debugPrint('[VoiceMessage] Wiedergabe fehlgeschlagen: $e');

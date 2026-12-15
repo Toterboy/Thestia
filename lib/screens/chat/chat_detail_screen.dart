@@ -53,6 +53,7 @@ import 'package:thestia/utils/common/constants.dart';
 import 'package:thestia/utils/chat/exif_stripper.dart';
 import 'package:thestia/widgets/common/audio_review_sheet.dart';
 import 'package:thestia/widgets/chat/chat_bubbles.dart';
+import 'package:thestia/widgets/chat/audio_wiedergabe.dart';
 import 'package:thestia/widgets/chat/end_spark_dialog.dart';
 import 'package:thestia/widgets/profile/intro_audio_player.dart';
 import 'package:thestia/widgets/profile/meet_intent_card.dart';
@@ -68,6 +69,8 @@ import 'package:thestia/providers/dating_hour/sync_date_provider.dart';
 import 'package:thestia/widgets/chat/nachricht_ueberdenken.dart';
 import 'package:thestia/utils/common/best_effort.dart';
 
+part 'parts/chatantwortleiste.dart';
+part 'parts/chatquizbanner.dart';
 part 'parts/chatdialoge.dart';
 
 part 'parts/chateisbrecher.dart';
@@ -165,6 +168,59 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen>
   // Audit M-17: Lokal entschlüsselte Voice-Dateien (werden nach Wiedergabe
   // bzw. spätestens beim Verlassen des Chats gelöscht).
   final List<String> _voiceTempFiles = [];
+
+  // DAS ANTWORT-ZIEL (Audit 15.12.2026, Nutzerwunsch "Antwort auf den
+  // bisher abgespielten Bereich der Audio"): die Nachricht, auf die
+  // geantwortet wird, und bei Sprache das Ende des bespielten Bereichs
+  // ("von Anfang bis hierher"). Mit dem Senden verbraucht.
+  String? _antwortAufId;
+  int? _antwortBis;
+
+  /// Merkt das Antwort-Ziel (Langdruck auf eine Sprachnachricht).
+  ///
+  /// Der "bisher abgespielte Bereich" ist die Position, an der die
+  /// Wiedergabe stand - oder, wenn noch nie abgespielt, die ganze
+  /// Nachricht (dann ist "bis" die Länge).
+  void _setzeAntwort(Message msg) {
+    final position = AudioWiedergabe.positionVon(msg.id)?.inSeconds ?? 0;
+    final bis = position > 0
+        ? position
+        : (msg.durationSeconds > 0 ? msg.durationSeconds : 0);
+    _setzeState(() {
+      _antwortAufId = msg.id;
+      _antwortBis = msg.type == MessageType.voice ? bis : null;
+    });
+  }
+
+  /// Wirft das Antwort-Ziel weg (der X-Knopf in der Leiste).
+  void _antwortWeg() {
+    _setzeState(() {
+      _antwortAufId = null;
+      _antwortBis = null;
+    });
+  }
+
+  /// Springt zu einer zitierten Nachricht (Tap auf das Antwort-Zitat).
+  ///
+  /// DER WEG: Die Blase hat einen GlobalKey (siehe chatdetailaufbau) -
+  /// `Scrollable.ensureVisible` findet sie auch in der umgekehrt
+  /// laufenden Liste. Bei Sprache geht es danach an die zitierte
+  /// Stelle.
+  Future<void> _springeZurAntwort(String zielId, int bisSekunden) async {
+    final schluessel = _bubbleKeys[zielId];
+    final context = schluessel?.currentContext;
+    if (context != null) {
+      await Scrollable.ensureVisible(
+        context,
+        duration: const Duration(milliseconds: 300),
+        alignment: 0.3,
+      );
+    }
+    await AudioWiedergabe.springeZu(zielId, bisSekunden: 0);
+  }
+
+  /// Die GlobalKeys der Blasen (für das Springen zu Zitaten).
+  final Map<String, GlobalKey> _bubbleKeys = {};
 
   // Quiz-Sperre: Find-your-Match-Matches sind bis zum bestandenen
   // Kennenlern-Quiz für Chat, Bilder und Anrufe gesperrt (serverseitig

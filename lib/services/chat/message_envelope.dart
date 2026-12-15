@@ -20,6 +20,13 @@
 ///   - `text` der Text (darf `|` enthalten - es wird nur an den ersten
 ///     drei Trennern getrennt)
 ///
+/// DIE ANTWORT-HÜLLE (Audit 15.12.2026): `__T3__|<id>|<art>|<replyId>|<replyBis>|<text>`
+///   - nur bei ANTWORTEN, alles andere bleibt bei `__T2__` (damit
+///     sprechen sich die Apps weiter über alles ohne Antwort zu
+///     verstehen), `replyBis` ist bei Antworten auf Sprachnachrichten
+///     das Ende des bespielten Bereichs ("von Anfang bis hierher"),
+///     sonst leer.
+///
 /// RUECKWAERTSKOMPATIBILITAET: Eine Nachricht ohne `__T2__|` ist von
 /// einer älteren App. Sie wird wie bisher behandelt (lokale ID, der
 /// Eisbreker-Präfix wird erkannt). Da die App noch nicht im Store ist,
@@ -29,6 +36,9 @@ library;
 
 /// Der Anfang jeder neuen Hülle.
 const String envelopePrefix = '__T2__|';
+
+/// Der Anfang der Antwort-Hülle (mit Antwort-Ziel, Audit 15.12.2026).
+const String envelopePrefixAntwort = '__T3__|';
 
 /// Die Art einer Nachricht auf dem Draht.
 enum WireKind {
@@ -59,6 +69,8 @@ class WireMessage {
     required this.kind,
     required this.text,
     this.fromNewFormat = false,
+    this.replyId,
+    this.replyBis,
   });
 
   /// Die Nachrichten-ID des Senders (bei der alten Form: leer).
@@ -75,17 +87,32 @@ class WireMessage {
   /// Bei `false` muss die aufrufende Seite selbst eine ID vergeben (so wie
   /// es vor der Hülle war).
   final bool fromNewFormat;
+
+  /// Die ID der Nachricht, auf die geantwortet wird (Audit 15.12.2026).
+  final String? replyId;
+
+  /// Bei Antworten auf Sprachnachrichten: das Ende des bespielten
+  /// Bereichs in Sekunden.
+  final int? replyBis;
 }
 
 /// Baut die Hülle für eine Nachricht.
 ///
 /// [id] muss die ID des Senders sein - sie wird auf beiden Seiten
-/// benutzt.
+/// benutzt. Mit [replyId] wird es eine ANTWORT-Hülle (`__T3__`), die
+/// zusätzlich das Antwort-Ziel trägt - ohne Antwort bleibt es bei
+/// `__T2__` und damit für alle verständlich.
 String buildEnvelope({
   required String id,
   required WireKind kind,
   required String text,
+  String? replyId,
+  int? replyBis,
 }) {
+  if (replyId != null && replyId.isNotEmpty) {
+    final bis = replyBis == null ? '' : '$replyBis';
+    return '$envelopePrefixAntwort$id|${kind.code}|$replyId|$bis|$text';
+  }
   return '$envelopePrefix$id|${kind.code}|$text';
 }
 
@@ -95,7 +122,8 @@ String buildEnvelope({
 /// [WireMessage.fromNewFormat] zurück - der Aufrufer vergibt dann wie
 /// bisher eine lokale ID.
 WireMessage parseEnvelope(String wire) {
-  if (!wire.startsWith(envelopePrefix)) {
+  final istAntwort = wire.startsWith(envelopePrefixAntwort);
+  if (!istAntwort && !wire.startsWith(envelopePrefix)) {
     return WireMessage(
       id: '',
       kind: WireKind.text,
@@ -103,10 +131,14 @@ WireMessage parseEnvelope(String wire) {
       fromNewFormat: false,
     );
   }
-  final rest = wire.substring(envelopePrefix.length);
-  // Nur die ersten drei Trenner trennen - der Text darf '|' enthalten.
+  final prefix = istAntwort ? envelopePrefixAntwort : envelopePrefix;
+  final rest = wire.substring(prefix.length);
+  // Nur die ersten Trenner trennen - der Text darf '|' enthalten.
   final teile = rest.split('|');
-  if (teile.length < 3) {
+  // Die Antwort-Hülle braucht fünf Teile (id, art, replyId, bis, text),
+  // die einfache drei.
+  final mindestTeile = istAntwort ? 5 : 3;
+  if (teile.length < mindestTeile) {
     // Unvollständige Hülle: als Text behandeln (lieber anzeigen als
     // verlieren).
     return WireMessage(
@@ -118,7 +150,16 @@ WireMessage parseEnvelope(String wire) {
   }
   final id = teile[0];
   final art = WireKind.fromCode(teile[1]);
-  final text = teile.sublist(2).join('|');
+  String? replyId;
+  String? replyBisRoh;
+  String text;
+  if (istAntwort) {
+    replyId = teile[2];
+    replyBisRoh = teile[3];
+    text = teile.sublist(4).join('|');
+  } else {
+    text = teile.sublist(2).join('|');
+  }
   if (art == null || id.isEmpty) {
     return WireMessage(
       id: '',
@@ -127,5 +168,15 @@ WireMessage parseEnvelope(String wire) {
       fromNewFormat: false,
     );
   }
-  return WireMessage(id: id, kind: art, text: text, fromNewFormat: true);
+  // Die Antwort-Ziele sind toleranter als der Rest: Müll dort macht die
+  // Nachricht nicht unlesbar, sondern nur zur normalen Nachricht.
+  final replyBis = int.tryParse(replyBisRoh ?? '');
+  return WireMessage(
+    id: id,
+    kind: art,
+    text: text,
+    fromNewFormat: true,
+    replyId: (replyId == null || replyId.isEmpty) ? null : replyId,
+    replyBis: replyBis,
+  );
 }

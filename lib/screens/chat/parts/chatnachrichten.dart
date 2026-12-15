@@ -193,6 +193,11 @@ extension _ChatNachrichten on _ChatDetailScreenState {
     // Die ID kommt vom SENDER - damit kennen beide Seiten dieselbe
     // Nachricht (BEFUND 11.11.2026: "Nachricht für alle löschen" geht
     // nur, wenn die ID auf beiden Seiten gleich ist).
+    //
+    // DAS ANTWORT-ZIEL (Audit 15.12.2026) wird hier mitgegeben und ist
+    // mit dem Senden verbraucht.
+    final antwortAuf = _antwortAufId;
+    final antwortBis = _antwortBis;
     final msgId = Message.newId('m');
     final localMsg = Message(
       id: msgId,
@@ -200,6 +205,8 @@ extension _ChatNachrichten on _ChatDetailScreenState {
       receiverId: match.partner.id,
       text: text,
       timestamp: DateTime.now(),
+      replyToId: antwortAuf,
+      replyAudioBis: antwortBis,
     );
     ref.read(chatProvider.notifier).addMessage(match.id, localMsg, ref: ref);
 
@@ -213,11 +220,22 @@ extension _ChatNachrichten on _ChatDetailScreenState {
     // Der Neuaufbau gehört deshalb direkt hinter das Hinzufügen - die
     // Nachricht ist lokal da, also gehört sie auch sofort auf den
     // Bildschirm. Der Versand läuft danach weiter.
-    if (mounted) _setzeState(() {});
+    if (mounted) {
+      _setzeState(() {
+        _antwortAufId = null;
+        _antwortBis = null;
+      });
+    }
 
     // … und ECHT E2E-verschlüsselt zustellen: direkt per P2P, sonst über
     // das Server-Relay (Partner holt beim Öffnen ab), sonst Outbox.
-    await _transmitText(match, text, messageId: msgId);
+    await _transmitText(
+      match,
+      text,
+      messageId: msgId,
+      replyId: antwortAuf,
+      replyBis: antwortBis,
+    );
     // Der Zählen: die Zahl der gesendeten Nachrichten soll auf ALLEN
     // Geräten stimmen (BEFUND 11.11.2026). Dazu zählt der Server -
     // genau einmal je Nachrichten-ID.
@@ -235,6 +253,8 @@ extension _ChatNachrichten on _ChatDetailScreenState {
     String text, {
     String kind = 'text',
     String? messageId,
+    String? replyId,
+    int? replyBis,
   }) async {
     // DIE HULLE (BEFUND 11.11.2026): Die Nachrichten-ID des Senders
     // reist mit - damit kennen beide Seiten dieselbe Nachricht (Grundlage
@@ -242,11 +262,15 @@ extension _ChatNachrichten on _ChatDetailScreenState {
     // über P2P und Relay nicht doppelt erscheint).
     //
     // Die Hülle ersetzt den Eisbreker-Präfix: die Art steht jetzt im
-    // Feld `art` der Hülle.
+    // Feld `art` der Hülle. MIT [replyId] wird es eine ANTWORT-Hülle
+    // (__T3__, Audit 15.12.2026), die zusätzlich das Antwort-Ziel
+    // trägt.
     final wireText = buildEnvelope(
       id: messageId ?? Message.newId('m'),
       kind: kind == 'icebreaker' ? WireKind.icebreaker : WireKind.text,
       text: text,
+      replyId: replyId,
+      replyBis: replyBis,
     );
     final p2p = _p2p;
     if (p2p != null) {
