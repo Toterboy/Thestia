@@ -119,6 +119,8 @@ class AppRoutes {
   // Zwei-Faktor-Schutz (TOTP/Authenticator-App)
   static const String mfaSetup = '/mfa-setup';
   static const String mfaChallenge = '/mfa-challenge';
+  // App-Entsperren (Biometrie/Geräte-Code, Nutzerwunsch 15.12.2026)
+  static const String entsperren = '/entsperren';
   // Community-Regeln
   static const String communityGuidelines = '/community-guidelines';
 

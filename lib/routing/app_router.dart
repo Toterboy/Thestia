@@ -9,6 +9,7 @@ import 'package:thestia/routing/verification_required_routes.dart';
 
 import 'package:thestia/models/profile/user_profile.dart';
 import 'package:thestia/providers/auth/auth_provider.dart';
+import 'package:thestia/providers/auth/app_lock_provider.dart';
 import 'package:thestia/providers/profile/profile_provider.dart';
 import 'package:thestia/providers/settings/settings_provider.dart';
 import 'package:thestia/services/auth/supabase_service.dart';
@@ -26,6 +27,7 @@ import 'package:thestia/screens/guardian/guardian_settings_screen.dart';
 import 'package:thestia/screens/guardian/guardian_transition_screen.dart';
 import 'package:thestia/screens/auth/mfa_setup_screen.dart';
 import 'package:thestia/screens/auth/mfa_challenge_screen.dart';
+import 'package:thestia/screens/auth/entsperren_screen.dart';
 import 'package:thestia/screens/core/loading_screen.dart';
 import 'package:thestia/screens/welcome/welcome_screen.dart';
 import 'package:thestia/screens/welcome/signup_welcome_screen.dart';
@@ -352,6 +354,38 @@ Future<String?> umleitung(Ref ref, String pfad) async {
     return null;
   }
 
+  // Schritt 0.4: App-Entsperren (Biometrie, Nutzerwunsch 15.12.2026:
+  // "Beim Anmelden direkt Fingerabdruck möglich?").
+  //
+  // DER WEG: Wer den Schalter anhat und die App MIT gespeicherter
+  // Session öffnet, kommt zuerst auf den Entsperren-Bildschirm. Der
+  // ursprünglich gewünschte Pfad (auch aus Deep-Links) wird gemerkt
+  // und nach dem Entsperren wieder angesteuert.
+  //
+  // DIE REIHENFOLGE: NACH dem Server-Sync (sonst stünde der Sync-
+  // Lade-Screen hinter der Sperre), VOR dem Zwei-Faktor-Gate. Das
+  // Entsperren ist ein Tor in der App, kein zweites Login - es darf
+  // die stärkeren Regeln nicht verdecken.
+  if (loggedIn && ref.read(appLockEinstellungProvider)) {
+    final entsperrt = ref.read(appEntsperrtProvider);
+    if (!entsperrt) {
+      final lockExempt =
+          pfad == AppRoutes.entsperren ||
+          pfad == AppRoutes.bugReport ||
+          // Das Passwort-Reset-Gate oben (Schritt 0.3) hat hier
+          // Vorrang - die Sperre darf keinen Reset-Link blockieren.
+          pfad == AppRoutes.resetPassword;
+      if (!lockExempt) {
+        final ziel = ref.read(appLockZielProvider);
+        if (ziel != pfad) {
+          ref.read(appLockZielProvider.notifier).state =
+              pfad == AppRoutes.loading ? null : pfad;
+        }
+        return AppRoutes.entsperren;
+      }
+    }
+  }
+
   // Schritt 0.5: Zwei-Faktor-Schutz (TOTP/Authenticator-App).
   //
   // Verifizierte Faktoren vorhanden, Session aber nur AAL1
@@ -669,6 +703,12 @@ List<RouteBase> appRoutes() {
     GoRoute(
       path: AppRoutes.mfaChallenge,
       builder: (context, state) => const MfaChallengeScreen(),
+    ),
+    // App-Entsperren (Biometrie/Geräte-Code): vor der App, nicht im
+    // Login - die Session ist schon da, nur die Hand kommt nicht rein.
+    GoRoute(
+      path: AppRoutes.entsperren,
+      builder: (context, state) => const EntsperrenScreen(),
     ),
     GoRoute(
       path: AppRoutes.communityGuidelines,

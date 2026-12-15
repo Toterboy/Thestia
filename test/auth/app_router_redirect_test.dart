@@ -23,6 +23,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 import 'package:thestia/models/settings/app_settings.dart';
 import 'package:thestia/models/profile/user_profile.dart';
 import 'package:thestia/providers/auth/auth_provider.dart';
+import 'package:thestia/providers/auth/app_lock_provider.dart';
 import 'package:thestia/providers/profile/profile_provider.dart';
 import 'package:thestia/providers/settings/settings_provider.dart';
 import 'package:thestia/routing/app_router.dart';
@@ -180,6 +181,8 @@ class _Testfall {
     this.emailAusstehend,
     this.registrierungAusstehend,
     this.mfa = const MfaStatus.initial(),
+    this.appLock = false,
+    this.appEntsperrt = false,
   });
 
   /// Der Container mit den Anbietern.
@@ -215,6 +218,12 @@ class _Testfall {
   /// Der Stand der Zwei-Faktor-Absicherung.
   final MfaStatus mfa;
 
+  /// Ist das App-Entsperren eingeschaltet?
+  final bool appLock;
+
+  /// Ist die App in dieser Sitzung schon entsperrt?
+  final bool appEntsperrt;
+
   /// Setzt die Lage und fragt die Umleitung für [pfad].
   ///
   /// DER WEG: Die Werte werden erst HIER gesetzt - ein Hintergrundlauf
@@ -241,6 +250,13 @@ class _Testfall {
     container.read(pendingVerificationCredentialsProvider.notifier).state =
         registrierungAusstehend;
     container.read(mfaStatusProvider.notifier).state = mfa;
+    // SYNCHRON setzen (und nicht über setze() mit await): Das Gerüst
+    // setzt alle Werte unmittelbar vor der Umleitung, damit kein
+    // Hintergrundlauf sie überholen kann. Ein await dazwischen würde
+    // genau dieses Versprechen brechen (live gesehen: der
+    // Einstellungen-Ladehollauf kam dazwischen).
+    container.read(appLockEinstellungProvider.notifier).state = appLock;
+    container.read(appEntsperrtProvider.notifier).state = appEntsperrt;
 
     final umleit = container.read(umleitungsAnbieter);
     return umleit(pfad);
@@ -310,6 +326,8 @@ void main() {
     String? emailAusstehend,
     _Anmeldung? registrierungAusstehend,
     MfaStatus mfa = const MfaStatus.initial(),
+    bool appLock = false,
+    bool appEntsperrt = false,
   }) async {
     // Die Session: der Server kennt den Nutzer (oder eben nicht).
     final mitSession = session ?? eingeloggt;
@@ -361,6 +379,8 @@ void main() {
       emailAusstehend: emailAusstehend,
       registrierungAusstehend: registrierungAusstehend,
       mfa: mfa,
+      appLock: appLock,
+      appEntsperrt: appEntsperrt,
     );
   }
 
@@ -716,6 +736,84 @@ void main() {
         await fall.ziel(AppRoutes.datingHourEvent),
         AppRoutes.datingHourRules,
       );
+    });
+  });
+
+  group('Die App-Entsperren-Sperre (Biometrie)', () {
+    test('mit Schalter kommt vor der App das Entsperren', () async {
+      // NUTZERWUNSCH 15.12.2026: "Beim Anmelden direkt Fingerabdruck
+      // möglich?" - wer den Schalter anhat und die App mit gespeicherter
+      // Session öffnet, wird zuerst gefragt.
+      final fall = await baueTestfall(
+        eingeloggt: true,
+        appLock: true,
+        appEntsperrt: false,
+      );
+      addTearDown(fall.container.dispose);
+
+      expect(await fall.ziel(AppRoutes.home), AppRoutes.entsperren);
+    });
+
+    test('der Entsperren-Bildschirm selbst bleibt erreichbar', () async {
+      final fall = await baueTestfall(eingeloggt: true, appLock: true);
+      addTearDown(fall.container.dispose);
+
+      expect(await fall.ziel(AppRoutes.entsperren), isNull);
+    });
+
+    test('nach dem Entsperren läuft alles normal', () async {
+      final fall = await baueTestfall(
+        eingeloggt: true,
+        appLock: true,
+        appEntsperrt: true,
+      );
+      addTearDown(fall.container.dispose);
+
+      expect(await fall.ziel(AppRoutes.home), isNull);
+    });
+
+    test('ohne Schalter gibt es keine Sperre', () async {
+      final fall = await baueTestfall(eingeloggt: true, appLock: false);
+      addTearDown(fall.container.dispose);
+
+      expect(await fall.ziel(AppRoutes.home), isNull);
+    });
+
+    test('ohne Login gibt es nichts zu sperren', () async {
+      final fall = await baueTestfall(eingeloggt: false, appLock: true);
+      addTearDown(fall.container.dispose);
+
+      expect(
+        await fall.ziel(AppRoutes.home),
+        isNot(AppRoutes.entsperren),
+        reason:
+            'Ohne Session ist die Sperre sinnlos - sie darf die '
+            'Anmeldung nicht verdecken.',
+      );
+    });
+
+    test('ein Deep-Link wird gemerkt', () async {
+      // Der Nutzer soll nach dem Entsperren an sein Ziel kommen, nicht
+      // auf die Startseite.
+      final fall = await baueTestfall(eingeloggt: true, appLock: true);
+      addTearDown(fall.container.dispose);
+
+      expect(await fall.ziel('/chat/42'), AppRoutes.entsperren);
+      expect(fall.container.read(appLockZielProvider), '/chat/42');
+    });
+
+    test('Passwort-Reset und Fehlerbericht bleiben erreichbar', () async {
+      // Die Sperre darf keinen Reset-Link blockieren (der Nutzer kann
+      // gerade sein Passwort vergessen haben) und dem Support nicht im
+      // Weg stehen.
+      final fall = await baueTestfall(eingeloggt: true, appLock: true);
+      addTearDown(fall.container.dispose);
+
+      expect(
+        await fall.ziel(AppRoutes.resetPassword),
+        isNot(AppRoutes.entsperren),
+      );
+      expect(await fall.ziel(AppRoutes.bugReport), isNot(AppRoutes.entsperren));
     });
   });
 }

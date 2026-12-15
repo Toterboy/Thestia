@@ -12,6 +12,8 @@
   	<string>Thestia benötigt Mikrofon-Zugriff für Sprachnachrichten</string>
   	<key>NSCameraUsageDescription</key>
   	<string>Thestia benötigt Kamera-Zugriff für die Video-Verifizierung und QR-Codes</string>
+  	<key>NSFaceIDUsageDescription</key>
+  	<string>Thestia nutzt Face ID, um die App beim Öffnen zu entsperren</string>
   	<key>NSBluetoothAlwaysUsageDescription</key>
   	<string>Thestia nutzt Bluetooth, um Thestia-Geräte in deiner Nähe für Transit Spark zu erkennen</string>
   	<key>NSBluetoothPeripheralUsageDescription</key>

@@ -9,7 +9,7 @@ import android.bluetooth.le.AdvertiseSettings
 import android.content.Context
 import android.os.Bundle
 import android.view.WindowManager
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
@@ -28,7 +28,10 @@ import io.flutter.plugin.common.MethodChannel
  *     eigentliche Helper liegt im Play-Source-Set und wird per
  *     Reflection aufgerufen (F-Droid baut ohne ihn).
  */
-class MainActivity : FlutterActivity() {
+// BASIS (15.12.2026): FlutterFragmentActivity statt FlutterActivity -
+// local_auth (Biometrie-Entsperren) braucht den Fragment-Host für den
+// BiometricPrompt. Ohne das wirft das Plugin beim Aufruf.
+class MainActivity : FlutterFragmentActivity() {
     private val channelName = "thestia/transit_ble"
     private val integrityChannelName = "thestia/integrity"
     private var advertiser: android.bluetooth.le.BluetoothLeAdvertiser? = null

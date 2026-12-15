@@ -63,6 +63,7 @@ SECURITY_CRITICAL = {
     'flutter_local_notifications': 'Lokale Benachrichtigungen',
     'url_launcher': 'Öffnet beliebige URLs aus Nutzerdaten',
     'passkeys': 'WebAuthn/Passkey - Anmeldung und Geräte-Bindung',
+    'local_auth': 'Biometrie-Entsperren - Authentifizierungsgate der App',
 }
 
 # Bewusst NICHT gepinnt - mit Begründung, damit die Ausnahme nicht

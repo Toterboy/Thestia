@@ -140,6 +140,13 @@ const Map<String, Map<String, String>> stringsAnmeldung = {
     'email.sent': 'Email gesendet',
     'email.title': 'Email bestätigen',
     'email.waiting': 'Wir warten auf die Bestätigung...',
+    'entsperren.abmelden': 'Abmelden',
+    'entsperren.body':
+        'Bestätige dich, um die App zu öffnen - mit Fingerabdruck, '
+        'Face ID oder dem Code deines Geräts.',
+    'entsperren.grund': 'Thestia entsperren',
+    'entsperren.knopf': 'Entsperren',
+    'entsperren.title': 'Thestia ist gesperrt',
     'forgot.body':
         'Gib deine Emailadresse ein. Wir senden dir einen Link, um dein '
         'Passwort zurückzusetzen.',
@@ -468,6 +475,13 @@ const Map<String, Map<String, String>> stringsAnmeldung = {
     'email.sent': 'Email sent',
     'email.title': 'Confirm email',
     'email.waiting': 'Waiting for confirmation...',
+    'entsperren.abmelden': 'Sign out',
+    'entsperren.body':
+        'Verify it is you to open the app - with your fingerprint, '
+        'Face ID or your device code.',
+    'entsperren.grund': 'Unlock Thestia',
+    'entsperren.knopf': 'Unlock',
+    'entsperren.title': 'Thestia is locked',
     'forgot.body':
         'Enter your email address. We will send you a link to reset your '
         'password.',

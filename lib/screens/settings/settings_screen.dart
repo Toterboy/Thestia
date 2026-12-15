@@ -14,6 +14,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show Passkey;
 
 import 'package:thestia/providers/auth/auth_provider.dart';
+import 'package:thestia/providers/auth/app_lock_provider.dart';
 import 'package:thestia/providers/chat/chat_provider.dart';
 import 'package:thestia/providers/profile/profile_provider.dart';
 import 'package:thestia/models/settings/app_settings.dart';
@@ -199,6 +200,25 @@ class SettingsScreen extends ConsumerWidget {
                     // / "credential verification failed").
                     const _PasskeyTile(),
                     const _PasskeyManagerCard(),
+                    const Divider(),
+                    // App-Entsperren (Nutzerwunsch 15.12.2026): "Beim
+                    // Anmelden direkt Fingerabdruck möglich?" - hier
+                    // an/aus. Gilt beim nächsten Öffnen der App.
+                    SwitchListTile(
+                      secondary: const Icon(Icons.lock_open_outlined),
+                      title: Text(L10n.t(context, 'settings.appLock')),
+                      subtitle: Text(L10n.t(context, 'settings.appLockSub')),
+                      value: ref.watch(appLockEinstellungProvider),
+                      contentPadding: EdgeInsets.zero,
+                      onChanged: (an) async {
+                        await ref
+                            .read(appLockEinstellungProvider.notifier)
+                            .setze(an);
+                        // Nicht mitten in der Sitzung aussperren: der
+                        // Schutz gilt ab dem nächsten App-Start.
+                        ref.read(appEntsperrtProvider.notifier).state = true;
+                      },
+                    ),
                     const Divider(),
                     ListTile(
                       leading: const Icon(Icons.shield_outlined),

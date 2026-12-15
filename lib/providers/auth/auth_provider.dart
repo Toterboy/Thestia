@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 
 import 'package:thestia/providers/profile/profile_provider.dart';
+import 'package:thestia/providers/auth/app_lock_provider.dart';
 import 'package:thestia/providers/chat/chat_provider.dart';
 import 'package:thestia/routing/route_restore.dart';
 import 'package:thestia/providers/settings/settings_provider.dart';
@@ -140,6 +141,18 @@ class AuthNotifier extends StateNotifier<AsyncValue<bool>> {
     }
   }
 
+  /// Der Nutzer hat sich gerade identifiziert (Login, Passkey oder
+  /// Registrierung).
+  ///
+  /// AUDIT 15.12.2026 (Nutzerwunsch "Beim Anmelden direkt
+  /// Fingerabdruck möglich?"): Das App-Entsperren (Biometrie) gilt
+  /// nach einem echten Login schon als erledigt - direkt danach noch
+  /// einmal nachzufragen wäre sinnlos. Die Abfrage kommt nur beim
+  /// Öffnen MIT gespeicherter Session.
+  void _frischEingeloggt() {
+    _ref.read(appEntsperrtProvider.notifier).state = true;
+  }
+
   Future<void> register({
     required String name,
     required String email,
@@ -190,6 +203,7 @@ class AuthNotifier extends StateNotifier<AsyncValue<bool>> {
         birthDate: birthDate,
       );
       _profileNotifier.setProfile(profile);
+      _frischEingeloggt();
       state = const AsyncValue.data(true);
       // Server-Sync auch NACH der Registrierung anstoßen: Er setzt
       // serverSyncDoneProvider und gibt damit den Router frei (sonst
@@ -224,6 +238,7 @@ class AuthNotifier extends StateNotifier<AsyncValue<bool>> {
       // Registrierungs-Daten nicht mehr nötig.
       _ref.read(pendingVerificationEmailProvider.notifier).state = null;
       _ref.read(pendingVerificationCredentialsProvider.notifier).state = null;
+      _frischEingeloggt();
       state = const AsyncValue.data(true);
       // Der E-Mail-Status wird sofort neu geprüft (statt auf den
       // 3-s-Poller zu warten) - das verhindert ein kurzes Aufblitzen
@@ -264,6 +279,7 @@ class AuthNotifier extends StateNotifier<AsyncValue<bool>> {
       await _auth.loginWithPasskey(captchaToken: captchaToken);
       _ref.read(pendingVerificationEmailProvider.notifier).state = null;
       _ref.read(pendingVerificationCredentialsProvider.notifier).state = null;
+      _frischEingeloggt();
       state = const AsyncValue.data(true);
       // Wie im Passwort-Pfad: der E-Mail-Status wird sofort neu geprüft.
       // Das darf hier KEIN invalidate(emailConfirmedProvider) sein -
