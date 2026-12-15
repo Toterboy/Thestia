@@ -71,6 +71,7 @@ import 'package:thestia/utils/common/best_effort.dart';
 
 part 'parts/chatantwortleiste.dart';
 part 'parts/chatquizbanner.dart';
+part 'parts/chatschutzchips.dart';
 part 'parts/chatdialoge.dart';
 
 part 'parts/chateisbrecher.dart';

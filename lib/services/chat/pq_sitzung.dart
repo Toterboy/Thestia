@@ -203,6 +203,12 @@ class PqSitzung {
     await _box.delete(peerId);
   }
 
+  /// Läuft zu diesem Peer die Post-Quanten-Ebene?
+  ///
+  /// True heißt: die Nachrichten laufen über ZWEI Verschlüsselungen
+  /// (Signal UND ML-KEM) - die Anzeige im Chat sagt das dem Nutzer.
+  bool hatWurzeln(String peerId) => _wurzeln(peerId).isNotEmpty;
+
   // ------------------------------------------------------------------ Lager
 
   /// Speichert eine Wurzel vorne an (die Liste bleibt auf

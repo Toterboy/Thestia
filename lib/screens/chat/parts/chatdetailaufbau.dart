@@ -205,55 +205,9 @@ extension _ChatDetailScreenBuild on _ChatDetailScreenState {
                       ),
                     ),
                     const SizedBox(width: 6),
-                    Tooltip(
-                      message: _p2pConnected
-                          ? L10n.t(context, 'chat.verbindungP2P')
-                          : L10n.t(context, 'chat.verbindungE2E'),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          // NEUTRAL (07.12.2026, Betreiberbefund): vorher
-                          // grün (online) und orange (wartend) - daran
-                          // war abzulesen, ob die andere Person gerade
-                          // in der App ist. Die Anzeige zeigt jetzt nur
-                          // noch den WEG: "P2P" direkt oder "E2E" über
-                          // den Server.
-                          color: Theme.of(context)
-                              .colorScheme
-                              .secondaryContainer
-                              .withValues(alpha: 0.5),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            // BEIDE Wege sind Ende-zu-Ende verschlüsselt -
-                            // ein offenes Schloss wäre irreführend.
-                            Icon(
-                              Icons.lock,
-                              size: 13,
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .onSecondaryContainer,
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              _p2pConnected ? 'P2P' : 'E2E',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onSecondaryContainer,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+                    _SchutzChips(
+                      p2pConnected: _p2pConnected,
+                      partnerId: partner.id,
                     ),
                   ],
                 ),

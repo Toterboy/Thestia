@@ -65,6 +65,7 @@ SECURITY_CRITICAL = {
     'passkeys': 'WebAuthn/Passkey - Anmeldung und Geräte-Bindung',
     'local_auth': 'Biometrie-Entsperren - Authentifizierungsgate der App',
     'pqcrypto': 'Post-Quanten-Krypto (ML-KEM/ML-DSA) für Sicherheits-Updates',
+    'cryptography': 'Argon2id (Backup-Schlüsselableitung) und Hash-Helfer',
 }
 
 # Bewusst NICHT gepinnt - mit Begründung, damit die Ausnahme nicht

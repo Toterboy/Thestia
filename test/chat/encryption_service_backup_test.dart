@@ -77,7 +77,8 @@ void main() {
   }
 
   Future<Map<String, dynamic>> klartext(String blob) async =>
-      jsonDecode(BackupCrypto.decrypt(blob, passwort)) as Map<String, dynamic>;
+      jsonDecode(await BackupCrypto.decrypt(blob, passwort))
+          as Map<String, dynamic>;
 
   group('Das verschluesselte Backup', () {
     test('enthaelt Identitaet und Registrierungsnummer', () async {
@@ -187,7 +188,7 @@ void main() {
         final keyVorher = dienst.identityKeyPublicBase64;
         // Gültig verschlüsselt, aber der Inhalt ist fremd: so etwas kann
         // z. B. eine ältere App-Version oder eine fremde Datei liefern.
-        final kaputt = BackupCrypto.encrypt(
+        final kaputt = await BackupCrypto.encrypt(
           jsonEncode(<String, dynamic>{
             'identity': 4711,
             'registrationId': 'keine Zahl',
@@ -215,7 +216,7 @@ void main() {
     test('ein Backup ohne gueltige Identitaet wird abgelehnt', () async {
       final dienst = await frisch();
       final keyVorher = dienst.identityKeyPublicBase64;
-      final leer = BackupCrypto.encrypt(
+      final leer = await BackupCrypto.encrypt(
         jsonEncode(<String, dynamic>{'registrationId': 42}),
         passwort,
       );

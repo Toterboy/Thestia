@@ -15,6 +15,10 @@ import 'package:thestia/services/storage/secure_hive.dart';
 import 'package:thestia/utils/common/best_effort.dart';
 import 'package:thestia/utils/common/json_leser.dart';
 
+// Der Backup-Teil liegt in einem eigenen Teil (Datei-Länge, siehe
+// test/code_datei_groessen_test.dart).
+part 'encryption_backup.dart';
+
 /// Zentrale Service-Klasse für Ende-zu-Ende-Verschlüsselung mit dem Signal Protocol.
 ///
 /// Kapselt alle kryptographischen Operationen:
@@ -859,6 +863,20 @@ class EncryptionService {
     return _store!.containsSession(address);
   }
 
+  /// Läuft zu diesem Peer die POST-QUANTEN-Ebene?
+  ///
+  /// True heißt: die Nachrichten sind doppelt abgesichert (Signal UND
+  /// ML-KEM-768). Die Oberfläche zeigt das dem Nutzer an (Audit
+  /// 15.12.2026: "keine PQ-Anzeige im UI" war der offene Rest).
+  bool pqAktiv(String peerId) {
+    try {
+      return _pq.hatWurzeln(peerId);
+    } catch (_) {
+      // Ohne Boxen (früher Start) gilt "nicht aktiv".
+      return false;
+    }
+  }
+
   /// Löscht alle Daten (z. B. bei Logout/Account-Löschung).
   Future<void> clearAllData() async {
     await _identityBox.clear();
@@ -876,26 +894,13 @@ class EncryptionService {
 
   /// Erstellt ein AES-256-GCM-verschlüsseltes Backup der Identität.
   ///
-  /// Die kryptographische Logik (PBKDF2-Key-Derivation + AES-256-GCM) ist
-  /// in [BackupCrypto] gekapselt; dieser Service liefert nur den zu
-  /// sichernden Identitäts-Klartext.
-  Future<String?> createEncryptedBackup(String password) async {
-    try {
-      final identityB64 = _identityBox.get(_identityKey)?.identityKeyPairJson;
-      if (identityB64 == null) return null;
-
-      final backup = jsonEncode({
-        'identity': identityB64,
-        'registrationId': _registrationId,
-      });
-      return BackupCrypto.encrypt(backup, password);
-    } catch (e) {
-      debugPrint(
-        '[EncryptionService] Backup-Verschlüsselung fehlgeschlagen: $e',
-      );
-      return null;
-    }
-  }
+  /// Die kryptographische Logik (Argon2id-Key-Derivation +
+  /// AES-256-GCM) ist in [BackupCrypto] gekapselt; die eigentliche
+  /// Arbeit liegt in [erzeugeBackup] (Datei-Länge). Als Instanz-
+  /// Methode bleibt sie für Test-Attrappen ersetzbar (Extensions
+  /// würden statisch dispatchen - die Attrappen wären tot).
+  Future<String?> createEncryptedBackup(String password) =>
+      erzeugeBackup(this, password);
 
   /// Entschlüsselt und stellt ein Backup wieder her.
   ///
@@ -903,58 +908,9 @@ class EncryptionService {
   /// am Ende `initialize()` auf. Auf dem bereits initialisierten Dienst
   /// aus den Einstellungen warf das `LateInitializationError` - die
   /// Wiederherstellung ist in der App also nie erfolgreich gewesen.
-  /// Jetzt wird der Inhalt erst geprüft und danach nur der Speicher
-  /// neu geladen (siehe [_initializeNachBoxen]).
-  Future<void> restoreFromBackup(String backupBase64, String password) async {
-    final backupJson = BackupCrypto.decrypt(backupBase64, password);
-    final Object? dekodiert = jsonDecode(backupJson);
-    if (dekodiert is! Map) {
-      throw const FormatException('Backup enthält kein Objekt.');
-    }
-    final backup = Map<String, dynamic>.from(dekodiert);
-
-    // Das Backup kommt aus einer Datei bzw. aus der Zwischenablage -
-    // fremde Daten. Rohe Casts (`as String`, `as int`) würfen hier einen
-    // TypeError und könnten die Identität halb überschreiben. Erst
-    // vollständig prüfen, dann schreiben.
-    final identitaet = textOf(backup, const <String>['identity']);
-    if (identitaet == null || identitaet.isEmpty) {
-      throw const FormatException('Backup enthält keine Identität.');
-    }
-    try {
-      // Nicht nur Base64 prüfen: der Schlüssel muss auch ein gültiges
-      // Signal-Schlüsselpaar sein. Sonst wäre er zwar gespeichert, aber
-      // beim nächsten Senden würde der Store - der Nutzer wüsste nicht,
-      // warum.
-      IdentityKeyPair.fromSerialized(base64Decode(identitaet));
-    } on Object catch (e) {
-      throw FormatException('Backup-Identität ist ungültig: $e');
-    }
-    final registrierung = intOf(backup, const <String>['registrationId']);
-    if (registrierung == null && backup.containsKey('registrationId')) {
-      throw const FormatException(
-        'Registrierungsnummer im Backup ist ungültig.',
-      );
-    }
-
-    if (_store == null) {
-      // Noch nie initialisiert: erst die Boxen öffnen, sonst geht der
-      // Schreibzugriff unten ins Leere (LateInitializationError).
-      await initialize();
-    }
-
-    await _identityBox.put(
-      _identityKey,
-      SignalIdentityKeyPairAdapter(identityKeyPairJson: identitaet),
-    );
-    if (registrierung != null) {
-      _registrationId = registrierung;
-      await _metaBox.put(_registrationIdKey, registrierung.toString());
-    }
-    // Boxen bleiben offen - nur Speicher/Store neu laden. Ein zweites
-    // initialize() würde die late-Felder ein weiteres Mal zuweisen.
-    await _initializeNachBoxen();
-  }
+  /// Die eigentliche Arbeit liegt in [stelleBackupWiederHer].
+  Future<void> restoreFromBackup(String backupBase64, String password) =>
+      stelleBackupWiederHer(this, backupBase64, password);
 
   Future<void> dispose() async {
     // Boxes können null sein, wenn initialize() nie durchlief oder
@@ -974,6 +930,8 @@ class EncryptionService {
       () async => _signedPreKeysBox.close(),
       () async => _identityTrustBox.close(),
       () async => _metaBox.close(),
+      // Audit 15.12.2026: auch die PQ-Box gehört geschlossen.
+      () async => _pqBox.close(),
     ]) {
       try {
         await close();

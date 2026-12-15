@@ -254,6 +254,9 @@ const Map<String, Map<String, String>> stringsChat = {
     'chat.viewedOnce': 'Bereits angesehen',
     'chat.voiceCancel': 'Aufnahme abbrechen',
     'chat.voiceCancelled': 'Aufnahme abgebrochen',
+    'chat.pqSchutz':
+        'Post-Quanten-Schutz aktiv: diese Nachrichten sind zusätzlich '
+        'mit ML-KEM-768 gesichert.',
     'chat.replyAntworten': 'Antworten',
     'chat.replyLeiste': 'Antwort auf eine Nachricht',
     'chat.replyLeisteAudio': 'Antwort auf Sprachnachricht bis {bis}',
@@ -576,6 +579,9 @@ const Map<String, Map<String, String>> stringsChat = {
     'chat.viewedOnce': 'Already viewed',
     'chat.voiceCancel': 'Cancel recording',
     'chat.voiceCancelled': 'Recording cancelled',
+    'chat.pqSchutz':
+        'Post-quantum protection active: these messages are additionally '
+        'secured with ML-KEM-768.',
     'chat.replyAntworten': 'Reply',
     'chat.replyLeiste': 'Reply to a message',
     'chat.replyLeisteAudio': 'Reply to voice message up to {bis}',

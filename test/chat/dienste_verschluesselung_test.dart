@@ -857,13 +857,13 @@ void main() {
 
       // Kein Objekt.
       await expectLater(
-        ziel.restoreFromBackup(BackupCrypto.encrypt('[]', 'pw'), 'pw'),
+        ziel.restoreFromBackup(await BackupCrypto.encrypt('[]', 'pw'), 'pw'),
         throwsA(isA<FormatException>()),
       );
       // Keine Identität.
       await expectLater(
         ziel.restoreFromBackup(
-          BackupCrypto.encrypt(
+          await BackupCrypto.encrypt(
             jsonEncode(<String, dynamic>{'identity': ''}),
             'pw',
           ),
@@ -874,7 +874,7 @@ void main() {
       // Identität kein gültiges Schlüsselpaar.
       await expectLater(
         ziel.restoreFromBackup(
-          BackupCrypto.encrypt(
+          await BackupCrypto.encrypt(
             jsonEncode(<String, dynamic>{'identity': '###'}),
             'pw',
           ),
@@ -885,7 +885,7 @@ void main() {
       // Registrierungsnummer kaputt.
       await expectLater(
         ziel.restoreFromBackup(
-          BackupCrypto.encrypt(
+          await BackupCrypto.encrypt(
             jsonEncode(<String, dynamic>{
               'identity': identitaet,
               'registrationId': 'x',
