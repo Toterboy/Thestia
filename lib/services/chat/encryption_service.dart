@@ -10,6 +10,7 @@ import 'package:libsignal_protocol_dart/libsignal_protocol_dart.dart';
 import 'package:thestia/models/signal/signal_key_models.dart';
 import 'package:thestia/services/storage/backup_crypto.dart';
 import 'package:thestia/services/chat/hive_signal_store.dart';
+import 'package:thestia/services/chat/pq_sitzung.dart';
 import 'package:thestia/services/storage/secure_hive.dart';
 import 'package:thestia/utils/common/best_effort.dart';
 import 'package:thestia/utils/common/json_leser.dart';
@@ -44,6 +45,10 @@ class EncryptionService {
   static const String _boxNameSignedPreKeys = 'signal_signed_prekeys';
   static const String _boxNameIdentityTrust = 'signal_identity_trust';
   static const String _boxNameMeta = 'signal_meta';
+
+  /// Die Post-Quanten-Ebene (Audit 15.12.2026): eigener ML-KEM-Schlüssel
+  /// und die Sitzungswurzeln pro Peer (siehe pq_schicht.dart).
+  static const String _boxNamePq = 'signal_pq';
   static const String _identityKey = 'identity';
   static const String _registrationIdKey = 'registration_id';
   static const String _preKeyCursorKey = 'prekey_cursor';
@@ -70,6 +75,12 @@ class EncryptionService {
 
   /// Persistenter libsignal-Identity-Trust (Audit H-7/E-4).
   late final Box<SignalIdentityKeyStoreAdapter> _identityTrustBox;
+
+  /// Die Post-Quanten-Daten (JSON-Strings, verschlüsselt wie alle Boxen).
+  late final Box<String> _pqBox;
+
+  /// Die Verwaltung der Post-Quanten-Ebene (Audit 15.12.2026).
+  late final PqSitzung _pq;
 
   HiveSignalProtocolStore? _store;
   IdentityKeyPair? _identityKeyPair;
@@ -158,6 +169,8 @@ class EncryptionService {
     _identityTrustBox = await SecureHive.instance
         .openBox<SignalIdentityKeyStoreAdapter>(_boxNameIdentityTrust);
     _metaBox = await SecureHive.instance.openBox<String>(_boxNameMeta);
+    _pqBox = await SecureHive.instance.openBox<String>(_boxNamePq);
+    _pq = PqSitzung(_pqBox);
 
     await _initializeNachBoxen();
   }
@@ -453,6 +466,12 @@ class EncryptionService {
     final activeIdStr = _metaBox.get(_signedPreKeyActiveKey);
     final activeSignedPreKeyId = int.tryParse(activeIdStr ?? '') ?? 1;
     final signedPreKey = await store.loadSignedPreKey(activeSignedPreKeyId);
+    // POST-QUANTEN (Audit 15.12.2026): der eigene ML-KEM-Öffentliche
+    // reist mit dem Bundle. Wer ihn sieht (ein aktueller Client),
+    // kapselt zusätzlich ein - die Nachrichten laufen dann über ZWEI
+    // Verschlüsselungen (Signal UND ML-KEM). Alte Clients kennen das
+    // Feld nicht und lassen es weg: für sie läuft alles wie vorher.
+    final kem = await _pq.eigenerKem();
     return {
       'identityKeyPublic': base64Encode(identityPub),
       'registrationId': _registrationId,
@@ -463,6 +482,7 @@ class EncryptionService {
         signedPreKey.getKeyPair().publicKey.serialize(),
       ),
       'signedPreKeySignature': base64Encode(signedPreKey.signature),
+      'pqKemKey': base64Encode(kem.oeffentlich),
     };
   }
 
@@ -485,8 +505,9 @@ class EncryptionService {
     String recipientSignedPreKeyB64,
     int recipientSignedPreKeyId,
     String recipientSignedPreKeySignatureB64,
-    int recipientRegistrationId,
-  ) async {
+    int recipientRegistrationId, {
+    String? recipientPqKemKeyB64,
+  }) async {
     final existingEntry = _decodeTrustEntry(recipientId);
     final existingKey = existingEntry?['identityKeyPublic'] as String?;
     if (existingKey != null && existingKey != recipientIdentityKeyB64) {
@@ -536,6 +557,15 @@ class EncryptionService {
         'verified': false,
       }),
     );
+
+    // POST-QUANTEN (Audit 15.12.2026): trägt das Bundle einen
+    // ML-KEM-Schlüssel, kapselt der Initiator zusätzlich ein - ab
+    // jetzt laufen die Nachrichten über ZWEI Verschlüsselungen (Signal
+    // UND ML-KEM, "hybride Absicherung"). Fehlt der Schlüssel (alter
+    // Client), läuft alles wie vorher.
+    if (recipientPqKemKeyB64 != null && recipientPqKemKeyB64.isNotEmpty) {
+      await _pq.sessionStarten(recipientId, recipientPqKemKeyB64);
+    }
   }
 
   /// Setzt den gespeicherten Trust für einen Peer zurück (NUR nach
@@ -543,6 +573,9 @@ class EncryptionService {
   Future<void> resetPeerTrust(String peerId) async {
     await _peerTrustBox.delete(peerId);
     await _store?.forgetIdentity(peerId);
+    // POST-QUANTEN (Audit 15.12.2026): mit dem Vertrauen fällt auch die
+    // PQ-Ebene - sonst überlebte ein altes Vertrauen als zweite Tür.
+    await _pq.loeschen(peerId);
   }
 
   Map<String, dynamic>? _decodeTrustEntry(String peerId) {
@@ -757,7 +790,13 @@ class EncryptionService {
     assertPeerUsable(recipientId);
     final address = SignalProtocolAddress(recipientId, 1);
     final sessionCipher = SessionCipher.fromStore(_store!, address);
-    return sessionCipher.encrypt(Uint8List.fromList(utf8.encode(plaintext)));
+    final roh = await sessionCipher.encrypt(
+      Uint8List.fromList(utf8.encode(plaintext)),
+    );
+    // POST-QUANTEN (Audit 15.12.2026): mit PQ-Ebene zum Peer wird
+    // zusätzlich verpackt - die Aufrufer merken nichts (serialize/
+    // getType bleiben dieselben).
+    return (await _pq.verpacken(recipientId, roh)) ?? roh;
   }
 
   /// Entschlüsselt eine empfangene Nachricht.
@@ -785,8 +824,19 @@ class EncryptionService {
   ) async {
     final address = SignalProtocolAddress(recipientId, 1);
     final sessionCipher = SessionCipher.fromStore(_store!, address);
-    return sessionCipher.encrypt(data);
+    final roh = await sessionCipher.encrypt(data);
+    // POST-QUANTEN (Audit 15.12.2026) - siehe encryptMessage.
+    return (await _pq.verpacken(recipientId, roh)) ?? roh;
   }
+
+  /// Öffnet die PQ-Hülle einer empfangenen Chiffre (falls vorhanden).
+  ///
+  /// DER WEG: die Aufrufer reichen die Rohbytes hier ein, BEVOR sie
+  /// deserialisieren. Ohne Hülle (alte Clients, alte Nachrichten) kommt
+  /// unverändert zurück, was reinkam - der Signal-Stack bleibt
+  /// rückwärtskompatibel.
+  Future<Uint8List> oeffneHuelle(String senderId, Uint8List roh) =>
+      _pq.oeffnen(senderId, roh);
 
   /// Entschlüsselt Binärdaten.
   Future<Uint8List> decryptBinary(
@@ -818,6 +868,7 @@ class EncryptionService {
     await _signedPreKeysBox.clear();
     await _identityTrustBox.clear();
     await _metaBox.clear();
+    await _pqBox.clear();
     _identityKeyPair = null;
     _store = null;
     _preKeyIndex = 0;

@@ -143,6 +143,10 @@ class PreKeyService {
         final signedPreKeyId = intOf(bundle, ['signedPreKeyId']);
         final signedPreKeySignature = textOf(bundle, ['signedPreKeySignature']);
         final registrationId = intOf(bundle, ['registrationId']);
+        // POST-QUANTEN (Audit 15.12.2026): der ML-KEM-Öffentliche ist
+        // OPTIONAL - alte Clients schicken ihn nicht, dann läuft die
+        // Sitzung ohne PQ-Ebene (wie vorher).
+        final pqKemKey = textOf(bundle, ['pqKemKey']);
         final unvollstaendig =
             identityKeyPublic == null ||
             identityKeyPublic.isEmpty ||
@@ -172,6 +176,7 @@ class PreKeyService {
           signedPreKeyId,
           signedPreKeySignature,
           registrationId,
+          recipientPqKemKeyB64: pqKemKey,
         );
         return;
       }

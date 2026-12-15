@@ -141,10 +141,13 @@ class RelayService {
         }
         final cipherBytes = base64Decode(cipherText);
         final msgType = intOf(map, ['msgType']) ?? CiphertextMessage.prekeyType;
+        // POST-QUANTEN (Audit 15.12.2026): zuerst die PQ-Hülle öffnen
+        // (falls vorhanden), dann wie gewohnt deserialisieren.
+        final roh = await _encryption.oeffneHuelle(senderId, cipherBytes);
         final CiphertextMessage signalMessage =
             msgType == CiphertextMessage.prekeyType
-            ? PreKeySignalMessage(cipherBytes)
-            : SignalMessage.fromSerialized(cipherBytes);
+            ? PreKeySignalMessage(roh)
+            : SignalMessage.fromSerialized(roh);
         // KEIN ensureSession hier: Für das Entschlüsseln wird die
         // Session automatisch aus der PreKey-Nachricht aufgebaut. Ein
         // fehlgeschlagener Bundle-Fetch würde sonst die Nachricht

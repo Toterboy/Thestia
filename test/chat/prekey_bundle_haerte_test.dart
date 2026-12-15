@@ -49,8 +49,9 @@ class _Attrappe extends EncryptionService {
     String signedPreKeyPublic,
     int signedPreKeyId,
     String signedPreKeySignature,
-    int registrationId,
-  ) async {
+    int registrationId, {
+    String? recipientPqKemKeyB64,
+  }) async {
     aufbauten.add(<String, dynamic>{
       'peerId': peerId,
       'identityKeyPublic': identityKeyPublic,

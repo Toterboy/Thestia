@@ -231,7 +231,12 @@ mixin WebRtcDatenkanal on WebRtcBasis {
       final type = envelope.typ == SignalEnvelopeType.binary
           ? 'signal_binary'
           : 'signal_message';
-      final ciphertext = base64Decode(envelope.ciphertext);
+      // POST-QUANTEN (Audit 15.12.2026): zuerst die PQ-Hülle öffnen
+      // (falls vorhanden) - danach wird wie gewohnt deserialisiert.
+      final ciphertext = await _encryptionService.oeffneHuelle(
+        _currentPeerId!,
+        base64Decode(envelope.ciphertext),
+      );
       final messageType = envelope.messageType;
 
       if (type == 'signal_message') {
