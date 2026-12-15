@@ -1,0 +1,5 @@
+Sicherheit, die man sieht: Die App lässt sich beim Öffnen mit Fingerabdruck, Face ID oder deinem Geräte-Code entsperren. Die Nachrichten sind zusätzlich post-quanten-sicher - ein "PQ" in der Kopfzeile zeigt, wo der doppelte Schutz läuft.
+
+Antworten auf Sprachnachrichten: Mit Text oder Stimme - passend zu dem Teil, den du bisher gehört hast. Beim Aufnehmen pausiert die Wiedergabe automatisch.
+
+Dazu: Sicherheits-Updates kommen signiert direkt in die App, Sprachnachrichten liegen verschlüsselt auf dem Gerät, und die Bildvorschau zeigt dein Profilbild jetzt in der echten Form.

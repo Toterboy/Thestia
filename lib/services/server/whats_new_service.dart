@@ -42,6 +42,17 @@ class WhatsNewService {
   /// 0.9.2 - fehlte vollständig. Zusätzlich war der Text nicht
   /// übersetzt; englische Nutzer sahen Deutsch.
   static const Map<int, List<String>> contentByBuild = {
+    // v0.11.0 (Build 80): die Sicherheits- und Audio-Runde vom
+    // 15.12.2026. Vier Punkte, die der Nutzer unmittelbar sieht - der
+    // Rest (Pinning, verschlüsselte Sprachdateien, CI-Härtung) ist für
+    // ihn unsichtbar.
+    80: [
+      'whatsnew.v0110.appLock',
+      'whatsnew.v0110.reply',
+      'whatsnew.v0110.pq',
+      'whatsnew.v0110.secureUpdates',
+    ],
+
     // v0.11.0 (Build 77): Betreiberbefund 07.12.2026 - "das was gibt es
     // neues ist nicht aktuell mit den neusten Funktionen". Nach einem
     // Update kamen die ALTEN Punkte; jetzt stehen die neuen hier, und

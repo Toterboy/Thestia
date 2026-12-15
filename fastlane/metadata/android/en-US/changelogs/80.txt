@@ -1,0 +1,5 @@
+Security you can see: unlock the app on open with your fingerprint, Face ID or your device code. Messages are additionally post-quantum secure - a "PQ" in the header shows where the double protection runs.
+
+Reply to voice messages: with text or voice - tied to the part you have heard so far. Recording pauses playback automatically.
+
+Also: security updates arrive signed directly in the app, voice messages are stored encrypted on the device, and the photo preview now shows your profile picture in its real shape.

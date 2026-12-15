@@ -151,6 +151,19 @@ const Map<String, Map<String, String>> stringsGeraete = {
     'whatsnew.v0110.interests':
         'Find your Spark zeigt jetzt, welche Interessen ihr teilt - '
         'mit Herz und "Gemeinsam mit dir".',
+    'whatsnew.v0110.appLock':
+        'Neu: Die App lässt sich beim Öffnen mit Fingerabdruck, Face ID '
+        'oder dem Geräte-Code entsperren - abschaltbar in den '
+        'Einstellungen.',
+    'whatsnew.v0110.reply':
+        'Sprachnachrichten lassen sich jetzt beantworten - mit Text '
+        'oder Stimme, passend zum bisher gehörten Teil.',
+    'whatsnew.v0110.pq':
+        'Die Nachrichten sind zusätzlich post-quanten-sicher: ein '
+        'angezeigtes "PQ" verrät, wo der doppelte Schutz läuft.',
+    'whatsnew.v0110.secureUpdates':
+        'Sicherheits-Updates kommen ab jetzt signiert direkt in die '
+        'App - ganz ohne Store-Update.',
     'whatsnew.v0110.keyboard':
         'Die eigene Tastatur ist jetzt ziehbar und kennt die '
         'Langdruck-Zeichen (é, ß, die Striche) - und sie bleibt privat.',
@@ -351,6 +364,18 @@ const Map<String, Map<String, String>> stringsGeraete = {
     'whatsnew.v0110.interests':
         'Find your Spark now shows which interests you share - with a '
         'heart and "Shared with you".',
+    'whatsnew.v0110.appLock':
+        'New: unlock the app on open with your fingerprint, Face ID or '
+        'device code - switchable in settings.',
+    'whatsnew.v0110.reply':
+        'Voice messages can now be replied to - with text or voice, '
+        'tied to the part you have heard.',
+    'whatsnew.v0110.pq':
+        'Messages are additionally post-quantum secure: a shown "PQ" '
+        'reveals where the double protection runs.',
+    'whatsnew.v0110.secureUpdates':
+        'Security updates now arrive signed directly in the app - no '
+        'store update needed.',
     'whatsnew.v0110.keyboard':
         'The own keyboard is now resizable and knows the long-press '
         'characters - and it stays private.',

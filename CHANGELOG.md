@@ -7,6 +7,54 @@ und folgt der [Semantic Versioning Specification (SemVer)](https://semver.org/la
 Solange die Versionsnummer mit `0.` beginnt (Initial Development Phase nach SemVer §4),
 können sich Schnittstellen und Verhalten jederzeit ändern.
 
+## [0.11.0] – Sicherheit, die man sieht (Build 80, 2026-12-15)
+
+> Die zweite Ausbaustufe der v0.11.0 (Build-Nummer steigt, VersionName
+> bleibt - wie seit Build 77 begründet). Diese Runde kam aus der
+> Nutzerliste vom 15.12.2026 und ist die bisher sicherheitsreichste.
+
+### Hinzugefügt
+- **App-Entsperren beim Öffnen** (Nutzerwunsch "Beim Anmelden direkt
+  Fingerabdruck möglich?"): Schalter in den Einstellungen; Fingerabdruck,
+  Face ID oder Geräte-Code vor dem Öffnen. Deep-Links überleben das
+  Entsperren, "Abmelden" führt zurück zum Login.
+- **Antworten auf Sprachnachrichten** - mit Text oder Stimme, passend
+  zum bisher abgespielten Bereich ("bis 0:42"). Der Wiedergabe-
+  Koordinator hält die laufende Wiedergabe an, wenn eine Aufnahme
+  startet; die Nachrichten-ID reist jetzt mit (ohne das war eine
+  Antwort technisch unmöglich).
+- **Post-Quanten-Schutz der Nachrichten** (PQXDH-Prinzip): ML-KEM-768
+  über dem Signal-Protokoll - jede Nachricht doppelt verschlüsselt,
+  ein "PQ"-Kennzeichen zeigt es in der Chat-Kopfzeile. Das Drahtformat
+  trägt jetzt seine Protokoll-Version (`pv`) - die Basis für künftige
+  Protokoll-Updates.
+- **Sicherheits-Updates in der App**: signierte Sicherheits-
+  Konfiguration (ML-DSA-65, post-quanten) mit Popup und Neustart -
+  Zertifikats-Pins und Protokoll-Versionen lassen sich damit ohne
+  Release ausrollen. Suche still beim Start, Anzeige nur bei Bedarf.
+
+### Geändert / Gehärtet
+- **Sprachnachrichten liegen verschlüsselt** auf dem Gerät (AES-256-
+  GCM, Schlüssel nur im Speicher) - der Klartext entsteht nur kurz zur
+  Wiedergabe. Empfangene UND eigene Aufnahmen nach dem Versand.
+- **Push-Kanal gepinnt** (GTS-Roots, mit Ablaufdatum), Backup-
+  Verschlüsselung auf Argon2id umgestellt (alte Backups bleiben
+  lesbar), Zertifikats-Pins zur Laufzeit austauschbar.
+- Sprachnachrichten tragen ihre ID mit (Antworten wird möglich),
+  Benachrichtigungs- und Chat-Details wie gehabt.
+
+### Behoben
+- Der Modellwechsel im Sanctuary war ein stiller No-Op (die Antwort
+  kam weiter vom alten Modell); "Abbrechen" stoppte llama.cpp nicht;
+  gelöschte Modelle starteten ins Nichts.
+- Die Bildvorschau zeigt das Profilbild jetzt in der echten Profilform
+  (mit "Neu zuschneiden"); die Tastatur hält große Systemschrift aus,
+  zeigt die aktive Umschaltung und hat auf der Emoji-Seite eine
+  Löschtaste; Halten auf "Löschen" löscht kein Zeichen zu viel.
+- Fünf Finder- und Zustandsfehler aus der Nutzerliste vom 14.12.
+  (Swipe-Übergang, Sanctuary-Hinweis, Leerzustände, Dialog-Buttons,
+  Bildvorschau) - Details im Abschnitt des Builds 79-Unterbaus.
+
 ## [0.11.0] – Was andere sehen, was ankommt (Build 77, 2026-12-04)
 
 > **Warum bleibt die Nummer 0.11.0?** Eigentlich sagt die Roadmap-
