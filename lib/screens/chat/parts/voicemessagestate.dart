@@ -24,6 +24,10 @@ class _VoiceMessageState extends State<_VoiceMessage> {
   /// immer eine Dauer angezeigt wird).
   Duration _length = Duration.zero;
   bool _consumed = false; // Datei nach Wiedergabe gelöscht (M-17).
+
+  /// Die Klartext-Datei der Wiedergabe (Audit 15.12.2026) - sie wird
+  /// beim Abspielen ODER beim Abbauen der Blase gelöscht (M-17).
+  String? _wiedergabePfad;
   StreamSubscription<Duration>? _posSub;
   StreamSubscription<PlayerState>? _stateSub;
 
@@ -46,6 +50,8 @@ class _VoiceMessageState extends State<_VoiceMessage> {
     _posSub?.cancel();
     _stateSub?.cancel();
     _player?.dispose();
+    // AUDIT 15.12.2026: auch beim Abbauen bleibt kein Klartext liegen.
+    unawaited(SichereAudiodatei.loescheKlartext(_wiedergabePfad));
     // AUDIT 15.12.2026: der Koordinator darf die Blase nicht halten.
     AudioWiedergabe.abmelden(widget.msgId);
     super.dispose();
@@ -70,7 +76,15 @@ class _VoiceMessageState extends State<_VoiceMessage> {
       );
     }
     if (_sourceLoaded) return;
-    await player.setFilePath(widget.path);
+    // AUDIT 15.12.2026: Die Datei liegt VERSCHLÜSSELT auf der Platte
+    // (SichereAudiodatei). Für den Player entsteht kurz eine
+    // Klartext-Datei - die wird nach dem Abspielen gelöscht (M-17).
+    final klartext = await SichereAudiodatei.entpacken(widget.path);
+    if (klartext == null) {
+      throw StateError('Sprachdatei nicht lesbar');
+    }
+    _wiedergabePfad = klartext;
+    await player.setFilePath(klartext);
     _sourceLoaded = true;
     // Die Dauer aus der Datei, wenn die Nachricht keine mitbringt.
     //
@@ -168,16 +182,12 @@ class _VoiceMessageState extends State<_VoiceMessage> {
     }
   }
 
-  /// Audit M-17: Löscht die lokal entschlüsselte Voice-Datei nach der
-  /// Wiedergabe.
+  /// Audit M-17: Löscht die Dateien nach der Wiedergabe - die
+  /// verschlüsselte Ablage UND die Klartext-Wiedergabe-Datei.
   Future<void> _deletePlayedFile() async {
-    // Best-effort: der globale Sweep (temp_cleanup) entfernt Reste.
-    await bestEffort('delete', () async {
-      final file = File(widget.path);
-      if (await file.exists()) {
-        await file.delete();
-      }
-    });
+    await SichereAudiodatei.loeschen(widget.path);
+    await SichereAudiodatei.loescheKlartext(_wiedergabePfad);
+    _wiedergabePfad = null;
   }
 
   @override

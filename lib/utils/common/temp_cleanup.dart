@@ -23,6 +23,13 @@ import 'package:path_provider/path_provider.dart';
 /// chatsprache) - hier geht es um den garantierten Aufräum-Lauf für
 /// den Fall, dass DAS nicht mehr dazu kam.
 ///
+/// AUDIT 15.12.2026: Die Sprachnachrichten liegen jetzt
+/// VERSCHLÜSSELT auf der Platte (`.enc`, SichereAudiodatei) und der
+/// Klartext entsteht nur kurz zur Wiedergabe (`thestia_play_*.m4a`).
+/// Beide Formen gehören zum Aufräumen: die Chiffre, weil sie ohne
+/// Schlüssel nutzlos ist, und die Klartext-Reste nach einem Absturz
+/// MITTEN in der Wiedergabe.
+///
 /// Diese Utility löscht alle entschlüsselten Temp-Audio-Reste. Sie wird
 /// aufgerufen:
 /// - bei der Account-Löschung ([AuthNotifier.deleteAccount]),
@@ -38,12 +45,14 @@ Future<void> cleanupDecryptedTempFiles() async {
     await for (final entity in dir.list()) {
       if (entity is! File) continue;
       final name = entity.uri.pathSegments.last;
-      if ((name.startsWith('thestia_incoming_') ||
-              name.startsWith('wisp_incoming_') ||
-              name.startsWith('thestia_call_') ||
-              name.startsWith('thestia_ptt_') ||
-              name.startsWith('thestia_voice_')) &&
-          name.endsWith('.m4a')) {
+      final passtPraefix =
+          name.startsWith('thestia_incoming_') ||
+          name.startsWith('wisp_incoming_') ||
+          name.startsWith('thestia_call_') ||
+          name.startsWith('thestia_ptt_') ||
+          name.startsWith('thestia_voice_') ||
+          name.startsWith('thestia_play_');
+      if (passtPraefix && (name.endsWith('.m4a') || name.endsWith('.enc'))) {
         // Einzelne Datei gesperrt -> überspringen, Rest weiter aufräumen.
         await bestEffort('delete', () async {
           await entity.delete();

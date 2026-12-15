@@ -336,6 +336,16 @@ extension _ChatSprache on _ChatDetailScreenState {
           },
         );
 
+        // AUDIT 15.12.2026: die eigene Aufnahme wird VERSCHLÜSSELT
+        // weiterbehalten (SichereAudiodatei) - die Nachricht
+        // referenziert die Chiffre-Datei, der Klartext wird gelöscht.
+        // Vorher lag die eigene Sprachnachricht bis zum ersten Hören
+        // als Klartext im Temp-Ordner (dieselbe Lücke wie beim
+        // Empfang).
+        final sichererPfad = '$effectivePath.enc';
+        await SichereAudiodatei.schreiben(sichererPfad, bytes);
+        await SichereAudiodatei.bestEffortDelete(effectivePath);
+
         // Lokale Vorschau anzeigen (dieselbe ID, dasselbe Antwort-Ziel).
         final localMsg = Message(
           id: lokalId,
@@ -343,7 +353,7 @@ extension _ChatSprache on _ChatDetailScreenState {
           receiverId: match.partner.id,
           text: '',
           timestamp: DateTime.now(),
-          mediaUrl: effectivePath,
+          mediaUrl: sichererPfad,
           durationSeconds: seconds,
           type: MessageType.voice,
           replyToId: _antwortAufId,
@@ -376,8 +386,9 @@ extension _ChatSprache on _ChatDetailScreenState {
           );
         }
 
-        // Temporäre Datei NICHT löschen: die Nachricht referenziert den
-        // Pfad, damit sie lokal angehört werden kann.
+        // AUDIT 15.12.2026: Die verschlüsselte Datei bleibt für die
+        // lokale Wiedergabe bestehen (die Nachricht referenziert sie) -
+        // der Klartext ist zu diesem Zeitpunkt schon gelöscht.
       } catch (e) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -481,8 +492,12 @@ extension _ChatSprache on _ChatDetailScreenState {
   Future<String?> _writeVoiceFile(String msgId, Uint8List data) async {
     try {
       final dir = Directory.systemTemp;
-      final path = '${dir.path}/thestia_incoming_$msgId.m4a';
-      await File(path).writeAsBytes(data);
+      // AUDIT 15.12.2026: die Datei liegt VERSCHLÜSSELT auf der
+      // Platte (SichereAudiodatei) - der Klartext entsteht nur kurz
+      // zur Wiedergabe. Vorher war die Sprachnachricht von der
+      // Ankunft bis zum ersten Hören im Temp-Ordner lesbar.
+      final path = '${dir.path}/thestia_incoming_$msgId.enc';
+      await SichereAudiodatei.schreiben(path, data);
       _voiceTempFiles.add(path);
       return path;
     } catch (e) {

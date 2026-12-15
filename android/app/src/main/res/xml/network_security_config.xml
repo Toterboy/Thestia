@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Netzwerk-Sicherheits-Konfiguration (Audit 15.12.2026).
+
+  DER WEG: Die App pinnt ihre Zertifikate im DART-Teil selbst
+  (lib/utils/security/cert_pinning.dart, fail-closed). Was NATIV geht
+  - vor allem der Push-Kanal von Firebase/FCM (OkHttp) - sah bisher
+  nur den System-Trust-Store. Diese Konfiguration pinnt die
+  Google-Roots für die FCM-Endpunkte nach.
+
+  WARUM ROOT-PINS: Die ausgelieferte Kette der FCM-Endpunkte endet
+  bei "GTS Root R1" (live geprüft am 15.12.2026); die vier GTS-Roots
+  R1-R4 decken damit die heutige Kette und die künftige Rotation
+  innerhalb von Google Trust Services ab. Leaf- und Zwischen-
+  Pins wären Wartungsfalle (rotieren alle ~90 Tage).
+
+  DAS ABLAUFDATUM der Pins ist das Ende der Root-Gültigkeit
+  (22.06.2036) - danach fällt Android auf normalen System-Trust
+  zurück, statt die Verbindungen still zu brechen.
+
+  Bekannte Grenze: iOS läuft der Push über APNs (eine Verbindung des
+  Betriebssystems) - dort ist kein App-Pinning möglich; die App-Seite
+  ist über den Dart-Teil gepinnt.
+-->
+<network-security-config>
+  <base-config cleartextTrafficPermitted="false">
+    <trust-anchors>
+      <certificates src="system" />
+    </trust-anchors>
+  </base-config>
+
+  <!-- Push (FCM): Geräte-Check-in, Token-Registrierung, Installationen. -->
+  <domain-config>
+    <domain includeSubdomains="false">mtalk.google.com</domain>
+    <domain includeSubdomains="false">fcmregistrations.googleapis.com</domain>
+    <domain includeSubdomains="false">firebaseinstallations.googleapis.com</domain>
+    <pin-set expiration="2036-06-22">
+      <!-- GTS Root R1 (trägt heute die FCM-Kette) -->
+      <pin digest="SHA-256">hxqRlPTu1bMS/0DITB1SSu0vd4u/8l8TjPgfaAp63Gc=</pin>
+      <!-- GTS Root R2 (Rotation) -->
+      <pin digest="SHA-256">Vfd95BwDeSQo+NUYxVEEIlvkOlWY2SalKK1lPhzOx78=</pin>
+      <!-- GTS Root R3 (Rotation) -->
+      <pin digest="SHA-256">QXnt2YHvdHR3tJYmQIr0Paosp6t/nggsEGD4QJZ3Q0g=</pin>
+      <!-- GTS Root R4 (Rotation) -->
+      <pin digest="SHA-256">mEflZT5enoR1FuXLgYYGqnVEoZvmf9c2bVBpiOjYQ0c=</pin>
+    </pin-set>
+    <trust-anchors>
+      <certificates src="system" />
+    </trust-anchors>
+  </domain-config>
+</network-security-config>

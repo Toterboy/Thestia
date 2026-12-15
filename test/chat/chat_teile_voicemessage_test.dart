@@ -21,6 +21,7 @@
 //   * eine nicht abspielbare Datei meldet sich - sie verschwindet
 //     nicht still.
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -29,6 +30,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
 import 'package:thestia/l10n/app_strings.dart';
 import 'package:thestia/models/chat/message.dart';
+import 'package:thestia/utils/media/sichere_audiodatei.dart';
 
 import '../support/fake_supabase_server.dart';
 import '../support/plugin_mocks.dart';
@@ -81,10 +83,17 @@ void main() {
   });
 
   /// Legt eine echte Aufnahme-Datei an (gelöscht wird sie wirklich).
-  String aufnahmeDatei(String name) {
+  ///
+  /// AUDIT 15.12.2026: Die Datei wird VERSCHLÜSSELT angelegt
+  /// (SichereAudiodatei) - genau wie im Betrieb, wo die Sprachnachricht
+  /// nur als Chiffre auf der Platte liegt.
+  Future<String> aufnahmeDatei(String name) async {
     final ordner = Directory.systemTemp.createTempSync('thesia_voice_$name');
-    final pfad = '${ordner.path}/aufnahme.m4a';
-    File(pfad).writeAsBytesSync(<int>[1, 2, 3, 4]);
+    final pfad = '${ordner.path}/aufnahme.enc';
+    await SichereAudiodatei.schreiben(
+      pfad,
+      Uint8List.fromList(<int>[1, 2, 3, 4]),
+    );
     addTearDown(() {
       try {
         if (ordner.existsSync()) {
@@ -127,7 +136,7 @@ void main() {
   testWidgets('die Wiedergabe laeuft bis zum Ende und wird vermerkt', (
     tester,
   ) async {
-    final pfad = aufnahmeDatei('lauf');
+    final pfad = await aufnahmeDatei('lauf');
     final aufbau = await zeigeStimme(tester, pfad: pfad);
 
     // DER ANFANG: Die Dauer aus den Metadaten (5 s).
@@ -207,7 +216,7 @@ void main() {
   });
 
   testWidgets('eine kaputte Datei meldet sich', (tester) async {
-    final pfad = aufnahmeDatei('kaputt');
+    final pfad = await aufnahmeDatei('kaputt');
     await zeigeStimme(tester, pfad: pfad, ladefehler: true);
 
     await tester.tap(find.byIcon(Icons.play_arrow));

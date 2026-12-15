@@ -1,14 +1,14 @@
 // Der Teil 'Backup' des EncryptionService.
 //
-// DER WEG: encryption_service.dart war ueber der Grenze von 1000
+// DER WEG: encryption_service.dart war über der Grenze von 1000
 // Zeilen (test/code_datei_groessen_test.dart). Das Erzeugen und
-// Wiederherstellen der verschluesselten Backups ist ein eigenes
-// Thema - die Logik liegt hier als Funktionen, die Klasse haelt
-// duenne Instanz-Methoden, die darauf delegieren.
+// Wiederherstellen der verschlüsselten Backups ist ein eigenes
+// Thema - die Logik liegt hier als Funktionen, die Klasse hält
+// dünne Instanz-Methoden, die darauf delegieren.
 //
 // WARUM FUNKTIONEN UND KEINE EXTENSION (15.12.2026): Extensions
 // dispatchen STATISCH - eine Test-Attrappe, die createEncryptedBackup
-// ueberschreibt, wuerde damit still umgangen. Instanz-Methoden
+// überschreibt, würde damit still umgangen. Instanz-Methoden
 // bleiben virtuell: die Attrappen der Tests wirken wieder.
 //
 // Der Test `code_datei_groessen_test` verhindert, dass die Hauptdatei
