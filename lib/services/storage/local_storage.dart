@@ -3,6 +3,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// Der Schlüssel des Schalters "App beim Öffnen entsperren".
+///
+/// GEMEINSAME QUELLE (15.12.2026): die Einstellung (AppLockEinstellung)
+/// und die Hardware-Bindung des Hive-Master-Schlüssels (SecureHive)
+/// lesen DENSELBEN Schalter - die Bindung gilt nur, wenn der Nutzer
+/// das Entsperren gewählt hat. Deshalb liegt der Schlüssel hier und
+/// nicht in beiden Dateien.
+const String appLockEinstellungKey = 'app_lock_biometrie';
+
 /// Abstraktion des lokalen, sicheren Speichers.
 ///
 /// In dieser Demo wird [SharedPreferences] genutzt. Die Kapselung über

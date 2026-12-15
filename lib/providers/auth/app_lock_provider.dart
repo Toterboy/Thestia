@@ -25,7 +25,7 @@ class AppLockEinstellung extends StateNotifier<bool> {
   /// OB gefragt wird).
   final LocalStorage _speicher;
 
-  static const String _key = 'app_lock_biometrie';
+  static const String _key = appLockEinstellungKey;
 
   /// Wurde schon bewusst umgeschaltet?
   ///

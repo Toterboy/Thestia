@@ -39,6 +39,9 @@ class MainActivity : FlutterFragmentActivity() {
     private var advertiser: android.bluetooth.le.BluetoothLeAdvertiser? = null
     private var advertiseCallback: AdvertiseCallback? = null
 
+    /** Hardware-gebundener Schluessel (Sicherheits-Checkliste Punkt 3). */
+    private val hardwareKeystore by lazy { HardwareKeystore(this) }
+
     /** Wurde der Lifecycle-Callback fuer FLAG_SECURE schon registriert? */
     private var secureCallbackRegistered = false
 
@@ -188,6 +191,16 @@ class MainActivity : FlutterFragmentActivity() {
                 }
                 else -> result.notImplemented()
             }
+        }
+        // Hardware-gebundener Schluessel (15.12.2026, Sicherheits-
+        // Checkliste Punkt 3): AES in AndroidKeyStore, an die Nutzer-
+        // Authentifizierung gebunden. Die Logik liegt in
+        // HardwareKeystore.kt, hier wird nur angeschlossen.
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "thestia/hardware_keystore"
+        ).setMethodCallHandler { call, result ->
+            hardwareKeystore.rufe(call, result)
         }
     }
 

@@ -3,6 +3,8 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:thestia/services/storage/hardware_keystore.dart';
+import 'package:thestia/services/storage/local_storage.dart';
 import 'package:thestia/services/storage/secure_storage_namespaces.dart';
 import 'package:thestia/utils/common/best_effort.dart';
 import 'package:hive/hive.dart';
@@ -24,18 +26,50 @@ import 'package:hive/hive.dart';
 /// ([SecureHive] mit eigener [FlutterSecureStorage]-Subklasse); Tests nutzen
 /// [SecureHive.forTesting].
 class SecureHive {
-  SecureHive([FlutterSecureStorage? secureStorage])
-    : _storage = secureStorage ?? const FlutterSecureStorage();
+  SecureHive([
+    FlutterSecureStorage? secureStorage,
+    this._hardware,
+    this._bindungAktiv,
+  ]) : _storage = secureStorage ?? const FlutterSecureStorage();
 
   /// App-weite Standardinstanz (Keystore/Keychain der Plattform).
-  static final SecureHive instance = SecureHive();
+  ///
+  /// MIT Hardware-Bindung (15.12.2026, Sicherheits-Checkliste Punkt 3):
+  /// sobald der Nutzer "App beim Öffnen entsperren" gewählt hat, wird
+  /// der Master-Schlüssel an die Nutzer-Authentifizierung gebunden
+  /// (HardwareKeystore). Die Aktivierung liest DENSELBEN Schalter wie
+  /// die Einstellung (appLockEinstellungKey).
+  static final SecureHive instance = SecureHive(
+    null,
+    kIsWeb ? null : MethodChannelHardwareKeystore(),
+    _appLockSchalterLesen,
+  );
 
   /// Instanz mit explizitem Storage-Backend (für Tests).
   @visibleForTesting
   SecureHive.forTesting(FlutterSecureStorage secureStorage)
-    : _storage = secureStorage;
+    : _storage = secureStorage,
+      _hardware = null,
+      _bindungAktiv = null;
+
+  /// Liest den Schalter "App beim Öffnen entsperren".
+  ///
+  /// Fällt bei Fehlern auf AUS zurück (fail-closed für den Komfort,
+  /// nicht für die Sicherheit: ohne Schalter bleibt alles wie es war).
+  static Future<bool> _appLockSchalterLesen() async {
+    try {
+      return await SecurePreferencesStorage().getBool(appLockEinstellungKey) ??
+          false;
+    } catch (fehler) {
+      debugPrint('[SecureHive] App-Entsperren-Schalter unlesbar: $fehler');
+      return false;
+    }
+  }
 
   static const String _keyName = 'hive_encryption_key';
+
+  /// Der EINGEWICKELTE Master-Schlüssel (nur bei aktiver Bindung).
+  static const String _keyNameHw = 'hive_encryption_key_hw';
 
   /// Meta-Box (verschlüsselt): registriert, welche Boxen von [SecureHive]
   /// AES-verschlüsselt angelegt wurden. Nötig, weil das Öffnen einer
@@ -57,14 +91,140 @@ class SecureHive {
 
   final FlutterSecureStorage _storage;
 
+  /// Der hardware-gebundene Schlüssel (optional, Android).
+  final HardwareKeystore? _hardware;
+
+  /// Liefert true, wenn die Bindung gelten soll (Schalter "App beim
+  /// Öffnen entsperren" - dieselbe Einstellung wie das UI-Tor).
+  final Future<bool> Function()? _bindungAktiv;
+
   HiveAesCipher? _cachedCipher;
 
   /// Liefert den Cipher (Key aus dem Keystore) oder `null`,
   /// wenn keine sichere Speicherung verfügbar ist (z. B. Web).
+  ///
+  /// MIT HARDWARE-BINDUNG (15.12.2026): ist die Bindung aktiv, liegt
+  /// der Master-Schlüssel NICHT mehr im Klartext im Keystore, sondern
+  /// eingewickelt im hardware-gebundenen Schlüssel (AndroidKeyStore,
+  /// Nutzer-Authentifizierung pro Nutzung). FAIL-CLOSED: kann der
+  /// Blob nicht entpackt werden (Nutzer abgebrochen, Schlüssel
+  /// verloren), wird HIER abgebrochen - es wird KEIN neuer Schlüssel
+  /// erzeugt und keine Box zurückgesetzt (das wäre stiller
+  /// Datenverlust).
   Future<HiveAesCipher?> _cipher() async {
     if (kIsWeb) return null; // Web: kein Keystore → keine Hive-AES-Nutzung.
     if (_cachedCipher != null) return _cachedCipher;
 
+    final hardware = _hardware;
+    if (hardware != null) {
+      final aktiv = await (_bindungAktiv?.call() ?? Future.value(false));
+      if (aktiv) {
+        final bytes = await _hardwareSchluessel(hardware);
+        _cachedCipher = HiveAesCipher(bytes);
+        return _cachedCipher;
+      }
+      // Bindung aus, aber noch ein Blob da (Schalter gerade abgewählt):
+      // sauber zurück auf den Software-Schlüssel wechseln.
+      await _hardwareBindungLoesen(hardware);
+    }
+
+    final bytes = await _softwareSchluessel();
+    _cachedCipher = HiveAesCipher(bytes);
+    return _cachedCipher;
+  }
+
+  /// Der Master-Schlüssel aus dem hardware-gebundenen Schlüssel.
+  ///
+  /// Beim ersten Mal wird der vorhandene Software-Schlüssel
+  /// EINGEWICKELT und die Software-Kopie GELÖSCHT - sonst wäre die
+  /// Bindung nur Zierde (wer den Keystore liest, bekäme den Schlüssel
+  /// trotzdem). Wer die Bindung einschaltet, braucht deshalb ein
+  /// Identitäts-Backup (dokumentiert in der Einstellung).
+  Future<Uint8List> _hardwareSchluessel(HardwareKeystore hardware) async {
+    final blob = await _storage.read(
+      key: _keyNameHw,
+      aOptions: _androidOptions,
+      iOptions: _iOSOptions,
+    );
+    if (blob != null) {
+      final klartext = await hardware.auswickeln(blob);
+      if (klartext == null || klartext.length != 32) {
+        // KEIN Zurückfallen auf einen neuen Schlüssel: solange ein
+        // Blob existiert, ist er die Wahrheit. Sonst würden die
+        // Boxen mit einem frischen Schlüssel "geöffnet" (nämlich
+        // verworfen) - stiller Verlust aller lokalen Daten.
+        throw StateError(
+          'hardware_key_unusable: Der hardware-gebundene Schlüssel '
+          'konnte nicht entpackt werden (Abbruch oder verloren). '
+          'Ohne ihn bleiben die lokalen Daten gesperrt - bitte '
+          'entsperren oder das Identitäts-Backup nutzen.',
+        );
+      }
+      return klartext;
+    }
+
+    // Erste Einrichtung: Software-Schlüssel einwickeln, dann die
+    // Software-Kopie löschen (siehe Kommentar oben).
+    final bytes = await _softwareSchluessel();
+    final gewickelt = await hardware.einwickeln(bytes);
+    if (gewickelt == null) {
+      debugPrint(
+        '[SecureHive] Hardware-Bindung nicht hergestellt (Abbruch?) - '
+        'der Software-Schlüssel bleibt vorerst aktiv.',
+      );
+      return bytes;
+    }
+    await _storage.write(
+      key: _keyNameHw,
+      value: gewickelt,
+      aOptions: _androidOptions,
+      iOptions: _iOSOptions,
+    );
+    await _storage.delete(
+      key: _keyName,
+      aOptions: _androidOptions,
+      iOptions: _iOSOptions,
+    );
+    return bytes;
+  }
+
+  /// Löst eine bestehende Bindung (Schalter abgewählt): der Blob wird
+  /// entpackt, als Software-Schlüssel zurückgeschrieben und samt
+  /// hardware-gebundenem Schlüssel gelöscht.
+  Future<void> _hardwareBindungLoesen(HardwareKeystore hardware) async {
+    final blob = await _storage.read(
+      key: _keyNameHw,
+      aOptions: _androidOptions,
+      iOptions: _iOSOptions,
+    );
+    if (blob == null) return;
+    final klartext = await hardware.auswickeln(blob);
+    if (klartext == null || klartext.length != 32) {
+      throw StateError(
+        'hardware_key_unusable: Die Bindung konnte nicht gelöst werden '
+        '(Abbruch oder verloren). Ohne Entpacken gibt es keinen '
+        'Software-Schlüssel zurück - bitte erneut entsperren.',
+      );
+    }
+    await _storage.write(
+      key: _keyName,
+      value: _encodeKey(klartext),
+      aOptions: _androidOptions,
+      iOptions: _iOSOptions,
+    );
+    await _storage.delete(
+      key: _keyNameHw,
+      aOptions: _androidOptions,
+      iOptions: _iOSOptions,
+    );
+    await hardware.schluesselLoeschen();
+    debugPrint(
+      '[SecureHive] Hardware-Bindung gelöst, Software-Schlüssel aktiv.',
+    );
+  }
+
+  /// Der klassische Software-Schlüssel (wie vor der Bindung).
+  Future<Uint8List> _softwareSchluessel() async {
     var b64 = await _storage.read(
       key: _keyName,
       aOptions: _androidOptions,
@@ -86,9 +246,7 @@ class SecureHive {
         iOptions: _iOSOptions,
       );
     }
-
-    _cachedCipher = HiveAesCipher(bytes);
-    return _cachedCipher;
+    return bytes;
   }
 
   static Uint8List? _tryDecodeKey(String b64) {

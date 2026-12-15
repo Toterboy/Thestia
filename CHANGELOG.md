@@ -43,6 +43,24 @@ können sich Schnittstellen und Verhalten jederzeit ändern.
 - Sprachnachrichten tragen ihre ID mit (Antworten wird möglich),
   Benachrichtigungs- und Chat-Details wie gehabt.
 
+### Nachgelegt (15.12.2026, vor dem Release-Bau)
+- **Der Post-Quanten-Schlüssel ist jetzt an die Identität gebunden**
+  (PQXDH-Prinzip): der Identity-Key signiert ihn, und die PQ-Ebene
+  startet nur bei gültiger Signatur - ein getauschter Schlüssel
+  (z. B. durch einen kompromittierten Server) wird abgelehnt.
+- **Regelmäßiger Schlüsselwechsel der PQ-Ebene** (Rekey alle ~50
+  Nachrichten): ein späterer Schlüssel-Kompromiss betrifft nicht
+  mehr die ganze Unterhaltung - und es gehen dabei keine Nachrichten
+  verloren (alte Schlüssel bleiben bis zum bewiesenen Wechsel).
+- **Lokale Daten an die Biometrie gebunden** (Android): mit
+  „App-Entsperren" AN ist der lokale Master-Schlüssel an
+  Fingerabdruck, Face ID oder Geräte-Code gebunden (StrongBox/TEE) -
+  Root allein öffnet die Chats nicht mehr. Vor dem Einschalten ein
+  Identitäts-Backup ziehen (steht auch in der Einstellung).
+- **Hörprobe-Selbsttest** (Langdruck auf die Versions-Zeile): prüft
+  auf dem Gerät automatisch, ob das Audio-Stream-Format für die
+  kommende Hörprobe passt.
+
 ### Behoben
 - Der Modellwechsel im Sanctuary war ein stiller No-Op (die Antwort
   kam weiter vom alten Modell); "Abbrechen" stoppte llama.cpp nicht;

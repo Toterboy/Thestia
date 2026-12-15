@@ -224,6 +224,12 @@ kotlin {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    // Hardware-gebundener Schluessel (15.12.2026): BiometricPrompt mit
+    // CryptoObject (HardwareKeystore.kt). Exakt gepinnt wie die
+    // Sicherheits-Pakete des Dart-Teils. local_auth bringt die
+    // Bibliothek zur Laufzeit bereits mit - fuer den KOMPILEIER-Lauf
+    // der eigenen Klassen muss sie hier stehen.
+    implementation("androidx.biometric:biometric:1.1.0")
     // Play Integrity NUR im Play-Flavor (v0.9.0, Manipulationsschutz):
     // Proprietäre Google-Bibliothek - darf NICHT in F-Droid-APKs landen
     // (F-Droid-Konformität). add() mit String statt playImplementation-

@@ -213,7 +213,9 @@ const Map<String, Map<String, String>> stringsEinstellungen = {
     'settings.appLock': 'App beim Öffnen entsperren',
     'settings.appLockSub':
         'Fingerabdruck, Face ID oder Geräte-Code vor dem Öffnen. '
-        'Gilt ab dem nächsten App-Start.',
+        'Ab dem nächsten App-Start ist auch der lokale Schlüssel '
+        'daran gebunden - bitte vorher ein Identitäts-Backup ziehen '
+        '(Einstellungen → Backup).',
     'settings.twoFactor': 'Zwei-Faktor-Schutz (2FA)',
     'settings.twoFactorActive': 'Aktiv: Login nur mit Authenticator-Code',
     'settings.twoFactorSetup': 'Login zusätzlich mit Authenticator-App sichern',
@@ -573,8 +575,9 @@ const Map<String, Map<String, String>> stringsEinstellungen = {
     'settings.title': 'Settings',
     'settings.appLock': 'Unlock app on open',
     'settings.appLockSub':
-        'Fingerprint, Face ID or device code before opening. '
-        'Applies from the next app start.',
+        'Fingerprint, Face ID or device code before opening. From the '
+        'next app start the local key is bound to it as well - please '
+        'take an identity backup first (Settings → Backup).',
     'settings.twoFactor': 'Two-factor protection (2FA)',
     'settings.twoFactorActive': 'Active: login only with authenticator code',
     'settings.twoFactorSetup': 'Secure your login with an authenticator app',
