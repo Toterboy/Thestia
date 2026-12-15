@@ -20,6 +20,10 @@ import 'package:thestia/utils/common/json_leser.dart';
 // test/code_datei_groessen_test.dart).
 part 'encryption_backup.dart';
 
+// Der PQ-Teil (Signatur des ML-KEM-Schlüssels) liegt ebenfalls in
+// einem eigenen Teil (Datei-Länge).
+part 'encryption_pq.dart';
+
 /// Zentrale Service-Klasse für Ende-zu-Ende-Verschlüsselung mit dem Signal Protocol.
 ///
 /// Kapselt alle kryptographischen Operationen:
@@ -483,9 +487,9 @@ class EncryptionService {
     // still austauschen (nur die innere Signal-Schicht blieb sicher).
     // Die Gegenseite prüft die Signatur, bevor sie eine PQ-Ebene
     // startet - Details in pq_schicht.dart (signaturNachricht).
-    final kemSignatur = Curve.calculateSignature(
+    final kemSignatur = pqSignaturErzeugen(
       _identityKeyPair!.getPrivateKey(),
-      PqSchicht.signaturNachricht(kem.oeffentlich),
+      kem.oeffentlich,
     );
     return {
       'identityKeyPublic': base64Encode(identityPub),
@@ -580,7 +584,7 @@ class EncryptionService {
     // versuchs - sie wird laut protokolliert, nicht still geschluckt.
     var pqSigStatus = 'kein';
     if (recipientPqKemKeyB64 != null && recipientPqKemKeyB64.isNotEmpty) {
-      pqSigStatus = _pqKemSignaturStatus(
+      pqSigStatus = pqSignaturStatus(
         recipientIdentityKey,
         recipientPqKemKeyB64,
         recipientPqKemSigB64,
@@ -608,39 +612,6 @@ class EncryptionService {
         'pqSig': pqSigStatus,
       }),
     );
-  }
-
-  /// Prüft die Signatur des Identity-Keys über den ML-KEM-Öffentlichen.
-  ///
-  /// Liefert den Status: gültig (die PQ-Ebene darf starten), fehlt
-  /// (alter Client ohne Signatur) oder ungültig (die Signatur passt
-  /// nicht - entweder getauschter Schlüssel oder kaputte Daten).
-  /// Beide letzteren Fälle sind fail-closed: die PQ-Ebene startet
-  /// nicht. Die Werte selbst stehen als Maschinen-Strings im Code.
-  String _pqKemSignaturStatus(
-    IdentityKey identitaet,
-    String kemOeffentlichB64,
-    String? signaturB64,
-  ) {
-    if (signaturB64 == null || signaturB64.isEmpty) return 'fehlt';
-    try {
-      final kemOeffentlich = base64Decode(kemOeffentlichB64);
-      if (kemOeffentlich.length != PqSchicht.kemOeffentlichBytes) {
-        return 'ungueltig';
-      }
-      final signatur = base64Decode(signaturB64);
-      final gueltig = Curve.verifySignature(
-        identitaet.publicKey,
-        PqSchicht.signaturNachricht(kemOeffentlich),
-        signatur,
-      );
-      return gueltig ? 'gueltig' : 'ungueltig';
-    } catch (fehler) {
-      debugPrint(
-        '[EncryptionService] PQ-Signaturprüfung fehlgeschlagen: $fehler',
-      );
-      return 'ungueltig';
-    }
   }
 
   /// Setzt den gespeicherten Trust für einen Peer zurück (NUR nach
