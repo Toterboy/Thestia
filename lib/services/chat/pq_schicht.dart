@@ -131,6 +131,28 @@ class PqSchicht {
     ausgabeBytes: 32,
   );
 
+  /// Die Nachricht, die der Identity-Key über den ML-KEM-Öffentlichen
+  /// signiert (PQXDH-Prinzip, 15.12.2026).
+  ///
+  /// DER BEFUND: Der KEM-Schlüssel reiste bisher UNVERÄNDERT durch den
+  /// Server - weder deckte ihn die Signatur des Signed-PreKey ab noch
+  /// sonst etwas. Ein kompromittierter Server konnte ihn still
+  /// austauschen (die innere Signal-Schicht blieb sicher, die PQ-Ebene
+  /// nicht). Jetzt signiert der Identity-Key genau diesen Schlüssel:
+  /// ohne den privaten Identity-Key kann niemand einen anderen
+  /// unterschieben.
+  ///
+  /// WARUM EIN PRÄFIX: Die Signatur des klassischen Signed-PreKey deckt
+  /// reine Schlüsselbytes ab. Damit die beiden Signaturen nie
+  /// verwechselt werden können (und eine Signatur der einen Art nicht
+  /// als Beweis für die andere herhält), steht ein festes
+  /// Domänen-Trennzeichen davor.
+  static Uint8List signaturNachricht(Uint8List kemOeffentlich) =>
+      Uint8List.fromList(<int>[
+        ...utf8.encode('thesta-pq-kem-v1:'),
+        ...kemOeffentlich,
+      ]);
+
   /// Der Nachrichtenschlüssel (pro Nachricht eigener).
   ///
   /// Ohne Richtungs-Bindung (bewusst): eröffnen BEIDE Seiten

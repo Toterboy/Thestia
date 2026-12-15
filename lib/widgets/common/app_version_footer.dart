@@ -1,4 +1,5 @@
 import 'package:thestia/utils/common/best_effort.dart';
+import 'package:thestia/widgets/common/hoerprobe_selbsttest.dart';
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
@@ -57,12 +58,19 @@ class _AppVersionFooterState extends State<AppVersionFooter> {
     final text = _build.isEmpty
         ? 'Version $_version'
         : 'Version $_version ($_build)';
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
-      child: Text(
-        _version.isEmpty ? 'Version …' : text,
-        style: Theme.of(context).textTheme.bodySmall?.copyWith(color: color),
-        textAlign: widget.textAlign ?? TextAlign.center,
+    // BETREIBER-WERKZEUG (15.12.2026): der Langdruck öffnet den
+    // Hörprobe-Selbsttest (hoerprobe_selbsttest.dart) - geprüft wird
+    // das Audio-Stream-Format auf DEM Gerät. Für Nutzer unsichtbar:
+    // ohne den ausdrücklichen Langdruck passiert nichts.
+    return GestureDetector(
+      onLongPress: () => HoerprobeSelbsttest.zeigen(context),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
+        child: Text(
+          _version.isEmpty ? 'Version …' : text,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(color: color),
+          textAlign: widget.textAlign ?? TextAlign.center,
+        ),
       ),
     );
   }

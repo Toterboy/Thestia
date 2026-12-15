@@ -54,6 +54,7 @@ class _FakeVerschluesselung extends EncryptionService {
     String signedPreKeySignature,
     int registrationId, {
     String? recipientPqKemKeyB64,
+    String? recipientPqKemSigB64,
   }) async {
     gebaut.add(peerId);
   }

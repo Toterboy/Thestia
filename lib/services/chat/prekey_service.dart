@@ -145,8 +145,12 @@ class PreKeyService {
         final registrationId = intOf(bundle, ['registrationId']);
         // POST-QUANTEN (Audit 15.12.2026): der ML-KEM-Öffentliche ist
         // OPTIONAL - alte Clients schicken ihn nicht, dann läuft die
-        // Sitzung ohne PQ-Ebene (wie vorher).
+        // Sitzung ohne PQ-Ebene (wie vorher). Die Signatur dazu
+        // (pqKemSig, BINDUNG AN DIE IDENTITÄT) ist ebenfalls optional:
+        // ohne sie startet die PQ-Ebene bewusst nicht (fail-closed,
+        // siehe EncryptionService.buildSession).
         final pqKemKey = textOf(bundle, ['pqKemKey']);
+        final pqKemSig = textOf(bundle, ['pqKemSig']);
         final unvollstaendig =
             identityKeyPublic == null ||
             identityKeyPublic.isEmpty ||
@@ -177,6 +181,7 @@ class PreKeyService {
           signedPreKeySignature,
           registrationId,
           recipientPqKemKeyB64: pqKemKey,
+          recipientPqKemSigB64: pqKemSig,
         );
         return;
       }

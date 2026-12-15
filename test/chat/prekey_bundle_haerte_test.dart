@@ -51,6 +51,7 @@ class _Attrappe extends EncryptionService {
     String signedPreKeySignature,
     int registrationId, {
     String? recipientPqKemKeyB64,
+    String? recipientPqKemSigB64,
   }) async {
     aufbauten.add(<String, dynamic>{
       'peerId': peerId,
@@ -61,6 +62,8 @@ class _Attrappe extends EncryptionService {
       'signedPreKeyId': signedPreKeyId,
       'signedPreKeySignature': signedPreKeySignature,
       'registrationId': registrationId,
+      'pqKemKey': recipientPqKemKeyB64,
+      'pqKemSig': recipientPqKemSigB64,
     });
   }
 }

@@ -10,6 +10,7 @@ import 'package:libsignal_protocol_dart/libsignal_protocol_dart.dart';
 import 'package:thestia/models/signal/signal_key_models.dart';
 import 'package:thestia/services/storage/backup_crypto.dart';
 import 'package:thestia/services/chat/hive_signal_store.dart';
+import 'package:thestia/services/chat/pq_schicht.dart';
 import 'package:thestia/services/chat/pq_sitzung.dart';
 import 'package:thestia/services/storage/secure_hive.dart';
 import 'package:thestia/utils/common/best_effort.dart';
@@ -476,6 +477,16 @@ class EncryptionService {
     // Verschlüsselungen (Signal UND ML-KEM). Alte Clients kennen das
     // Feld nicht und lassen es weg: für sie läuft alles wie vorher.
     final kem = await _pq.eigenerKem();
+    // BINDUNG AN DIE IDENTITÄT (PQXDH-Prinzip, 15.12.2026): der
+    // ML-KEM-Öffentliche wird vom EIGENEN Identity-Key signiert. Ohne
+    // diese Signatur konnte ein kompromittierter Server den Schlüssel
+    // still austauschen (nur die innere Signal-Schicht blieb sicher).
+    // Die Gegenseite prüft die Signatur, bevor sie eine PQ-Ebene
+    // startet - Details in pq_schicht.dart (signaturNachricht).
+    final kemSignatur = Curve.calculateSignature(
+      _identityKeyPair!.getPrivateKey(),
+      PqSchicht.signaturNachricht(kem.oeffentlich),
+    );
     return {
       'identityKeyPublic': base64Encode(identityPub),
       'registrationId': _registrationId,
@@ -487,6 +498,7 @@ class EncryptionService {
       ),
       'signedPreKeySignature': base64Encode(signedPreKey.signature),
       'pqKemKey': base64Encode(kem.oeffentlich),
+      'pqKemSig': base64Encode(kemSignatur),
     };
   }
 
@@ -511,6 +523,7 @@ class EncryptionService {
     String recipientSignedPreKeySignatureB64,
     int recipientRegistrationId, {
     String? recipientPqKemKeyB64,
+    String? recipientPqKemSigB64,
   }) async {
     final existingEntry = _decodeTrustEntry(recipientId);
     final existingKey = existingEntry?['identityKeyPublic'] as String?;
@@ -552,23 +565,81 @@ class EncryptionService {
       ),
     );
 
-    // Peer-Identity für Safety-Number persistieren (TOFU; weitere
-    // Änderungen werden durch den Check oben blockiert).
-    await _peerTrustBox.put(
-      recipientId,
-      jsonEncode({
-        'identityKeyPublic': recipientIdentityKeyB64,
-        'verified': false,
-      }),
-    );
-
     // POST-QUANTEN (Audit 15.12.2026): trägt das Bundle einen
     // ML-KEM-Schlüssel, kapselt der Initiator zusätzlich ein - ab
     // jetzt laufen die Nachrichten über ZWEI Verschlüsselungen (Signal
     // UND ML-KEM, "hybride Absicherung"). Fehlt der Schlüssel (alter
     // Client), läuft alles wie vorher.
+    //
+    // BINDUNG AN DIE IDENTITÄT (15.12.2026): die PQ-Ebene startet NUR
+    // mit gültiger Signatur des Identity-Keys über den KEM-Schlüssel
+    // (PQXDH-Prinzip). Ohne Signatur (alter Client, Build 80) oder bei
+    // ungültiger Signatur (getauschter Schlüssel) startet sie NICHT:
+    // fail-closed für die PQ-Ebene, der Chat läuft klassisch weiter.
+    // Eine ungültige Signatur ist der Beweis eines Manipulations-
+    // versuchs - sie wird laut protokolliert, nicht still geschluckt.
+    var pqSigStatus = 'kein';
     if (recipientPqKemKeyB64 != null && recipientPqKemKeyB64.isNotEmpty) {
-      await _pq.sessionStarten(recipientId, recipientPqKemKeyB64);
+      pqSigStatus = _pqKemSignaturStatus(
+        recipientIdentityKey,
+        recipientPqKemKeyB64,
+        recipientPqKemSigB64,
+      );
+      if (pqSigStatus == 'gueltig') {
+        await _pq.sessionStarten(recipientId, recipientPqKemKeyB64);
+      } else {
+        debugPrint(
+          '[EncryptionService] PQ-Ebene zu $recipientId startet NICHT: '
+          'KEM-Schlüssel nicht gültig von der Identität signiert '
+          '(Status: $pqSigStatus). Der Chat läuft klassisch weiter.',
+        );
+      }
+    }
+
+    // Peer-Identity für Safety-Number persistieren (TOFU; weitere
+    // Änderungen werden durch den Check oben blockiert). Der
+    // Signatur-Status der PQ-Ebene bleibt dabei vermerkt - die
+    // Oberfläche kann ihn später zeigen (heute: nur die PQ-Chips).
+    await _peerTrustBox.put(
+      recipientId,
+      jsonEncode({
+        'identityKeyPublic': recipientIdentityKeyB64,
+        'verified': false,
+        'pqSig': pqSigStatus,
+      }),
+    );
+  }
+
+  /// Prüft die Signatur des Identity-Keys über den ML-KEM-Öffentlichen.
+  ///
+  /// Liefert den Status: gültig (die PQ-Ebene darf starten), fehlt
+  /// (alter Client ohne Signatur) oder ungültig (die Signatur passt
+  /// nicht - entweder getauschter Schlüssel oder kaputte Daten).
+  /// Beide letzteren Fälle sind fail-closed: die PQ-Ebene startet
+  /// nicht. Die Werte selbst stehen als Maschinen-Strings im Code.
+  String _pqKemSignaturStatus(
+    IdentityKey identitaet,
+    String kemOeffentlichB64,
+    String? signaturB64,
+  ) {
+    if (signaturB64 == null || signaturB64.isEmpty) return 'fehlt';
+    try {
+      final kemOeffentlich = base64Decode(kemOeffentlichB64);
+      if (kemOeffentlich.length != PqSchicht.kemOeffentlichBytes) {
+        return 'ungueltig';
+      }
+      final signatur = base64Decode(signaturB64);
+      final gueltig = Curve.verifySignature(
+        identitaet.publicKey,
+        PqSchicht.signaturNachricht(kemOeffentlich),
+        signatur,
+      );
+      return gueltig ? 'gueltig' : 'ungueltig';
+    } catch (fehler) {
+      debugPrint(
+        '[EncryptionService] PQ-Signaturprüfung fehlgeschlagen: $fehler',
+      );
+      return 'ungueltig';
     }
   }
 

@@ -359,7 +359,11 @@ serve(async (req) => {
     // Senders. OPTIONAL - alte Clients schicken ihn nicht. Wenn er da
     // ist, gilt dasselbe Base64-Regime mit einer eigenen Obergrenze
     // (ML-KEM-768: 1184 Byte roh = 1580 Zeichen Base64).
-    const optionaleFelder = new Set(["pqKemKey"]);
+    // BINDUNG (15.12.2026): pqKemSig ist die Signatur des Identity-Keys
+    // ueber den KEM-Schluessel (XEdDSA, 64 Byte roh = 88 Zeichen
+    // Base64). Ohne sie startet die PQ-Ebene des Empfaengers nicht -
+    // der Server prueft die Signatur NICHT, er transportiert sie nur.
+    const optionaleFelder = new Set(["pqKemKey", "pqKemSig"]);
     const MAX_BASE64_PQ = 2048;
     for (const [field, expectedType] of Object.entries(requiredFields)) {
       const value = (bundle as Record<string, unknown>)[field];
@@ -423,25 +427,28 @@ serve(async (req) => {
       }
     }
 
-    // POST-QUANTEN (15.12.2026): der optionale ML-KEM-Schluessel -
-    // gleiches Regime, eigene Obergrenze.
-    const pqWert = (bundle as Record<string, unknown>)["pqKemKey"];
-    if (pqWert !== undefined && pqWert !== null) {
-      if (
-        typeof pqWert !== "string" ||
-        pqWert.length === 0 ||
-        pqWert.length > MAX_BASE64_PQ
-      ) {
-        return new Response(
-          JSON.stringify({ error: `Feld pqKemKey: Laenge 1-${MAX_BASE64_PQ}.` }),
-          { status: 400, headers: { "Content-Type": "application/json" } },
-        );
-      }
-      if (!/^[A-Za-z0-9+/]+={0,2}$/.test(pqWert)) {
-        return new Response(
-          JSON.stringify({ error: "Feld pqKemKey: kein Base64." }),
-          { status: 400, headers: { "Content-Type": "application/json" } },
-        );
+    // POST-QUANTEN (15.12.2026): die optionalen PQ-Felder -
+    // gleiches Regime, eigene Obergrenze. Die Signatur (pqKemSig) ist
+    // kuerzer als der Schluessel, dieselbe Obergrenze deckt beide ab.
+    for (const pqFeld of ["pqKemKey", "pqKemSig"]) {
+      const pqWert = (bundle as Record<string, unknown>)[pqFeld];
+      if (pqWert !== undefined && pqWert !== null) {
+        if (
+          typeof pqWert !== "string" ||
+          pqWert.length === 0 ||
+          pqWert.length > MAX_BASE64_PQ
+        ) {
+          return new Response(
+            JSON.stringify({ error: `Feld ${pqFeld}: Laenge 1-${MAX_BASE64_PQ}.` }),
+            { status: 400, headers: { "Content-Type": "application/json" } },
+          );
+        }
+        if (!/^[A-Za-z0-9+/]+={0,2}$/.test(pqWert)) {
+          return new Response(
+            JSON.stringify({ error: `Feld ${pqFeld}: kein Base64.` }),
+            { status: 400, headers: { "Content-Type": "application/json" } },
+          );
+        }
       }
     }
 
