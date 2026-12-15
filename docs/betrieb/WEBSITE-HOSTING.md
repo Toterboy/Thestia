@@ -1,6 +1,18 @@
-# Website-Hosting: der Wechsel von Netlify zu Cloudflare Pages
+# Website-Hosting: Infomaniak (die Entscheidung)
 
-Stand: 08.11.2026. Betreiber-Anleitung, kein Konzeptpapier.
+> **ENTSCHEIDUNG DES BETREIBERS (15.12.2026): Die Website bleibt bei
+> INFOMANIAK** (Schweiz, Apache). Der weiter unten dokumentierte
+> Cloudflare-Umzug findet **NICHT** statt - die Auswertung bleibt als
+> Dokumentation der Alternative stehen und ist kein Plan.
+>
+> **Zur Sicherheit:** Post-Quanten-TLS (hybride Gruppen wie
+> X25519+ML-KEM) hängt am System des Hosters; bei Infomaniak ist es
+> derzeit nicht verfügbar. Die Übertragungen der App selbst sind über
+> die post-quanten-sichere Ende-zu-Ende-Verschlüsselung und das
+> Zertifikats-Pinning abgesichert - die TLS-Ebene der Website ist der
+> eine Punkt, der am Anbieter hängt.
+
+Stand: 08.11.2026 (Auswertung), 15.12.2026 (Entscheidung). Betreiber-Anleitung, kein Konzeptpapier.
 
 ## Worum es geht
 
@@ -80,12 +92,18 @@ Deploy-Grenze - unabhängig davon, wie viele Besucher die Seite hat.
 | **Cloudflare Pages** | US-Firma, EU-Knoten (Frankfurt) | 0 EUR | Der einzige mit Drag&Drop ohne Build. Für **diese** Website datenschutzrechtlich unkritisch: sie verarbeitet keine personenbezogenen Daten (statische Dateien, keine Formulare, keine Nutzer-Logs). Die DSGVO-Frage stellt die App (Supabase), nicht die Website. |
 | **Vercel Hobby** | US | 0 EUR | Laut eigener FAQ nur "persönlich, nicht kommerziell" - für eine Dating-App mit Nutzern nicht erlaubt; Pro 20 USD/Monat. |
 
-**Die ehrliche Abwägung:** Wenn die EU-Rechenschaft das Hauptargument
-ist, ist **netcup** die beste Wahl (2,69 EUR, deutsche Firma, DNS und
-Mail bleiben unangetastet). Wenn der Deploy-Aufwand das Hauptargument
-ist, ist **Cloudflare Pages** die beste Wahl (0 EUR, kein Build, kein
-Server). Beides geht - und der Publish-Ordner ist für beide Wege
-vorbereitet.
+**Die ehrliche Abwägung (Stand der Auswertung, 08.11.2026):** Wenn
+die EU-Rechenschaft das Hauptargument ist, ist **netcup** die beste
+Wahl (2,69 EUR, deutsche Firma, DNS und Mail bleiben unangetastet).
+Wenn der Deploy-Aufwand das Hauptargument ist, wäre **Cloudflare
+Pages** die Wahl (0 EUR, kein Build, kein Server).
+
+> **ABER (Entscheidung 15.12.2026):** Die Website bleibt bei
+> **Infomaniak** - der Betreiber ist mit dem Anbieter zufrieden. Der
+> Vergleich oben bleibt als Dokumentation der Alternativen stehen,
+> die sieben Schritte danach sind HISTORIE und kein Plan. Wer die
+> PQ-TLS-Gruppen braucht, muss sie bei Infomaniak anfragen oder den
+> Anbieter wechseln - beides ist eine Betreiberentscheidung.
 
 ## Die sieben Schritte
 
