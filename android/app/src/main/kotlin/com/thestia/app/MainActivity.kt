@@ -34,6 +34,7 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterFragmentActivity() {
     private val channelName = "thestia/transit_ble"
     private val integrityChannelName = "thestia/integrity"
+    private val appChannelName = "thestia/app"
     private var advertiser: android.bluetooth.le.BluetoothLeAdvertiser? = null
     private var advertiseCallback: AdvertiseCallback? = null
 
@@ -173,6 +174,34 @@ class MainActivity : FlutterFragmentActivity() {
                 else -> result.notImplemented()
             }
         }
+        // App-Neustart (15.12.2026): Sicherheits-Updates können einen
+        // Neustart verlangen - die App leitet ihn selbst ein.
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            appChannelName
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "restart" -> {
+                    result.success(null)
+                    neustarten()
+                }
+                else -> result.notImplemented()
+            }
+        }
+    }
+
+    /**
+     * Startet die App neu: Launcher-Intent mit leerer Task-History und
+     * Ende des Prozesses. Ohne das Prozess-Ende würde der alte
+     * Flutter-Zustand überleben - genau der soll weg.
+     */
+    private fun neustarten() {
+        val intent = packageManager.getLaunchIntentForPackage(packageName)
+        if (intent != null) {
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+            startActivity(intent)
+        }
+        Runtime.getRuntime().exit(0)
     }
 
     /**

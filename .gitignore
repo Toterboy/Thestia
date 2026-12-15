@@ -299,3 +299,9 @@ __pycache__/
 .opencode/
 .claude/
 .cursor/
+
+# DER PRIVATE SCHLUESSEL fuer Sicherheits-Updates (siehe
+# tool/scripts/security_config_tools.dart): geht NIE ins Repository,
+# NIE in die App. Nur der oeffentliche Teil wird in
+# lib/utils/security/sicherheits_config_trust.dart eingetragen.
+security_config_key.private

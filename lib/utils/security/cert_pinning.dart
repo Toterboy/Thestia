@@ -70,13 +70,44 @@ class CertPinning {
   /// Standard-Host (Supabase), wenn kein Host explizit übergeben wird.
   static const String _defaultHost = kDefaultPinnedHost;
 
-  /// Die gepinnten Hosts (die eine Quelle der Wahrheit).
-  static const Map<String, PinnedHost> _pinnedByHost = kPinnedHosts;
+  /// Die gepinnten Hosts (die eine Quelle der Wahrheit - die Grundlage
+  /// aus dem Code).
+  static const Map<String, PinnedHost> _basis = kPinnedHosts;
+
+  /// Die zur Laufzeit ERSATZTEN Pin-Einträge (Sicherheits-Update).
+  ///
+  /// DER WEG (Nutzerwunsch 15.12.2026, "Sicherheitsupdates in der App"):
+  /// Zertifikate rotieren alle ~90 Tage - die Pins im Code sind damit
+  /// ein Wartungsfall, und das jetzige Supabase-Pin läuft am
+  /// 22.01.2027 ab. Eine SIGNIERTE Sicherheits-Konfiguration kann die
+  /// Pins hier ersetzen, ohne dass ein neues Release nötig ist. Die
+  /// Tabelle im Code bleibt die Grundlage (fail-closed: ohne beides
+  /// wird nicht verbunden).
+  static final Map<String, PinnedHost> _laufzeit = {};
+
+  /// Der gültige Eintrag für [host]: der Laufzeit-Eintrag, sonst der
+  /// aus dem Code.
+  static PinnedHost? _pinFuer(String host) => _laufzeit[host] ?? _basis[host];
+
+  /// Ersetzt Pin-Einträge zur Laufzeit (aus der geprüften
+  /// Sicherheits-Konfiguration). Nicht gelistete Hosts behalten ihren
+  /// Eintrag aus dem Code.
+  static void setzeLaufzeitPins(Map<String, PinnedHost> ersatz) {
+    _laufzeit
+      ..clear()
+      ..addAll(ersatz);
+  }
+
+  /// Für Tests: die Laufzeit-Einträge wieder leeren.
+  @visibleForTesting
+  static void zuruecksetzenLaufzeitPins() => _laufzeit.clear();
 
   /// Ob [host] ein gepinnter Host ist (exakter Vergleich, v0.9.0).
   static bool isPinnedHost(String host) {
     final needle = host.toLowerCase();
-    return _pinnedByHost.keys.any((h) => h.toLowerCase() == needle);
+    return _basis.keys
+        .followedBy(_laufzeit.keys)
+        .any((h) => h.toLowerCase() == needle);
   }
 
   /// Prüft ein Zertifikat für [expectedHost] (reine Logik, v0.9.0):
@@ -88,7 +119,7 @@ class CertPinning {
     required String certHost,
     DateTime? now,
   }) {
-    final pinned = _pinnedByHost[expectedHost];
+    final pinned = _pinFuer(expectedHost);
     if (pinned == null) return false;
     final hash = base64Encode(sha256.convert(cert.der).bytes);
     if (pinned.pins.contains(hash)) return true;
@@ -112,7 +143,7 @@ class CertPinning {
   /// REINE LOGIK (ohne Zertifikat) - damit im Test prüfbar.
   @visibleForTesting
   static bool pinMismatchAllowed({required String host, DateTime? now}) {
-    final pinned = _pinnedByHost[host];
+    final pinned = _pinFuer(host);
     if (pinned == null) return false;
     return pinned.rotationWindowOpen(now ?? DateTime.now());
   }
@@ -120,22 +151,22 @@ class CertPinning {
   /// Für Tests: die aktuell konfigurierten DER-Hashes des Standard-Hosts.
   @visibleForTesting
   static List<String> get pinnedCertHashes =>
-      _pinnedByHost[_defaultHost]?.pins ?? const <String>[];
+      _pinFuer(_defaultHost)?.pins ?? const <String>[];
 
   /// Für Tests: die DER-Hashes eines konkreten Hosts (leer = unbekannt).
   @visibleForTesting
   static List<String> pinnedCertHashesFor(String host) =>
-      _pinnedByHost[host]?.pins ?? const <String>[];
+      _pinFuer(host)?.pins ?? const <String>[];
 
   /// Für Tests/Werkzeuge: das Ablaufdatum des gepinnten Leaf-Zertifikats.
   @visibleForTesting
   static DateTime? pinnedLeafValidUntil(String host) =>
-      _pinnedByHost[host]?.leafNotAfter;
+      _pinFuer(host)?.leafNotAfter;
 
   /// Für Tests/Werkzeuge: das Rotationsfenster des Hosts.
   @visibleForTesting
   static ({DateTime from, DateTime to})? rotationWindowFor(String host) {
-    final pinned = _pinnedByHost[host];
+    final pinned = _pinFuer(host);
     if (pinned == null) return null;
     final bis = pinned.leafNotAfter;
     return (
@@ -158,7 +189,7 @@ class CertPinning {
   ///   `tool/scripts/rotate_cert_pins.dart`).
   static HttpClient pinnedHttpClient([String? host]) {
     final targetHost = host ?? _defaultHost;
-    final pinned = _pinnedByHost[targetHost];
+    final pinned = _pinFuer(targetHost);
 
     if (pinned == null) {
       // FAIL-CLOSED: kein Pin -> kein System-Trust.

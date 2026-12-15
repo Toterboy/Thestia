@@ -11,6 +11,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:thestia/services/chat/encryption_service.dart';
 import 'package:thestia/services/chat/nachrichtenteilung.dart';
+import 'package:thestia/services/chat/protokoll_version.dart';
 import 'package:thestia/services/chat/signal_envelope.dart';
 import 'package:thestia/utils/security/cert_pinning.dart';
 import 'package:thestia/utils/common/best_effort.dart';

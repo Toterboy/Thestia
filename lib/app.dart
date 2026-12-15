@@ -15,6 +15,8 @@ import 'package:thestia/providers/settings/settings_provider.dart';
 import 'package:thestia/routing/app_router.dart';
 import 'package:thestia/screens/core/update_required_screen.dart';
 import 'package:thestia/services/storage/app_config_service.dart';
+import 'package:thestia/services/security/sicherheits_config_service.dart';
+import 'package:thestia/widgets/common/sicherheits_update_dialog.dart';
 import 'package:thestia/services/chat/global_relay_inbox.dart';
 import 'package:thestia/services/server/notification_service.dart';
 import 'package:thestia/services/server/unified_push_service.dart';
@@ -93,6 +95,35 @@ class _AppState extends ConsumerState<App> {
     });
     inbox.start();
     _checkMinBuildInBackground();
+    _checkSicherheitsUpdateInBackground();
+  }
+
+  /// Prüft im Hintergrund auf ein Sicherheits-Update.
+  ///
+  /// NUTZERWUNSCH 15.12.2026: "beim Appstart nach einem Update für das
+  /// Signal Protokoll gesucht werden (nicht angezeigt)". Gezeigt wird
+  /// also nur, WENN es ein geprüftes Update gibt - dann als Popup
+  /// ("Sicherheitsupdate"), und der Nutzer entscheidet.
+  ///
+  /// FAIL-CLOSED: ohne gültige Signatur (oder ohne eingebauten
+  /// Vertrauensanker) passiert nichts.
+  void _checkSicherheitsUpdateInBackground() {
+    unawaited(() async {
+      try {
+        final dienst = SicherheitsConfigService();
+        final config = await dienst.holeVerfuegbaresUpdate();
+        if (config == null || !mounted) return;
+        await zeigeSicherheitsUpdate(
+          context: context,
+          config: config,
+          anwenden: () => dienst.wendeAn(config),
+        );
+      } catch (e) {
+        if (kDebugMode) {
+          debugPrint('[App] Sicherheits-Update-Prüfung fehlgeschlagen: $e');
+        }
+      }
+    }());
   }
 
   /// Verdrahtet die Navigation aus Benachrichtigungen.

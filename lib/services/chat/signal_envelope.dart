@@ -74,6 +74,7 @@ class SignalEnvelope {
     required this.messageType,
     this.contentType = 'application/octet-stream',
     this.metadata,
+    this.protokollVersion = 1,
   });
 
   /// Ob es eine Text- oder eine Binärnachricht ist.
@@ -91,6 +92,13 @@ class SignalEnvelope {
   /// Die Metadaten (nur bei Binärdaten, höchstens
   /// [maxSignalMetadataEntries] Einträge).
   final Map<String, dynamic>? metadata;
+
+  /// Die Protokoll-Generation des Senders (Feld `pv`, Audit 15.12.2026).
+  ///
+  /// DER WEG: Ohne dieses Feld war ein "Signal-Protokoll-Update" (z. B.
+  /// PQXDH) NICHT ausrollbar - alte und neue Clients konnten einander
+  /// nicht erkennen. Fehlt das Feld, gilt 1 (das Format bis 0.11.0).
+  final int protokollVersion;
 
   /// Liest eine Hülle aus dem Text der empfangenen Nachricht.
   ///
@@ -147,6 +155,12 @@ class SignalEnvelope {
       messageType: typNr ?? 0,
       contentType: textOf(map, ['contentType']) ?? 'application/octet-stream',
       metadata: metadata,
+      // Das Protokoll-Feld (`pv`): fehlt oder verrückt, gilt 1 - das
+      // Format bis 0.11.0 (Audit 15.12.2026).
+      protokollVersion: () {
+        final pv = intOf(map, ['pv']);
+        return (pv == null || pv < 1) ? 1 : pv;
+      }(),
     );
   }
 

@@ -27,6 +27,10 @@ mixin WebRtcDatenkanal on WebRtcBasis {
       'type': 'signal_message',
       'ciphertext': base64Encode(encrypted.serialize()),
       'messageType': encrypted.getType(),
+      // Die Protokoll-Generation (Audit 15.12.2026): damit erkennen sich
+      // alte und neue Clients - die Voraussetzung für jedes
+      // Protokoll-Update (z. B. PQXDH).
+      'pv': SignalProtokollVersion.aktuell,
     });
 
     _dataChannel!.send(RTCDataChannelMessage(messageJson));
@@ -105,6 +109,8 @@ mixin WebRtcDatenkanal on WebRtcBasis {
       'ciphertext': base64Encode(encrypted.serialize()),
       'messageType': encrypted.getType(),
       'contentType': contentType,
+      // Die Protokoll-Generation (Audit 15.12.2026) - siehe sendMessage.
+      'pv': SignalProtokollVersion.aktuell,
     };
     if (metadata != null) {
       envelope['metadata'] = metadata;

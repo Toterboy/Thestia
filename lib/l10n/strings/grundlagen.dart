@@ -214,6 +214,18 @@ const Map<String, Map<String, String>> stringsGrundlagen = {
     'validation.pwDigit': 'eine Zahl',
     'validation.pwLower': 'einen Kleinbuchstaben',
     'validation.pwMedium': 'Mittel',
+    'secupdate.angewendet': 'Sicherheitsupdate angewendet.',
+    'secupdate.body':
+        'Eine neue, signierte Sicherheits-Konfiguration ist bereit '
+        '(Version {version}). Sie aktualisiert die Vertrauens-Parameter '
+        'der App - zum Beispiel die Zertifikats-Pins und die '
+        'Protokoll-Version. Das Update wurde vorher geprüft.',
+    'secupdate.jetzt': 'Jetzt anwenden',
+    'secupdate.neustart':
+        'Das Update ist angewendet. Die App startet jetzt neu.',
+    'secupdate.ok': 'OK',
+    'secupdate.spaeter': 'Später',
+    'secupdate.title': 'Sicherheitsupdate verfügbar',
     'validation.pwMissing': 'Das Passwort braucht: {list}',
     'validation.pwSpecial': 'ein Sonderzeichen',
     'validation.pwStrong': 'Stark',
@@ -416,6 +428,18 @@ const Map<String, Map<String, String>> stringsGrundlagen = {
     'validation.pwDigit': 'a digit',
     'validation.pwLower': 'a lowercase letter',
     'validation.pwMedium': 'Medium',
+    'secupdate.angewendet': 'Security update applied.',
+    'secupdate.body':
+        'A new signed security configuration is ready (version '
+        '{version}). It updates the app\u2019s trust parameters - for '
+        'example the certificate pins and the protocol version. The '
+        'update has been verified first.',
+    'secupdate.jetzt': 'Apply now',
+    'secupdate.neustart':
+        'The update has been applied. The app will restart now.',
+    'secupdate.ok': 'OK',
+    'secupdate.spaeter': 'Later',
+    'secupdate.title': 'Security update available',
     'validation.pwMissing': 'The password needs: {list}',
     'validation.pwSpecial': 'a special character',
     'validation.pwStrong': 'Strong',
