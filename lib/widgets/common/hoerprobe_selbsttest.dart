@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:record/record.dart';
 
+import 'package:thestia/l10n/app_strings.dart';
+
 /// Der Hörprobe-Selbsttest (Betreiber-Werkzeug, 15.12.2026).
 ///
 /// DER BEFUND: Der Umbau zur Hörprobe (Aufnahme anhalten, bisheriges
@@ -55,17 +57,13 @@ class HoerprobeSelbsttest {
           builder: (context, setState) {
             aktualisieren = setState;
             return AlertDialog(
-              title: const Text('Hörprobe-Selbsttest'),
+              title: Text(L10n.t(context, 'hoerprobe.selbsttest')),
               content: SizedBox(
                 width: double.maxFinite,
                 child: ListView(
                   shrinkWrap: true,
                   children: [
-                    const Text(
-                      'Prüft Stream-Format (ADTS) und Pause/Weiter '
-                      'auf DIESEM Gerät. Nimmt kurz auf - bitte '
-                      'nicht sprechen müssen.',
-                    ),
+                    Text(L10n.t(context, 'hoerprobe.beschreibung')),
                     const SizedBox(height: 12),
                     for (final zeile in bericht)
                       Padding(
@@ -91,14 +89,14 @@ class HoerprobeSelbsttest {
                         .join('\n');
                     Clipboard.setData(ClipboardData(text: text));
                   },
-                  child: const Text('Kopieren'),
+                  child: Text(L10n.t(context, 'common.copy')),
                 ),
                 TextButton(
                   onPressed: () {
                     offen = false;
                     Navigator.of(dialogContext).pop();
                   },
-                  child: const Text('Schließen'),
+                  child: Text(L10n.t(context, 'common.close')),
                 ),
               ],
             );

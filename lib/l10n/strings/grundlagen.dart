@@ -19,6 +19,12 @@ const Map<String, Map<String, String>> stringsGrundlagen = {
     'common.cancel': 'Abbrechen',
     'common.check': 'Prüfen',
     'common.close': 'Schließen',
+    // Hörprobe-Selbsttest (Betreiber-Werkzeug, Langdruck auf die
+    // Versions-Fußzeile)
+    'hoerprobe.selbsttest': 'Hörprobe-Selbsttest',
+    'hoerprobe.beschreibung':
+        'Prüft Stream-Format (ADTS) und Pause/Weiter auf DIESEM '
+        'Gerät. Nimmt kurz auf - bitte nicht sprechen müssen.',
     // Quiz "Wie gut kenn ich mein Match"
     'quiz.title': 'Kennenlern-Quiz',
     'common.confirm': 'Bestätigen',
@@ -247,6 +253,12 @@ const Map<String, Map<String, String>> stringsGrundlagen = {
     'common.cancel': 'Cancel',
     'common.check': 'Check',
     'common.close': 'Close',
+    // Hörprobe-Selbsttest (Betreiber-Werkzeug, Langdruck auf die
+    // Versions-Fußzeile)
+    'hoerprobe.selbsttest': 'Audio check-up',
+    'hoerprobe.beschreibung':
+        'Checks the stream format (ADTS) and pause/continue on THIS '
+        'device. Records briefly - no need to speak.',
     // Quiz "How well do I know my match"
     'quiz.title': 'Getting-to-know quiz',
     'common.confirm': 'Confirm',
