@@ -111,6 +111,15 @@ serve(async (req) => {
     .eq("user_id", authData.user.id)
     .maybeSingle();
   if (!adminProfile || adminProfile.is_admin !== true) {
+    // OWASP-Check (16.12.2026, A09): gescheiterte Admin-Zugaenge
+    // werden persistent protokolliert (Migration 254) - vorher nur
+    // Plattform-Log ohne Nachweis.
+    supabaseAdmin.rpc("log_security_event", {
+      p_kind: "admin_verweigert",
+      p_detail: "admin-ban ohne Admin-Flag",
+    }).then(() => {}).catch((e) =>
+      console.error("admin-ban: log_security_event:", e)
+    );
     return new Response(JSON.stringify({ error: "Forbidden" }), {
       status: 403, headers: { "Content-Type": "application/json" },
     });

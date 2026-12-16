@@ -6,16 +6,42 @@
   var params = new URLSearchParams(window.location.search);
   var token = params.get("token") || "";
 
-  // BEFUND 04.11.2026: Der Sprachumschalter verlor den Token. Der
-  // Elternteil wechselte auf die andere Sprache und sah "Dieser Link
-  // ist nicht mehr gueltig" - der Token ist die einzige Berechtigung
-  // fuer das Eltern-Portal.
+  // OWASP-Check (16.12.2026): der Mail-Token wird EINMAL gegen ein
+  // HttpOnly-Cookie getauscht (action "exchange"). Danach steht er
+  // nicht mehr in der URL (replaceState) und in keinem Link - genau
+  // das war der Hauptbefund des Checks (Token in der URL, Leak ueber
+  // History/Screenshots). Scheitert der Tausch (z.B. Cookies
+  // blockiert), laeuft alles wie bisher mit dem Token weiter: die
+  // Aktionen akzeptieren beides.
   var sprachKnopf = document.querySelector(".sprach-knopf");
-  if (sprachKnopf && token) {
-    sprachKnopf.setAttribute(
-      "href",
-      sprachKnopf.getAttribute("href") + "?token=" + encodeURIComponent(token),
-    );
+  var sprachGrund = sprachKnopf ? sprachKnopf.getAttribute("href") : "";
+
+  function sprachLinkSetzen() {
+    if (sprachKnopf && token) {
+      sprachKnopf.setAttribute(
+        "href",
+        sprachGrund + "?token=" + encodeURIComponent(token),
+      );
+    }
+  }
+  sprachLinkSetzen();
+
+  if (token) {
+    fetch(FN_URL, {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "exchange", token: token })
+    }).then(function (r) {
+      if (!r.ok) return;
+      // GETAUSCHT: der Token verschwindet aus der URL und aus den
+      // Links - das Cookie traegt die Berechtigung ab jetzt.
+      token = "";
+      if (sprachKnopf) sprachKnopf.setAttribute("href", sprachGrund);
+      window.history.replaceState(null, "", window.location.pathname);
+    }).catch(function () {
+      // Ohne Tausch bleibt der Token wie bisher in Nutzung.
+    });
   }
 
   var elLaden = document.getElementById("laden");
@@ -44,6 +70,7 @@
     }
     return fetch(FN_URL, {
       method: "POST",
+      credentials: "include",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body)
     }).then(function (r) { return r.json(); });

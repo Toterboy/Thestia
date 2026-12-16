@@ -67,16 +67,87 @@ const supabaseAdmin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
 // Hilfsfunktionen
 // ---------------------------------------------------------------------------
 
+// OWASP-Check (16.12.2026): CORS war "*" - jede Webseite durfte
+// aufrufen. Die Antworten selbst bleiben CORS-frei: die Kopfzeilen
+// haengt corsAntwort() passend zur ANFRAGE an (Origin-Spiegelung).
 function json(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), {
     status,
-    headers: {
-      "Content-Type": "application/json",
-      "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Headers": "content-type, x-thestia-internal",
-      "Access-Control-Allow-Methods": "POST, OPTIONS",
-    },
+    headers: { "Content-Type": "application/json" },
   });
+}
+
+// Die Hosts des Eltern-Portals. Mit Access-Control-Allow-Credentials
+// darf es KEIN "*" sein - die Origin wird deshalb gespiegelt.
+const ERLAUBTE_URSPRUENGE = new Set([
+  "https://thestia.de",
+  "https://www.thestia.de",
+  "https://auth.thestia.de",
+]);
+
+function istErlaubterUrsprung(origin: string): boolean {
+  return origin !== "" && ERLAUBTE_URSPRUENGE.has(origin);
+}
+
+/** Haengt CORS passend zur Anfrage an (nie ein Stern, mit Credentials). */
+async function corsAntwort(
+  req: Request,
+  antwort: Promise<Response>,
+): Promise<Response> {
+  const origin = req.headers.get("origin") ?? "";
+  const basis = await antwort;
+  const kopf = new Headers(basis.headers);
+  if (istErlaubterUrsprung(origin)) {
+    kopf.set("Access-Control-Allow-Origin", origin);
+    kopf.set("Access-Control-Allow-Credentials", "true");
+    kopf.set("Vary", "Origin");
+    kopf.set(
+      "Access-Control-Allow-Headers",
+      "content-type, x-thestia-internal",
+    );
+    kopf.set("Access-Control-Allow-Methods", "POST, OPTIONS");
+  } else {
+    kopf.delete("Access-Control-Allow-Origin");
+    kopf.delete("Access-Control-Allow-Credentials");
+  }
+  return new Response(basis.body, { status: basis.status, headers: kopf });
+}
+
+// OWASP-Check (16.12.2026): Das Session-Cookie des Eltern-Portals.
+// Der Token aus der Mail wird EINMAL gegen dieses Cookie getauscht
+// (action "exchange") - danach steht er nicht mehr in der URL und in
+// keinem Link. HttpOnly (kein JS-Zugriff), Secure, SameSite=None (die
+// Portalseite ruft eine ANDERE Domain auf - ohne None schickt der
+// Browser das Cookie nicht mit; geschuetzt ist es durch die
+// Praeflight-Pflicht von application/json und die Origin-Pruefung).
+const SESSION_COOKIE = "thestia_guardian_session";
+const SESSION_DAUER_S = 86400;
+
+function cookieWert(token: string): string {
+  return `v1.${
+    btoa(token).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")
+  }`;
+}
+
+function cookieKopf(token: string): string {
+  return `${SESSION_COOKIE}=${cookieWert(token)}; HttpOnly; Secure; ` +
+    `SameSite=None; Path=/; Max-Age=${SESSION_DAUER_S}`;
+}
+
+function tokenAusCookie(req: Request): string {
+  const roh = req.headers.get("cookie") ?? "";
+  for (const teil of roh.split(";")) {
+    const stuecke = teil.trim().split("=");
+    if (stuecke[0] !== SESSION_COOKIE) continue;
+    let wert = stuecke.slice(1).join("=").replace(/-/g, "+").replace(/_/g, "/");
+    wert += "=".repeat((4 - (wert.length % 4)) % 4);
+    try {
+      return atob(wert);
+    } catch (_) {
+      return "";
+    }
+  }
+  return "";
 }
 
 /** Zeitvergleicher Vergleich (nicht zeitkonstant genug fuer Passwoerter,
@@ -88,6 +159,20 @@ function timingSafeEqual(a: string, b: string): boolean {
     diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   }
   return diff === 0;
+}
+
+// OWASP-Check (16.12.2026, A09): Security-Ereignisse werden
+// PERSISTENT protokolliert (Migration 254), nicht nur in den
+// Plattform-Logs. Feuer-und-vergiss: ein Protokolleintrag darf nie
+// einen Hauptweg aufhalten oder abbrechen.
+function merkeSecurityEvent(kind: string, detail: string, ip: string): void {
+  supabaseAdmin.rpc("log_security_event", {
+    p_kind: kind,
+    p_detail: detail,
+    p_ip: ip,
+  }).then(() => {}).catch((e) =>
+    console.error("guardian-consent: log_security_event:", e)
+  );
 }
 
 function isInternal(req: Request): boolean {
@@ -344,16 +429,10 @@ beenden - oder, wenn du 18 wirst, entscheiden, wie lange er noch bestehen soll.<
 // Hauptfunktion
 // ---------------------------------------------------------------------------
 
-serve(async (req: Request) => {
+async function bearbeite(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") {
-    return new Response(null, {
-      status: 204,
-      headers: {
-        "Access-Control-Allow-Origin": "*",
-        "Access-Control-Allow-Headers": "content-type, x-thestia-internal",
-        "Access-Control-Allow-Methods": "POST, OPTIONS",
-      },
-    });
+    // Die CORS-Kopfzeilen haengt corsAntwort() an.
+    return new Response(null, { status: 204 });
   }
   if (req.method !== "POST") {
     return json({ error: "Method not allowed" }, 405);
@@ -410,6 +489,29 @@ serve(async (req: Request) => {
   // ---------------------------------------------------------------------
   // Oeffentlicher Weg (Eltern-Portal)
   // ---------------------------------------------------------------------
+  // CSRF-KANTE (OWASP-Check 16.12.2026): die Portalseite sendet
+  // application/json (Praeflight-Pflicht!) und einen Origin auf einem
+  // der eigenen Hosts. Formulare und no-cors-Anfragen scheitern hier -
+  // genau das war der CSRF-Vektor des Token-in-URL-Befunds.
+  const contentType = req.headers.get("content-type") ?? "";
+  const origin = req.headers.get("origin") ?? "";
+  if (!contentType.includes("application/json")) {
+    merkeSecurityEvent(
+      "guardian_csrf",
+      `content-type abgelehnt: ${contentType.slice(0, 40)}`,
+      clientIp(req),
+    );
+    return json({ error: "unsupported_media_type" }, 415);
+  }
+  if (origin !== "" && !istErlaubterUrsprung(origin)) {
+    merkeSecurityEvent(
+      "guardian_origin",
+      `origin abgelehnt: ${origin.slice(0, 60)}`,
+      clientIp(req),
+    );
+    return json({ error: "forbidden_origin" }, 403);
+  }
+
   if (
     isMemoryRateLimited(clientIp(req)) ||
     await isPersistentRateLimited(clientIp(req))
@@ -417,9 +519,26 @@ serve(async (req: Request) => {
     return json({ error: "rate_limited" }, 429);
   }
 
-  const token = String(body.token ?? "");
+  // OWASP-Check: der Token kommt aus dem Body (alte Mail-Links) ODER
+  // aus dem Session-Cookie (nach dem einmaligen Tausch).
+  const token = String(body.token ?? "") || tokenAusCookie(req);
   if (token.length < 16) {
+    merkeSecurityEvent("guardian_token", "Token fehlt oder zu kurz", clientIp(req));
     return json({ error: "invalid_token" }, 400);
+  }
+
+  if (action === "exchange") {
+    // EINMALIGER TAUSCH des Mail-Tokens gegen das Session-Cookie.
+    // Die GUELTIGKEIT prueft weiter jede Aktion selbst (die RPCs
+    // kennen nur gueltig/ungueltig) - ein Cookie mit ungueltem Token
+    // oeffnet also nichts. Antwortet NIE mit dem Token.
+    return new Response(JSON.stringify({ ok: true }), {
+      status: 200,
+      headers: {
+        "Content-Type": "application/json",
+        "Set-Cookie": cookieKopf(token),
+      },
+    });
   }
 
   if (action === "confirm") {
@@ -493,4 +612,6 @@ serve(async (req: Request) => {
   }
 
   return json({ error: "Unknown action" }, 400);
-});
+}
+
+serve((req) => corsAntwort(req, bearbeite(req)));

@@ -28,16 +28,42 @@ const PFAD = /^[0-9a-f-]{36}\/(appeals\/[0-9]+\.jpg|intro\.m4a)$/;
 const MAX_BYTES = 5 * 1024 * 1024; // Bucket-Limit (Migration 003)
 const MAX_OBJEKTE_PRO_ORDNER = 20; // Quota wie in der Storage-Policy (241)
 
+// OWASP-Check (16.12.2026): CORS war "*" - die Antworten bleiben
+// CORS-frei, die Kopfzeilen haengt corsAntwort() passend zur Anfrage
+// an (Origin-Spiegelung aus der eigenen Host-Liste). Ohne Origin
+// (native App) gibt es nichts zu erlauben - die App liest CORS-Header
+// ohnehin nicht.
 function json(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), {
     status,
-    headers: {
-      "Content-Type": "application/json",
-      "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Headers": "content-type, authorization",
-      "Access-Control-Allow-Methods": "POST, OPTIONS",
-    },
+    headers: { "Content-Type": "application/json" },
   });
+}
+
+const ERLAUBTE_URSPRUENGE = new Set([
+  "https://thestia.de",
+  "https://www.thestia.de",
+  "https://auth.thestia.de",
+]);
+
+async function corsAntwort(
+  req: Request,
+  antwort: Promise<Response>,
+): Promise<Response> {
+  const origin = req.headers.get("origin") ?? "";
+  const basis = await antwort;
+  const kopf = new Headers(basis.headers);
+  if (ERLAUBTE_URSPRUENGE.has(origin)) {
+    kopf.set("Access-Control-Allow-Origin", origin);
+    kopf.set("Access-Control-Allow-Credentials", "true");
+    kopf.set("Vary", "Origin");
+    kopf.set("Access-Control-Allow-Headers", "content-type, authorization");
+    kopf.set("Access-Control-Allow-Methods", "POST, OPTIONS");
+  } else {
+    kopf.delete("Access-Control-Allow-Origin");
+    kopf.delete("Access-Control-Allow-Credentials");
+  }
+  return new Response(basis.body, { status: basis.status, headers: kopf });
 }
 
 /** Prueft die MP4-Magic Bytes ('ftyp' nach der Box-Laenge). */
@@ -47,13 +73,10 @@ function istMp4(bytes: Uint8Array): boolean {
   return box === "ftyp" || box === "moov";
 }
 
-serve(async (req) => {
+async function bearbeite(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") {
-    return new Response(null, { status: 204, headers: {
-      "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Headers": "content-type, authorization",
-      "Access-Control-Allow-Methods": "POST, OPTIONS",
-    } });
+    // Die CORS-Kopfzeilen haengt corsAntwort() an.
+    return new Response(null, { status: 204 });
   }
   if (req.method !== "POST") {
     return json({ error: "Method not allowed" }, 405);
@@ -136,4 +159,6 @@ serve(async (req) => {
   }
 
   return json({ path: pfad, contentType });
-});
+}
+
+serve((req) => corsAntwort(req, bearbeite(req)));
