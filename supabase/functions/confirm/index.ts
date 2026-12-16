@@ -27,7 +27,20 @@ const CONFIRM_URL = `${SUPABASE_URL}/functions/v1/confirm`;
 serve(async (req) => {
   const url = new URL(req.url);
   const token = url.searchParams.get("token") ?? "";
-  const type = url.searchParams.get("type") ?? "signup";
+  // OWASP-Check (16.12.2026): 'type' wird NICHT mehr ungefiltert an
+  // GoTrue weitergereicht - nur die dort moeglichen Typen kommen
+  // durch, alles andere faellt auf 'signup' zurueck. GoTrue validiert
+  // das Token selbst gegen den Typ; die Allowlist ist die saubere
+  // Kante davor.
+  const roherTyp = url.searchParams.get("type") ?? "signup";
+  const erlaubteTypen = new Set([
+    "signup",
+    "recovery",
+    "email_change",
+    "magiclink",
+    "reauthentication",
+  ]);
+  const type = erlaubteTypen.has(roherTyp) ? roherTyp : "signup";
 
   // Weiterleitungsziel (v0.10.0, Security-Audit 22.10.2026).
   //

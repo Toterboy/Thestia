@@ -244,7 +244,7 @@ serve(async (req: Request) => {
   );
 
   console.log(
-    `notify-new-login: ${gesendet ? "Mail gesendet" : "Mail NICHT gesendet"} an ${email} (Geraet: ${gerät}).`,
+    `notify-new-login: ${gesendet ? "Mail gesendet" : "Mail NICHT gesendet"} (Geraet: ${gerät}).`,
   );
 
   return json({ ok: true, emailed: gesendet });
