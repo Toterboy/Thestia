@@ -1,5 +1,4 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.44.0";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.1";
 
 // match-media: Liefert signierte URLs für Partner-Medien (Intro-Audio,
 // Avatar) NUR wenn eine Berechtigung besteht. Die Dateien liegen im
@@ -89,7 +88,7 @@ async function quizUnlockLevel(matchId: number): Promise<number> {
   return (data?.unlock_level as number | undefined) ?? 0;
 }
 
-serve(async (req) => {
+Deno.serve(async (req) => {
   if (req.method !== "POST") {
     return json({ error: "Method not allowed" }, 405);
   }

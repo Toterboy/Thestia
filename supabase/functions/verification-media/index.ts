@@ -1,5 +1,4 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.44.0";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.1";
 
 // Supabase Edge Function: verification-media
 //
@@ -63,7 +62,7 @@ function istMp4(buf: ArrayBuffer): boolean {
 // Kurze Lebensdauer: Der Admin schaut das Video unmittelbar an.
 const URL_EXPIRES_IN = 600;
 
-serve(async (req) => {
+Deno.serve(async (req) => {
   if (req.method !== "POST") {
     return new Response(JSON.stringify({ error: "Method not allowed" }), {
       status: 405, headers: { "Content-Type": "application/json" },
@@ -240,7 +239,7 @@ serve(async (req) => {
     const previewPath = `${targetUserId}/preview.mp4`;
     const { error: uploadError } = await supabaseAdmin.storage
       .from("verification-videos")
-      .uploadBinary(previewPath, new Uint8Array(plain), {
+      .upload(previewPath, new Uint8Array(plain), {
         contentType: "video/mp4",
         upsert: true,
       });

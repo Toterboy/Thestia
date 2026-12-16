@@ -20,9 +20,8 @@
 // Meldung + Eskalation funktionieren trotzdem), BREVO_API_KEY (Pflicht).
 // Mail-Adresse des Betreibers: MODERATION_EMAIL (Default s.u.).
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { decodeBase64, endungFuer, pruefeAufBild } from "../_shared/image_guard.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.44.0";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.1";
 
 const MODERATION_EMAIL = Deno.env.get("MODERATION_EMAIL") ?? "moderation@thestia.de";
 const BREVO_API_KEY = Deno.env.get("BREVO_API_KEY") ?? "";
@@ -165,7 +164,7 @@ async function scanImage(imageBase64: string): Promise<AiResult> {
   }
 }
 
-serve(async (req) => {
+Deno.serve(async (req) => {
   if (req.method !== "POST") {
     return new Response(JSON.stringify({ error: "Method not allowed" }), {
       status: 405, headers: { "Content-Type": "application/json" },

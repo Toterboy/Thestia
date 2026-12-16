@@ -18,7 +18,6 @@
 //   eindringen" sollen. Ein Funke ist ein Ereignis, keine Einladung
 //   zur Spionage: der Elternteil erfaehrt, DASS etwas passiert ist.
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
 const BREVO_API_KEY = Deno.env.get("BREVO_API_KEY") ?? "";
 const INTERNAL_SECRET = Deno.env.get("THESTIA_INTERNAL_SECRET") ?? "";
@@ -59,7 +58,7 @@ function json(data: unknown, status = 200): Response {
   });
 }
 
-serve(async (req: Request) => {
+Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
   const header = req.headers.get("x-thestia-internal") ?? "";

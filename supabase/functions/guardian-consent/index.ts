@@ -21,8 +21,7 @@
 // Berechtigung selbst: intern ueber das Secret, oeffentlich ueber den
 // Token (Rate-Limit pro IP dazu).
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.44.0";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.1";
 
 const BREVO_API_KEY = Deno.env.get("BREVO_API_KEY") ?? "";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
@@ -166,11 +165,11 @@ function timingSafeEqual(a: string, b: string): boolean {
 // Plattform-Logs. Feuer-und-vergiss: ein Protokolleintrag darf nie
 // einen Hauptweg aufhalten oder abbrechen.
 function merkeSecurityEvent(kind: string, detail: string, ip: string): void {
-  supabaseAdmin.rpc("log_security_event", {
+  Promise.resolve(supabaseAdmin.rpc("log_security_event", {
     p_kind: kind,
     p_detail: detail,
     p_ip: ip,
-  }).then(() => {}).catch((e) =>
+  })).then(() => {}).catch((e: unknown) =>
     console.error("guardian-consent: log_security_event:", e)
   );
 }
@@ -614,4 +613,4 @@ async function bearbeite(req: Request): Promise<Response> {
   return json({ error: "Unknown action" }, 400);
 }
 
-serve((req) => corsAntwort(req, bearbeite(req)));
+Deno.serve((req) => corsAntwort(req, bearbeite(req)));

@@ -19,12 +19,10 @@
 // (<ref>.supabase.co) leiten, wo das Gateway "requested path is invalid"
 // anzeigt.
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const CONFIRM_URL = `${SUPABASE_URL}/functions/v1/confirm`;
 
-serve(async (req) => {
+Deno.serve(async (req) => {
   const url = new URL(req.url);
   const token = url.searchParams.get("token") ?? "";
   // OWASP-Check (16.12.2026): 'type' wird NICHT mehr ungefiltert an

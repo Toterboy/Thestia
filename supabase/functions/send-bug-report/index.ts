@@ -1,6 +1,5 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { endungFuer, pruefeAufBild } from "../_shared/image_guard.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.44.0";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.1";
 
 const BUGREPORT_EMAIL = "bugreport@thestia.de";
 const SUPPORT_EMAIL = "support@thestia.de";
@@ -91,7 +90,7 @@ function escapeHtml(s: string): string {
     .replace(/'/g, "&#39;");
 }
 
-serve(async (req) => {
+Deno.serve(async (req) => {
   if (req.method !== "POST") {
     return new Response(JSON.stringify({ error: "Method not allowed" }), {
       status: 405, headers: { "Content-Type": "application/json" },

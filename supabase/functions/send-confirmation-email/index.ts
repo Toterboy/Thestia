@@ -25,7 +25,6 @@
 // WICHTIG: HOOK_SECRET muss dem RAW-Secret entsprechen, das im Dashboard
 // unter Auth -> Hooks -> Send email -> Secrets konfiguriert ist.
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
 const HOOK_SECRET = Deno.env.get("HOOK_SECRET") ?? "";
 
@@ -182,7 +181,7 @@ function timingSafeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
-serve(async (req) => {
+Deno.serve(async (req) => {
   // Fail-closed: Ohne konfiguriertes HOOK_SECRET ist diese Funktion
   // nicht aufrufbar (Schutz gegen Missbrauch/Spam).
   if (!HOOK_SECRET) {

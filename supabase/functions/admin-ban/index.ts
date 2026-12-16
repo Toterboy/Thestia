@@ -21,8 +21,7 @@
 // damit die Admin-Variante der App entsteht - die Berechtigung selbst
 // kommt aus der Datenbank.
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.44.0";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.1";
 
 const BREVO_API_KEY = Deno.env.get("BREVO_API_KEY") ?? "";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
@@ -73,7 +72,7 @@ function escapeLike(value: string): string {
   return value.replace(/[\\%_]/g, (m) => `\\${m}`);
 }
 
-serve(async (req) => {
+Deno.serve(async (req) => {
   if (req.method !== "POST") {
     return new Response(JSON.stringify({ error: "Method not allowed" }), {
       status: 405, headers: { "Content-Type": "application/json" },
@@ -114,10 +113,10 @@ serve(async (req) => {
     // OWASP-Check (16.12.2026, A09): gescheiterte Admin-Zugaenge
     // werden persistent protokolliert (Migration 254) - vorher nur
     // Plattform-Log ohne Nachweis.
-    supabaseAdmin.rpc("log_security_event", {
+    Promise.resolve(supabaseAdmin.rpc("log_security_event", {
       p_kind: "admin_verweigert",
       p_detail: "admin-ban ohne Admin-Flag",
-    }).then(() => {}).catch((e) =>
+    })).then(() => {}).catch((e: unknown) =>
       console.error("admin-ban: log_security_event:", e)
     );
     return new Response(JSON.stringify({ error: "Forbidden" }), {

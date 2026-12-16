@@ -25,8 +25,7 @@
 // 5 pro Konto und Stunde). Die Funktion muss nichts zaehlen - sonst
 // wuerde eine haeufig neu registrierende App jeden Alarm unterdruecken.
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.44.0";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.1";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const BREVO_API_KEY = Deno.env.get("BREVO_API_KEY") ?? "";
@@ -120,7 +119,7 @@ async function sendMail(
   return true;
 }
 
-serve(async (req: Request) => {
+Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
   // AUTH: nur das interne Secret. Der Aufrufer ist der Trigger.

@@ -1,4 +1,3 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
 // captcha-page: Liefert das CAPTCHA-Widget-HTML (Cloudflare Turnstile oder
 // hCaptcha) auf der Supabase-Projekt-Domain aus.
@@ -30,7 +29,7 @@ function escapeHtml(value: string): string {
     .replace(/'/g, "&#39;");
 }
 
-serve((req) => {
+Deno.serve((req) => {
   const url = new URL(req.url);
   const provider = (url.searchParams.get("provider") ?? "").toLowerCase();
   const sitekey = url.searchParams.get("sitekey") ?? "";

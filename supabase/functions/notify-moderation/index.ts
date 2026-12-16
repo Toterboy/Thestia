@@ -20,8 +20,7 @@
 // 'thestia_internal_secret' passen), BREVO_API_KEY (Pflicht),
 // MODERATION_EMAIL (Default s.u.).
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.44.0";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.1";
 
 const MODERATION_EMAIL = Deno.env.get("MODERATION_EMAIL") ?? "moderation@thestia.de";
 const BREVO_API_KEY = Deno.env.get("BREVO_API_KEY") ?? "";
@@ -101,7 +100,7 @@ async function isPersistentRateLimited(reporterId: string): Promise<boolean> {
   }
 }
 
-serve(async (req) => {
+Deno.serve(async (req) => {
   if (req.method !== "POST") {
     return new Response(JSON.stringify({ error: "Method not allowed" }), {
       status: 405,

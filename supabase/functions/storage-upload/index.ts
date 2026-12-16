@@ -14,8 +14,7 @@
 // wer sie befuellen will, muss also durch diese Funktion (die
 // Magic Bytes prueft, den Typ aus den BYTES ableitet und das
 // Rate-Limit zieht).
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.44.0";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.1";
 import { decodeBase64, erkennBildtyp } from "../_shared/image_guard.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
@@ -149,7 +148,7 @@ async function bearbeite(req: Request): Promise<Response> {
   // 7) Ablegen - mit dem erkannten Typ.
   const { error: uploadError } = await admin.storage
     .from("avatars")
-    .uploadBinary(pfad, bytes, {
+    .upload(pfad, bytes, {
       contentType,
       upsert: body.upsert !== false,
     });
@@ -161,4 +160,4 @@ async function bearbeite(req: Request): Promise<Response> {
   return json({ path: pfad, contentType });
 }
 
-serve((req) => corsAntwort(req, bearbeite(req)));
+Deno.serve((req) => corsAntwort(req, bearbeite(req)));

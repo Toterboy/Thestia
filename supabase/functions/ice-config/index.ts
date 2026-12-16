@@ -1,5 +1,4 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.44.0";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.1";
 
 // ICE-Konfiguration fuer WebRTC: STUN und (optional) TURN.
 //
@@ -117,7 +116,7 @@ async function _turnCredential(
   };
 }
 
-serve(async (req) => {
+Deno.serve(async (req) => {
   // Defense in Depth: Gateway prueft JWT bereits (config.toml), hier noch
   // einmal explizit verifizieren (Audit W-4).
   const authHeader = req.headers.get("Authorization") ?? "";

@@ -1,5 +1,4 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.44.0";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.1";
 
 // Von Supabase automatisch injected (niemals manuell setzen!)
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
@@ -94,7 +93,7 @@ interface PreKeyBundle {
   signedPreKeySignature: string;
 }
 
-serve(async (req) => {
+Deno.serve(async (req) => {
   // CORS: Bewusst KEINE CORS-Header (Audit M7) – die Funktion wird nur von
   // der nativen App aufgerufen; Browser-Zugriffe werden dadurch geblockt.
   // OPTIONS fällt ins Method-not-allowed (405).
@@ -366,7 +365,7 @@ serve(async (req) => {
     const optionaleFelder = new Set(["pqKemKey", "pqKemSig"]);
     const MAX_BASE64_PQ = 2048;
     for (const [field, expectedType] of Object.entries(requiredFields)) {
-      const value = (bundle as Record<string, unknown>)[field];
+      const value = (bundle as unknown as Record<string, unknown>)[field];
       if (value === undefined || value === null || typeof value !== expectedType) {
         return new Response(
           JSON.stringify({ error: `Feld ${field} fehlt oder hat ungültigen Typ.` }),
@@ -396,7 +395,7 @@ serve(async (req) => {
       ...Object.keys(requiredFields),
       ...optionaleFelder,
     ]);
-    for (const feld of Object.keys(bundle as Record<string, unknown>)) {
+    for (const feld of Object.keys(bundle as unknown as Record<string, unknown>)) {
       if (!erlaubteFelder.has(feld)) {
         return new Response(
           JSON.stringify({ error: `Unbekanntes Feld ${feld}.` }),
@@ -412,7 +411,7 @@ serve(async (req) => {
       "signedPreKeySignature",
     ];
     for (const feld of base64Felder) {
-      const wert = (bundle as Record<string, unknown>)[feld] as string;
+      const wert = (bundle as unknown as Record<string, unknown>)[feld] as string;
       if (wert.length === 0 || wert.length > MAX_BASE64) {
         return new Response(
           JSON.stringify({ error: `Feld ${feld}: Laenge 1-${MAX_BASE64}.` }),
@@ -431,7 +430,7 @@ serve(async (req) => {
     // gleiches Regime, eigene Obergrenze. Die Signatur (pqKemSig) ist
     // kuerzer als der Schluessel, dieselbe Obergrenze deckt beide ab.
     for (const pqFeld of ["pqKemKey", "pqKemSig"]) {
-      const pqWert = (bundle as Record<string, unknown>)[pqFeld];
+      const pqWert = (bundle as unknown as Record<string, unknown>)[pqFeld];
       if (pqWert !== undefined && pqWert !== null) {
         if (
           typeof pqWert !== "string" ||
@@ -454,7 +453,7 @@ serve(async (req) => {
 
     const idFelder = ["registrationId", "preKeyId", "signedPreKeyId"];
     for (const feld of idFelder) {
-      const wert = (bundle as Record<string, unknown>)[feld] as number;
+      const wert = (bundle as unknown as Record<string, unknown>)[feld] as number;
       if (!Number.isInteger(wert) || wert < 0 || wert > MAX_ID) {
         return new Response(
           JSON.stringify({ error: `Feld ${feld}: keine gueltige ID.` }),
