@@ -332,6 +332,7 @@ class MainNavigation extends ConsumerWidget {
             : _TabSwipe(
                 enabled: swipeAktiv,
                 index: index,
+                hauptReiter: _routes.contains(routerState.uri.path),
                 nachbarBuilder: nachbarBuilder,
                 onSwipe: (richtung) {
                   final ziel = index + richtung;
@@ -416,9 +417,12 @@ class MainNavigation extends ConsumerWidget {
 ///     Übergang herein - beide Seiten sichtbar bis zum Einrasten.
 ///
 /// Der Nachbar ([nachbarBuilder]) wird beim Ziehen einmalig gebaut und
-/// liegt dann am Finger. Nach dem Einrasten liefert der Router die
-/// Zielseite - es ist derselbe Widget-Typ, der Element-Baum bleibt
-/// also erhalten und der Seitenzustand geht nicht verloren.
+/// liegt dann am Finger. Jede Reiter-Seite lebt in einem FESTEN Platz
+/// im Stack (Offstage, solange nicht sichtbar): der Element-Baum
+/// überlebt jeden Reiterwechsel, und was schon einmal angezeigt wurde,
+/// lädt beim Ankommen NICHT neu (Nutzerbefund 16.12.2026 - vorher
+/// tauschte der Router die Seite in einem Platz mit fremdem Typ, der
+/// Zustand starb jedes Mal mit).
 ///
 /// Er wird nur aktiv, wenn die Reiterleiste sichtbar ist - im Chat oder
 /// im Quiz würde ein Wischen sonst unerwartet den Reiter wechseln.
@@ -428,6 +432,7 @@ class _TabSwipe extends StatefulWidget {
     required this.onSwipe,
     required this.enabled,
     required this.index,
+    required this.hauptReiter,
     this.nachbarBuilder,
   });
 
@@ -441,6 +446,12 @@ class _TabSwipe extends StatefulWidget {
   /// Aktueller Reiter.
   final int index;
 
+  /// Zeigt [child] gerade einen der vier HAUPT-Reiter (und keinen
+  /// Unterscreen)? Nur dann gehört die Seite in einen Reiter-Slot -
+  /// Unterscreen-Seiten leben in ihrem eigenen Slot und werden beim
+  /// Verlassen entsorgt.
+  final bool hauptReiter;
+
   /// Baut die Seite eines Nachbar-Reiters für den Übergang. Rückgabe
   /// null heißt: in diese Richtung gibt es nichts (dann gibt es einen
   /// weichen Gummi-Widerstand am Rand).
@@ -452,22 +463,43 @@ class _TabSwipe extends StatefulWidget {
 
 class _TabSwipeState extends State<_TabSwipe>
     with SingleTickerProviderStateMixin {
-  /// Der Inhalt des AKTUELLEN Reiters - immer eingebaut.
-  late Widget _aktuell;
+  /// DIE REITER-SEITEN in festen Plätzen (Schlüssel = Reiter-Index).
+  ///
+  /// NUTZERBEFUND (16.12.2026): "wenn ich dann auf einer neuen Seite
+  /// angekommen bin, läd er die Seite nochmal, obwohl sie ja schon
+  /// angezeigt wurde." URSACHE: beim Einrasten tauschte der Router die
+  /// Seite in einem Platz mit FREMDEM Widget-Typ - der Element-Baum
+  /// starb, der Seitenzustand ging verloren, und die Seite lud neu,
+  /// obwohl die Vorschau beim Ziehen längst geladen war.
+  ///
+  /// JETZT hat jede Reiter-Seite ihren FESTEN Platz im Stack: der
+  /// Typ pro Platz wechselt nie, der Element-Baum überlebt also jeden
+  /// Reiterwechsel - initState läuft nur beim ERSTEN Besuch. Was
+  /// nicht sichtbar ist, hängt als [Offstage] weiter im Baum
+  /// (lebendig, ohne Bild, ohne Eingaben).
+  final Map<int, Widget> _seiten = <int, Widget>{};
 
-  /// Der zweite sichtbare Inhalt während eines Übergangs (Nachbar beim
-  /// Wischen, alter Reiter beim Tippen). Null = kein Übergang.
-  Widget? _zweit;
+  /// Der Unterscreen (Chat, Editor, Kategorie, ...): eigener Platz.
+  /// Er wird beim Verlassen entsorgt - Unterscreen-Seiten sollen
+  /// nicht ewig weiterleben.
+  Widget? _unterseite;
 
-  /// Auf welcher Seite [_zweit] liegt: +1 rechts vom aktuellen, -1 links.
+  /// Der Platz des Unterscreens in den Rollen-Listen.
+  static const int _unterseiteSlot = -1;
+
+  /// Der eingeschobene Nachbar beim ZIEHEN (null = kein Übergang).
+  int? _zweitIndex;
+
+  /// Auf welcher Seite [_zweitIndex] liegt: +1 rechts, -1 links.
   int _zweitSeite = 1;
+
+  /// Die herausgleitende Seite beim TIPP (-1 = Unterscreen).
+  int? _ausgehend;
+  int _ausgehendSeite = 1;
 
   /// Versatz des AKTUELLEN Inhalts in Pixeln: 0 = eingerastet,
   /// -_zweitSeite * Breite = der Zweite ist vollständig eingerastet.
   double _weg = 0;
-
-  /// Der Reiter, zu dem nach dem Einrastet gewechselt wird (für [onSwipe]).
-  int? _zweitIndex;
 
   /// Wird nach der Animation der Reiter gewechselt? Beim Tippen ist der
   /// Wechsel schon passiert - dort gleitet nur noch die Darstellung.
@@ -502,15 +534,39 @@ class _TabSwipeState extends State<_TabSwipe>
 
   double get _breite => MediaQuery.sizeOf(context).width;
 
+  /// Welcher Platz ist der AKTUELLE (sichtbare) Inhalt?
+  int get _sichtbarAktuell =>
+      widget.hauptReiter ? widget.index : _unterseiteSlot;
+
   @override
   void initState() {
     super.initState();
-    _aktuell = widget.child;
+    _seiteEinordnen();
     _lauf.addListener(() {
       final t = Curves.easeOutCubic.transform(_lauf.value.clamp(0.0, 1.0));
       setState(() => _weg = _laufStart + (_laufZiel - _laufStart) * t);
     });
     _lauf.addStatusListener(_beiLaufEnde);
+  }
+
+  /// Ordnet die Router-Seite dem richtigen Platz zu: Haupt-Reiter
+  /// kommen in ihren festen Platz (bleiben dort lebendig), alles
+  /// andere in den Unterscreen-Platz.
+  ///
+  /// HAUPT-REITER kommen aus dem Seiten-Baukasten des Routers
+  /// ([nachbarBuilder] = _tabSeite): dieselbe Seite wie die Route,
+  /// aber als eigenständiges Widget. Der Router-Inhalt selbst (in der
+  /// Produktion der eingebettete Navigator) wird auf Haupt-Reitern
+  /// NICHT eingebaut - sonst entstünden zwei Ausgaben derselben
+  /// Seite, und der Navigator-Doppelgänger bräche mit
+  /// "Duplicate GlobalKey" (live in den Tests gesehen).
+  void _seiteEinordnen() {
+    if (widget.hauptReiter) {
+      _seiten[widget.index] ??=
+          widget.nachbarBuilder?.call(widget.index) ?? widget.child;
+    } else {
+      _unterseite = widget.child;
+    }
   }
 
   void _beiLaufEnde(AnimationStatus status) {
@@ -527,13 +583,19 @@ class _TabSwipeState extends State<_TabSwipe>
       // nicht am falschen Ende stehen bleiben - dann zurückfedern.
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        if (_zweit == null) return;
+        if (_zweitIndex == null) return;
         _animiere(0);
       });
       return;
     }
-    // Rückfederung oder Tipp-Gleiten zu Ende: der Zweite verschwindet.
-    setState(() => _zweit = null);
+    // Übergang zu Ende: die Rollen fallen weg. Ein Unterscreen, der
+    // beim Tipp herausgeglitten ist, hat ausgedient und wird entsorgt.
+    setState(() {
+      final unterscreenRaeumtAuf = _ausgehend == _unterseiteSlot;
+      _zweitIndex = null;
+      _ausgehend = null;
+      if (unterscreenRaeumtAuf) _unterseite = null;
+    });
   }
 
   /// Fährt [_weg] animiert auf [ziel] und räumt am Ende auf.
@@ -549,14 +611,24 @@ class _TabSwipeState extends State<_TabSwipe>
   }
 
   /// Zeigt den Nachbar-Reiter für den Übergang (oder Gummiband am Rand).
+  ///
+  /// Der Nachbar kommt beim ersten Mal aus dem Builder und lebt ab
+  /// dann in seinem festen Platz weiter - ein späterer Besuch lädt
+  /// die Seite also NICHT neu (genau der Nutzerbefund).
   void _nachbarZeigen(int richtung) {
     final ziel = widget.index + richtung;
-    final nachbar = widget.nachbarBuilder?.call(ziel);
-    if (nachbar == null) {
+    if (ziel < 0) {
       _ohneNachbar = true;
       return;
     }
-    _zweit = nachbar;
+    if (!_seiten.containsKey(ziel)) {
+      final nachbar = widget.nachbarBuilder?.call(ziel);
+      if (nachbar == null) {
+        _ohneNachbar = true;
+        return;
+      }
+      _seiten[ziel] = nachbar;
+    }
     _zweitIndex = ziel;
     // Der Nachbar liegt auf der Seite, in die gewischt wird: beim
     // Wischen nach links (nächster Reiter) kommt er von rechts.
@@ -566,34 +638,47 @@ class _TabSwipeState extends State<_TabSwipe>
   @override
   void didUpdateWidget(covariant _TabSwipe oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.index != oldWidget.index) {
-      if (_zweitIndex == widget.index) {
-        // Der Abschluss eines Wisch-Einrastens: die Seite steht schon
-        // genau da, wo sie hingehört - nur die Zuordnung wechselt.
-        _aktuell = widget.child;
-        _zweit = null;
+    if (widget.index == oldWidget.index &&
+        widget.hauptReiter == oldWidget.hauptReiter &&
+        identical(widget.child, oldWidget.child)) {
+      return; // Nichts Neues - kein Aufbau, keine Bewegung.
+    }
+
+    if (widget.index != oldWidget.index && _zweitIndex == widget.index) {
+      // Der Abschluss eines Wisch-Einrastens: der Nachbar-Platz IST
+      // jetzt der aktuelle - dieselben Widgets, nur die Rollen
+      // wechseln. KEIN Neuaufbau (genau das war der Lade-Befund).
+      _seiteEinordnen();
+      setState(() {
         _zweitIndex = null;
         _wechsleNachLauf = false;
         _weg = 0;
-        return;
-      }
-      // TIPP: der Wechsel ist schon entschieden, die Darstellung
-      // gleitet aber wie beim Wischen herein - beide Seiten sichtbar.
-      _zweit = _aktuell;
-      _zweitSeite = widget.index > oldWidget.index ? -1 : 1;
-      _aktuell = widget.child;
-      _zweitIndex = null;
-      _weg = -_zweitSeite * _breite;
+      });
+      return;
+    }
+
+    if (widget.hauptReiter && widget.index != oldWidget.index) {
+      // TIPP auf einen Reiter: die alte Seite gleitet heraus, die
+      // neue herein - beide sichtbar bis zum Einrasten.
+      _seiteEinordnen();
+      setState(() {
+        _ausgehend = oldWidget.hauptReiter ? oldWidget.index : _unterseiteSlot;
+        _ausgehendSeite = widget.index > oldWidget.index ? -1 : 1;
+        _zweitIndex = null;
+        _weg = -_ausgehendSeite * _breite;
+      });
       _animiere(0);
       return;
     }
-    if (widget.child != oldWidget.child) {
-      // Innerhalb desselben Reiters (Unterscreen): direkter Tausch.
-      _aktuell = widget.child;
-      _zweit = null;
+
+    // Direkter Tausch: Unterscreen zu Unterscreen, oder dieselbe
+    // Route neu aufgebaut. Keine Bewegung, kein Neuladen der Reiter.
+    setState(() {
+      _seiteEinordnen();
       _zweitIndex = null;
+      _ausgehend = null;
       _weg = 0;
-    }
+    });
   }
 
   @override
@@ -602,60 +687,102 @@ class _TabSwipeState extends State<_TabSwipe>
     super.dispose();
   }
 
+  /// Welche Plätze sind gerade sichtbar?
+  bool _sichtbar(int platz) =>
+      platz == _sichtbarAktuell || platz == _zweitIndex || platz == _ausgehend;
+
+  /// Wo liegt der Platz [platz] gerade (Versatz in Pixeln)?
+  double _offsetFuer(int platz, double breite) {
+    if (platz == _sichtbarAktuell) return _weg;
+    if (platz == _zweitIndex) return _weg + _zweitSeite * breite;
+    if (platz == _ausgehend) return _weg + _ausgehendSeite * breite;
+    return 0;
+  }
+
+  /// Ein Platz im Stack: [Offstage] hält nicht Sichtbare lebendig,
+  /// der Versatz bewegt sie wie am Finger.
+  Widget _platz(int platz, Widget inhalt, double breite) {
+    return Offstage(
+      offstage: !_sichtbar(platz),
+      child: Transform.translate(
+        offset: Offset(_offsetFuer(platz, breite), 0),
+        child: inhalt,
+      ),
+    );
+  }
+
+  /// Der Seiten-Aufbau: alle lebenden Plätze, bewegt über den Lauf.
+  Widget _aufbau(double breite) {
+    return AnimatedBuilder(
+      animation: _lauf,
+      builder: (context, _) {
+        return Stack(
+          clipBehavior: Clip.hardEdge,
+          children: [
+            for (final eintrag in _seiten.entries)
+              _platz(eintrag.key, eintrag.value, breite),
+            if (_unterseite != null)
+              _platz(_unterseiteSlot, _unterseite!, breite),
+          ],
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    if (!widget.enabled) return widget.child;
-
     final breite = _breite;
+    // WICHTIG (16.12.2026, live in den Tests gesehen): der Baum hat
+    // IMMER dieselbe Form - auch wenn die Gesten aus sind (Chat,
+    // Unterscreens). Ein Formwechsel (mit/ohne GestureDetector) würde
+    // die KINDER neu aufbauen: die Seiten würden mitwieder neu laden.
+    // Ohne Callbacks fasst der GestureDetector nichts an.
+    final gestenAktiv = widget.enabled;
     return GestureDetector(
       behavior: HitTestBehavior.translucent,
-      onHorizontalDragStart: (_) {
-        _lauf.stop();
-        _ohneNachbar = false;
-      },
-      onHorizontalDragUpdate: (details) {
-        if (_zweit == null && !_ohneNachbar) {
-          if (details.delta.dx.abs() < 0.5) return;
-          _nachbarZeigen(details.delta.dx > 0 ? -1 : 1);
-        }
-        final faktor = _zweit == null ? _gummi : 1.0;
-        setState(() {
-          _weg = (_weg + details.delta.dx * faktor).clamp(-breite, breite);
-        });
-      },
-      onHorizontalDragEnd: (details) {
-        final tempo = details.primaryVelocity ?? 0;
-        final schnellerWisch =
-            tempo.abs() > _wischTempo &&
-            (tempo < 0) == (_weg < 0) &&
-            _weg.abs() >= breite * _flickAnteil;
-        if (_zweit != null &&
-            (_weg.abs() >= breite * _einrastAnteil || schnellerWisch)) {
-          // EINRASTEN: die Seite fährt ganz rein, dann wechselt der
-          // Reiter. Der Wechsel liegt bewusst am ENDE der Geste.
-          HapticFeedback.selectionClick();
-          _animiere(-_zweitSeite * breite, wechseln: true);
-          return;
-        }
-        // Zurückfedern in die Ausgangslage.
-        _animiere(0);
-      },
-      onHorizontalDragCancel: () => _animiere(0),
-      child: AnimatedBuilder(
-        animation: _lauf,
-        builder: (context, _) {
-          return Stack(
-            children: [
-              if (_zweit != null)
-                Transform.translate(
-                  offset: Offset(_weg + _zweitSeite * breite, 0),
-                  child: _zweit,
-                ),
-              Transform.translate(offset: Offset(_weg, 0), child: _aktuell),
-            ],
-          );
-        },
-      ),
+      onHorizontalDragStart: !gestenAktiv
+          ? null
+          : (_) {
+              _lauf.stop();
+              _ohneNachbar = false;
+            },
+      onHorizontalDragUpdate: !gestenAktiv
+          ? null
+          : (details) {
+              if (_zweitIndex == null && !_ohneNachbar) {
+                if (details.delta.dx.abs() < 0.5) return;
+                _nachbarZeigen(details.delta.dx > 0 ? -1 : 1);
+              }
+              final faktor = _zweitIndex == null ? _gummi : 1.0;
+              setState(() {
+                _weg = (_weg + details.delta.dx * faktor).clamp(
+                  -breite,
+                  breite,
+                );
+              });
+            },
+      onHorizontalDragEnd: !gestenAktiv
+          ? null
+          : (details) {
+              final tempo = details.primaryVelocity ?? 0;
+              final schnellerWisch =
+                  tempo.abs() > _wischTempo &&
+                  (tempo < 0) == (_weg < 0) &&
+                  _weg.abs() >= breite * _flickAnteil;
+              if (_zweitIndex != null &&
+                  (_weg.abs() >= breite * _einrastAnteil || schnellerWisch)) {
+                // EINRASTEN: die Seite fährt ganz rein, dann wechselt
+                // der Reiter. Der Wechsel liegt bewusst am ENDE der
+                // Geste.
+                HapticFeedback.selectionClick();
+                _animiere(-_zweitSeite * breite, wechseln: true);
+                return;
+              }
+              // Zurückfedern in die Ausgangslage.
+              _animiere(0);
+            },
+      onHorizontalDragCancel: !gestenAktiv ? null : () => _animiere(0),
+      child: _aufbau(breite),
     );
   }
 }

@@ -81,9 +81,21 @@ class _CooledMatchTile extends StatelessWidget {
                           // NUTZERWUNSCH (31.10.2026): "Verifizierung soll
                           // für alle Personen sichtbar sein" - auch in der
                           // Funken-Liste.
+                          //
+                          // NUTZERWUNSCH (16.12.2026): "Der Name ist nur
+                          // auf der linken Hälfte und rechts ist noch
+                          // freier Platz." Die Zeile füllt jetzt die
+                          // GANZE Breite: der Name bekommt den Platz, die
+                          // Zeichen rechts rutschen an den Rand - und der
+                          // Name selbst ist kräftiger (titleSmall).
                           Row(
                             children: [
-                              Flexible(child: Text(p.name)),
+                              Expanded(
+                                child: Text(
+                                  p.name,
+                                  style: Theme.of(context).textTheme.titleSmall,
+                                ),
+                              ),
                               if (p.isVerified) ...[
                                 const SizedBox(width: 6),
                                 Tooltip(
@@ -137,8 +149,12 @@ class _CooledMatchTile extends StatelessWidget {
             // Text, hat der Text die ganze Breite (über zwei bis drei
             // Zeilen) - und bei großer Schrift rutschen die Knöpfe auf
             // eine zweite Zeile, statt etwas abzuschneiden.
+            //
+            // NUTZERWUNSCH (16.12.2026): "die Buttons zentriert mittig" -
+            // vorher rechtsbündig, was den Eindruck verstärkte, links
+            // bleibe Platz übrig.
             Wrap(
-              alignment: WrapAlignment.end,
+              alignment: WrapAlignment.center,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 FilledButton.tonalIcon(

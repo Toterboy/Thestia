@@ -68,42 +68,43 @@ void main() {
 
     final router = GoRouter(
       initialLocation: startRoute,
+      // WIE IN DER PRODUKTION: eine ShellRoute - die Reiter-Leiste
+      // ([MainNavigation]) bleibt montiert, wenn der Inhalt wechselt.
+      // Nur so überlebt der Seitenzustand den Reiterwechsel (genau der
+      // Nutzerbefund 16.12.2026 - pro Route gebaute Leisten würden
+      // jedes Mal neu entstehen).
       routes: [
-        GoRoute(
-          path: AppRoutes.home,
-          builder: (context, state) => const MainNavigation(
-            nachbarBuilder: _nachbarSeite,
-            child: Scaffold(body: Center(child: Text('SEITE-HOME'))),
-          ),
-        ),
-        GoRoute(
-          path: AppRoutes.swipeModeSelection,
-          builder: (context, state) => const MainNavigation(
-            nachbarBuilder: _nachbarSeite,
-            child: Scaffold(body: Center(child: Text('SEITE-ENTDECKEN'))),
-          ),
-        ),
-        GoRoute(
-          path: AppRoutes.interessen,
-          builder: (context, state) => const MainNavigation(
-            nachbarBuilder: _nachbarSeite,
-            child: Scaffold(body: Center(child: Text('SEITE-INTERESSEN'))),
-          ),
-        ),
-        GoRoute(
-          path: AppRoutes.profile,
-          builder: (context, state) => const MainNavigation(
-            nachbarBuilder: _nachbarSeite,
-            child: Scaffold(body: Center(child: Text('SEITE-PROFIL'))),
-          ),
-        ),
-        GoRoute(
-          path: AppRoutes.profileEdit,
-          builder: (context, state) => const MainNavigation(
-            child: Scaffold(
-              body: Center(child: Text('SEITE-PROFIL-BEARBEITEN')),
+        ShellRoute(
+          builder: (context, state, child) =>
+              MainNavigation(nachbarBuilder: _nachbarSeite, child: child),
+          routes: [
+            GoRoute(
+              path: AppRoutes.home,
+              builder: (context, state) =>
+                  const Scaffold(body: Center(child: Text('SEITE-HOME'))),
             ),
-          ),
+            GoRoute(
+              path: AppRoutes.swipeModeSelection,
+              builder: (context, state) =>
+                  const Scaffold(body: Center(child: Text('SEITE-ENTDECKEN'))),
+            ),
+            GoRoute(
+              path: AppRoutes.interessen,
+              builder: (context, state) =>
+                  const Scaffold(body: Center(child: Text('SEITE-INTERESSEN'))),
+            ),
+            GoRoute(
+              path: AppRoutes.profile,
+              builder: (context, state) =>
+                  const Scaffold(body: Center(child: Text('SEITE-PROFIL'))),
+            ),
+            GoRoute(
+              path: AppRoutes.profileEdit,
+              builder: (context, state) => const Scaffold(
+                body: Center(child: Text('SEITE-PROFIL-BEARBEITEN')),
+              ),
+            ),
+          ],
         ),
       ],
     );
@@ -293,4 +294,183 @@ void main() {
       );
     });
   });
+
+  group('Der Seitenzustand überlebt den Reiterwechsel', () {
+    testWidgets('eine schon angezeigte Seite lädt beim Ankommen nicht neu', (
+      tester,
+    ) async {
+      await _zeigeZaehlerNavigation(tester);
+
+      // ERSTER Besuch: die Seite wird aufgebaut (initState läuft).
+      expect(_ZaehlerSeite.zaehler['HOME'], 1);
+
+      // Nach rechts wischen zum nächsten Reiter (die Vorschau baut
+      // ENTDECKEN schon beim Ziehen - einmalig).
+      await tester.drag(find.text('SEITE-HOME'), const Offset(-300, 0));
+      await tester.pumpAndSettle();
+      expect(find.text('SEITE-ENTDECKEN'), findsOneWidget);
+      expect(_ZaehlerSeite.zaehler['ENTDECKEN'], 1);
+
+      // ZURÜCK wischen: HOME war schon angezeigt - es darf NICHT neu
+      // aufgebaut werden (NUTZERBEFUND 16.12.2026: "läd er die Seite
+      // nochmal, obwohl sie ja schon angezeigt wurde").
+      await tester.drag(find.text('SEITE-ENTDECKEN'), const Offset(300, 0));
+      await tester.pumpAndSettle();
+      expect(find.text('SEITE-HOME'), findsOneWidget);
+      expect(
+        _ZaehlerSeite.zaehler['HOME'],
+        1,
+        reason:
+            'Der Seitenzustand muss den Reiterwechsel überleben - '
+            'initState läuft nur beim ERSTEN Besuch.',
+      );
+    });
+
+    testWidgets('auch nach einem Unterscreen lädt die Reiterseite nicht neu', (
+      tester,
+    ) async {
+      await _zeigeZaehlerNavigation(tester);
+
+      // Zum Profil-Reiter und dort in den Unterscreen (Editor).
+      await tester.tap(find.text(L10n.tWithoutContext('nav.profile')));
+      await tester.pumpAndSettle();
+      expect(_ZaehlerSeite.zaehler['PROFIL'], 1);
+
+      await tester.tap(find.text('IN-DEN-EDITOR'));
+      await tester.pumpAndSettle();
+      expect(find.text('SEITE-EDITOR'), findsOneWidget);
+
+      // Zurück zum Profil-Reiter: dieselbe Seite, kein Neuaufbau.
+      await tester.tap(find.text(L10n.tWithoutContext('nav.profile')));
+      await tester.pumpAndSettle();
+      expect(find.text('SEITE-PROFIL'), findsOneWidget);
+      expect(
+        _ZaehlerSeite.zaehler['PROFIL'],
+        1,
+        reason:
+            'Auch der Abstecher in einen Unterscreen darf die '
+            'Reiter-Seite nicht wegwerfen.',
+      );
+    });
+  });
+}
+
+/// Die Seite mit dem Zähler: [initState] wird genau einmal pro
+/// echtem Neuaufbau gezählt - daran erkennt der Test das Neuladen.
+class _ZaehlerSeite extends StatefulWidget {
+  const _ZaehlerSeite(this.name, {this.ziel});
+
+  final String name;
+
+  /// Optional: ein Knopf, der zu einem Unterscreen führt.
+  final String? ziel;
+
+  /// Wie oft jede Seite neu aufgebaut wurde.
+  static final Map<String, int> zaehler = <String, int>{};
+
+  @override
+  State<_ZaehlerSeite> createState() => _ZaehlerSeiteState();
+}
+
+class _ZaehlerSeiteState extends State<_ZaehlerSeite> {
+  @override
+  void initState() {
+    super.initState();
+    _ZaehlerSeite.zaehler.update(
+      widget.name,
+      (wert) => wert + 1,
+      ifAbsent: () => 1,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('SEITE-${widget.name}'),
+            if (widget.ziel != null)
+              TextButton(
+                onPressed: () => context.go(widget.ziel!),
+                child: const Text('IN-DEN-EDITOR'),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Wie [zeigeNavigation], aber mit zählenden Seiten (siehe
+/// [_ZaehlerSeite]) - der Nachbar kommt aus demselben Vorrat.
+Future<void> _zeigeZaehlerNavigation(WidgetTester tester) async {
+  tester.view.devicePixelRatio = 1.0;
+  tester.view.physicalSize = const Size(390, 844);
+  addTearDown(tester.view.reset);
+
+  _ZaehlerSeite.zaehler.clear();
+  final speicher = TestSpeicher();
+  final container = ProviderContainer(
+    overrides: <Override>[localStorageProvider.overrideWithValue(speicher)],
+  );
+  addTearDown(container.dispose);
+
+  Widget seite(String name, {String? ziel}) => _ZaehlerSeite(name, ziel: ziel);
+  Widget? nachbar(int index) => switch (index) {
+    0 => seite('HOME'),
+    1 => seite('ENTDECKEN'),
+    2 => seite('INTERESSEN'),
+    3 => seite('PROFIL', ziel: AppRoutes.profileEdit),
+    _ => null,
+  };
+
+  final router = GoRouter(
+    initialLocation: AppRoutes.home,
+    // Wie in der Produktion: eine ShellRoute (siehe zeigeNavigation).
+    routes: [
+      ShellRoute(
+        builder: (context, state, child) =>
+            MainNavigation(nachbarBuilder: nachbar, child: child),
+        routes: [
+          GoRoute(
+            path: AppRoutes.home,
+            builder: (context, state) => seite('HOME'),
+          ),
+          GoRoute(
+            path: AppRoutes.swipeModeSelection,
+            builder: (context, state) => seite('ENTDECKEN'),
+          ),
+          GoRoute(
+            path: AppRoutes.interessen,
+            builder: (context, state) => seite('INTERESSEN'),
+          ),
+          GoRoute(
+            path: AppRoutes.profile,
+            builder: (context, state) =>
+                seite('PROFIL', ziel: AppRoutes.profileEdit),
+          ),
+          GoRoute(
+            path: AppRoutes.profileEdit,
+            builder: (context, state) =>
+                const Scaffold(body: Center(child: Text('SEITE-EDITOR'))),
+          ),
+        ],
+      ),
+    ],
+  );
+  addTearDown(router.dispose);
+
+  await tester.pumpWidget(
+    UncontrolledProviderScope(
+      container: container,
+      child: MaterialApp.router(
+        theme: ThemeData(useMaterial3: true),
+        routerConfig: router,
+      ),
+    ),
+  );
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 300));
 }
