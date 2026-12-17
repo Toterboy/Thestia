@@ -109,6 +109,7 @@ const Map<String, Map<String, String>> stringsVerwaltung = {
     // Admin-Überarbeitung (ROADMAP Zeile 807): Kennzahlen-Zeile,
     // Suche im Sperren-Tab, einheitliche Leerzustände.
     'admin.metricOpenReports': 'Offene Meldungen',
+    'admin.metricPinRotation': 'Nächste Pin-Rotation',
     'admin.statusOpen': 'Offen',
     'admin.statusPending': 'ausstehend',
     'admin.statusRejected': 'Abgelehnt',
@@ -364,6 +365,7 @@ const Map<String, Map<String, String>> stringsVerwaltung = {
     // Admin rework (ROADMAP line 807): metrics row,
     // search in the bans tab, uniform empty states.
     'admin.metricOpenReports': 'Open reports',
+    'admin.metricPinRotation': 'Next pin rotation',
     'admin.statusOpen': 'Open',
     'admin.statusPending': 'pending',
     'admin.statusRejected': 'Rejected',

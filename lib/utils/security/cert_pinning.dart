@@ -89,6 +89,30 @@ class CertPinning {
   /// aus dem Code.
   static PinnedHost? _pinFuer(String host) => _laufzeit[host] ?? _basis[host];
 
+  /// Der geplante Termin der nächsten Pin-Rotation (UTC).
+  ///
+  /// DER WEG (17.12.2026, Nutzerwunsch "das Datum, wann die Rotation
+  /// stattfinden soll - es soll sich immer mit aktualisieren"): das
+  /// Rotationsfenster öffnet sich 30 Tage vor Ablauf des gepinnten
+  /// Leaf-Zertifikats (dieselbe Grenze wie
+  /// tool/checks/check_cert_pins.py) - daran lässt sich der Termin
+  /// ABLESEN, ohne ihn zu speichern. Weil die Rotation über das
+  /// Sicherheits-Update die Pins (und damit die Ablaufdaten) ersetzt,
+  /// rückt der Termin nach jeder Rotation von selbst weiter.
+  ///
+  /// Gerechnet wird über die GÜLTIGEN Einträge (Laufzeit-Pins vor
+  /// Code-Tabelle). `null`, wenn keine Einträge da sind.
+  static DateTime? naechstePinRotation() {
+    DateTime? fruehest;
+    for (final host in <String>{..._laufzeit.keys, ..._basis.keys}) {
+      final eintrag = _pinFuer(host);
+      if (eintrag == null) continue;
+      final fenster = eintrag.leafNotAfter.subtract(const Duration(days: 30));
+      if (fruehest == null || fenster.isBefore(fruehest)) fruehest = fenster;
+    }
+    return fruehest;
+  }
+
   /// Ersetzt Pin-Einträge zur Laufzeit (aus der geprüften
   /// Sicherheits-Konfiguration). Nicht gelistete Hosts behalten ihren
   /// Eintrag aus dem Code.

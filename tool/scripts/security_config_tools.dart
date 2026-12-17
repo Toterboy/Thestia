@@ -207,6 +207,11 @@ Future<void> _signieren(String payloadPfad, String schluesselDatei) async {
   // (`verify <payload.json> <payload.json.sig>`).
   final sigDatei = File('$payloadPfad.sig');
   sigDatei.writeAsStringSync(base64Encode(signatur));
+  // UND die kanonische Form als Datei (17.12.2026): die Automatisierung
+  // lädt rohtext + signatur in die app_config-Tabelle - ohne die
+  // Ausgabe parsen zu müssen.
+  final rohDatei = File('$payloadPfad.raw');
+  rohDatei.writeAsStringSync(rohtext);
   stdout.writeln('');
   stdout.writeln('-- Geprüft werden kann das mit:');
   stdout.writeln(

@@ -1,0 +1,87 @@
+# Pin-Rotation halbautomatisch (17.12.2026, Nutzerwunsch).
+#
+# OHNE PC des Betreibers: der Lauf läuft auf den GitHub-Runnern.
+#   * täglich prüfen (Phase: ruhe | vorab | rotation),
+#   * einen Tag vor dem Rotationsfenster: Vorab-Mail an
+#     support@thestia.de (Brevo),
+#   * am Tag der Rotation: Freigabe-Mail + der Lauf HÄLT AN
+#     (Umwelt "pin-freigabe" mit deiner Freigabe),
+#   * nach der Freigabe: Payload signieren (ML-DSA-65) und in die
+#     app_config-Tabelle einspielen - die Geräte holen es über das
+#     Sicherheits-Update, KEIN Bauen oder Hochladen nötig.
+#
+# EINMALIGE EINRICHTUNG (Repository-Einstellungen):
+#   1. Umwelt "pin-freigabe" anlegen, "Required reviewers" = du.
+#   2. Secrets: SECURITY_CONFIG_KEY (privater Signaturschlüssel,
+#      Basis64 wie in security_config_key.private), SUPABASE_URL,
+#      SUPABASE_SERVICE_ROLE_KEY, BREVO_API_KEY.
+# Der private Schlüssel liegt nie im Repository - er kommt aus dem
+# Secret und wird nur flüchtig in die Datei geschrieben.
+name: Pin-Rotation
+
+on:
+  schedule:
+    - cron: "0 7 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  pruefen:
+    runs-on: ubuntu-latest
+    outputs:
+      phase: ${{ steps.phase.outputs.phase }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          channel: stable
+      - run: flutter pub get
+      - name: Phase bestimmen
+        id: phase
+        run: |
+          python3 tool/release/pin_rotation_lauf.py phase | tee phase.log
+          grep '^PHASE=' phase.log >> "$GITHUB_OUTPUT"
+      - name: Vorab-Mail (einen Tag vorher)
+        if: steps.phase.outputs.phase == 'vorab'
+        env:
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+        run: python3 tool/release/pin_rotation_lauf.py vorab-mail
+      - name: Freigabe-Mail (am Tag der Rotation)
+        if: steps.phase.outputs.phase == 'rotation'
+        env:
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+        run: python3 tool/release/pin_rotation_lauf.py freigabe-mail
+
+  rotation:
+    needs: pruefen
+    if: needs.pruefen.outputs.phase == 'rotation'
+    runs-on: ubuntu-latest
+    # DIE FREIGABE: der Lauf wartet hier auf deine Bestätigung in
+    # GitHub (Umwelt "pin-freigabe", Required reviewers).
+    environment: pin-freigabe
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          channel: stable
+      - run: flutter pub get
+      - name: Signaturschlüssel bereitstellen (flüchtig)
+        env:
+          SECURITY_CONFIG_KEY: ${{ secrets.SECURITY_CONFIG_KEY }}
+        run: printf '%s' "$SECURITY_CONFIG_KEY" > security_config_key.private
+      - name: Payload erzeugen, signieren, prüfen
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: python3 tool/release/pin_rotation_lauf.py payload
+      - name: Ausrollen + Abschluss-Mail
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+        run: python3 tool/release/pin_rotation_lauf.py rollen
+      - name: Signaturschlüssel wieder entfernen
+        if: always()
+        run: rm -f security_config_key.private

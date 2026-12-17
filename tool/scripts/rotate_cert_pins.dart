@@ -230,8 +230,23 @@ Future<void> main(List<String> args) async {
     exit(0);
   }
 
+  // AUTOMATISIERUNG (17.12.2026): --json gibt am Ende eine
+  // maschinenlesbare Zeile aus (JSON: {...}), --payload <datei>
+  // schreibt direkt ein fertiges Sicherheits-Update-Payload (neue
+  // Pins zuerst, alte als Backup - der Ablauf der Pin-Rotation).
+  final jsonModus = args.contains('--json');
+  final payloadIdx = args.indexOf('--payload');
+  final String? payloadPfad = payloadIdx >= 0 && payloadIdx + 1 < args.length
+      ? args[payloadIdx + 1]
+      : null;
+  final versionIdx = args.indexOf('--version');
+  final int payloadVersion = versionIdx >= 0 && versionIdx + 1 < args.length
+      ? (int.tryParse(args[versionIdx + 1]) ?? 0)
+      : 0;
+
   var mismatch = false;
   final jetzt = DateTime.now();
+  final hostDatensaetze = <Map<String, dynamic>>[];
 
   stdout.writeln(
     'Pin-Pruefung (Quelle: lib/utils/security/cert_pins.dart, Stand ${jetzt.toIso8601String().substring(0, 10)})',
@@ -295,6 +310,18 @@ Future<void> main(List<String> args) async {
       }
     }
 
+    hostDatensaetze.add(<String, dynamic>{
+      'host': host,
+      'livePin': leafHash,
+      'passt': matches,
+      'pinsGepinnt': gepinnt.pins,
+      'leafNotBeforeEpoch': cert.startValidity.millisecondsSinceEpoch ~/ 1000,
+      'leafNotAfterEpoch': cert.endValidity.millisecondsSinceEpoch ~/ 1000,
+      'issuer': gepinnt.issuer,
+      'fensterOffen': fensterOffen,
+      'tageBisAblauf': tageBisAblauf,
+    });
+
     // Der Pin darf nicht bald ablaufen: sonst steht die App beim
     // Rotieren ohne Kontakt da.
     if (tageBisAblauf < 30) {
@@ -316,6 +343,59 @@ Future<void> main(List<String> args) async {
         ? '\nErgebnis: MINDESTENS EIN PIN AKTUALISIEREN (siehe oben).'
         : '\nErgebnis: Alle Pins aktuell.',
   );
+
+  // Maschinenlesbare Ausgabe für die Automatisierung: die
+  // Rotations-Phase und der Termin des nächsten Fensters.
+  if (jsonModus) {
+    DateTime? fruehest;
+    for (final d in hostDatensaetze) {
+      final fenster = DateTime.fromMillisecondsSinceEpoch(
+        (d['leafNotAfterEpoch'] as int) * 1000,
+        isUtc: true,
+      ).subtract(const Duration(days: 30));
+      if (fruehest == null || fenster.isBefore(fruehest)) fruehest = fenster;
+    }
+    stdout.writeln(
+      'JSON: ${jsonEncode(<String, dynamic>{'hosts': hostDatensaetze, 'naechsteRotation': fruehest == null ? null : fruehest.millisecondsSinceEpoch ~/ 1000, 'mismatch': mismatch})}',
+    );
+  }
+
+  // Payload-Modus: ein fertiges Sicherheits-Update schreiben. Der
+  // neue Pin kommt ZUERST, die alten bleiben als Backup dabei (siehe
+  // docs/betrieb/PIN-ROTATION.md: 7-Tage-Regel).
+  if (payloadPfad != null) {
+    if (payloadVersion <= 0) {
+      stderr.writeln('--payload braucht --version <groesser als bisher>.');
+      exit(64);
+    }
+    final certPins = <String, dynamic>{
+      for (final d in hostDatensaetze)
+        d['host'] as String: <String, dynamic>{
+          'pins': <String>[
+            d['livePin'] as String,
+            ...(d['pinsGepinnt'] as List<String>).where(
+              (p) => p != d['livePin'],
+            ),
+          ],
+          'leafNotBeforeEpoch': d['leafNotBeforeEpoch'],
+          'leafNotAfterEpoch': d['leafNotAfterEpoch'],
+          'issuer': d['issuer'],
+        },
+    };
+    final payload = <String, dynamic>{
+      'version': payloadVersion,
+      'protokollVersion': 1,
+      'minProtokollVersion': 1,
+      'brauchtNeustart': true,
+      'certPins': certPins,
+      'features': <String, dynamic>{},
+    };
+    File(payloadPfad)
+        .writeAsStringSync(const JsonEncoder.withIndent('  ').convert(payload));
+    stdout.writeln('Payload geschrieben: $payloadPfad');
+    exit(0);
+  }
+
   exit(mismatch ? 1 : 0);
 }
 

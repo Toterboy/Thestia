@@ -77,7 +77,21 @@ class _AdminMetricsBar extends ConsumerWidget {
           urgent: pendingChecks > 0,
           onTap: () => goToTab(2),
         ),
+        // NÄCHSTE PIN-ROTATION (NUTZERWUNSCH 17.12.2026): das Datum,
+        // wann die Rotation ansteht. Es wird aus den GÜLTIGEN Pins
+        // ABGELEITET (30 Tage vor Leaf-Ablauf) und rückt nach jeder
+        // Rotation über das Sicherheits-Update von selbst weiter.
+        AdminMetric(
+          label: L10n.t(context, 'admin.metricPinRotation'),
+          value: _fmtPinDatum(CertPinning.naechstePinRotation()),
+        ),
       ],
     );
   }
+}
+
+/// Das Rotationsdatum für die Anzeige ("TT.MM.JJJJ"), '-' wenn keins da ist.
+String _fmtPinDatum(DateTime? datum) {
+  if (datum == null) return '-';
+  return DateFormat('dd.MM.yyyy').format(datum.toLocal());
 }

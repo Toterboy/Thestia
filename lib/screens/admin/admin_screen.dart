@@ -14,6 +14,7 @@ import 'package:thestia/services/server/supabase_database_service.dart';
 import 'package:thestia/services/auth/supabase_service.dart';
 import 'package:thestia/services/server/supabase_storage_service.dart';
 import 'package:thestia/utils/common/constants.dart';
+import 'package:thestia/utils/security/cert_pinning.dart';
 import 'package:thestia/widgets/common/admin_metric_row.dart';
 import 'package:thestia/widgets/profile/ai_badge.dart';
 import 'package:thestia/widgets/chat/pill_tab_bar.dart';
