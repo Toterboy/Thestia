@@ -172,14 +172,14 @@ def _appConfigLoeschen(schluessel: str) -> None:
     )
     with urllib.request.urlopen(anfrage, timeout=30) as antwort:
         if antwort.status >= 300:
-            raise SystemExit(f"Merker konnte nicht geloescht werden: {antwort.status}")
+            raise SystemExit(f"Merker konnte nicht gel\u00f6scht werden: {antwort.status}")
 
 
 #: Der Merker "Rotation ausgespielt - Backup-Pins stehen noch an".
 #: Wird NUR vom erfolgreichen Einspielen gesetzt (rollen) und vom
-#: Cleanup wieder geloescht. Steht in der app_config-Tabelle, ist aber
+#: Cleanup wieder gelöscht. Steht in der app_config-Tabelle, ist aber
 #: KEINE Sicherheits-Konfiguration: die App liest nur ihre zwei
-#: bekannten Schluessel.
+#: bekannten Schlüssel.
 MERKER = "security_config_cleanup"
 
 
