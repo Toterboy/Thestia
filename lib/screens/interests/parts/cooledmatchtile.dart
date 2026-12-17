@@ -54,11 +54,19 @@ class _CooledMatchTile extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          // NUTZERWUNSCH (18.12.2026): "eher links belegt als rechts,
+          // der Name nicht mittig, rechts ist Platz frei - Buttons
+          // mittig zentrieren." Der ganze Inhalt sitzt jetzt als
+          // MITTIGER Block in der Kachel: Name (mit Zeichen) als
+          // zentrierte Gruppe neben dem Avatar, Alter und Beschreibung
+          // zentriert, die Aktionen zentriert darunter. Nichts klebt
+          // mehr an der linken Kante.
+          crossAxisAlignment: CrossAxisAlignment.center,
           mainAxisSize: MainAxisSize.min,
           children: [
             Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 // Das Profil (ein Tap öffnet es).
                 GestureDetector(
@@ -66,76 +74,64 @@ class _CooledMatchTile extends StatelessWidget {
                   child: const CircleAvatar(child: Icon(Icons.person_outline)),
                 ),
                 const SizedBox(width: 12),
-                // Der Text: Name, Alter und Beschreibung. Er bekommt
-                // den ganzen Rest der Breite.
-                Expanded(
+                // Name und Zeichen als EINE zentrierte Gruppe (ein Tap
+                // auf den Text öffnet die Person).
+                Flexible(
                   child: InkWell(
                     onTap: onOpen,
                     borderRadius: BorderRadius.circular(8),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 2),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 2,
+                        horizontal: 4,
+                      ),
+                      child: Wrap(
+                        alignment: WrapAlignment.center,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 6,
+                        runSpacing: 4,
                         children: [
                           // NUTZERWUNSCH (31.10.2026): "Verifizierung soll
                           // für alle Personen sichtbar sein" - auch in der
-                          // Funken-Liste.
-                          //
-                          // NUTZERWUNSCH (16.12.2026): "Der Name ist nur
-                          // auf der linken Hälfte und rechts ist noch
-                          // freier Platz." Die Zeile füllt jetzt die
-                          // GANZE Breite: der Name bekommt den Platz, die
-                          // Zeichen rechts rutschen an den Rand - und der
-                          // Name selbst ist kräftiger (titleSmall).
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  p.name,
-                                  style: Theme.of(context).textTheme.titleSmall,
-                                ),
+                          // Funken-Liste. Kräftiger als früher (titleSmall).
+                          Text(
+                            p.name,
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.titleSmall,
+                          ),
+                          if (p.isVerified)
+                            Tooltip(
+                              message: L10n.t(context, 'verify.badge'),
+                              child: Icon(
+                                Icons.verified,
+                                size: 18,
+                                color: Colors.lightBlue.shade400,
                               ),
-                              if (p.isVerified) ...[
-                                const SizedBox(width: 6),
-                                Tooltip(
-                                  message: L10n.t(context, 'verify.badge'),
-                                  child: Icon(
-                                    Icons.verified,
-                                    size: 18,
-                                    color: Colors.lightBlue.shade400,
-                                  ),
-                                ),
-                              ],
-                              // Der automatische Funke (Migration 177) -
-                              // auch hier sichtbar, die Rückfrage kommt
-                              // beim Antippen.
-                              if (match.autoMatch) ...[
-                                const SizedBox(width: 6),
-                                const _AutoMatchBadge(),
-                              ],
-                            ],
-                          ),
-                          Text(
-                            '${p.age ?? '?'} ${L10n.t(context, 'common.years')}',
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            p.bio.isNotEmpty
-                                ? p.bio
-                                : L10n.t(context, 'interests.noBio'),
-                            // ZWEI BIS DREI ZEILEN: Der Text bricht um,
-                            // aber nicht Buchstabe für Buchstabe.
-                            maxLines: 3,
-                            overflow: TextOverflow.ellipsis,
-                          ),
+                            ),
+                          // Der automatische Funke (Migration 177) -
+                          // auch hier sichtbar, die Rückfrage kommt
+                          // beim Antippen.
+                          if (match.autoMatch) const _AutoMatchBadge(),
                         ],
                       ),
                     ),
                   ),
                 ),
               ],
+            ),
+            Text(
+              '${p.age ?? '?'} ${L10n.t(context, 'common.years')}',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 2),
+            Text(
+              p.bio.isNotEmpty ? p.bio : L10n.t(context, 'interests.noBio'),
+              // ZWEI BIS DREI ZEILEN: Der Text bricht um, aber nicht
+              // Buchstabe für Buchstabe. Zentriert wie der Rest.
+              textAlign: TextAlign.center,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
             ),
             // DIE AKTIONEN: eine eigene Zeile unter dem Text.
             //
