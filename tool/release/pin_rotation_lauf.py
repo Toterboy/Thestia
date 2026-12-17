@@ -126,7 +126,12 @@ def _appConfigLesen(schluessel: str) -> str | None:
     url = os.environ.get("SUPABASE_URL", "")
     key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
     if not url or not key:
-        raise SystemExit("SUPABASE_URL/SUPABASE_SERVICE_ROLE_KEY fehlen.")
+        raise SystemExit(
+            "EINRICHTUNG OFFEN: die Repository-Secrets fehlen. "
+            "Anlegen unter Settings -> Secrets and variables -> Actions: "
+            "SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (und BREVO_API_KEY "
+            "fuer die Mails). Anleitung: docs/betrieb/PIN-ROTATION.md."
+        )
     anfrage = urllib.request.Request(
         f"{url}/rest/v1/app_config?select=value&key=eq.{schluessel}",
         headers={"apikey": key, "authorization": f"Bearer {key}"},
@@ -140,7 +145,12 @@ def _appConfigSchreiben(werte: dict[str, str]) -> None:
     url = os.environ.get("SUPABASE_URL", "")
     key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
     if not url or not key:
-        raise SystemExit("SUPABASE_URL/SUPABASE_SERVICE_ROLE_KEY fehlen.")
+        raise SystemExit(
+            "EINRICHTUNG OFFEN: die Repository-Secrets fehlen. "
+            "Anlegen unter Settings -> Secrets and variables -> Actions: "
+            "SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (und BREVO_API_KEY "
+            "fuer die Mails). Anleitung: docs/betrieb/PIN-ROTATION.md."
+        )
     daten = json.dumps(
         [{"key": k, "value": v} for k, v in werte.items()]
     ).encode("utf-8")
@@ -164,7 +174,12 @@ def _appConfigLoeschen(schluessel: str) -> None:
     url = os.environ.get("SUPABASE_URL", "")
     key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
     if not url or not key:
-        raise SystemExit("SUPABASE_URL/SUPABASE_SERVICE_ROLE_KEY fehlen.")
+        raise SystemExit(
+            "EINRICHTUNG OFFEN: die Repository-Secrets fehlen. "
+            "Anlegen unter Settings -> Secrets and variables -> Actions: "
+            "SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (und BREVO_API_KEY "
+            "fuer die Mails). Anleitung: docs/betrieb/PIN-ROTATION.md."
+        )
     anfrage = urllib.request.Request(
         f"{url}/rest/v1/app_config?key=eq.{schluessel}",
         headers={"apikey": key, "authorization": f"Bearer {key}"},
