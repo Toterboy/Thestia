@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:thestia/models/verification/photo_moderation_models.dart';
+import 'package:thestia/services/auth/supabase_service.dart';
 import 'package:thestia/services/server/huggingface_service.dart';
 import 'package:thestia/utils/common/constants.dart';
 
@@ -149,6 +150,63 @@ class PhotoModerationService {
     } catch (e) {
       debugPrint('[PhotoModeration] Admin-Fetch fehlgeschlagen: $e');
       return [];
+    }
+  }
+
+  // =========================================================================
+  // Admin: das gemeldete Bild (Nutzerwunsch 17.12.2026)
+  // =========================================================================
+
+  /// Bildbytes-Cache pro Moderations-Zeile.
+  ///
+  /// DER GRUND: Die Zeile zeigt das Bild UND einen KI-Prüf-Knopf - beide
+  /// brauchen dieselben Bytes. Ohne Cache gingen pro Zeile zwei Abrufe
+  /// an die Edge Function (jeder zählt gegen ihr Rate-Limit).
+  final Map<int, Future<Uint8List?>> _gemeldeteBilder =
+      <int, Future<Uint8List?>>{};
+
+  /// Holt die Bildbytes des gemeldeten Bildes (nur für Admins).
+  ///
+  /// Der Zugriff läuft bewusst NICHT über Storage-Signed-URLs: der
+  /// Bucket `reported-images` ist ohne Policy gesperrt (nur
+  /// service_role). Die Edge Function `admin-reported-image` prüft JWT
+  /// + profiles.is_admin serverseitig und liefert die Bytes.
+  ///
+  /// Liefert `null`, wenn kein Bild hinterlegt ist oder der Abruf
+  /// scheitert (Fehler werden geloggt). Fehlgeschlagene Abrufe werden
+  /// NICHT gecacht - ein erneuter Versuch (z. B. nach einem Neuladen
+  /// der Liste) soll greifen.
+  Future<Uint8List?> fetchReportedImage(int moderationId) {
+    final vorhanden = _gemeldeteBilder[moderationId];
+    if (vorhanden != null) return vorhanden;
+    final ladevorgang = _ladeGemeldetesBild(moderationId);
+    _gemeldeteBilder[moderationId] = ladevorgang;
+    return ladevorgang.then((bytes) {
+      if (bytes == null) _gemeldeteBilder.remove(moderationId);
+      return bytes;
+    });
+  }
+
+  Future<Uint8List?> _ladeGemeldetesBild(int moderationId) async {
+    try {
+      final response = await SupabaseService.rufeEdgeFunktion(
+        'admin-reported-image',
+        body: {'moderationId': moderationId},
+      );
+      if (response.status != 200) {
+        debugPrint(
+          '[PhotoModeration] Gemeldetes Bild nicht abrufbar '
+          '(Status ${response.status}).',
+        );
+        return null;
+      }
+      final data = (response.data as Map).cast<String, dynamic>();
+      final b64 = data['imageBase64'] as String? ?? '';
+      if (b64.isEmpty) return null;
+      return Uint8List.fromList(base64Decode(b64));
+    } catch (e) {
+      debugPrint('[PhotoModeration] Gemeldetes Bild nicht abrufbar: $e');
+      return null;
     }
   }
 

@@ -26,7 +26,10 @@ class ImageReportOutcome {
     required this.operatorNotified,
   });
 
-  /// War der KI-Scan verfügbar (Token konfiguriert, kein Fehler)?
+  /// War der KI-Scan verfügbar?
+  ///
+  /// Seit dem 17.12.2026 immer `false`: die NSFW-Prüfung erfolgt lokal
+  /// beim Betreiber im Admin-Screen (label "local_admin_review").
   final bool aiAvailable;
 
   /// Sieht die KI das Bild als unangemessen (NSFW)?
@@ -39,19 +42,22 @@ class ImageReportOutcome {
   final bool operatorNotified;
 }
 
-/// Bild-Meldung mit automatischer KI-Vorprüfung (Chat-Bilder).
+/// Bild-Meldung mit manueller Prüfung (Chat-Bilder).
 ///
 /// Grundsatz: Chat-Bilder werden NIE automatisch beim Senden gescannt
 /// (E2E). Nur wenn der Empfänger ein Bild meldet, wird exakt dieses eine
-/// Bild an die Edge Function `report-image` übermittelt, dort von einem
-/// NSFW-Klassifikator geprüft und das Ergebnis (Bild, Report, KI-Score)
-/// per E-Mail an das Moderations-Team gesendet.
+/// Bild an die Edge Function `report-image` übermittelt. Dort wird es
+/// serverseitig für die Sichtung abgelegt und geht per E-Mail
+/// (Bild, Report) an das Moderations-Team.
 ///
-/// Der Meldende erhält das KI-Ergebnis DIREKT zurück:
-///  - KI bestätigt -> Team ist informiert, fertig.
-///  - KI widerspricht -> der Meldende kann eskalieren (manuelle Prüfung),
-///    falls die KI falsch liegt. Auch dann gehen Bild, Report und
-///    KI-Ergebnis an das Team.
+/// Die NSFW-Prüfung erfolgt LOKAL beim Betreiber im Admin-Screen
+/// (On-Device-KI des Admin-Geräts) - es gibt keinen Cloud-Scan mehr,
+/// Nutzerbilder gehen nicht an Dritte. Der Server antwortet deshalb
+/// immer mit available:false ("wird manuell geprüft"):
+///  - Der Meldende sieht, dass die Meldung zur manuellen Prüfung geht.
+///  - Er kann sie zusätzlich eskalieren (als dringlich markieren),
+///    falls er das für nötig hält. Auch dann gehen Bild und Report an
+///    das Team.
 class ImageReportService {
   /// Maximal übertragene Bildgröße (Base64) - identisch zum Server-Limit.
   static const int _maxBase64 = 3 * 1024 * 1024;
@@ -581,15 +587,16 @@ Future<void> _runAiCheck({
     return;
   }
 
-  // Fall 2: KI widerspricht ODER nicht verfügbar -> Eskalations-Option.
+  // Fall 2: keine Cloud-Prüfung (immer) -> die Meldung wird manuell
+  // geprüft; der Meldende kann sie zusätzlich eskalieren.
   final aiText = outcome.aiAvailable
       ? 'Die KI stuft das Bild NICHT als unangemessen ein '
             '(Score ${(outcome.score * 100).toStringAsFixed(0)}%). '
             'Falls sie damit falsch liegt, kannst du das Bild zur manuellen '
             'Prüfung durch unser Team weiterleiten.'
-      : 'Die automatische KI-Prüfung ist gerade nicht verfügbar. '
-            'Du kannst das Bild direkt zur manuellen Prüfung durch unser '
-            'Team weiterleiten.';
+      : 'Die automatische KI-Prüfung entfällt - die NSFW-Prüfung erfolgt '
+            'manuell durch unser Team. Du kannst die Meldung zusätzlich als '
+            'dringlich markieren.';
 
   final escalate = await showDialog<bool>(
     context: context,

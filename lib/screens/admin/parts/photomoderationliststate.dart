@@ -86,37 +86,81 @@ class _PhotoModerationListState extends ConsumerState<_PhotoModerationList> {
             : hashFull;
         final created = data['created_at'] as String? ?? '';
         // Cloud-KI-Befund (HuggingFace) - nur wenn ein echter Cloud-
-        // Check lief (kein 'moderation_disabled'-Marker).
+        // Check lief (kein 'moderation_disabled'-Marker). NUR noch für
+        // Alt-Einträge: seit dem 17.12.2026 gibt es keinen Cloud-Scan
+        // mehr, die Prüfung läuft lokal im Admin-Screen.
         final hfLabel = data['hf_label'] as String?;
+        final moderationId = data['id'] as int;
+        // Migration 255: der Pfad des serverseitig abgelegten Bildes.
+        // Ohne Pfad kein Bild und keine KI-Prüfung (Upload-Fehler oder
+        // Alt-Eintrag) - die Freigabe-/Ablehnung bleibt möglich.
+        final imagePath = data['reported_image_path'] as String? ?? '';
+        final hatBild = imagePath.isNotEmpty;
 
-        return ListTile(
-          title: Text('$userName ($hash...)'),
-          subtitle: Column(
+        // Rahmen kommt von _AsyncList; hier der Inhalt. Der Aufbau
+        // folgt der Einspruchs-Karte (_AppealCard): Bild links, Texte
+        // rechts, Aktionen darunter - mit Wrap, damit große Schriften
+        // nicht über den Rand laufen.
+        return Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(created),
-              if (hfLabel != null &&
-                  hfLabel.isNotEmpty &&
-                  hfLabel != 'moderation_disabled') ...[
-                const SizedBox(height: 4),
-                const AiBadge.cloudCompact(),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (hatBild) ...[
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: SizedBox(
+                        width: 96,
+                        height: 96,
+                        child: _ReportedImage(moderationId: moderationId),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                  ],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text('$userName ($hash...)'),
+                        Text(created),
+                        if (hfLabel != null &&
+                            hfLabel.isNotEmpty &&
+                            hfLabel != 'moderation_disabled') ...[
+                          const SizedBox(height: 4),
+                          const AiBadge.cloudCompact(),
+                        ],
+                      ],
+                    ),
+                  ),
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.check, color: Colors.green),
+                        tooltip: L10n.t(context, 'admin.approveTooltip'),
+                        onPressed: () => _approve(data['id'] as int),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.close, color: Colors.red),
+                        tooltip: L10n.t(context, 'admin.rejectTooltip'),
+                        onPressed: () => _reject(data['id'] as int),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              if (hatBild) ...[
+                const SizedBox(height: 10),
+                // Die lokale KI-Prüfung: der Betreiber prüft das Bild
+                // mit der On-Device-KI seines Geräts (Nutzerwunsch
+                // 17.12.2026 - die Cloud-Prüfung ist entfallen).
+                _KiCheckSection(moderationId: moderationId),
               ],
-            ],
-          ),
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              IconButton(
-                icon: const Icon(Icons.check, color: Colors.green),
-                tooltip: L10n.t(context, 'admin.approveTooltip'),
-                onPressed: () => _approve(data['id'] as int),
-              ),
-              IconButton(
-                icon: const Icon(Icons.close, color: Colors.red),
-                tooltip: L10n.t(context, 'admin.rejectTooltip'),
-                onPressed: () => _reject(data['id'] as int),
-              ),
             ],
           ),
         );

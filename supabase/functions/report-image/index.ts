@@ -1,23 +1,29 @@
 // Edge Function: report-image
 //
-// Bild-Meldung mit automatischer KI-Vorprüfung (NSFW).
+// Bild-Meldung - mit serverseitiger Bild-Ablegung für die manuelle
+// Prüfung durch den Betreiber.
 //
 // Ablauf:
 //  1. Client (meldender Nutzer) sendet das lokal entschlüsselte Chat-Bild
 //     (Base64) + Grund. Chat-Bilder werden NIE automatisch gescannt -
 //     ausschließlich im Rahmen einer Meldung (berechtigtes Interesse).
-//  2. Die Function scannt das Bild über einen NSFW-Klassifikator
-//     (Hugging Face Inference Router, Falconsai/nsfw_image_detection).
-//     HF_API_TOKEN liegt ausschließlich als Function-Secret hier.
-//  3. Ergebnis wird in photo_moderation gespeichert (Migration 064:
-//     reporter_id, reason, escalated) UND der Betreiber erhält eine
-//     E-Mail via Brevo (Bild als Anhang + Report + KI-Ergebnis).
-//  4. Der Client erhält das KI-Ergebnis direkt zurück - der Meldende
-//     sieht sofort, ob die KI die Einschätzung teilt. Bei Widerspruch
-//     kann er erneut aufrufen (escalate=true) -> manuelle Prüfung.
+//  2. Das Bild wird auf echte Bildinhalte geprüft (Magic Bytes) und der
+//     Herkunftsnachweis geführt (das Bild muss wirklich vom Gemeldeten
+//     in genau diesem Chat versendet worden sein).
+//  3. Das Bild wird im PRIVATEN Bucket "reported-images" abgelegt (nur
+//     service_role - kein Client-Zugriff). Der Pfad steht in der
+//     photo_moderation-Zeile (Migration 255: reported_image_path) - so
+//     kann der Betreiber das Bild im Admin-Screen ansehen.
+//  4. Die NSFW-Prüfung erfolgt LOKAL beim Betreiber im Admin-Screen
+//     (On-Device-Modell des Admin-Geräts, ImageSafetyService). Es gibt
+//     KEINE Cloud-Prüfung mehr - Nutzerbilder gehen nicht an Dritte.
+//     Der Status ist deshalb immer "pending_review" (manuelle Prüfung).
+//  5. Der Betreiber erhält eine E-Mail via Brevo (Bild als Anhang +
+//     Report). Der Client erhält die Antwort in der alten Form
+//     ({available, nsfw, score, label, notified}) - available:false und
+//     label:"local_admin_review" stehen für "wird manuell geprüft".
 //
-// Secrets: HF_API_TOKEN (optional - ohne Token: KI "nicht verfügbar",
-// Meldung + Eskalation funktionieren trotzdem), BREVO_API_KEY (Pflicht).
+// Secrets: BREVO_API_KEY (Pflicht).
 // Mail-Adresse des Betreibers: MODERATION_EMAIL (Default s.u.).
 
 import { decodeBase64, endungFuer, pruefeAufBild } from "../_shared/image_guard.ts";
@@ -25,10 +31,6 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.1";
 
 const MODERATION_EMAIL = Deno.env.get("MODERATION_EMAIL") ?? "moderation@thestia.de";
 const BREVO_API_KEY = Deno.env.get("BREVO_API_KEY") ?? "";
-const HF_API_TOKEN = Deno.env.get("HF_API_TOKEN") ?? "";
-// HF Inference Router (hf-inference-Provider) mit NSFW-Klassifikator.
-const HF_MODEL_URL =
-  "https://router.huggingface.co/hf-inference/models/Falconsai/nsfw_image_detection";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 // API-Keys: sb_-Keys (secret_jwt_template -> service_role). Nach
@@ -55,11 +57,6 @@ const supabaseAdmin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
   auth: { autoRefreshToken: false, persistSession: false },
 });
 
-// NSFW-Schwellwert: >= 0.80 gilt als "KI bestätigt unangemessen".
-// 0.20-0.80 wäre Grenzfall -> wie "nicht bestätigt" behandelt (Eskalation
-// bleibt dem Nutzer überlassen).
-const NSFW_THRESHOLD = 0.8;
-
 // In-Memory Rate Limiter: 10 Bild-Meldungen pro User pro Stunde
 // (Eskalationen zählen mit - verhindert Mail-Kontingent-DoS).
 const rateMap = new Map<string, number[]>();
@@ -78,10 +75,10 @@ function isRateLimited(userId: string): boolean {
 //
 // BEFUND: Oben steht ein reiner In-Memory-Zaehler. Supabase Edge Functions
 // skalieren instanzenweise - jeder Cold-Start setzt die Map zurueck, das
-// Limit war also aushebbar. Pro bestandenem Aufruf feuern zwei
-// KOSTENPFLICHTIGE Externaufrufe: HuggingFace-Inferenz
-// (`router.huggingface.co`) und eine Brevo-Mail mit dem vollstaendigen
-// Bild im Klartext. Das ist ein Kontingent-DoS mit Bremsbelag.
+// Limit war also aushebbar. Pro bestandenem Aufruf feuern
+// KOSTENPFLICHTIGE Folgekosten: eine Brevo-Mail mit dem vollstaendigen
+// Bild im Klartext (Anhang) und ein Storage-Upload fuer die
+// Admin-Sichtung. Das ist ein Kontingent-DoS mit Bremsbelag.
 //
 // fail-closed: Lieber eine Meldung zu viel als unbegrenzte Kosten.
 async function isPersistentRateLimited(userId: string): Promise<boolean> {
@@ -111,59 +108,6 @@ function escapeHtml(s: string): string {
     .replace(/'/g, "&#39;");
 }
 
-interface AiResult {
-  available: boolean;
-  nsfw: boolean;
-  score: number; // NSFW-Score 0..1
-  label: string; // "nsfw" | "normal" | "unavailable" | Fehlerlabel
-}
-
-async function scanImage(imageBase64: string): Promise<AiResult> {
-  if (!HF_API_TOKEN) {
-    return { available: false, nsfw: false, score: 0, label: "no_api_token" };
-  }
-  try {
-    const resp = await fetch(HF_MODEL_URL, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${HF_API_TOKEN}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ inputs: imageBase64 }),
-    });
-    if (!resp.ok) {
-      console.error("HF error:", resp.status, await resp.text());
-      return { available: false, nsfw: false, score: 0, label: `hf_error_${resp.status}` };
-    }
-    const data = await resp.json();
-    // Format: [{label: "nsfw", score: 0.97}, {label: "normal", score: 0.03}]
-    const entries = Array.isArray(data) ? data : [];
-    let nsfwScore = 0;
-    let topLabel = "unknown";
-    let topScore = 0;
-    for (const e of entries) {
-      const label = String(e?.label ?? "");
-      const score = Number(e?.score ?? 0);
-      if (label === "nsfw" || label === "porn" || label === "hentai" || label === "sexy") {
-        nsfwScore = Math.max(nsfwScore, score);
-      }
-      if (score > topScore) {
-        topScore = score;
-        topLabel = label;
-      }
-    }
-    return {
-      available: true,
-      nsfw: nsfwScore >= NSFW_THRESHOLD,
-      score: Math.round(nsfwScore * 1000) / 1000,
-      label: topLabel,
-    };
-  } catch (e) {
-    console.error("HF exception:", e);
-    return { available: false, nsfw: false, score: 0, label: "hf_exception" };
-  }
-}
-
 Deno.serve(async (req) => {
   if (req.method !== "POST") {
     return new Response(JSON.stringify({ error: "Method not allowed" }), {
@@ -182,7 +126,7 @@ Deno.serve(async (req) => {
   }
   const reporter = authData.user;
 
-  // Bursts bleiben in-memory (schuetzt die Instanz), die eigentliche
+  // Bursts bleiben in-memory (schuetzen die Instanz), die eigentliche
   // Begrenzung ist persistent und ueberlebt Cold Starts.
   if (isRateLimited(reporter.id) ||
       await isPersistentRateLimited(reporter.id)) {
@@ -208,8 +152,7 @@ Deno.serve(async (req) => {
     // BEFUND 04.11.2026: Geprueft wurde nur die LAENGE des Base64-
     // Strings. Damit konnte jeder beliebige Byte-Haufen als "Bild"
     // eingereicht werden - ein PDF, ein Skript, eine ZIP-Datei. Der
-    // Anhang ging als "reported_image.jpg" an die Moderation, und der
-    // NSFW-Scanner lief auf Daten, die kein Bild sind.
+    // Anhang ging als "reported_image.jpg" an die Moderation.
     //
     // Jetzt wird der Dateityp an den Magic Bytes geprueft. Das ist
     // die serverseitige Haelfte von "wenn nur Bilder hochgeladen
@@ -244,10 +187,6 @@ Deno.serve(async (req) => {
         status: 400, headers: { "Content-Type": "application/json" },
       });
     }
-
-    // 1) KI-Scan (immer frisch - auch bei Eskalation, damit die Mail ein
-    // aktuelles Ergebnis enthält).
-    const ai = await scanImage(imageBase64);
 
     // Hash über die ROHEN Bildbytes (konsistent zur Client-Registrierung:
     // Der Sender registriert SHA-256 der Bytes beim Versand - Migration
@@ -325,16 +264,43 @@ Deno.serve(async (req) => {
       );
     }
 
-    // 2) DB-Eintrag (Service-Role; Migration 064 + 069).
-    // Status: KI-Fund -> rejected (Auto-Bann-Zählung bleibt Client-/Admin-
-    // Sache), Eskalation/KI nicht verfügbar -> pending_review (manuelle
-    // Prüfung), KI harmless ohne Eskalation -> approved (Dokumentation).
+    // BILDABLEGUNG (Nutzerwunsch 17.12.2026): Das gemeldete Bild wird
+    // serverseitig FUER DEN ADMIN abgelegt - der Betreiber sieht es im
+    // Admin-Screen (Tab "Foto-Moderation") und prueft es dort mit der
+    // lokalen On-Device-KI seines Geraets.
+    //
+    // Der Bucket "reported-images" ist privat (Migration 255): ohne
+    // Policy kein Zugriff, nur service_role kommt an die Bytes. Der
+    // Pfad faengt mit der User-ID des GEMELDETEN an - die Ordnerstruktur
+    // bleibt damit dem Muster der anderen Buckets gleich.
+    const imagePath =
+      `${reportedUserId}/${photoHashHex}${endungFuer(bildTyp)}`;
+    let reportedImagePath: string | null = imagePath;
+    const { error: uploadError } = await supabaseAdmin.storage
+      .from("reported-images")
+      .upload(imagePath, imageBytes, {
+        contentType: bildTyp,
+        // upsert: dieselbe Meldung desselben Bildes (z. B. erneute
+        // Meldung oder Eskalation) landet auf demselben Pfad - statt
+        // eine zweite Kopie anzulegen.
+        upsert: true,
+      });
+    if (uploadError) {
+      // Weiter machen - die E-Mail mit Anhang ist die Evidenzreserve -
+      // aber der Fehler steht jetzt im Log statt spurlos zu verschwinden.
+      console.error("reported-images upload failed:", uploadError);
+      reportedImagePath = null;
+    }
+
+    // 2) DB-Eintrag (Service-Role; Migration 064 + 069 + 255).
+    // Status: IMMER "pending_review" (manuelle Prüfung) - die
+    // automatische NSFW-Prüfung ist entfallen, die Prüfung erfolgt
+    // lokal beim Betreiber im Admin-Screen. Die hf_-Spalten bleiben
+    // leer (null): sie dokumentierten den entfernten Cloud-Scan.
     // Pseudonymisierung (H-06): reporter_id nur als SHA-256-Hash - der
     // Gemeldete könnte seine eigene Zeile via RLS lesen und darf die
     // Identität des Meldenden NICHT sehen.
-    const status = ai.available
-      ? (ai.nsfw ? "rejected" : (escalate ? "pending_review" : "approved"))
-      : "pending_review";
+    const status = "pending_review";
     const reporterHash = Array.from(
       new Uint8Array(
         await crypto.subtle.digest(
@@ -355,8 +321,9 @@ Deno.serve(async (req) => {
       user_id: reportedUserId,
       photo_hash: photoHashHex,
       status,
-      hf_categories: ai.available ? { nsfw: ai.score } : null,
-      hf_label: ai.label,
+      hf_categories: null,
+      hf_label: null,
+      reported_image_path: reportedImagePath,
       reporter_id: reporterHash,
       report_reason: reason,
       report_details: details || null,
@@ -372,13 +339,12 @@ Deno.serve(async (req) => {
     // 3) Betreiber-Mail via Brevo (Bild als Anhang).
     let notified = false;
     if (BREVO_API_KEY) {
-      const aiText = ai.available
-        ? (ai.nsfw
-            ? `Die KI bestätigt die Meldung (unangemessen). NSFW-Score: ${(ai.score * 100).toFixed(1)}% (Label: ${escapeHtml(ai.label)})`
-            : `Die KI sieht das Bild NICHT als unangemessen. NSFW-Score: ${(ai.score * 100).toFixed(1)}% (Label: ${escapeHtml(ai.label)})`)
-        : "KI-Scan nicht verfügbar (kein Token oder Fehler) - manuelle Prüfung erforderlich.";
+      // Die Prüf-Zeile: es gibt keinen Cloud-Scan mehr - die
+      // NSFW-Prüfung erfolgt lokal beim Betreiber im Admin-Screen.
+      const aiText =
+        "Die NSFW-Prüfung erfolgt lokal beim Betreiber im Admin-Screen.";
       const escalationText = escalate
-        ? "<p style='color:#c0392b'><strong>Eskaliert:</strong> Der Meldende hat das Bild trotz KI-Entlastung zur manuellen Prüfung weitergeleitet.</p>"
+        ? "<p style='color:#c0392b'><strong>Eskaliert:</strong> Der Meldende hat die Meldung zur beschleunigten manuellen Prüfung weitergeleitet.</p>"
         : "";
       const now = new Date().toISOString();
 
@@ -397,14 +363,14 @@ Deno.serve(async (req) => {
     <p style="color:#666;font-size:14px;margin:0 0 12px"><strong>Grund:</strong> ${escapeHtml(reason)}</p>
     ${details ? `<div style="background:#fff;border:1px solid #f0d0d8;border-radius:8px;padding:14px;margin:0 0 16px"><p style="color:#999;font-size:12px;margin:0 0 4px">Details des Meldenden</p><p style="color:#2d2d2d;font-size:14px;margin:0">${escapeHtml(details)}</p></div>` : ""}
     <div style="background:#fff;border:1px solid #f0d0d8;border-radius:8px;padding:14px;margin:0 0 16px">
-      <p style="color:#999;font-size:12px;margin:0 0 4px">KI-Ergebnis (automatischer Scan)</p>
+      <p style="color:#999;font-size:12px;margin:0 0 4px">NSFW-Prüfung</p>
       <p style="color:#2d2d2d;font-size:14px;margin:0">${aiText}</p>
     </div>
     ${escalationText}
     <p style="color:#999;font-size:13px;margin:16px 0 0">Das gemeldete Bild ist dieser E-Mail angehängt (reported_image.jpg).</p>
   </td></tr>
   <tr><td style="background:#fdf0ee;padding:18px 30px;text-align:center">
-    <p style="color:#b0b0b0;font-size:12px;margin:0">Thestia &middot; Automatische Bild-Moderation</p>
+    <p style="color:#b0b0b0;font-size:12px;margin:0">Thestia &middot; Bild-Moderation</p>
   </td></tr>
 </table>
 </td></tr></table></body></html>`;
@@ -419,7 +385,7 @@ Deno.serve(async (req) => {
         body: JSON.stringify({
           sender: { email: "moderation@thestia.de", name: "Thestia Moderation" },
           to: [{ email: MODERATION_EMAIL, name: "Thestia Moderation" }],
-          subject: `Bild-Meldung${ai.available && ai.nsfw ? " (KI bestätigt)" : ""}${escalate ? " - eskaliert" : ""} – ${now.slice(0, 10)}`,
+          subject: `Bild-Meldung${escalate ? " - eskaliert" : ""} – ${now.slice(0, 10)}`,
           htmlContent,
           attachment: [{
           name: `reported_image${endungFuer(bildTyp)}`,
@@ -434,12 +400,16 @@ Deno.serve(async (req) => {
       }
     }
 
+    // DIE ANTWORT: gleiche Form wie bisher ({available, nsfw, score,
+    // label, notified}), damit der Client unverändert bleibt. Ohne
+    // Cloud-Scan gilt immer: available:false, label:"local_admin_review"
+    // - die App zeigt das als "wird manuell geprüft".
     return new Response(
       JSON.stringify({
-        available: ai.available,
-        nsfw: ai.nsfw,
-        score: ai.score,
-        label: ai.label,
+        available: false,
+        nsfw: false,
+        score: 0,
+        label: "local_admin_review",
         notified,
       }),
       { status: 200, headers: { "Content-Type": "application/json" } },
