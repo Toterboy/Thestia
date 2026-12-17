@@ -445,9 +445,11 @@ exclusively on your device and are never transferred to external servers.
   on the device** using an ONNX model. The person reporting sees the
   result and decides: only after explicit confirmation is the image
   concerned transmitted to the administration for manual review. The
-  image content is passed on to an **external AI service** (section 6)
-  for automatic classification; no automatic decision about a report is
-  derived from it.
+  classification then happens **locally at the operator** (AI model on
+  their device, without passing the image on to third parties); no
+  automatic decision about a report is derived from it. For review,
+  the image is stored in a private space on the operator's own server
+  and sent to the moderation address by e-mail (section 6).
 - Reports are **pseudonymised**: the identity of the person reporting is
   never disclosed to the person reported (technically a SHA-256 hash,
   migration 069).
@@ -467,7 +469,7 @@ exclusively on your device and are never transferred to external servers.
 | Mailjet (optional, currently not configured) | E-mail address, confirmation and confirmation links | Dispatch of the transactional e-mails (registration confirmation, password reset), if Mailjet is configured; otherwise Brevo sends them | France (EU) |
 | Cloudflare | CAPTCHA token (Turnstile) | Bot protection | Global (EU PoP preferred) |
 | Infomaniak | CAPTCHA interstitial page, privacy policy | Hosting of the sign-in/CAPTCHA page and of the published privacy policy | Switzerland (CH) |
-| Hugging Face | When reporting an image: the **image content** (for automatic classification as decent or unobtrusive); when downloading an AI model file: no personal data | Automatic pre-assessment of reported images; otherwise exclusively the optional, user-initiated download of freely available AI model files (GGUF) | Global |
+| Hugging Face | When downloading an AI model file: no personal data | Host of freely available AI model files (GGUF) - exclusively user-initiated downloads (sanctuary) | Global |
 | STUN servers (nextcloud/Hetzner, miwifi/OVH, voipgate, voipstunt) | Your IP address | Determination of the public address for the direct connection attempt during video and voice calls; no content is transmitted via these servers | Germany, France, Netherlands (EU) |
 | Codeberg e.V. (planned from v0.12.0) | No personal data | Tracker-free hosting of the Flutter web artefacts (static files) | Berlin, Germany |
 | Liberapay (only if you use the donate button) | **None from the app.** The app merely opens a link in your browser. The payment itself runs entirely on the provider's website; the app receives neither a confirmation nor a donor ID and does not even know whether a donation was made | Voluntary donation to support the project | EU (Netherlands) |

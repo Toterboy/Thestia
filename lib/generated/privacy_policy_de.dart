@@ -655,7 +655,7 @@ const List<PrivacyBlock> kPrivacyPolicyDe = <PrivacyBlock>[
   ),
   PrivacyBlock(
     'li',
-    'Meldet ein Empfänger ein empfangenes Bild, wird dieses **lokal auf dem Gerät** per ONNX-Modell vorbewertet. Der Meldende sieht das Ergebnis und entscheidet: Nur nach expliziter Bestätigung wird das betroffene Bild an die Administration zur manuellen Prüfung übertragen. Der Bildinhalt wird dabei zur automatischen Einordnung an einen **externen KI-Dienst** (Abschnitt 6) weitergegeben; eine automatische Entscheidung über eine Meldung wird daraus nicht getroffen.',
+    'Meldet ein Empfänger ein empfangenes Bild, wird dieses **lokal auf dem Gerät** per ONNX-Modell vorbewertet. Der Meldende sieht das Ergebnis und entscheidet: Nur nach expliziter Bestätigung wird das betroffene Bild an die Administration zur manuellen Prüfung übertragen. Die Einordnung erfolgt dann **beim Betreiber lokal** (KI-Modell auf dessen Gerät, ohne Weitergabe des Bildes an Dritte); eine automatische Entscheidung über eine Meldung wird nicht getroffen. Zur Sichtung wird das Bild in einem privaten Speicher des eigenen Servers abgelegt und der Moderations-Adresse per E-Mail zugesandt (Abschnitt 6).',
   ),
   PrivacyBlock(
     'li',
@@ -766,8 +766,8 @@ const List<PrivacyBlock> kPrivacyPolicyDe = <PrivacyBlock>[
     '',
     cells: <String>[
       'Hugging Face',
-      'Beim Melden eines Bildes: der **Bildinhalt** (zur automatischen Einordnung als anständig oder unauffällig); beim Download einer KI-Modelldatei: keine personenbezogenen Daten',
-      'Automatische Vorauswertung gemeldeter Bilder; ansonsten ausschließlich der optionale, nutzerinitiiierte Download frei verfügbarer KI-Modelldateien (GGUF)',
+      'Beim Download einer KI-Modelldatei: keine personenbezogenen Daten',
+      'Host der frei verügbaren KI-Modelldateien (GGUF) - ausschließlich nutzerinitiierte Downloads (Sanctuary)',
       'Global',
     ],
   ),

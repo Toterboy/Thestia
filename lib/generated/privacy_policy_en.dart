@@ -655,7 +655,7 @@ const List<PrivacyBlock> kPrivacyPolicyEn = <PrivacyBlock>[
   ),
   PrivacyBlock(
     'li',
-    'If a recipient reports a received image, it is pre-assessed **locally on the device** using an ONNX model. The person reporting sees the result and decides: only after explicit confirmation is the image concerned transmitted to the administration for manual review. The image content is passed on to an **external AI service** (section 6) for automatic classification; no automatic decision about a report is derived from it.',
+    'If a recipient reports a received image, it is pre-assessed **locally on the device** using an ONNX model. The person reporting sees the result and decides: only after explicit confirmation is the image concerned transmitted to the administration for manual review. The classification then happens **locally at the operator** (AI model on their device, without passing the image on to third parties); no automatic decision about a report is derived from it. For review, the image is stored in a private space on the operator\'s own server and sent to the moderation address by e-mail (section 6).',
   ),
   PrivacyBlock(
     'li',
@@ -766,8 +766,8 @@ const List<PrivacyBlock> kPrivacyPolicyEn = <PrivacyBlock>[
     '',
     cells: <String>[
       'Hugging Face',
-      'When reporting an image: the **image content** (for automatic classification as decent or unobtrusive); when downloading an AI model file: no personal data',
-      'Automatic pre-assessment of reported images; otherwise exclusively the optional, user-initiated download of freely available AI model files (GGUF)',
+      'When downloading an AI model file: no personal data',
+      'Host of freely available AI model files (GGUF) - exclusively user-initiated downloads (sanctuary)',
       'Global',
     ],
   ),

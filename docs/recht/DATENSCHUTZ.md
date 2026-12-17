@@ -460,10 +460,12 @@ Gerät und werden zu keinem Zeitpunkt an externe Server übertragen.
   Gerät** per ONNX-Modell vorbewertet. Der Meldende sieht das Ergebnis
   und entscheidet: Nur nach expliziter Bestätigung wird das betroffene
   Bild an die
-  Administration zur manuellen Prüfung übertragen. Der Bildinhalt wird
-  dabei zur automatischen Einordnung an einen **externen KI-Dienst**
-  (Abschnitt 6) weitergegeben; eine automatische Entscheidung über eine
-  Meldung wird daraus nicht getroffen.
+  Administration zur manuellen Prüfung übertragen. Die Einordnung
+  erfolgt dann **beim Betreiber lokal** (KI-Modell auf dessen Gerät,
+  ohne Weitergabe des Bildes an Dritte); eine automatische Entscheidung
+  über eine Meldung wird nicht getroffen. Zur Sichtung wird das Bild in
+  einem privaten Speicher des eigenen Servers abgelegt und der
+  Moderations-Adresse per E-Mail zugesandt (Abschnitt 6).
 - Meldungen sind **pseudonymisiert**: Die Identität des Meldenden wird dem
   Gemeldeten niemals offengelegt (technisch SHA-256-Hash, Migration 069).
 - Berichte über unzureichende Modellqualität im Reflexions-Chat enthalten
@@ -483,7 +485,7 @@ Gerät und werden zu keinem Zeitpunkt an externe Server übertragen.
 | Mailjet (optional, derzeit nicht konfiguriert) | E-Mail-Adresse, Bestätigungs- und Bestätigungslinks | Versand der Transaktions-E-Mails (Registrierungsbestätigung, Passwort-Reset), falls Mailjet konfiguriert ist; andernfalls versendet Brevo | Frankreich (EU) |
 | Cloudflare | CAPTCHA-Token (Turnstile) | Bot-Schutz | Global (EU-PoP bevorzugt) |
 | Infomaniak | CAPTCHA-Zwischenseite, Datenschutzerklärung | Hosting der Anmelde-/CAPTCHA-Seite und der veröffentlichten Datenschutzerklärung | Schweiz (CH) |
-| Hugging Face | Beim Melden eines Bildes: der **Bildinhalt** (zur automatischen Einordnung als anständig oder unauffällig); beim Download einer KI-Modelldatei: keine personenbezogenen Daten | Automatische Vorauswertung gemeldeter Bilder; ansonsten ausschließlich der optionale, nutzerinitiiierte Download frei verfügbarer KI-Modelldateien (GGUF) | Global |
+| Hugging Face | Beim Download einer KI-Modelldatei: keine personenbezogenen Daten | Host der frei verügbaren KI-Modelldateien (GGUF) - ausschließlich nutzerinitiierte Downloads (Sanctuary) | Global |
 | STUN-Server (nextcloud/Hetzner, miwifi/OVH, voipgate, voipstunt) | Deine IP-Adresse | Ermittlung der öffentlichen Adresse für den Direktverbindungsversuch bei Video- und Sprachanrufen; über diese Server wird kein Inhalt übertragen | Deutschland, Frankreich, Niederlande (EU) |
 | Codeberg e.V. (geplant ab v0.12.0) | Keine personenbezogenen Daten | Trackerfreies Hosting der Flutter-Web-Artefakte (statische Dateien) | Berlin, Deutschland |
 | Liberapay (nur, wenn du den Spenden-Button benutzt) | **Aus der App: keine.** Die App öffnet lediglich einen Link in deinem Browser. Die Zahlung selbst läuft vollständig auf der Website des Anbieters; die App erhält weder eine Bestätigung noch eine Spender-Kennung und weiß nicht, ob gespendet wurde | Freiwillige Spende zur Unterstützung des Projekts | EU (Niederlande) |

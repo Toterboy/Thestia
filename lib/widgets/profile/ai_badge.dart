@@ -7,8 +7,11 @@ import 'package:thestia/l10n/app_strings.dart';
 ///
 /// - [AiBadge.local]: On-Device-KI (z. B. Altersschätzung, Bildprüfung
 ///   per gebündeltem ONNX-Modell) - keine Daten verlassen das Gerät.
-/// - [AiBadge.cloud]: Cloud-KI über Drittanbieter (z. B. HuggingFace) -
-///   Daten werden zur Prüfung an einen externen Dienst gesendet.
+/// - [AiBadge.cloud]: Cloud-KI über Drittanbieter - Daten wurden zur
+///   Prüfung an einen externen Dienst gesendet. NUR noch für ALT-
+///   Einträge: seit 17.12.2026 laufen Bildprüfungen lokal (On-Device
+///   bzw. beim Betreiber im Admin-Screen), einen Cloud-Scan gibt es
+///   nicht mehr.
 class AiBadge extends StatelessWidget {
   /// Kompakter Standard-Badge (lokale KI) mit explizitem Sprachcode -
   /// verwendet in Dialog-Titeln (z. B. NSFW-Befund, lokale Prüfung).

@@ -27,7 +27,9 @@ fastlane/metadata/android/
    quadratischer Zuschnitt ohne Hintergrund-Kreis (512 px).
 3. Anti-Feature-Deklaration im fdroiddata-Metadaten-YAML bei der
    Einreichung angeben:
-   - `NonFreeNet` (optional nutzbare Hugging-Face-/Brevo-Dienste)
+    - `NonFreeNet` (optional: nutzerinitiierte Modell-Downloads von
+      Hugging Face, Mail-Versand über Brevo - Bildprüfungen laufen seit
+      17.12.2026 lokal, es gibt keine Cloud-Scan-Dienste mehr)
    - Hinweis: FCM nur in der `play`-Variante; `fdroid` ist frei davon.
 4. VersionCode in changelogs/ anheben, wenn die App-Version steigt
    (`pubspec.yaml`: 0.5.0+1 → Datei `1.txt`).
