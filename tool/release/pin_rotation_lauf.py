@@ -179,6 +179,8 @@ def _datenbankZugang() -> tuple[str, str]:
         except (ValueError, KeyError):
             # Kein lesbares JWT - die Server-Antwort wird es zeigen.
             pass
+    if key.startswith('sb_secret_'):
+        print('Schluesselform erkannt: sb_secret_ (Service-Schluessel) - ok.')
     return url, key
 
 
