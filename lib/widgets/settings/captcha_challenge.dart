@@ -208,11 +208,17 @@ class _CaptchaChallengeDialogState extends State<_CaptchaChallengeDialog> {
       child: AlertDialog(
         title: Text(L10n.t(context, 'auth.captcha')),
         content: SizedBox(
-          // Cloudflare-Turnstile (managed) ist ~300x65; die interaktive
-          // Challenge braucht etwas mehr Platz. Kompakt starten, WebView
-          // skaliert den Inhalt auf die Breite.
-          width: 300,
-          height: 200,
+          // NUTZERWUNSCH (17.12.2026): "das Fenster ist nicht auf die
+          // Seite angepasst" - die festen 300x200 waren für die
+          // interaktive Turnstile-Challenge zu klein (sie wurde
+          // abgeschnitten) und auf breiten Geräten unnötig gedrängt.
+          // Jetzt fensterfüllend mit Höhe nach Bildschirm, gedeckelt
+          // auf brauchbare Grenzen.
+          width: double.maxFinite,
+          height: (MediaQuery.sizeOf(context).height * 0.55).clamp(
+            260.0,
+            420.0,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [

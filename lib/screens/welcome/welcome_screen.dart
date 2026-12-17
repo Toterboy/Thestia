@@ -116,7 +116,17 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                     // besser aussieht UND im Store schärfer ist (die
                     // Quelle ist 941x941 px, es wird also nicht
                     // hochskaliert).
-                    const AppLogo(size: 170),
+                    //
+                    // NUTZERWUNSCH (17.12.2026): 170 war "zu groß" - die
+                    // feste Größe weicht einer BREITENABHÄNGIGEN: je
+                    // Gerät passend (kleine Telephones bekommen weniger,
+                    // große gedeckelt), für den Store-Screenshot bei
+                    // 360 dp weiterhin groß genug für die Wortmarke.
+                    AppLogo(
+                      size: (MediaQuery.sizeOf(context).width * 0.36)
+                          .clamp(100.0, 140.0)
+                          .toDouble(),
+                    ),
                     const SizedBox(height: 32),
                     Text(
                       page.title,
