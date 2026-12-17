@@ -1,146 +1,60 @@
-# Netlify-Weiterleitungen fuer thestia.de (Publish-Verzeichnis).
+# Netlify-Weiterleitungen für thestia.de (Publish-Verzeichnis).
 #
-# AWUFMERUNG: Diese Datei und die [[redirects]]-Bloecke in netlify.toml
-# werden von Netlify ZUSAMMEN verarbeitet: erst _redirects, dann
+# ACHTUNG: Diese Datei und die [[redirects]]-Blöcke in netlify.toml
+# werden von Netlify zusammen verarbeitet: erst _redirects, dann
 # netlify.toml, von oben nach unten, erster Treffer gewinnt. Die beiden
-# Quellen duerfen sich also nicht dieselbe Adresse nennen - sonst
-# schattiert die _redirects-Regel die TOML-Regel lautlos.
+# Quellen dürfen also nicht dieselbe Adresse nennen - sonst schattiert
+# die _redirects-Regel die TOML-Regel lautlos.
 #
-# BEFUND 04.11.2026: Die .well-known-Pfade und der robots-Host-Rewrite
-# stehen jetzt AUCH hier - nicht nur in netlify.toml.
-#
-# Grund: ob netlify.toml bei einem Drag-&-Drop-Upload ausgewertet wird,
-# laesst sich aus dem Repo nicht belegen. Im Live-Stand vom 04.11.2026
-# war robots.txt auf BEIDEN Hosts die gesperrte Fassung und sitemap.xml
-# gab es gar nicht - die Spiegelung ist also nicht Schaden, sondern
-# Schadensbegrenzung.
-#
-# Das Schattungsrisiko aus dem Absatz darüber gilt nur, wenn ZWEI
-# Regeln dieselbe Adresse auf UNTERSCHIEDLICHE Ziele zeigen. Beide
-# zeigen hier auf dasselbe Ziel - der erste Treffer gewinnt, und das
-# Ergebnis ist in beiden Faellen identisch.
-#
-# Zusaetzlich: die interne Betriebsnotiz ASSETLINKS_ROOTDOMAIN.md ist
-# aus dem Publish-Ordner verschwunden (sie nennt die Stellen, an denen
-# ein Angreifer nachsehen wuerde). Der Redirect unten faengt die
-# bereits veroeffentlichte Datei ab.
-#
-# Warum ueberhaupt eine Regel: Netlify liefert datenschutz.html unter
+# Warum überhaupt eine Regel: Netlify liefert datenschutz.html unter
 # /datenschutz.html aus. Ohne Regel gibt es unter /datenschutz einen
 # 404 - und genau /datenschutz wird als Privacy-Policy-URL im Play
 # Console eingetragen.
 #
 # Es ist eine Rewriteregel (status 200), kein Redirect: die Adresse
 # existiert danach wirklich, ohne dass der Browser folgt und ohne dass
-# die .html im Link steht. Die Regel ist absichtlich explizit, obwohl
-# Netlify "Pretty URLs" schon per Default beherrscht - dann haengt die
-# Adresse an einer Dashboard-Einstellung, die jemand aus schalten kann.
+# die .html im Link steht.
 
-# www.thestia.de zeigt auf thestia.de (23.11.2026).
-#
-# DER GRUND: Beide Adressen sind beim Registrar eingetragen und der
-# Hoster liefert beide aus. Zwei Adressen fuer denselben Inhalt sind
-# schlecht fuer die Suche (die Suchmaschine sieht zwei Seiten und
-# weiss nicht, welche die echte ist) - die kanonische Adresse steht in
-# den Seiten selbst (canonical: https://thestia.de/) und in der
-# Sitemap. Deshalb wird www mit einem 301 auf die Haupt-Domain
-# umgeleitet: der Besucher landet auf der Adresse, die auch in den
-# App-Links steht.
-#
-# Das "!" ist hier noetig: Es heisst "die Regel gilt auch, wenn an der
-# Quelladresse eine Datei liegt". Ohne das "!" wuerde Netlify (und der
-# Apache) die Regel nur anwenden, wenn unter www.thestia.de keine Datei
-# liegt - und da liegen die gleichen Dateien wie unter thestia.de, waere
-# die Umleitung wirkungslos.
-#
-# Der Pfad wandert mit: /kinderschutz auf www wird /kinderschutz auf
-# thestia.de (nicht auf die Startseite).
+# www.thestia.de zeigt auf thestia.de (301, mit "!" - die Regel gilt
+# auch, wenn an der Quelladresse eine Datei liegt). Der Pfad wandert
+# mit: /kinderschutz auf www wird /kinderschutz auf thestia.de.
 https://www.thestia.de/*                 https://thestia.de/:splat          301!
 
 # /.well-known/-Pfade auf die Dateien im Root (Netlify Drop ignoriert
-# Ordner mit fuehrendem Punkt).
+# Ordner mit führendem Punkt).
 #
-# WICHTIG (08.11.2026, Hosterwechsel-Vorbereitung): Hier steht KEIN
-# Ausrufezeichen hinter dem Status. Das "!" ist Netlify-Syntax und
-# bedeutet "diese Regel auch anwenden, wenn an der Quelladresse eine
-# Datei liegt". Cloudflare Pages kennt nur die Form
-# "[Quelle] [Ziel] [Code]" mit einer ZAHL als Code - eine Regel mit "!"
-# wuerde dort ignoriert, und /.well-known/assetlinks.json gaebe 404.
-#
-# Das waere kein Schoenheitsfehler: Android laedt genau diese Datei, um
-# die App mit der Webseite zu verknuepfen (Digital Asset Links). Ohne
-# sie funktionieren die Passkeys auf Android nicht mehr.
-#
-# Fuer Netlify aendert sich NICHTS: dort gibt es keine Datei an der
-# Quelladresse (der Ordner .well-known existiert im Publish-Ordner
-# nicht) - das "!" war dort ohne Wirkung. Dasselbe gilt fuer die
-# 301-Regel unten. Beweis: alle Adressen ohne ".html" (Datenschutz,
-# Impressum, Kinderschutz ...) werden seit dem 03.11.2026 ueber genau
-# solche Regeln OHNE "!" ausgeliefert und sind live erreichbar.
+# Hier steht kein Ausrufezeichen hinter dem Status: die Datei wird für
+# die App-Link-Verifikation gebraucht und muss auf allen Hostern
+# erreichbar bleiben.
 /.well-known/assetlinks.json               /assetlinks.json               200
 
-# Die eigene robots.txt fuer den Auth-Host. Der Host-Rewrite wirkt NUR
-# auf diesen Host und kann keinen anderen Host freigeben.
-#
-# HIER ist das "!" noetig: /robots.txt gibt es im Publish-Ordner
-# (die oeffentliche Fassung). Ohne "!" wuerde Netlify diese Datei
-# ausliefern und der Auth-Host waere frei indexierbar - die
-# CAPTCHA-Seite waere wieder crawlbar.
-#
-# Cloudflare Pages kann KEINE domain-bezogenen Regeln ("Domain-level
-# redirects: nicht unterstuetzt", Doku vom 08.11.2026). Diese Regel
-# wird dort also ignoriert. Der Ersatz dafuer steht in _headers:
-# "X-Robots-Tag: noindex" fuer https://auth.thestia.de/* - das ist die
-# standardsmaessige Form, der Google und Bing folgen, und sie gilt fuer
-# thestia.de NICHT (die oeffentliche Seite bleibt indexierbar).
+# Die eigene robots.txt für den Auth-Host. Der Host-Rewrite wirkt nur
+# auf diesen Host; das "!" ist hier nötig, weil /robots.txt im
+# Publish-Ordner existiert.
 https://auth.thestia.de/robots.txt          /robots-auth.txt               200!
 
-# Die interne Betriebsnotiz gehoert nicht oeffentlich.
+# Interne Notiz - gehört nicht ins Publish-Verzeichnis.
 /ASSETLINKS_ROOTDOMAIN.md                  /threat-model.md               301
 
 /datenschutz    /datenschutz.html  200
 /datenschutz/   /datenschutz.html  200
 
-# Konto-Loesch-URL (Pflichtfeld im Play Console).
-#
-# Play verlangt eine oeffentlich erreichbare WEB-Seite, auf der ein
-# Konto geloescht werden kann. Eine eigene Website ist dafuer nicht
-# noetig - die Datei liegt einfach bei Netlify neben der
-# Datenschutz-Erklaerung.
-#
-# Es ist eine Rewriteregel (status 200), kein Redirect: die Adresse
-# existiert danach wirklich, ohne dass der Browser folgt und ohne
-# dass die .html im Link steht.
+# Konto-Lösch-URL (Pflichtfeld im Play Console: öffentlich erreichbare
+# Seite zur Kontolöschung). Rewrite (200), damit die .html nicht im
+# Link steht.
 /konto-loeschen    /konto-loeschen.html  200
 /konto-loeschen/   /konto-loeschen.html  200
 
-# Eltern-Bereich (v0.10.0).
-#
-# ZWEI Seiten, weil sie zwei ganz verschiedene Zwecke haben:
-#
-#   /eltern                 - die oeffentliche Seite fuer Eltern und
-#                             Jugendliche: was die Zustimmung ist, wie sie
-#                             ablaeuft, welche Daten dabei verarbeitet
-#                             werden und was das Recht des Kindes ist.
-#                             Hierher gehoert auch jeder, der im Store
-#                             oder im Web nachschauen will.
-#   /eltern/einstellungen   - der persoenliche Bereich des Elternteils.
-#                             Nur mit dem Link aus der E-Mail erreichbar
-#                             (der Token ist die Berechtigung).
-#
-# Rewrite (200), wie bei den anderen Seiten: die Adresse existiert danach
-# wirklich, ohne dass der Browser folgt.
+# Eltern-Bereich: /eltern ist die öffentliche Seite, /eltern/einstellungen
+# der persönliche Bereich des Elternteils (nur über den Link aus der
+# E-Mail erreichbar). Rewrite (200), wie bei den anderen Seiten.
 /eltern                 /eltern.html  200
 /eltern/                /eltern.html  200
 /eltern/einstellungen   /eltern-einstellungen.html  200
 /eltern/einstellungen/  /eltern-einstellungen.html  200
 
-# Die englischen Fassungen (NUTZERWUNSCH 03.11.2026: jede Seite auf
-# Deutsch und Englisch).
-#
-# Sie liegen unter /en/ und tragen dieselben Dateinamen wie die
-# deutschen Seiten. Rewrite (200), damit die Adresse ohne ".html"
-# funktioniert - so, wie es bei den deutschen Seiten auch ist.
+# Die englischen Fassungen unter /en/. Rewrite (200), damit die Adresse
+# ohne ".html" funktioniert.
 /en/    /en/index.html  200
 /en/impressum    /en/impressum.html  200
 /en/kinderschutz    /en/kinderschutz.html  200
@@ -152,11 +66,8 @@ https://auth.thestia.de/robots.txt          /robots-auth.txt               200!
 /en/eltern/einstellungen    /en/eltern-einstellungen.html  200
 /en/eltern/einstellungen/   /en/eltern-einstellungen.html  200
 
-# Die englischen Adressen MIT Schluss-Schraegstrich (BEFUND 23.11.2026):
-# Auf Netlify wurde das mit einem 301 auf die Form ohne Schraegstrich
-# beantwortet. Auf Apache gibt es ohne diese Regeln einen 404 - die
-# Live-Pruefung meldet das, und alte Lesezeichen/Suchtreffer zeigen
-# dann eine kaputte Seite.
+# Die englischen Adressen auch mit Schluss-Schrägstrich - ohne diese
+# Regeln gibt es auf manchen Hostern einen 404.
 /en/impressum/              /en/impressum.html  200
 /en/kinderschutz/           /en/kinderschutz.html  200
 /en/dating-sicherheit/      /en/dating-sicherheit.html  200
@@ -166,93 +77,53 @@ https://auth.thestia.de/robots.txt          /robots-auth.txt               200!
 /en/eltern/                 /en/eltern.html  200
 /en/eltern/einstellungen/   /en/eltern-einstellungen.html  200
 
-# Der Dateiname selbst als Adresse (ohne ".html"). Die echte Seite
-# heisst "/eltern/einstellungen" (mit Schraegstrich); die Variante mit
-# Bindestrich liegt nahe und wird von der Live-Pruefung aus dem
-# Dateinamen abgeleitet.
+# Der Dateiname selbst als Adresse (ohne ".html").
 /eltern-einstellungen   /eltern-einstellungen.html  200
 /eltern-einstellungen/  /eltern-einstellungen.html  200
 
-# DIE DATEI LIEGT IN KEINEM ORDNER (BEFUND 23.11.2026, Live): Die
-# englische Eltern-Einstellungen-Seite lag unter "en/eltern/" - neben
-# der Datei "en/eltern.html". Apache haengte an /en/eltern (der Adresse
-# aus der Sitemap!) deshalb einen Schraegstrich an und lieferte 403.
-# Ohne den Ordner greift die Rewrite-Regel auf en/eltern.html. Der
-# deutsche Teil liegt seit jeher flach (eltern-einstellungen.html) -
-# jetzt ist es auf beiden Seiten gleich.
+# Die Datei liegt flach im Ordner en/ - ein Unterordner würde auf dem
+# Server am Schrägstrich drehen.
 /en/eltern-einstellungen   /en/eltern-einstellungen.html  200
 /en/eltern-einstellungen/  /en/eltern-einstellungen.html  200
 /en/eltern/einstellungen.html   /en/eltern-einstellungen.html  200
 
-# Nutzungsbedingungen (DSA Art. 16: Bedingungen fuer die Vereinbarung
-# von Leistungen). Die Seite ist die Grundlage fuer die Meldestelle und
-# fuer das Impressum.
+# Nutzungsbedingungen (DSA Art. 16). Die Seite ist die Grundlage für
+# die Meldestelle und für das Impressum.
 /nutzungsbedingungen    /nutzungsbedingungen.html  200
 /nutzungsbedingungen/   /nutzungsbedingungen.html  200
 /en/nutzungsbedingungen    /en/nutzungsbedingungen.html  200
 /en/nutzungsbedingungen/   /en/nutzungsbedingungen.html  200
 
-# Daten-Loeschung (Play-Anforderung: web-basierte Loeschung von
-# Daten und des Kontos).
-#
-# Die Seite nennt die Schritte fuer die Loeschung in der App UND im
-# Browser, dazu die Art der geloeschten und der aufbewahrten Daten mit
-# ihren Aufbewahrungsdauern. Sie wird in der Data-Safety-Antwort des
+# Daten-Löschung (Play-Anforderung: web-basierte Löschung von Daten
+# und des Kontos). Die Seite wird in der Data-Safety-Antwort des
 # Play Console als URL eingetragen.
 /daten-loeschen    /daten-loeschen.html  200
 /daten-loeschen/   /daten-loeschen.html  200
 
-# Kinderschutz-Seite (Play Child Safety Standards).
-#
-# Play verlangt fuer Dating-, Social- und Random-Chat-Apps einen
-# oeffentlich erreichbaren Bereich mit Verbot von Kindesmissbrauch,
-# benannter Kontaktperson und beschriebenem Meldeweg - unabhaengig
-# davon, ob die App altersbeschaenkt ist.
-#
-# Wie die Konto-Loesch-URL: eine eigene Website ist nicht noetig, die
-# Datei liegt einfach bei Netlify neben der Datenschutz-Erklaerung.
+# Kinderschutz-Seite (Play Child Safety Standards: öffentlich
+# erreichbarer Bereich mit Meldeweg und Kontaktperson).
 /kinderschutz    /kinderschutz.html  200
 /kinderschutz/   /kinderschutz.html  200
 
-# Sicherheits-Aufklaerung "Sicher daten" (Dating-Sicherheit).
-#
-# Die App verweist fuer die ausfuehrliche Fassung auf diese Adresse.
-# Wie die anderen Seiten: Rewrite (200), damit die .html nicht im Link
-# steht und die Adresse dauerhaft existiert.
+# Sicherheits-Aufklärung "Sicher daten" (Dating-Sicherheit).
+# Rewrite (200), damit die .html nicht im Link steht.
 /dating-sicherheit    /dating-sicherheit.html  200
 /dating-sicherheit/   /dating-sicherheit.html  200
 
-# Impressum (Par. 5 DDG).
-#
-# Die Datenschutzerklaerung verweist auf /impressum - die Adresse muss
-# also tatsaechlich existieren, sonst laeuft der Verweis ins Leere.
-# Dieselbe Regel wie bei der Konto-Loesch-URL und der Kinderschutz-Seite.
-#
-# WICHTIG: Die Datei enthaelt noch Platzhalter (siehe Kommentar in
-# impressum.html). Sie erst hochladen, wenn sie ausgefuellt ist - sonst
-# steht ein unvollstaendiges Impressum oeffentlich.
-#
-# Die Privatadresse muss nicht die eigene sein: Impressumsdienst
-# (c/o-Adresse), Geschaeftsadresse oder eine tatsaechlich zustellbare
-# Anschrift einer dritten Person sind alles zulaessige Wege.
+# Impressum (Par. 5 DDG). Die Datenschutzerklärung verweist auf
+# /impressum - die Adresse muss also existieren.
 /impressum    /impressum.html  200
 /impressum/   /impressum.html  200
 
-# Bestaetigungsseite nach E-Mail-Verifikation (Edge Function /confirm).
-#
-# Die Funktion leitet nach erfolgreicher Verifikation auf diese Adresse
-# um. Sie zeigt in der Design-Sprache der anderen Seiten "E-Mail
-# bestaetigt" und schliesst das Fenster. Ohne diese Regel gibt es
-# unter /bestaetigt einen 404 - und die Erfolgsseite ist eine reine
-# Text-Zeile.
+# Bestätigungsseite nach der E-Mail-Verifikation. Ohne diese Regel
+# gäbe es unter /bestaetigt einen 404.
 /bestaetigt    /bestaetigt.html  200
 /bestaetigt/   /bestaetigt.html  200
 
-# Die englische Fassung der Bestaetigungsseite (NUTZERWUNSCH
-# 04.11.2026: jede Seite auf Deutsch und Englisch).
+# Die englische Fassung der Bestätigungsseite.
 /en/bestaetigt    /en/bestaetigt.html  200
 /en/bestaetigt/   /en/bestaetigt.html  200
 
-# Passwort-Reset-Fallback (C2): App-Link-Ziel der Recovery-Mails.
+# Passwort-Reset-Fallback: App-Link-Ziel der Recovery-Mails.
 /reset-password    /reset-password.html  200
 /en/reset-password    /en/reset-password.html  200

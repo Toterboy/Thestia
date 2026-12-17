@@ -6,13 +6,8 @@
   var params = new URLSearchParams(window.location.search);
   var token = params.get("token") || "";
 
-  // OWASP-Check (16.12.2026): der Mail-Token wird EINMAL gegen ein
-  // HttpOnly-Cookie getauscht (action "exchange"). Danach steht er
-  // nicht mehr in der URL (replaceState) und in keinem Link - genau
-  // das war der Hauptbefund des Checks (Token in der URL, Leak ueber
-  // History/Screenshots). Scheitert der Tausch (z.B. Cookies
-  // blockiert), laeuft alles wie bisher mit dem Token weiter: die
-  // Aktionen akzeptieren beides.
+  // Der Mail-Token wird einmal gegen ein HttpOnly-Cookie getauscht und
+  // danach aus der URL genommen.
   var sprachKnopf = document.querySelector(".sprach-knopf");
   var sprachGrund = sprachKnopf ? sprachKnopf.getAttribute("href") : "";
 
@@ -34,13 +29,12 @@
       body: JSON.stringify({ action: "exchange", token: token })
     }).then(function (r) {
       if (!r.ok) return;
-      // GETAUSCHT: der Token verschwindet aus der URL und aus den
-      // Links - das Cookie traegt die Berechtigung ab jetzt.
+      // Ab jetzt trägt das Cookie die Berechtigung.
       token = "";
       if (sprachKnopf) sprachKnopf.setAttribute("href", sprachGrund);
       window.history.replaceState(null, "", window.location.pathname);
     }).catch(function () {
-      // Ohne Tausch bleibt der Token wie bisher in Nutzung.
+      // Ohne Tausch bleibt der Token in Nutzung.
     });
   }
 
@@ -118,7 +112,7 @@
       return;
     }
 
-    // Bestehende Einstellungen uebernehmen
+    // Bestehende Einstellungen übernehmen
     document.getElementById("notify-enabled").value =
       data.notifyEnabled ? "true" : "false";
     document.getElementById("notify-frequency").value =

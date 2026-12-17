@@ -13,54 +13,12 @@
     <meta property="og:image" content="https://thestia.de/en/screenshots/01_willkommen.jpg">
     <meta name="twitter:card" content="summary_large_image">
   <!--
-    ZWEI ANSICHTEN, EIN HOST (28.10.2026).
-
-    Diese Datei wird an zwei Adressen ausgeliefert (seit dem Umzug
-    auf Infomaniak, 23.11.2026, sind es zwei getrennte Websites
-    mit demselben Inhalt - die Datei entscheidet weiterhin nach
-    dem Hostnamen):
-
-      * https://auth.thestia.de/  - der SICHERHEITSCHECK der App. Die
-        App oeffnet diese Adresse in einem WebView und erwartet hier
-        das Turnstile-Widget.
-
-      * https://thestia.de/       - die oeffentliche Seite der App
-        (Wurzel-Domain, z. B. fuer die App-Links/Passwort-Zuruecksetzen).
-
-    Vorher bekam BEIDE Adressen den Sicherheitscheck. Auf thestia.de
-    ergab das Turnstile den Fehler 110200 ("Domain not authorized") -
-    der Sitekey kennt nur auth.thestia.de. Die Seite sah damit kaputt
-    aus und stellte eine sinnlose Frage ("Muss hier ein Captcha sein?").
-
-    Die Aufteilung nach Hostname loest beides:
-      * auth.thestia.de bekommt den Sicherheitscheck (mit dunklem
-        Hintergrund, damit beim Oeffnen des WebViews kein heller
-        Fleck aufblitzt),
-      * jede andere Adresse bekommt eine ordentliche Landing-Seite im
-        Design der App.
-
-    Die Entscheidung faellt im HEAD, bevor irgendetwas gezeichnet wird
-    (documentElement.className) - sonst gabe es bei jedem Oeffnen des
-    WebViews einen kurzen Blitz in der falschen Farbe.
+    Zwei Ansichten in einer Datei: der Sicherheitscheck der App und die
+    öffentliche Seite. Die Auswahl fällt im HEAD (head-schalter.js),
+    bevor irgendetwas gezeichnet wird.
   -->
   <script src="/en/head-schalter.js"></script>
-  <!--
-    CSP fuer Turnstile (v0.10.0, korrigiert).
-
-    Die alte Fassung erlaubte NUR script-src, style-src, frame-src und
-    connect-src fuer challenges.cloudflare.com. Damit fehlten drei
-    Dinge, die Turnstile zum Arbeiten braucht:
-
-      * worker-src: faellt auf default-src 'self' zurueck, und damit
-        ist der Blob-Worker der Turnstile-Engine blockiert. api.js
-        scheitert bei der Initialisierung, WINDOW.TURNSTILE wird nie
-        gesetzt - die Seite meldet dann genau das:
-        "typeof turnstile === 'undefined'" (ERROR:SCRIPT_NOT_LOADED).
-      * img-src ohne Cloudflare: die Icons und Hintergrundbilder des
-        Widgets werden nicht geladen.
-      * connect-src ohne 'self': eigene Requests der Seite an ihre
-        eigene Herkunft sind blockiert.
-  -->
+  <!-- CSP für Turnstile: die Freigaben decken auch worker-src und img-src ab. -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; frame-src https://challenges.cloudflare.com; child-src https://challenges.cloudflare.com; connect-src 'self' https://challenges.cloudflare.com; img-src 'self' data: https://challenges.cloudflare.com; font-src 'self' https://challenges.cloudflare.com; worker-src 'self' blob:;">
   <title>Thestia – Encounters that see more than just a photo (English)</title>
 <link rel="icon" href="/favicon.ico" sizes="any">
@@ -77,7 +35,7 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    /* --- ANSICHT 1: Sicherheitscheck (nur auth.thestia.de) ------------ */
+    /* --- ANSICHT 1: Sicherheitscheck ------------------------------ */
     html.captcha-host body {
       display: flex;
       justify-content: center;
@@ -89,7 +47,7 @@
     #captcha-view { display: flex; flex-direction: column; align-items: center; }
     html.landing-host #captcha-view { display: none; }
 
-    /* --- ANSICHT 2: Landing-Seite (alle anderen Hostnamen) ----------- */
+    /* --- ANSICHT 2: Landing-Seite ------------------------------- */
     html.landing-host body { background: var(--bg, #f2f2f8); color: var(--fg, #1b1b21); }
     #landing-view { display: none; }
     html.landing-host #landing-view { display: block; }
@@ -162,7 +120,7 @@
   
     /* ---------------------------------------------------------------
 
-        /* ==== AUSBLICK (02.12.2026): die Web-App, Version 0.12 ========= */
+        /* ==== AUSBLICK: die Web-App ====================================== */
     .ausblick {
       max-width: 46rem; margin: 0 auto;
       padding: clamp(24px, 4vw, 36px) clamp(20px, 4vw, 32px) 0;
@@ -183,12 +141,8 @@
     .ausblick-titel {
       font-size: 1.1rem; font-weight: 650; letter-spacing: -0.01em;
       margin: 0 0 .35rem;
-      /* KEIN Trennstrich (02.12.2026, Betreiber: "Da ist auch ein
-       * Strich im Feld mit Bald auch im Browser"): die h2-Regel setzt
-       * über jede Zwischenüberschrift einen Strich - die Überschrift
-       * steht hier aber MITTLER in der eigenen Karte, der Strich
-       * säße als Zacken im Feld. Wie bei der Galerie-Überschrift:
-       * border-top none. */
+      /* Kein Trennstrich: die Überschrift steht mittig in der eigenen
+         Karte - der Strich säße als Zacken im Feld. */
       border-top: none;
       padding-top: 0;
     }
@@ -202,7 +156,7 @@
     }
     .ausblick-link:hover { text-decoration: underline; }
 
-    /* ==== LICHTBOX (02.12.2026): "Screenshots groß machen ..." ===== */
+    /* ==== LICHTBOX =============================================== */
     .bild-knopf {
       display: block; width: 100%; margin: 0; padding: 0;
       border: 0; background: none; cursor: zoom-in; font: inherit;
@@ -220,16 +174,9 @@
     }
     .lichtbox[open] { display: flex; }
     .lichtbox::backdrop { background: rgba(10, 8, 16, .88); }
-    /* Scroll-Sperre (04.12.2026, Betreiber: "zwei Scrollstreifen
-       rechts"): Während die Lichtbox offen ist, scrollt die Seite
-       dahinter nicht mehr - übrig bleibt EIN Streifen (der der
-       Lichtbox). Die Klasse setzt das JavaScript beim Öffnen. */
-    /* Scroll lock while the lightbox is open (see the German page).
-       06.12.2026: `scrollbar-gutter: stable` on the body keeps the
-       page scrollbar's space reserved even with `overflow: hidden`,
-       so the dialog (width: 100vw) became WIDER than the visible
-       area and its right edge - including the lightbox scrollbar -
-       was clipped by the body. */
+    /* Scroll-Sperre: während die Lichtbox offen ist, scrollt die Seite
+       dahinter nicht mehr. Die Klasse setzt das JavaScript beim Öffnen. */
+    /* Scroll lock while the lightbox is open (see the German page). */
     html.lichtbox-offen, html.lichtbox-offen body {
       overflow: hidden; scrollbar-gutter: auto;
     }
@@ -251,18 +198,8 @@
       background: var(--card); cursor: zoom-in;
     }
     .lichtbox-figur img.gezoomt {
-      /* 04.12.2026 (Befund): vorher `width: 190%` OHNE height -
-         die Breiten-/Höhen-Attribute des Bild-Tags hielten die Höhe fest,
-         das Bild wurde in die Breite gezogen. height: auto bleibt, damit
-         das Seitenverhältnis aus dem Bild kommt.
-         05.12.2026 (Betreiber: "zu wenig hochaufgeloest, bei der
-         Vergrößerung faellt auf"): Feste Breite von 1080 px statt
-         auto. Die Quelle ist 2160 px breit (dpr-6-Render) - bei
-         width: auto würde der Browser sie auf die natürliche
-         CSS-Breite (2160) auslegen und auf Retina/Browser-Zoom wieder
-         hochskalieren, also GENAU so weich wie vorher. 1080 px
-         Anzeige aus 2160 px Quelle = auf dpr 2 exakt 1:1 scharf, bei
-         Browser-Zoom 200% ebenso. */
+      /* height: auto hält das Seitenverhältnis; die feste Breite von
+         1080 px sorgt für scharfe Darstellung. */
       width: 1080px; height: auto; max-width: none; max-height: none;
       cursor: zoom-out;
     }
@@ -296,7 +233,7 @@
     .lichtbox-knopf.zurueck:hover,
     .lichtbox-knopf.vor:hover { transform: translateY(-50%) scale(1.07); }
 
-    /* ==== BALD (04.12.2026): die App steht in keinem Store ====== */
+    /* ==== BALD: die App ist in keinem Store ====================== */
     .held-knopf[aria-disabled="true"] {
       opacity: .75; cursor: default; pointer-events: none;
       text-decoration: none;
@@ -308,7 +245,7 @@
       vertical-align: middle;
     }
 
-    /* ==== ENTHÜLL-ANIMATION (02.12.2026) =========================== */
+    /* ==== ENTHÜLL-ANIMATION ===================================== */
     .js-anim .anim { opacity: 0; transform: translateY(16px); }
     .js-anim .anim.sichtbar {
       opacity: 1; transform: none;
@@ -316,32 +253,9 @@
     }
 
     /* Web-Design (tool/helpers/web_theme.py) */
-    /* ---------------------------------------------------------------
-       Eine Quelle für alle Seiten.
-
-       Die Farben kommen aus der App: Primär #E9457B, heller
-       Grund #F7F7FB, Karten weiß, dunkler Grund #121212, Karten
-       #1E1E1E. Die Linkfarbe ist eine dunklere Variante des Rosa
-       (#d62d6c), damit sie auf weiß den Kontrast-Anspruch von 4,5:1
-       erreicht.
-       --------------------------------------------------------------- */
+    /* Eine Quelle für alle Seiten. */
     /* --- Farben: zwei Paletten, vier Zustände --------------------- */
-    /*
-     * (1) Die Seite folgt der Systemeinstellung - ohne Zutun.
-     * (2) Der Schalter dreht um: hell -> dunkel, dunkel -> hell.
-     *
-     * Dazu braucht es vier Regeln, weil CSS den Systemzustand nicht
-     * "unsetten" kann - der Schalter ist ein 2-Zustands-Schalter:
-     *
-     *   System hell + Schalter aus  -> hell
-     *   System hell + Schalter an   -> dunkel
-     *   System dunkel + Schalter aus -> dunkel
-     *   System dunkel + Schalter an  -> hell
-     *
-     * Specificität: alle vier Selektoren haben (0,2,0) - `:root:has(...)`
-     * gewinnt gegen `:root` (0,1,0), und die beiden Media-Query-Varianten
-     * entscheiden sich über die Reihenfolge (die letzte gewinnt).
-     */
+    /* Vier Regeln für die Zustände: System hell/dunkel, Schalter aus/an. */
     :root {
       color-scheme: light;
       --bg: #f2f2f8;
@@ -421,20 +335,9 @@
     html {
       -webkit-text-size-adjust: 100%;
       /* --- Der Scrollstrich rechts ---------------------------------
-         BEFUND (14.11.2026, Betreiber): "Nutzungsbedingungen,
-         Datenschutzerklärung und Impressum sollen rechts diesen
-         Scrollstrich haben, woran man erkennen kann wie weit die Seite
-         noch geht und man soll damit auch scrollen können mit dem
-         Strich."
-
-         Drei Stöcke, die zusammenspielen:
-           * `overflow-y: scroll` - die Leiste ist IMMER da. Ohne das
-             blendet der Browser sie auf dem Telefon aus, bis man
-             scrollt; man sieht dann nicht, wie lang die Seite noch ist.
-           * `::-webkit-scrollbar` - macht die Leiste sichtbar und dick
-             genug, um sie mit dem Finger zu ziehen (Chrome, Safari).
-           * `scrollbar-width` / `scrollbar-color` - dasselbe für
-             Firefox, das keine ::-webkit-Regeln kennt.
+         Drei Stücke: `overflow-y: scroll` (die Leiste ist immer da),
+         `::-webkit-scrollbar` (sichtbar und ziehbar, Chrome/Safari) und
+         `scrollbar-width`/`scrollbar-color` (Firefox).
          `scrollbar-gutter: stable` hält den Platz frei, damit die
          Seite beim Scrollen nicht springt. */
       overflow-y: scroll;
@@ -471,11 +374,8 @@
       max-width: none;
       background: var(--bg);
       color: var(--fg);
-      /* Die Reihenfolge ist wichtig: `system-ui` zuerst nimmt die
-         System-Schrift (San Francisco, Segoe UI Variable, Roboto) -
-         das ist auf jedem Gerät die Schrift, für die die App gebaut
-         ist. Die konkreten Namen danach sind der Fallback für
-         ältere Systeme, `sans-serif` der letzte Notnagel. */
+      /* Die Reihenfolge ist wichtig: `system-ui` zuerst, die konkreten
+         Namen als Fallback, `sans-serif` als letzter Notnagel. */
       font-family: system-ui, -apple-system, "Segoe UI Variable Text",
                    "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans",
                    Arial, sans-serif;
@@ -519,13 +419,8 @@
     }
     .modus-knopf {
       margin-left: auto;
-      /* BEFUND 04.11.2026: Der Elternbereich hat eine seiten-eigene
-         Formular-Regel "label { margin: 1rem 0 .35rem; }". Sie trifft
-         auch diesen Knopf - er ist ja ein <label> für den
-         unsichtbaren Schalter. Dadurch saß er 5,6 px höher als der
-         Sprachknopf daneben. Die Kopfschaltflächen werden deshalb
-         hier vollständig definiert: kein margin, damit keine Seite
-         sie versehentlich verschieben kann. */
+      /* Die Kopfschaltflächen sind vollständig definiert - kein margin,
+         damit keine seiten-eigene Formular-Regel sie verschieben kann. */
       margin-top: 0;
       margin-bottom: 0;
       width: 42px;
@@ -556,9 +451,7 @@
     .modus-knopf svg { width: 20px; height: 20px; }
 
     /* Der Sprachknopf sitzt rechts neben dem Modus-Knopf. Er ist ein
-       LINK, kein Schalter: die zweite Sprache ist eine eigene Datei, und
-       ein Link lässt sich mit der Tastatur bedienen und im neuen Tab
-       öffnen. */
+       Link, kein Schalter. */
     .sprach-knopf {
       width: 42px;
       height: 42px;
@@ -594,11 +487,8 @@
       outline-offset: 3px;
     }
 
-    /* Das Symbol zeigt den ZIEL-Modus: Mond im hellen Modus (Klick
-       = dunkel), Sonne im dunklen Modus (Klick = hell).
-
-       Dieselbe Logik wie die Farben: das System entscheidet, was der
-       Knopf anzeigt - der Schalter dreht nur um. */
+    /* Das Symbol zeigt den ZIEL-Modus: Mond im hellen Modus, Sonne im
+       dunklen. Der Schalter dreht nur um. */
     .modus-knopf .icon-sonne { display: none; }
     /* System dunkel: Ziel ist hell -> Sonne zeigen. */
     @media (prefers-color-scheme: dark) {
@@ -712,10 +602,8 @@
       border-spacing: 0;
       width: 100%;
       margin: 0;
-      /* 0,88 rem statt 0,95: die große Tabelle der
-         Datenschutzerklärung brauchte 693 px, die Karte bietet 672 px.
-         Mit der kleineren Schrift passt sie in die Karte - sonst
-         schneidet der Kartenrand die letzte Spalte ab. */
+      /* 0,88 rem: bei der großen Tabelle schneidet sonst der Kartenrand
+         die letzte Spalte ab. */
       font-size: .88rem;
       background: var(--card);
       color: var(--card-fg);
@@ -782,28 +670,15 @@
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
       margin: 0;
     }
-    /*
-     * Die unterste der fünf Kacheln steht allein in ihrer Zeile
-     * (NUTZERWUNSCH 31.10.2026: "Unten bei den 5 Kacheln soll die
-     * untere mittig sein und nicht linksbündig").
-     *
-     * Bei fünf Kacheln und zwei Spalten bleibt eine Kachel übrig, die
-     * allein in der letzten Zeile steht - und die hing linksbündig.
-     * Das sah nach einem Fehler aus: als wäre die Zeile unvollständig.
-     *
-     * `grid-column: 1 / -1` lässt sie die ganze Zeile einnehmen,
-     * `justify-self: center` stellt sie mittig darin. Ihre Breite
-     * bleibt dabei die einer normalen Kachel (die Spaltenbreite) -
-     * sonst wäre sie plötzlich doppelt so breit wie ihre Schwestern.
-     */
+    /* Die letzte Kachel nimmt mit `grid-column: 1 / -1` die ganze Zeile
+       ein und steht mittig (`justify-self: center`). */
     .held-liste > .held-link:last-child:nth-child(odd) {
       grid-column: 1 / -1;
       justify-self: center;
       width: calc(50% - 6px);
     }
-    /* Bei einer Spalte (schmale Fenster) ist die Kachel allein und
-       darf die volle Breite nehmen - dort ist "mittig" nicht sinnvoll,
-       die Kachel füllt die Zeile ohnehin aus. */
+    /* Bei einer Spalte (schmale Fenster) füllt die Kachel die Zeile
+       ohnehin aus. */
     @media (max-width: 479px) {
       .held-liste > .held-link:last-child:nth-child(odd) {
         width: 100%;
@@ -827,15 +702,8 @@
     }
     .held-fuss a { color: var(--accent); }
 
-    /* --- Die Screenshot-Galerie (NUTZERWUNSCH 31.10.2026) ------------ */
-    /*
-     * "Auf thestia.de sollen auch die Screenshots angezeigt werden."
-     *
-     * Die Bilder liegen in passkey-assets/screenshots/ und werden von
-     * tool/web/make_web_screenshots.py verkleinert und hierher kopiert.
-     * Das Markup erzeugt dasselbe Skript - es kann also nicht
-     * auseinanderlaufen (Bild da, Bild fehlt).
-     */
+    /* --- Die Screenshot-Galerie ------------------------------------ */
+    /* Die Bilder liegen unter screenshots/. */
     .galerie {
       max-width: 46rem; margin: 0 auto;
       padding: clamp(6px, 1vw, 12px) clamp(20px, 4vw, 32px) 0;
@@ -843,42 +711,15 @@
     .galerie-titel {
       font-size: 1.22rem; line-height: 1.3; letter-spacing: -0.012em;
       font-weight: 650; margin: 0 0 .35rem;
-      /* KEIN Trennstrich (NUTZERWUNSCH 31.10.2026: "Bei thestia.de
-       * soll der Strich zwischen dem oberen Bereich mit den Buttons
-       * (Im Play Store etc.) und der Überschrift Ein Blick in die App
-       * weg").
-       *
-       * Die h2-Regel setzt einen Strich über jede Zwischenüberschrift
-       * - auf den Textseiten trennt er die Abschnitte voneinander, das
-       * ist richtig. Hier aber trennt er zwei Dinge, die zusammen
-       * gehören: die Karte mit den Buttons und die Galerie direkt
-       * darunter. Der Strich sah aus wie ein Rest der Karte. */
+      /* Kein Trennstrich: die Überschrift gehört zur Karte darüber. */
       border-top: none;
       padding-top: 0;
     }
     .galerie-text {
       color: var(--muted); font-size: .95rem; margin: 0 0 1rem;
     }
-    /*
-     * Das Raster ist ein FLEX-Container, kein Grid (NUTZERWUNSCH
-     * 31.10.2026: "Zudem sollen die unteren beiden Bilder zentriert
-     * werden").
-     *
-     * Bei acht Bildern und drei Spalten bleiben in der letzten Reihe
-     * zwei übrig - im Grid standen die linksbündig, als wären sie
-     * nicht dazugehörig. Mit Flex und `justify-content: center`
-     * richtet Flex jede Zeile einzeln aus: die letzte Reihe mit zwei
-     * Bildern steht damit automatisch mittig.
-     *
-     * Flex ist hier robuster als Grid: bei einer anderen Bildzahl
-     * (sieben, neun, zehn) stimmt die Zentrierung immer - im Grid
-     * müste man die Positionen hart codieren, und das passte dann
-     * nur bei genau acht Bildern.
-     *
-     * Die Breite ist fest (kein wachsen): `flex: 0 0 <breite>`
-     * verhindert, dass ein Bild in einer Reihe mit nur einem Bild
-     * allein auf die volle Breite aufgeht.
-     */
+    /* Flex statt Grid: so stehen die letzten Bilder einer Reihe mittig,
+       egal wie viele es sind. `flex: 0 0 <breite>` hält die Breite fest. */
     .galerie-raster {
       display: flex; flex-wrap: wrap; justify-content: center; gap: 14px;
     }
@@ -887,9 +728,7 @@
       flex: 0 0 calc(50% - 7px);
       max-width: calc(50% - 7px);
     }
-    /* Ab Tablet-Breite: drei Spalten statt zwei. Die Bilder sind dann
-       groß genug, dass man sie ohne Zooming lesen kann, und die
-       Bildunterschrift passt in zwei Zeilen. */
+    /* Ab Tablet-Breite: drei Spalten statt zwei. */
     @media (min-width: 640px) {
       .galerie-bild {
         flex: 0 0 calc(33.3333% - 9.3333px);
@@ -944,9 +783,8 @@
     }
     .sicherheit-neu:hover { border-color: var(--accent); color: var(--accent); }
 
-    /* Der WebView der App ist klein (300 x 200 dp). Dort wird alles
-       weggepackt, was nicht das Widget selbst ist - der Nutzer sieht
-       in der App nur den Sicherheitscheck, nicht die Seite drumherum. */
+    /* In der kleinen WebView-Ansicht der App wird alles weggepackt,
+       was nicht das Widget selbst ist. */
     @media (max-width: 420px), (max-height: 260px) {
       .kopf { display: none; }
       .sicherheit { padding: 8px; }
@@ -966,26 +804,17 @@
 </head>
 <body>
 
-  <!--
-    ANSICHT 1: Der Sicherheitscheck der App.
-    Nur auf auth.thestia.de sichtbar - die App oeffnet diese Adresse im
-    WebView und wartet auf das Token.
-  -->
+  <!-- ANSICHT 1: Der Sicherheitscheck der App. -->
   <div id="captcha-view">
     <!-- Öffentlicher Sitekey (kein Secret!). -->
     <div id="captcha-box" class="cf-turnstile"
          data-sitekey="0x4AAAAAAFDhMgIL_nrpUokM"></div>
 
-    <!-- Nur sichtbar bei Browser-/Debug-Tests ohne WebView-Channel.
-         Zeigt NIEMALS das Token - nur einen neutralen Text oder den
-         Fehlercode (siehe sendToApp). -->
+    <!-- Nur bei Browser-/Debug-Tests sichtbar. Zeigt NIEMALS das
+         Token - nur einen neutralen Text oder den Fehlercode. -->
     <div id="debug-output" style="display:none; margin-top:16px; color:#4ade80; font-family:monospace;"></div>
 
-    <!--
-      Sichtbarer Hinweis, wenn der Captcha-Block nicht startet. Ohne das
-      sieht der Nutzer nur eine schwarze Flaeche und weiss nicht, was
-      los ist. Der Text erscheint nur im Fehlerfall.
-    -->
+    <!-- Erscheint nur im Fehlerfall. -->
     <div id="captcha-error"
          style="display:none; margin-top:16px; max-width:320px; color:#f87171;
                 font-family:system-ui,sans-serif; font-size:14px; text-align:center;">
@@ -995,12 +824,7 @@
     </div>
   </div>
 
-  <!--
-    ANSICHT 2: Die oeffentliche Seite (Wurzel-Domain).
-
-    Sie ersetzt den Sicherheitscheck auf thestia.de. Inhalt: was die
-    App ist, wo man sie bekommt, und die Pflichtseiten.
-  -->
+  <!-- ANSICHT 2: Die öffentliche Seite. -->
   <div id="landing-view">
 <header class="kopf">
       <span class="marke"><img src="/logo.png" alt="Thestia-Logo" width="30" height="30"></span>
@@ -1030,10 +854,7 @@
         end-to-end encrypted, your location stays with you.
       </p>
       <div class="held-knopfe">
-        <!-- The app is not in either store yet (04.12.2026).
-             The links come back once it is:
-             https://play.google.com/store/apps/details?id=com.thestia.app
-             https://f-droid.org/packages/com.thestia.app/ -->
+        <!-- The app is in no store yet: "Soon" buttons without links. -->
         <span class="held-knopf primary bald" aria-disabled="true">In the Play Store <span class="bald-keks">Soon</span></span>
         <span class="held-knopf bald" aria-disabled="true">On F-Droid <span class="bald-keks">Soon</span></span>
         <a class="held-knopf" href="https://github.com/Toterboy/Thestia">Source code on GitHub</a>
@@ -1081,9 +902,7 @@
     </section>
     <!-- /GALERIE -->
 
-    <!-- LICHTBOX (02.12.2026): ein Klick auf eine Kachel zeigt den
-         Screenshot groß - mit Pfeilen, Tastatur (Pfeiltasten, ESC),
-         Zoom (Bild antippen) und dem Fokus zurück auf die Kachel. -->
+    <!-- LICHTBOX: ein Klick auf eine Kachel zeigt den Screenshot groß. -->
     <dialog class="lichtbox" id="lichtbox" aria-label="Screenshot in full size">
       <button type="button" class="lichtbox-knopf schliessen" id="lichtbox-zu"
               aria-label="Close full view" title="Close full view">
@@ -1105,7 +924,7 @@
       </button>
     </dialog>
 
-    <!-- AUSBLICK: die Web-App (Version 0.12) -->
+    <!-- AUSBLICK -->
     <section class="ausblick" aria-labelledby="ausblick-titel">
       <div class="ausblick-karte anim">
         <p class="ausblick-marke">In progress</p>

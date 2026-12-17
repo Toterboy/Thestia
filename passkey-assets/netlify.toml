@@ -1,43 +1,16 @@
-# Netlify: Internes 200-Rewrite der /.well-known/-URLs auf die Dateien im
-# Root. Grund: Netlify Drop ignoriert Ordner mit führendem Punkt (.well-known)
-# still beim Drag-&-Drop-Upload. Die echten Dateien liegen deshalb im Root;
-# Netlify bedient die /.well-known/...-Pfade damit intern mit 200 OK.
+# Netlify: Internes 200-Rewrite der /.well-known/-URLs auf die Dateien
+# im Root. Netlify Drop ignoriert Ordner mit führendem Punkt
+# (.well-known) beim Upload; die Dateien liegen deshalb im Root.
 [[redirects]]
   from = "/.well-known/assetlinks.json"
   to = "/assetlinks.json"
   status = 200
   force = true
 
-# (Der zweite Block, der hier urspruenglich stand, war leer: ihm fehlten
-# "from" und "to". Er gehörte zu einer Regel fuer
-# "/.well-known/apple-app-site-association" - die Datei gibt es im
-# Publish-Ordner nicht (die App ist Android-only), die Regel wurde in
-# Commit ebc6883 entfernt. Ein Block ohne "from" und "to" ist keine
-# gueltige Netlify-Regel - er wird jetzt nicht mehr mitgeschickt.
-# GEFUNDEN am 05.11.2026 durch tool/checks/check_web_pages.py und
-# tool/checks/check_publish_folder.py, Abschnitt "netlify.toml".)
-
-# EIGENE robots.txt fuer den Auth-Host (04.11.2026).
-#
-# auth.thestia.de und thestia.de sind EIN Netlify-Projekt (beide Domains
-# zeigen per CNAME darauf). Damit bekamen beide Hosts dieselbe
-# robots.txt - und das hatte zwei Fehler:
-#
-#  * Die Datei sperrte alles ("Disallow: /"), um Bot-Zugriffe auf die
-#    CAPTCHA-Seite fernzuhalten. Damit war auch thestia.de gesperrt:
-#    die oeffentliche Seite war nicht auffindbar, und in der
-#    Google-Suche stand als Beschreibung die Fehlermeldung des
-#    Sicherheitschecks.
-#  * Ohne Sperre waere die CAPTCHA-Seite wieder crawlbar - jeder
-#    Bot-Hit laesst den Turnstile-Script von Cloudflare nachladen und
-#    frisst Netlify-Credits.
-#
-# Der Host-Rewrite loest das: der Auth-Host bekommt /robots-auth.txt
-# (dort bleibt alles gesperrt), thestia.de die normale robots.txt aus
-# dem Publish-Ordner (dort ist die Seite indexierbar).
-#
-# REIHENFOLGE: Die .well-known-Regeln stehen weiter oben und greifen
-# zuerst - der Host-Rewrite darf die App-Link-Pruefung nicht stoeren.
+# Eigene robots.txt für den Auth-Host: der Host-Rewrite liefert dort
+# /robots-auth.txt (alles gesperrt), die öffentliche Seite bekommt die
+# normale robots.txt. Reihenfolge: die .well-known-Regeln stehen weiter
+# oben und greifen zuerst.
 [[redirects]]
   from = "https://auth.thestia.de/robots.txt"
   to = "/robots-auth.txt"

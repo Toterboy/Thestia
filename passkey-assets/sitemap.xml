@@ -1,14 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Sitemap der oeffentlichen Seite (04.11.2026).
-
-  Nur die oeffentlichen Seiten. Der Sicherheitscheck der App unter
-  auth.thestia.de gehoert NICHT hierher: er ist ein Arbeitsblatt fuer
-  die WebView der App, keine Seite fuer Menschen - und er ist per
-  robots.txt gesperrt.
-
-  Die englischen Seiten haben ihre eigenen Adressen (/en/...), damit
-  die Sprachversionen getrennt indexiert werden.
+  Sitemap der öffentlichen Seite. Nur die öffentlichen Seiten - der
+  Sicherheitscheck der App gehört nicht hierher. Die englischen Seiten
+  haben ihre eigenen Adressen (/en/...).
 -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
