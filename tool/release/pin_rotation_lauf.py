@@ -70,15 +70,25 @@ def _pinStand() -> dict:
     raise SystemExit("pin_rotation_lauf: keine JSON-Zeile vom Werkzeug.")
 
 
-def phase_entscheiden(jetzt: int, naechste: int | None, mismatch: bool) -> str:
-    """Reine Entscheidung: ruhe | vorab | rotation.
+def phase_entscheiden(
+    jetzt: int,
+    naechste: int | None,
+    mismatch: bool,
+    cleanupFaellig: bool = False,
+) -> str:
+    """Reine Entscheidung: cleanup | ruhe | vorab | rotation.
 
+    * cleanup: eine erfolgreiche Rotation liegt 24 h zurück -> die
+      Backup-Pins entfernen (genau EINMAL, gesteuert über den Merker,
+      den nur ein ERFOLGREICHES Einspielen setzt).
     * mismatch = der Live-Pin weicht ab -> Rotation, egal welches
       Datum (die App würde sonst ohne Kontakt stehen).
     * vorab: morgen öffnet sich das Rotationsfenster (genau ein
       Lauf meldet sich - ohne Zustand, jeden Tag aufs Neue berechnet).
     * sonst ruhe.
     """
+    if cleanupFaellig:
+        return "cleanup"
     if mismatch:
         return "rotation"
     if naechste is not None and 0 <= naechste - jetzt <= 86400:
@@ -150,6 +160,40 @@ def _appConfigSchreiben(werte: dict[str, str]) -> None:
             raise SystemExit(f"app_config-Upsert fehlgeschlagen: {antwort.status}")
 
 
+def _appConfigLoeschen(schluessel: str) -> None:
+    url = os.environ.get("SUPABASE_URL", "")
+    key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
+    if not url or not key:
+        raise SystemExit("SUPABASE_URL/SUPABASE_SERVICE_ROLE_KEY fehlen.")
+    anfrage = urllib.request.Request(
+        f"{url}/rest/v1/app_config?key=eq.{schluessel}",
+        headers={"apikey": key, "authorization": f"Bearer {key}"},
+        method="DELETE",
+    )
+    with urllib.request.urlopen(anfrage, timeout=30) as antwort:
+        if antwort.status >= 300:
+            raise SystemExit(f"Merker konnte nicht geloescht werden: {antwort.status}")
+
+
+#: Der Merker "Rotation ausgespielt - Backup-Pins stehen noch an".
+#: Wird NUR vom erfolgreichen Einspielen gesetzt (rollen) und vom
+#: Cleanup wieder geloescht. Steht in der app_config-Tabelle, ist aber
+#: KEINE Sicherheits-Konfiguration: die App liest nur ihre zwei
+#: bekannten Schluessel.
+MERKER = "security_config_cleanup"
+
+
+def _merkerLesen() -> dict | None:
+    wert = _appConfigLesen(MERKER)
+    if not wert:
+        return None
+    try:
+        daten = json.loads(wert)
+        return daten if isinstance(daten, dict) else None
+    except (ValueError, TypeError):
+        return None
+
+
 def haupt(argv: list[str]) -> int:
     if not argv or argv[0] == "--selbsttest":
         # Reine Entscheidungslogik prüfen (ohne Netz, ohne Werkzeuge).
@@ -159,6 +203,14 @@ def haupt(argv: list[str]) -> int:
         assert phase_entscheiden(tag, tag + 86400, False) == "vorab"
         assert phase_entscheiden(tag, tag + 2 * 86400, False) == "ruhe"
         assert phase_entscheiden(tag, tag - 3600, False) == "ruhe"
+        # Der Cleanup geht VOR der Rotation: er betrifft nur die
+        # Backup-Pins einer schon ausgespielten Rotation.
+        assert (
+            phase_entscheiden(tag, None, True, cleanupFaellig=True) == "cleanup"
+        )
+        assert (
+            phase_entscheiden(tag, None, False, cleanupFaellig=True) == "cleanup"
+        )
         print("OK: die Phasen-Logik stimmt.")
         return 0
 
@@ -166,10 +218,16 @@ def haupt(argv: list[str]) -> int:
 
     if befehl == "phase":
         stand = _pinStand()
+        merker = _merkerLesen()
+        cleanup_faellig = False
+        if merker is not None:
+            seit = int(merker.get("seit", 0))
+            cleanup_faellig = __import__("time").time() >= seit + 86400
         phase = phase_entscheiden(
             stand.get("jetzt", 0) if "jetzt" in stand else int(__import__("time").time()),
             stand.get("naechsteRotation"),
             bool(stand.get("mismatch")),
+            cleanupFaellig=cleanup_faellig,
         )
         print(f"PHASE={phase}")
         return 0
@@ -235,15 +293,70 @@ def haupt(argv: list[str]) -> int:
             "security_config_sig": signatur,
         })
         version = json.loads(rohtext).get("version", "?")
+        # DER MERKER: gesetzt wird er NUR hier - nach ERFOLGREICHEM
+        # Einspielen. Scheitert das Einspielen, gibt es keinen Merker,
+        # und die Backup-Pins bleiben stehen (genau die Bedingung des
+        # Betreibers: nie ohne erfolgreiche Rotation aufräumen).
+        _appConfigSchreiben({
+            MERKER: json.dumps({
+                "version": version,
+                "seit": int(__import__("time").time()),
+            }),
+        })
         _mail(
             "Pin-Rotation ausgespielt",
             f"Die Sicherheits-Konfiguration (Version {version}) liegt in der "
             "app_config-Tabelle. Die Geräte holen sie sich beim nächsten "
             "App-Start (Popup + Neustart).\n\n"
-            "Nach rund 7 Tagen bitte das Backup-Pin entfernen (zweites "
-            "Sicherheits-Update, siehe docs/betrieb/PIN-ROTATION.md).",
+            "In rund 24 Stunden entfernt der Lauf automatisch die "
+            "Backup-Pins (das ist der Aufräum-Schritt dieser erfolgreichen "
+            "Rotation).",
         )
-        print("Ausgespielt und gemeldet.")
+        print("Ausgespielt, Merker gesetzt, gemeldet.")
+        return 0
+
+    if befehl == "cleanup":
+        # NUR erreichbar, wenn zuvor erfolgreich ausgespielt wurde
+        # (der Merker beweist es). Entfernt die Backup-Pins: pro Host
+        # bleibt der AKTIVE Pin (der erste), die Alt-Pins fallen weg.
+        merker = _merkerLesen()
+        if merker is None:
+            print("Kein Merker - nichts zu tun (keine Rotation offen).")
+            return 0
+        roher_alt = _appConfigLesen("security_config")
+        if not roher_alt:
+            raise SystemExit("security_config nicht lesbar - abbruch.")
+        daten = json.loads(roher_alt)
+        pins = daten.get("certPins", {})
+        bereinigt = 0
+        for host, eintrag in pins.items():
+            liste = eintrag.get("pins", [])
+            if isinstance(liste, list) and len(liste) > 1:
+                eintrag["pins"] = liste[:1]
+                bereinigt += 1
+        daten["version"] = int(daten.get("version", 0)) + 1
+        daten["brauchtNeustart"] = True
+        (ROOT / "payload.json").write_text(
+            json.dumps(daten, indent=2, ensure_ascii=False), encoding="utf-8"
+        )
+        _projektlauf(SIGNIER_TOOL + ["sign", "payload.json"])
+        _projektlauf(SIGNIER_TOOL + ["verify", "payload.json", "payload.json.sig"])
+        rohtext = (ROOT / "payload.json.raw").read_text(encoding="utf-8")
+        signatur = (ROOT / "payload.json.sig").read_text(encoding="utf-8").strip()
+        _appConfigSchreiben({
+            "security_config": rohtext,
+            "security_config_sig": signatur,
+        })
+        # Erst NACH erfolgreichem Einspielen verschwindet der Merker.
+        _appConfigLoeschen(MERKER)
+        _mail(
+            "Backup-Pins entfernt (Pin-Rotation abgeschlossen)",
+            f"Der Aufräum-Schritt ist gelaufen: bei {bereinigt} Host(s) sind "
+            "die alten Backup-Pins entfernt (neue Version "
+            f"{daten.get('version')}). Die Geräte holen das beim nächsten "
+            "App-Start. Der Rotations-Kreislauf ist damit komplett.",
+        )
+        print(f"Backup-Pins entfernt ({bereinigt} Host(s)), Merker geloescht.")
         return 0
 
     print(__doc__)
