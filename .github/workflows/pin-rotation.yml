@@ -49,7 +49,13 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
-          python3 tool/release/pin_rotation_lauf.py phase | tee phase.log
+          set -o pipefail
+          python3 tool/release/pin_rotation_lauf.py phase > phase.log 2>&1 || {
+            echo "--- Fehler des Laufs ---"
+            tail -25 phase.log | while IFS= read -r z; do echo "::error::$z"; done
+            exit 1
+          }
+          cat phase.log
           grep '^PHASE=' phase.log >> "$GITHUB_OUTPUT"
       - name: Vorab-Mail (einen Tag vorher)
         if: steps.phase.outputs.phase == 'vorab'

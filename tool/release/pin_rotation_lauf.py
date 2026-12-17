@@ -135,9 +135,10 @@ def _mail(betreff: str, text: str) -> None:
             raise SystemExit(f"Brevo-Fehler: {antwort.status}")
 
 
-def _appConfigLesen(schluessel: str) -> str | None:
-    url = os.environ.get("SUPABASE_URL", "")
-    key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
+def _datenbankZugang() -> tuple[str, str]:
+    """Liest und PRUEFT die Datenbank-Zugangsdaten (klare Fehler)."""
+    url = os.environ.get("SUPABASE_URL", "").strip()
+    key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "").strip()
     if not url or not key:
         raise SystemExit(
             "EINRICHTUNG OFFEN: die Repository-Secrets fehlen. "
@@ -145,6 +146,19 @@ def _appConfigLesen(schluessel: str) -> str | None:
             "SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (und BREVO_API_KEY "
             "fuer die Mails). Anleitung: docs/betrieb/PIN-ROTATION.md."
         )
+    if not url.startswith("https://"):
+        raise SystemExit(
+            f"SUPABASE_URL sieht falsch aus (muss mit https:// beginnen, "
+            "z. B. https://jftuigjbmmuvrckbchqo.supabase.co). Eingetragen: "
+            f"'{url[:30]}...'"
+        )
+    if url.endswith("/"):
+        url = url.rstrip("/")
+    return url, key
+
+
+def _appConfigLesen(schluessel: str) -> str | None:
+    url, key = _datenbankZugang()
     anfrage = urllib.request.Request(
         f"{url}/rest/v1/app_config?select=value&key=eq.{schluessel}",
         headers={"apikey": key, "authorization": f"Bearer {key}"},
@@ -164,15 +178,7 @@ def _appConfigLesen(schluessel: str) -> str | None:
 
 
 def _appConfigSchreiben(werte: dict[str, str]) -> None:
-    url = os.environ.get("SUPABASE_URL", "")
-    key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
-    if not url or not key:
-        raise SystemExit(
-            "EINRICHTUNG OFFEN: die Repository-Secrets fehlen. "
-            "Anlegen unter Settings -> Secrets and variables -> Actions: "
-            "SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (und BREVO_API_KEY "
-            "fuer die Mails). Anleitung: docs/betrieb/PIN-ROTATION.md."
-        )
+    url, key = _datenbankZugang()
     daten = json.dumps(
         [{"key": k, "value": v} for k, v in werte.items()]
     ).encode("utf-8")
@@ -193,15 +199,7 @@ def _appConfigSchreiben(werte: dict[str, str]) -> None:
 
 
 def _appConfigLoeschen(schluessel: str) -> None:
-    url = os.environ.get("SUPABASE_URL", "")
-    key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
-    if not url or not key:
-        raise SystemExit(
-            "EINRICHTUNG OFFEN: die Repository-Secrets fehlen. "
-            "Anlegen unter Settings -> Secrets and variables -> Actions: "
-            "SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (und BREVO_API_KEY "
-            "fuer die Mails). Anleitung: docs/betrieb/PIN-ROTATION.md."
-        )
+    url, key = _datenbankZugang()
     anfrage = urllib.request.Request(
         f"{url}/rest/v1/app_config?key=eq.{schluessel}",
         headers={"apikey": key, "authorization": f"Bearer {key}"},
