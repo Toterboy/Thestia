@@ -194,8 +194,14 @@ def _appConfigLesen(schluessel: str) -> str | None:
         with urllib.request.urlopen(anfrage, timeout=30) as antwort:
             zeilen = json.loads(antwort.read().decode("utf-8"))
     except urllib.error.HTTPError as fehler:
+        grund = ""
+        try:
+            grund = fehler.read().decode("utf-8", "replace")[:160]
+        except Exception:
+            pass
         raise SystemExit(
-            f"app_config konnte nicht gelesen werden: HTTP {fehler.code}. "
+            f"app_config konnte nicht gelesen werden: HTTP {fehler.code} "
+            f"- Server sagt: {grund}. "
             "Bei 401/403 ist das Secret falsch oder abgelaufen - bitte den "
             "Wert von SUPABASE_SERVICE_ROLE_KEY pruefen (der service_role- "
             "bzw. sb_secret_-Wert aus Project Settings -> API Keys; NICHT "
