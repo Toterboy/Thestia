@@ -52,7 +52,7 @@ jobs:
           set -o pipefail
           python3 tool/release/pin_rotation_lauf.py phase > phase.log 2>&1 || {
             echo "--- Fehler des Laufs ---"
-            tail -25 phase.log | while IFS= read -r z; do echo "::error::$z"; done
+            tail -6 phase.log | while IFS= read -r z; do echo "::error::$z"; done
             exit 1
           }
           cat phase.log
