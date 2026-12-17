@@ -154,8 +154,8 @@ def _datenbankZugang() -> tuple[str, str]:
         )
     if url.endswith("/"):
         url = url.rstrip("/")
-    # SCHLUESSEL-ROLLE PRUEFEN (17.12.2026): der haeufigste Fehler ist
-    # der anon-/publishable-Schluessel - der wird erkannt, hat aber
+    # SCHLÜSSEL-ROLLE PRÜFEN (17.12.2026): der häufigste Fehler ist
+    # der anon-/publishable-Schlüssel - der wird erkannt, hat aber
     # keine Rechte (HTTP 403). Das sagt hier jetzt direkt.
     if key.startswith("sb_publishable_"):
         raise SystemExit(
