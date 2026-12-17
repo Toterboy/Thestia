@@ -154,6 +154,31 @@ def _datenbankZugang() -> tuple[str, str]:
         )
     if url.endswith("/"):
         url = url.rstrip("/")
+    # SCHLUESSEL-ROLLE PRUEFEN (17.12.2026): der haeufigste Fehler ist
+    # der anon-/publishable-Schluessel - der wird erkannt, hat aber
+    # keine Rechte (HTTP 403). Das sagt hier jetzt direkt.
+    if key.startswith("sb_publishable_"):
+        raise SystemExit(
+            "Das ist der PUBLISHABLE-Schluessel (sb_publishable_...) - der "
+            "darf weniger und gibt HTTP 403. Bitte den Wert aus dem Reiter "
+            "'Secret keys' nehmen (sb_secret_...) bzw. bei Legacy die "
+            "'service_role'-Zeile (Project Settings -> API Keys)."
+        )
+    if key.startswith("eyJ") and key.count(".") >= 2:
+        try:
+            teile = key.split(".")
+            roh = teile[1] + "=" * (-len(teile[1]) % 4)
+            rolle = json.loads(base64.urlsafe_b64decode(roh)).get("role", "?")
+            if rolle != "service_role":
+                raise SystemExit(
+                    f"Der eingetragene JWT hat die Rolle '{rolle}' - das ist "
+                    "NICHT der service_role-Schluessel (der wuerde "
+                    "'service_role' enthalten). Bitte den richtigen Wert aus "
+                    "Project Settings -> API Keys kopieren."
+                )
+        except (ValueError, KeyError):
+            # Kein lesbares JWT - die Server-Antwort wird es zeigen.
+            pass
     return url, key
 
 
