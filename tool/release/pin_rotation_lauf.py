@@ -34,6 +34,7 @@ import json
 import os
 import subprocess
 import sys
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -50,10 +51,22 @@ SIGNIER_TOOL = ["dart", "run", "tool/scripts/security_config_tools.dart"]
 
 
 def _projektlauf(befehl: list[str]) -> str:
-    """Führt ein Werkzeug im Projekt aus und gibt die Ausgabe zurück."""
+    """Führt ein Werkzeug im Projekt aus und gibt die Ausgabe zurück.
+
+    ACHTUNG WINDOWS (17.12.2026): `dart` ist dort eine .bat-Datei, die
+    subprocess ohne shell-Auflösung nicht findet (WinError 2). Deshalb
+    wird der Aufruf plattformabhängig aufgelöst.
+    """
+    import shutil
+
+    aufloesung = shutil.which(befehl[0])
+    if aufloesung is None:
+        raise SystemExit(
+            f"Werkzeug '{befehl[0]}' nicht gefunden - liegt das SDK im Pfad?"
+        )
     ergebnis = subprocess.run(
-        befehl, cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
-        errors="replace",
+        [aufloesung] + befehl[1:], cwd=ROOT, capture_output=True, text=True,
+        encoding="utf-8", errors="replace",
     )
     sys.stdout.write(ergebnis.stdout)
     if ergebnis.stderr:
@@ -136,8 +149,17 @@ def _appConfigLesen(schluessel: str) -> str | None:
         f"{url}/rest/v1/app_config?select=value&key=eq.{schluessel}",
         headers={"apikey": key, "authorization": f"Bearer {key}"},
     )
-    with urllib.request.urlopen(anfrage, timeout=30) as antwort:
-        zeilen = json.loads(antwort.read().decode("utf-8"))
+    try:
+        with urllib.request.urlopen(anfrage, timeout=30) as antwort:
+            zeilen = json.loads(antwort.read().decode("utf-8"))
+    except urllib.error.HTTPError as fehler:
+        raise SystemExit(
+            f"app_config konnte nicht gelesen werden: HTTP {fehler.code}. "
+            "Bei 401/403 ist das Secret falsch oder abgelaufen - bitte den "
+            "Wert von SUPABASE_SERVICE_ROLE_KEY pruefen (der service_role- "
+            "bzw. sb_secret_-Wert aus Project Settings -> API Keys; NICHT "
+            "die 'JWT Keys'-Seite)."
+        )
     return zeilen[0]["value"] if zeilen else None
 
 
