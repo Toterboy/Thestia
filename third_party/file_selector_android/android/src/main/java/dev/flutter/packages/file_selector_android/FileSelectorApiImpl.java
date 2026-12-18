@@ -130,13 +130,30 @@ public class FileSelectorApiImpl implements FileSelectorApi {
                 final java.util.concurrent.ExecutorService diener =
                     java.util.concurrent.Executors.newSingleThreadExecutor();
                 diener.execute(() -> {
-                  final FileResponse file = toFileResponse(uri);
+                  // THESTIA-PATCH 2 (18.12.2026): Eine Ausnahme im
+                  // Hintergrund-Thread beendet auf Android den GANZEN
+                  // Prozess (unbehandelte Ausnahme = App-Kill - "die App
+                  // schliesst sich beim Modell-Import"). Deshalb wird hier
+                  // abgefangen und als Fehler zurueckgemeldet; die Ursache
+                  // (z. B. Speicher voll) steht im Text fuer die Diagnose.
+                  FileResponse datei = null;
+                  String grund = null;
+                  try {
+                    datei = toFileResponse(uri);
+                  } catch (Throwable ausnahme) {
+                    grund = String.valueOf(ausnahme);
+                  }
+                  final FileResponse ergebnis = datei;
+                  final String fehlergrund = grund;
                   new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
-                    if (file != null) {
-                      ResultUtilsKt.<FileResponse>completeWithValue(callback, file);
+                    if (ergebnis != null) {
+                      ResultUtilsKt.<FileResponse>completeWithValue(callback, ergebnis);
                     } else {
                       ResultUtilsKt.completeWithError(
-                          callback, new Exception("Failed to read file: " + uri));
+                          callback,
+                          new Exception(
+                              "Failed to read file: " + uri
+                                  + (fehlergrund != null ? " (" + fehlergrund + ")" : "")));
                     }
                   });
                 });
