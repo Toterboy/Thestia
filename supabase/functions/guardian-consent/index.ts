@@ -11,7 +11,7 @@
 //       speichert nur den Hash; der Klartext existiert nur in dieser
 //       Mail und im Speicher fuer den Versand.
 //
-// 2) OEFFENTLICH aus dem Eltern-Portal (passkey-assets/eltern.html):
+// 2) OEFFENTLICH aus dem Eltern-Portal (website/eltern.html):
 //    Kein JWT - der Token in der URL IST die Berechtigung. Er ist
 //    32 Byte Zufall, wird nur als SHA-256-Hash gespeichert und ist nach
 //    24 Stunden gueltig.

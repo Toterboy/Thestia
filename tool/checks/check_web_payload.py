@@ -56,7 +56,7 @@ def _projektwurzel() -> pathlib.Path:
 
 ROOT = _projektwurzel()
 
-ASSETS = ROOT / 'passkey-assets'
+ASSETS = ROOT / 'website'
 
 # Die Seiten, die öffentlich erreichbar sein müssen.
 SEITEN = ['datenschutz.html', 'impressum.html', 'kinderschutz.html',

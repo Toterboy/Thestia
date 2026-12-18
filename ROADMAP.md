@@ -352,7 +352,7 @@ Wünsche stehen noch aus.
   – der Plan für 0.11.0
 - [docs/technik/web-bridge.md](docs/technik/web-bridge.md) – der Plan für
   0.12.0
-- [passkey-assets/threat-model.md](passkey-assets/threat-model.md) – das
+- [website/threat-model.md](website/threat-model.md) – das
   öffentliche Threat-Model (auf der Website)
 - [docs/betrieb/WEBSITE-HOSTING.md](docs/betrieb/WEBSITE-HOSTING.md) – das
   Webhosting

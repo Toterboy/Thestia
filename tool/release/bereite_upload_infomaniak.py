@@ -6,7 +6,7 @@ ZUSAMMENSTELLEN der zwei Ordner (und das richtige robots.txt im
 Auth-Verzeichnis) soll nicht an einem falschen Dateinamen liegen.
 
 DAS MACHT DIESES SKRIPT:
-    1. Es kopiert den Publish-Ordner (passkey-assets) in zwei fertige
+    1. Es kopiert den Publish-Ordner (website) in zwei fertige
        Upload-Ordner:
            build/informaniak/thestia.de/
            build/informaniak/auth.thestia.de/
@@ -61,7 +61,7 @@ def _projektwurzel() -> pathlib.Path:
 ROOT = _projektwurzel()
 
 #: Der Publish-Ordner (die Website selbst).
-PUBLISH = ROOT / "passkey-assets"
+PUBLISH = ROOT / "website"
 
 #: Die Apache-Konfiguration.
 HTACCESS = ROOT / "webhosting" / ".htaccess"

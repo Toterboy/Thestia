@@ -42,7 +42,7 @@ ein Projekt dieser Größe wäre das eine leere Zusage.
 ## Angriffsbild
 
 Das dokumentierte Bedrohungsmodell liegt öffentlich im
-[Threat Model](passkey-assets/threat-model.md). Es benennt die
+[Threat Model](website/threat-model.md). Es benennt die
 Angriffsflächen, die Maßnahmen und – ausdrücklich – die Restrisiken.
 Fehlt dort eine Angriffsfläche, ist das ein wirksamer Hinweis und wird
 mit Priorität bearbeitet.

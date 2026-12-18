@@ -43,7 +43,7 @@ def _projektwurzel() -> pathlib.Path:
 
 ROOT = _projektwurzel()
 
-A = ROOT / 'passkey-assets'
+A = ROOT / 'website'
 
 DE = {
     'titel': 'Nutzungsbedingungen',

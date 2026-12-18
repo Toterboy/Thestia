@@ -15,7 +15,7 @@ werden deshalb jetzt ALLES:
 
   * die deutschen L10n-Strings (lib/l10n/strings/*.dart, Abschnitt 'de')
   * die deutsche Datenschutzerklärung (Quelle + generierte Datei)
-  * die deutschen Webseiten (passkey-assets/ ohne en/)
+  * die deutschen Webseiten (website/ ohne en/)
   * das README, das CHANGELOG und die ROADMAP
   * die deutschen Dokumente (docs/) und die Release-Dokumente (releases/)
   * die deutschen Store-Texte (fastlane/.../de-DE/)
@@ -1626,7 +1626,7 @@ ZIELE: list[tuple[str, str]] = [
     ("docs/recht/DATENSCHUTZ.md", "ganz"),
     ("README.md", "ganz"),
     # DIE WEBSEITEN: alle deutschen Seiten (ohne den Ordner "en").
-    ("passkey-assets", "html_ordner_de"),
+    ("website", "html_ordner_de"),
     # DIE STORE-TEXTE: alle Fassungen (nicht nur die letzten drei).
     ("fastlane/metadata/android/de-DE", "ganz_ordner_txt"),
     # DIE DOKUMENTE: der Betreiber liest sie - die Umlaute gehören

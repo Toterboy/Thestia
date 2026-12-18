@@ -6,7 +6,7 @@ bei Cloudflare Pages über "Upload assets". Beide nehmen einen Ordner
 ODER eine Zip-Datei entgegen.
 
 Der Zip ist bequemer (eine Datei statt eines Ordners), aber er hat
-eine Falle: Liegt im Zip ein ORDNER "passkey-assets/", dann ist das
+eine Falle: Liegt im Zip ein ORDNER "website/", dann ist das
 für den Hoster ein Unterordner - die Startseite landet unter
 /publish-assets/index.html statt unter "/", und die Website ist
 kaputt. Genau das ist beim ersten Hochladen schon einmal passiert
@@ -52,7 +52,7 @@ def _projektwurzel() -> pathlib.Path:
 
 ROOT = _projektwurzel()
 
-PUBLISH = ROOT / "passkey-assets"
+PUBLISH = ROOT / "website"
 OUT_DIR = ROOT / "releases"
 
 # Diese Dateien sind Konfiguration für einen bestimmten Hoster. Sie
@@ -68,7 +68,7 @@ def main() -> int:
     args = parser.parse_args()
 
     if not PUBLISH.is_dir():
-        print("FEHLER: passkey-assets/ existiert nicht.")
+        print("FEHLER: website/ existiert nicht.")
         return 1
 
     dateien = sorted(p for p in PUBLISH.rglob("*") if p.is_file())
@@ -88,7 +88,7 @@ def main() -> int:
     ziel.parent.mkdir(parents=True, exist_ok=True)
 
     # WICHTIG: arcname ist der Pfad RELATIV zum Publish-Ordner. Ohne
-    # das enthält die Zip einen Ordner "passkey-assets/" - und der
+    # das enthält die Zip einen Ordner "website/" - und der
     # Hoster würde die Seite unterhalb davon ablegen.
     with zipfile.ZipFile(ziel, "w", zipfile.ZIP_DEFLATED) as zf:
         for p in dateien:
@@ -109,7 +109,7 @@ def main() -> int:
     print()
     print("    Alle Dateien liegen im Wurzelverzeichnis des Zips -")
     print("    der Hoster legt die Seite also unter \"/\" ab, nicht unter")
-    print("    \"/passkey-assets/\".")
+    print("    \"/website/\".")
     print()
     print("    Hochladen:")
     print("      Cloudflare Pages -> Workers & Pages -> Create ->")

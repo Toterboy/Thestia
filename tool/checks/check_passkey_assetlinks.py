@@ -58,8 +58,8 @@ def _projektwurzel() -> pathlib.Path:
 
 ROOT = _projektwurzel()
 
-ASSETLINKS = ROOT / 'passkey-assets' / 'assetlinks.json'
-AASA = ROOT / 'passkey-assets' / 'apple-app-site-association'
+ASSETLINKS = ROOT / 'website' / 'assetlinks.json'
+AASA = ROOT / 'website' / 'apple-app-site-association'
 PROPS = ROOT / 'android' / 'key.properties'
 PUBLIC_URLS = [
     'https://auth.thestia.de/.well-known/assetlinks.json',

@@ -5,7 +5,7 @@ Prüft, dass die Web-Werkzeuge WIEDERHOLBAR sind: ein zweiter
 Durchlauf darf an den Seiten NICHTS ändern.
 
 ANLASS (01.11.2026): Der Betreiber musste den ganzen Ordner
-passkey-assets/ bei JEDER Änderung neu hochladen. Ursache war nicht
+website/ bei JEDER Änderung neu hochladen. Ursache war nicht
 der Netlify-Upload, sondern die Werkzeuge: apply_theme() war nicht
 idempotent.
 
@@ -76,7 +76,7 @@ from apply_web_theme import (  # noqa: E402
     sprachziel,
 )
 
-ASSETS = ROOT / 'passkey-assets'
+ASSETS = ROOT / 'website'
 
 FEHLER = []
 

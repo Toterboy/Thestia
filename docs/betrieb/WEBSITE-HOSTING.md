@@ -125,7 +125,7 @@ python tool/release/pack_publish.py
 
 Das Ergebnis liegt in `releases/publish-<zeit>.zip` (1,42 MB, 49
 Dateien). **Alle Dateien liegen im Wurzelverzeichnis des Zips** - das
-ist wichtig: mit einem Ordner `passkey-assets/` im Zip würde der
+ist wichtig: mit einem Ordner `website/` im Zip würde der
 Hoster die Seite unterhalb davon ablegen und die Website wäre
 kaputt.
 
@@ -208,7 +208,7 @@ python tool/scripts/update_assetlinks.py            # liest die Kette live, schr
 python tool/checks/check_passkey_assetlinks.py --live
 ```
 
-Der Ordner `passkey-assets` danach erneut hochladen.
+Der Ordner `website` danach erneut hochladen.
 
 ### 7. Endprüfung
 
@@ -295,7 +295,7 @@ werden**. Let's Encrypt ist bei jedem Hosting enthalten.
 Projekt**. `thestia.de` und `auth.thestia.de` zeigen beide auf
 `chic-tapioca-1e7c68.netlify.app` und liefern dieselben Dateien; die
 Seite entscheidet per Hostname, ob sie den Sicherheitscheck oder die
-Landing-Seite zeigt (`passkey-assets/index.html`).
+Landing-Seite zeigt (`website/index.html`).
 
 Bei Infomaniak kann der Betreiber die beiden **trennen** - das ist der
 Weg, den die Entscheidung vom 23.11.2026 geht. Zwei Varianten:
@@ -349,7 +349,7 @@ Zertifikat ist **anders** als das von Netlify - die Fingerabdrücke in
 
 ### 4. Hochladen
 
-Der Inhalt ist der Ordner `passkey-assets/` (49 Dateien, 2,04 MB) plus
+Der Inhalt ist der Ordner `website/` (49 Dateien, 2,04 MB) plus
 die `.htaccess` aus `webhosting/`.
 
 **DER WEG (23.11.2026, Betreiber):** Der Betreiber lädt selbst
@@ -516,7 +516,7 @@ Nach dem Schreiben den Publish-Ordner **noch einmal** hochladen (die
 * Der Publish-Ordner trägt weiterhin `netlify.toml`, `_headers` und
   `_redirects` (das Deploy-Skript nimmt sie beim Infomaniak-Upload
   bewusst NICHT mit). Der Upload nach Netlify bleibt damit ein
-  Drag & Drop des Ordners `passkey-assets/`.
+  Drag & Drop des Ordners `website/`.
 * **Zurückwechseln dauert eine Minute:** im DNS (Spaceship) die
   A-Records wieder auf `75.2.60.5` und `99.83.231.61` setzen und den
   CNAME `auth` wieder auf `chic-tapioca-1e7c68.netlify.app`. Fertig -

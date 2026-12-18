@@ -59,7 +59,7 @@ Entitlements-File + `/.well-known/apple-app-site-association` auf der Domain.
 
 ## `apple-app-site-association`: Vorlage ist noch nicht ausgefüllt
 
-`passkey-assets/apple-app-site-association` enthält aktuell
+`website/apple-app-site-association` enthält aktuell
 
 ```json
 { "webcredentials": { "apps": ["REPLACE_WITH_APPLE_TEAM_ID.com.thestia.app"] } }

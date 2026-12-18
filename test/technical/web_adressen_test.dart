@@ -79,7 +79,7 @@ void main() {
           'konto-loeschen.html',
         ];
         for (final seite
-            in Directory('passkey-assets')
+            in Directory('website')
                 .listSync(recursive: true)
                 .whereType<File>()
                 .where((f) => f.path.endsWith('.html'))) {
@@ -99,7 +99,7 @@ void main() {
     );
 
     test('das Merker-Skript setzt und speichert den Zustand', () {
-      final quelle = File('passkey-assets/modus-merken.js').readAsStringSync();
+      final quelle = File('website/modus-merken.js').readAsStringSync();
       expect(quelle.contains('localStorage'), isTrue);
       expect(quelle.contains('checked = '), isTrue);
       expect(quelle.contains('change'), isTrue);

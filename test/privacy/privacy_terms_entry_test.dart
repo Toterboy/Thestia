@@ -7,7 +7,7 @@ import 'package:thestia/screens/privacy/privacy_screen.dart';
 
 /// Die Nutzungsbedingungen in den Datenschutz-Einstellungen.
 ///
-/// Die Seiten gibt es seit dem 05.11.2026 (passkey-assets/
+/// Die Seiten gibt es seit dem 05.11.2026 (website/
 /// nutzungsbedingungen.html). In der App fehlte der Link darauf - und
 /// Google Play verlangt für jede App eine erreichbare Adresse der
 /// Nutzungsbedingungen.

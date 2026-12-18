@@ -14,7 +14,7 @@ docs/recht/DATENSCHUTZ.md, und zwei Ableitungen:
   Markdown-String: die App soll das Markdown nicht zur Laufzeit
   zerlegen, und der Bildschirm soll Absätze, Listen und Tabellen
   lesbar darstellen können.
-* ``passkey-assets/datenschutz.html`` - eine einzelne, statische
+* ``website/datenschutz.html`` - eine einzelne, statische
   HTML-Datei für den Store-Eintrag. Ohne JavaScript, ohne externe
   Requests, ohne Tracking: die Datei ist das gesamte Dokument.
 
@@ -31,7 +31,7 @@ Site:
    Verifikation gefährden.
 
 Ein eigenes ``index.html`` wird hier bewusst NICHT geschrieben:
-`passkey-assets/index.html` ist die bestehende Startseite und darf
+`website/index.html` ist die bestehende Startseite und darf
 nicht überschrieben werden.
 
 Beide Dateien werden erzeugt und nicht gepflegt. Änderungen gehören
@@ -88,7 +88,7 @@ SPRACHEN = [
         'dart': os.path.join(
             ROOT, 'lib', 'generated', 'privacy_policy_de.dart'),
         'html': os.path.join(
-            ROOT, 'passkey-assets', 'datenschutz.html'),
+            ROOT, 'website', 'datenschutz.html'),
         'klasse': 'kPrivacyPolicyDe',
         'blocks': os.path.join(
             ROOT, 'lib', 'generated', 'privacy_policy_blocks.dart'),
@@ -117,7 +117,7 @@ SPRACHEN = [
         'dart': os.path.join(
             ROOT, 'lib', 'generated', 'privacy_policy_en.dart'),
         'html': os.path.join(
-            ROOT, 'passkey-assets', 'en', 'datenschutz.html'),
+            ROOT, 'website', 'en', 'datenschutz.html'),
         'klasse': 'kPrivacyPolicyEn',
         'blocks': os.path.join(
             ROOT, 'lib', 'generated', 'privacy_policy_blocks.dart'),

@@ -18,7 +18,7 @@ import 'package:thestia/screens/privacy/legal_text_screen.dart';
 ///
 /// Wie bei den Nutzungsbedingungen (14.11.2026) steht der Text jetzt
 /// im Binary. Quelle ist die Webfassung
-/// (`passkey-assets/impressum.html`); `python tool/web/make_imprint_app.py`
+/// (`website/impressum.html`); `python tool/web/make_imprint_app.py`
 /// erzeugt daraus die beiden Sprachfassungen - App und Website können
 /// so nicht auseinanderlaufen.
 ///

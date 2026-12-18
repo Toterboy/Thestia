@@ -51,7 +51,7 @@ def _projektwurzel() -> pathlib.Path:
 
 ROOT = _projektwurzel()
 
-DATEI = ROOT / "passkey-assets" / "assetlinks.json"
+DATEI = ROOT / "website" / "assetlinks.json"
 HOSTS = ["thestia.de", "auth.thestia.de"]
 
 

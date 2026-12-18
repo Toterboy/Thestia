@@ -607,7 +607,7 @@ jobs:
   # faellt genau dann nicht mehr auf, wenn sie einmal wirklich wichtig
   # wird. Die Vorlage ist jetzt eine WARNUNG im Pruefer, kein Fehler -
   # damit ist dieser Job gruen, ohne dass etwas verloren geht.
-  passkey-assets:
+  website:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

@@ -23,7 +23,7 @@ ZWEI HOSTS, ZWEI VERZEICHNISSE (--getrennt):
     Bei Netlify sind `thestia.de` und `auth.thestia.de` EIN Projekt -
     beide Adressen liefern dieselben Dateien, und die Seite entscheidet
     per Hostname, ob sie den Sicherheitscheck oder die Landing-Seite
-    zeigt (`passkey-assets/index.html`).
+    zeigt (`website/index.html`).
     Bei Infomaniak kann der Betreiber die beiden Adressen trennen: zwei
     Websites, zwei Verzeichnisse, je ein Zertifikat. Der Inhalt ist
     derselbe (die App verlinkt die Rechtsseiten über
@@ -71,7 +71,7 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 #: Die öffentliche Adresse und der Auth-Host (beide stehen im DNS).
 #:
 #: DER GRUND FÜR DIE KONSTANTEN: Sie sind keine Geheimnisse, und sie
-#: stehen in `passkey-assets/_headers` und `_redirects` ohnehin. Der
+#: stehen in `website/_headers` und `_redirects` ohnehin. Der
 #: Upload muss sie kennen, um den Live-Stand zu prüfen - und die
 #: Zugangsdaten kommen trotzdem nur aus der Umgebung.
 OEFFENTLICHER_HOST = "thestia.de"
@@ -96,7 +96,7 @@ def _projektwurzel() -> pathlib.Path:
 ROOT = _projektwurzel()
 
 #: Der Ordner, der hochgeladen wird (er enthält index.html und Co.).
-PUBLISH = ROOT / "passkey-assets"
+PUBLISH = ROOT / "website"
 
 #: Die Apache-Konfiguration (wird getrennt hochgeladen - Punkt-Dateien
 #: nehmen manche SFTP-Clients nicht mit).

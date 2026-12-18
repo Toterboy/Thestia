@@ -159,7 +159,7 @@
                  öffnen, fremde Apps können sie nicht abfangen. Voraussetzung:
                  https://thestia.de/.well-known/assetlinks.json muss den
                  SHA-256 des Signatur-Zertifikats enthalten (siehe
-                 passkey-assets/ASSETLINKS_ROOTDOMAIN.md). Bleibt die Datei
+                 website/ASSETLINKS_ROOTDOMAIN.md). Bleibt die Datei
                  unbeantwortet, fällt Android still auf thestia:// zurück. -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW"/>

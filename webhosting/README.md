@@ -49,7 +49,7 @@ nie als Parameter (die landen sonst in der Shell-History).
 
 ### Mit SFTP (jeder SFTP-Client)
 
-Der Inhalt der Website ist der Ordner `passkey-assets/` (49 Dateien,
+Der Inhalt der Website ist der Ordner `website/` (49 Dateien,
 2,04 MB). Er kommt **in das Wurzelverzeichnis der Website** (dort, wo
 die `index.html` liegt) - zusammen mit der `.htaccess` aus diesem
 Ordner.
@@ -74,7 +74,7 @@ use command-line tools", Doku vom 08.11.2026). Damit:
 # Der Inhalt (ohne die Konfigurationsdateien, die Netlify liest)
 rsync -avz --delete `
   --exclude "_headers" --exclude "_redirects" --exclude "netlify.toml" `
-  passkey-assets/ <benutzer>@<server>:/home/www/<benutzer>/<website>/htdocs/
+  website/ <benutzer>@<server>:/home/www/<benutzer>/<website>/htdocs/
 
 # Die .htaccess danach (die Datei ist ein Punkt - manche Clients
 # schlucken Punkt-Dateien beim rsync deshalb gesondert)

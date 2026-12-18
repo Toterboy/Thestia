@@ -193,7 +193,7 @@ fastlane/*.json
 *.der
 *.csr
 *.asc
-passkey-assets/.netlify/
+website/.netlify/
 
 # Logcat-Ausgaben: enthalten User-IDs, Token und Chat-Metadaten. Der
 # Android-Debug-Pfad darf sie erzeugen, sie gehoeren aber nicht ins
@@ -203,26 +203,26 @@ android-log*.txt
 
 # Interne Betriebs- und Arbeitsdokumentation. Die Dokumente bleiben
 # lokal im Arbeitsverzeichnis, werden aber nicht mit veroeffentlicht.
-# Ausnahme: das Gefaehrdungsmodell liegt in passkey-assets/ und wird
+# Ausnahme: das Gefaehrdungsmodell liegt in website/ und wird
 # bewusst veroeffentlicht - die oeffentliche Datenschutzerklaerung
 # verweist darauf.
 #
 # Die Datenschutzerklaerung selbst ist die EINZIGE Datei aus docs/,
 # die im Repo liegt: Sie ist die Quelle der veroeffentlichten Fassung
-# (lib/generated/privacy_policy_de.dart und passkey-assets/
+# (lib/generated/privacy_policy_de.dart und website/
 # datenschutz.html) und muss mit ihr im Schritt bleiben - sonst laufen
 # die beiden Dateien auseinander. Alle anderen Dokumente (Notizen mit
 # Betreiber-Internas, ADMIN-UUID.md, Server-Anleitungen) bleiben
 # lokal.
 #
 # Die englische Fassung (03.11.2026) ist die zweite Quelle: sie
-# erzeugt privacy_policy_en.dart und passkey-assets/en/datenschutz.html
+# erzeugt privacy_policy_en.dart und website/en/datenschutz.html
 # und muss aus demselben Grund mit im Schritt bleiben.
 #
 # Dritte Ausnahme (08.11.2026): die Hosting-Anleitung. Sie gehoert
 # mit ins Repo, weil sie die Schritte des Hosterwechsels beschreibt
 # und dabei auf Dateien verweist, die es nur im Repository gibt
-# (passkey-assets/, tool/). Eine Anleitung, die nur auf der eigenen
+# (website/, tool/). Eine Anleitung, die nur auf der eigenen
 # Platte liegt, waere beim naechsten Rechner weg - und der
 # Hosterwechsel ist genau die Sorte Aufgabe, die in drei Monaten
 # wieder vorkommt.

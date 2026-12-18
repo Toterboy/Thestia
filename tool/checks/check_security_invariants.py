@@ -1273,22 +1273,22 @@ check('14 Tagen ungueltig' not in read(FN / 'guardian-consent' / 'index.ts'),
       'EDGE: In der Funktion steht keine 14-Tage-Frist mehr')
 
 # Die Website: der Elternbereich und das Portal sagen dasselbe.
-check(has('passkey-assets/eltern.html',
+check(has('website/eltern.html',
           'Der Link ist 24 Stunden g\u00fcltig',
           'w\u00f6chentlich'),
       'WEB: Der Elternbereich nennt 24 Stunden (und das kaputte '
       '"W\u00f6chentlich" ist repariert)')
-check(has('passkey-assets/en/eltern.html',
+check(has('website/en/eltern.html',
           'The link is valid for 24 hours'),
       'WEB: Die englische Fassung nennt 24 hours')
-check(has('passkey-assets/eltern-portal.js',
+check(has('website/eltern-portal.js',
           'Der Link ist 24 Stunden lang') and
-      has('passkey-assets/eltern-einstellungen.html',
+      has('website/eltern-einstellungen.html',
           '/eltern-portal.js'),
       'WEB: Das Elternportal meldet einen abgelaufenen Link nach 24 Stunden')
-check(has('passkey-assets/en/eltern-portal.js',
+check(has('website/en/eltern-portal.js',
           'The link is valid for 24 hours') and
-      has('passkey-assets/en/eltern-einstellungen.html',
+      has('website/en/eltern-einstellungen.html',
           '/eltern-portal.js'),
       'WEB: Das englische Elternportal meldet 24 hours')
 
@@ -1355,12 +1355,12 @@ check('justify-content: center;' in css_block(theme, '.sprach-knopf'),
 # Jede Seite hat eine englische Fassung und verlinkt auf sie. Das prüft
 # tool/checks/check_publish_folder.py (Abschnitt 9) - hier steht nur die
 # Grundlage: die Bestätigungsseite, die bis jetzt keine hatte.
-check(has('passkey-assets/en/bestaetigt.html',
+check(has('website/en/bestaetigt.html',
           '<html lang="en">',
           'E-Mail confirmed',
           'href="/bestaetigt"'),
       'WEB: Die Bestaetigungsseite hat eine englische Fassung')
-check(has('passkey-assets/bestaetigt.html',
+check(has('website/bestaetigt.html',
           'href="/en/bestaetigt"'),
       'WEB: Die Bestaetigungsseite verlinkt auf ihre englische Fassung')
 
@@ -1379,14 +1379,14 @@ def tabellen_ohne_huelle(rel: str) -> int:
     return tabellen - hüllen
 
 
-check(tabellen_ohne_huelle('passkey-assets/daten-loeschen.html') == 0,
+check(tabellen_ohne_huelle('website/daten-loeschen.html') == 0,
       'WEB: JEDE Tabelle bei "Daten loeschen" sitzt in der abgerundeten '
       'Huelle - das pinke Element bekommt runde Ecken')
-check(tabellen_ohne_huelle('passkey-assets/en/daten-loeschen.html') == 0,
+check(tabellen_ohne_huelle('website/en/daten-loeschen.html') == 0,
       'WEB: Die englische Fassung hat dieselbe abgerundete Huelle')
-check(tabellen_ohne_huelle('passkey-assets/eltern.html') == 0,
+check(tabellen_ohne_huelle('website/eltern.html') == 0,
       'WEB: Auch die Tabelle im Elternbereich sitzt in der Huelle')
-check(tabellen_ohne_huelle('passkey-assets/en/eltern.html') == 0,
+check(tabellen_ohne_huelle('website/en/eltern.html') == 0,
       'WEB: Auch die englische Elternseite hat die Huelle')
 
 # =====================================================================
@@ -1632,25 +1632,25 @@ check(has('lib/screens/privacy/privacy_screen.dart',
       'oeffnen)')
 
 for _terms, _alter, _freigabe in (
-        ('passkey-assets/nutzungsbedingungen.html',
+        ('website/nutzungsbedingungen.html',
          'Mindestalter', 'Freigabe'),
-        ('passkey-assets/en/nutzungsbedingungen.html',
+        ('website/en/nutzungsbedingungen.html',
          'Minimum age', 'consent')):
     check(has(_terms, '<h1>', _alter, _freigabe),
           'WEB: Die Nutzungsbedingungen (%s) nennen das Mindestalter und '
           'die Elternfreigabe (DSA Art. 16)' % _terms)
 
-check(has('passkey-assets/nutzungsbedingungen.html',
+check(has('website/nutzungsbedingungen.html',
           'Mindestalter', 'Freigabe', 'Moderation, Sperren und Begründung',
           'Deine Daten', 'widerrufbar'),
       'WEB: Die Nutzungsbedingungen regeln Mindestalter, Freigabe, '
       'Moderation (mit Begruendungspflicht) und die Daten')
 
-check(has('passkey-assets/en/nutzungsbedingungen.html',
+check(has('website/en/nutzungsbedingungen.html',
           'Minimum age', 'consent', 'Moderation', 'deleted'),
       'WEB: Die englischen Nutzungsbedingungen decken dasselbe ab')
 
-check(has('passkey-assets/nutzungsbedingungen.html',
+check(has('website/nutzungsbedingungen.html',
           'Widerspruch', 'moderation@thestia.de'),
       'WEB: Die Nutzungsbedingungen nennen den Widerspruchsweg gegen '
       'Moderationsentscheidungen (DSA Art. 17)')
@@ -1658,7 +1658,7 @@ check(has('passkey-assets/nutzungsbedingungen.html',
 # Die URL wird geprüft, nicht nur das Wort: sonst würde ein
 # gleichnamiges Wort genügen (und die Negativprobe wäre nicht
 # aussagekräftig).
-check(has('passkey-assets/kinderschutz.html',
+check(has('website/kinderschutz.html',
           'bundesnetzagentur.de', 'Rechtswidrige Inhalte melden'),
       'WEB: Die Meldestelle verlinkt den Meldeweg fuer rechtswidrige '
       'Inhalte (DSA Art. 18 - Bundesnetzagentur)')

@@ -154,7 +154,7 @@ enabled = true
 # --- Passkeys (WebAuthn) ---
 # Aktiviert Passkey-Login/Registrierung in Supabase Auth. Die nativen Apps
 # (Android/iOS) sind über assetlinks.json / apple-app-site-association mit
-# der RP-Domain auth.thestia.de verknüpft (siehe passkey-assets/).
+# der RP-Domain auth.thestia.de verknüpft (siehe website/).
 [auth.passkey]
 enabled = true
 

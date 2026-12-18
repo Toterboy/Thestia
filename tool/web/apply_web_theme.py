@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Wendet das gemeinsame Web-Design auf alle Seiten in passkey-assets/ an.
+"""Wendet das gemeinsame Web-Design auf alle Seiten in website/ an.
 
 NUTZERWUNSCH (27.10.2026): "Die Websites sollen einen Dark und Light Mode
 als kleinen Button zum Umschalten besitzen" und "Alle Websites sollen ein
@@ -49,7 +49,7 @@ sys.path.insert(0, str(ROOT / 'tool' / 'helpers'))
 from web_theme import (apply_theme, beschreibung,  # noqa: E402
                        strip_theme)
 
-ASSETS = ROOT / 'passkey-assets'
+ASSETS = ROOT / 'website'
 
 # index.html ist die Captcha-Seite der App. Sie wird NICHT umgestaltet:
 # sie muss zum App-Hintergrund passen, sonst blitzt beim Aufruf ein
@@ -113,7 +113,7 @@ SEITEN_URL = {
 def sprachziel(rel: str) -> tuple[str, str]:
     """(Adresse der anderen Fassung, Kürzel des Ziels) für eine Seite.
 
-    [rel] ist der Pfad relativ zu passkey-assets/ - z. B.
+    [rel] ist der Pfad relativ zu website/ - z. B.
     'impressum.html' oder 'en/impressum.html'.
 
     Für die englischen Seiten ist der Name die Datei OHNE den Ordner

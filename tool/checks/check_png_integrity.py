@@ -19,7 +19,7 @@ wird hier jede PNG-Datei im Arbeitsverzeichnis geprüft:
 DIE JPEGs DER LANDING-SEITE (04.11.2026)
 
 Genau der Schaden von oben, nur an einer anderen Stelle: Die acht
-Bilder unter `passkey-assets/screenshots/` waren keine JPEGs, sondern
+Bilder unter `website/screenshots/` waren keine JPEGs, sondern
 UTF-16-Text mit einem BOM - ein PowerShell-Text-Roundtrip hatte die
 Binärdatei zerlegt. Sie lagen so im Repository und damit auch auf
 dem Server: die Landing-Seite zeigte acht leere Kästen, und niemand

@@ -49,7 +49,7 @@ def _projektwurzel() -> pathlib.Path:
 
 ROOT = _projektwurzel()
 
-ASSETS = ROOT / "passkey-assets"
+ASSETS = ROOT / "website"
 
 
 class Seite(HTMLParser):

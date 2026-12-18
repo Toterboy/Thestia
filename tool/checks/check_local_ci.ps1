@@ -44,13 +44,13 @@
 .PARAMETER Nur
   Nur die angegebenen Gruppen ausfuehren, z. B. -Nur static-checks.
   Zulaessig: analyze-and-test, dependency-audit, static-checks,
-  passkey-assets. Ohne Angabe laufen alle vier.
+  website. Ohne Angabe laufen alle vier.
 
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File .\tool\check_local_ci.ps1 -Schnell
 
 .EXAMPLE
-  powershell -ExecutionPolicy Bypass -File .\tool\check_local_ci.ps1 -Nur static-checks,passkey-assets
+  powershell -ExecutionPolicy Bypass -File .\tool\check_local_ci.ps1 -Nur static-checks,website
 #>
 [CmdletBinding()]
 param(
@@ -333,10 +333,10 @@ if (Soll 'static-checks') {
 }
 
 # ---------------------------------------------------------------------
-# passkey-assets
+# website
 # ---------------------------------------------------------------------
-if (Soll 'passkey-assets') {
-    Gates 'passkey-assets' @(
+if (Soll 'website') {
+    Gates 'website' @(
         (G 'Passkey-Assets pruefen' @($py, 'tool/checks/check_passkey_assetlinks.py'))
         (G 'Web-Payload und Cache pruefen' @($py, 'tool/checks/check_web_payload.py'))
     )

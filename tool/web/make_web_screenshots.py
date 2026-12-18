@@ -7,7 +7,7 @@ von /release/testapk/screenshots/marketing/9x16-kacheln angezeigt werden."
 Das Original liegt in releases/ - und releases/ ist bewusst NICHT im
 Repository (dort liegen die Release-Artefakte). Die Webseite braucht die
 Bilder aber im Publish-Verzeichnis. Deshalb kopiert dieses Skript die
-Kacheln nach passkey-assets/screenshots/ - und zwar VERKLEINERT.
+Kacheln nach website/screenshots/ - und zwar VERKLEINERT.
 
 Warum verkleinert: tool/checks/check_web_payload.py legt eine Obergrenze von
 200 KB je Datei im Publish-Verzeichnis fest. Die Originale wiegen
@@ -70,10 +70,10 @@ ROOT = _projektwurzel()
 # der Mitte des Rasters wäre ein Fremdkörper.
 QUELLE = ROOT / 'releases' / 'testapk' / 'screenshots' / 'marketing' / \
     '9x16-kacheln'
-ZIEL = ROOT / 'passkey-assets' / 'screenshots'
+ZIEL = ROOT / 'website' / 'screenshots'
 
 # Die Startseite (index.html). Dort steht die Galerie.
-INDEX = ROOT / 'passkey-assets' / 'index.html'
+INDEX = ROOT / 'website' / 'index.html'
 
 # Marken um den erzeugten Abschnitt. Ohne sie gänge die Galerie
 # verloren, sobald die Seite von Hand angefasst wird - mit ihnen

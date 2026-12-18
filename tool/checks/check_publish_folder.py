@@ -48,7 +48,7 @@ def _projektwurzel() -> pathlib.Path:
     return pathlib.Path(__file__).resolve().parent.parent
 
 
-A = _projektwurzel() / "passkey-assets"
+A = _projektwurzel() / "website"
 fehler: list[str] = []
 hinweise: list[str] = []
 
@@ -59,7 +59,7 @@ def rel(p: pathlib.Path) -> str:
 
 def main() -> int:
     if not A.exists():
-        print("FEHLER: passkey-assets/ existiert nicht.")
+        print("FEHLER: website/ existiert nicht.")
         return 1
 
     alle = sorted(p for p in A.rglob("*") if p.is_file())
@@ -544,7 +544,7 @@ def main() -> int:
     def adresse(p: pathlib.Path) -> str:
         """Die öffentliche Adresse einer Seite (ohne .html).
 
-        [p] ist relativ zu passkey-assets/ - wie der Zwilling oben.
+        [p] ist relativ zu website/ - wie der Zwilling oben.
         """
         r = p.as_posix()
         # Die Adresse folgt den Rewrite-Regeln in _redirects, nicht dem

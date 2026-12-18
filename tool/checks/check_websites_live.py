@@ -59,7 +59,7 @@ def _projektwurzel() -> pathlib.Path:
 
 ROOT = _projektwurzel()
 
-PUBLISH = ROOT / "passkey-assets"
+PUBLISH = ROOT / "website"
 
 DOMAINS = ["https://thestia.de", "https://auth.thestia.de"]
 

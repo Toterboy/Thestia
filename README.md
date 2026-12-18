@@ -44,7 +44,7 @@ nicht vollständig funktional. Beiträge und Feedback sind willkommen.
 [Sicherheitslücken melden](SECURITY.md) · [Support](SUPPORT.md) ·
 [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md) ·
 [Datenschutzerklärung](docs/recht/DATENSCHUTZ.md) ·
-[Angriffsbild (Threat Model)](passkey-assets/threat-model.md)
+[Angriffsbild (Threat Model)](website/threat-model.md)
 
 ---
 
@@ -440,7 +440,7 @@ Details: [SUPPORT.md](SUPPORT.md).
 - **Passkey/WebAuthn**: Die GoTrue-Ursprungs-Liste muss den **SHA-256**-Hash der
   installierten APK enthalten (`android:apk-key-hash:…`, 43 Base64URL-Zeichen) –
   SHA-1-Fingerprints matchen nie. Das vollständige Angriffsbild steht im
-  [Threat Model](passkey-assets/threat-model.md).
+  [Threat Model](website/threat-model.md).
 
 ---
 
@@ -477,7 +477,7 @@ powershell -ExecutionPolicy Bypass -File .\tool\check_local_ci.ps1
 ```
 
 Das Skript spiegelt die Jobs aus [`.github/workflows/ci.yml`](.github/workflows/ci.yml)
-– `analyze-and-test`, `dependency-audit`, `static-checks`, `passkey-assets` –
+– `analyze-and-test`, `dependency-audit`, `static-checks`, `website` –
 und benutzt dabei **genau die Flags der CI**:
 
 | Gate | Aufruf | Unterschied zur CI |

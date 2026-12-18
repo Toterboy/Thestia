@@ -55,7 +55,7 @@ FORBIDDEN_CN = 'WispDating'
 # Ein fremder Keystore mit "CN=Thestia" wäre durch die CN-Prüfung
 # gegangen - erkannt wurde nur der alte CN. Der Fingerabdruck ist der
 # bindende Nachweis: er sagt, WELCHES Zertifikat signiert hat. Er ist
-# in passkey-assets/assetlinks.json hinterlegt (dort gegen den
+# in website/assetlinks.json hinterlegt (dort gegen den
 # Release-Keystore geprüft) - das ist dieselbe Quelle, die auch
 # Android für die App-Links benutzt.
 EXPECTED_SHA256 = ('8C:BE:F7:D0:8F:86:66:54:2E:1D:53:B9:B4:26:C5:46:AF:'

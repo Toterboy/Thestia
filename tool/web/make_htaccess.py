@@ -71,7 +71,7 @@ def _projektwurzel() -> pathlib.Path:
 
 ROOT = _projektwurzel()
 
-PUBLISH = ROOT / "passkey-assets"
+PUBLISH = ROOT / "website"
 ZIEL = ROOT / "webhosting" / ".htaccess"
 
 # Der Auth-Host: für ihn gilt die gesperrte robots.txt und er darf
@@ -83,8 +83,8 @@ AUTH_HOST = "auth.thestia.de"
 KOPF = """# ============================================================
 # THESTIA - Apache-Konfiguration
 #
-# ERZEUGT von tool/web/make_htaccess.py aus passkey-assets/_redirects
-# und passkey-assets/_headers. NICHT von Hand ändern - das nächste
+# ERZEUGT von tool/web/make_htaccess.py aus website/_redirects
+# und website/_headers. NICHT von Hand ändern - das nächste
 # Erzeugen überschreibt die Datei.
 #
 # Vor der Änderung an _redirects oder _headers:

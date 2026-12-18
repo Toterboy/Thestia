@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/live_test_support.dart';
 
 /// Publish-Verzeichnis für thestia.de.
-final Directory assets = Directory('${Directory.current.path}/passkey-assets');
+final Directory assets = Directory('${Directory.current.path}/website');
 
 /// Alle öffentlich ausgelieferten Seiten.
 ///

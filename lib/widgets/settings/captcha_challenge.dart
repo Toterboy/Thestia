@@ -12,14 +12,14 @@ import 'package:thestia/utils/common/web_adressen.dart';
 /// CAPTCHA-Challenge für Registrierung & Login (Bot-Schutz).
 ///
 /// Lädt die statische Turnstile-Seite `index.html` (gehostet auf
-/// `https://auth.thestia.de/`, Ordner `passkey-assets/`) in einem WebView
+/// `https://auth.thestia.de/`, Ordner `website/`) in einem WebView
 /// und liefert das Token an die aufrufende Stelle. Das Token wird an
 /// `supabase.auth.signUp(...)` bzw. `signInWithPassword(...)` als
 /// `captchaToken` übergeben; Supabase validiert es serverseitig gegen das
 /// im Dashboard konfigurierte Secret.
 ///
 /// Konfiguration (Operator):
-///   1. `passkey-assets/index.html` deployen; dort den Platzhalter
+///   1. `website/index.html` deployen; dort den Platzhalter
 ///      `<TURNSTILE_SITE_KEY>` durch den öffentlichen Sitekey ersetzen.
 ///   2. Cloudflare-Dashboard: Widget-Hostname `auth.thestia.de`
 ///      registrieren – die Seite wird exakt unter
@@ -83,7 +83,7 @@ class _CaptchaChallengeDialogState extends State<_CaptchaChallengeDialog> {
   /// die Widget-Konfiguration. `loadHtmlString` hätte die Origin
   /// `about:blank` und würde abgelehnt – deshalb wird die Seite exakt unter
   /// `https://auth.thestia.de/` ausgeliefert (Webhost, Ordner
-  /// `passkey-assets/`, `index.html` als Startseite). Im Cloudflare-
+  /// `website/`, `index.html` als Startseite). Im Cloudflare-
   /// Dashboard muss der Hostname `auth.thestia.de` registriert sein.
   /// Die Seite passend zur App-Sprache (Nutzerwunsch 12.12.2026):
   /// englische App -> `https://auth.thestia.de/en/`. Der Host bleibt

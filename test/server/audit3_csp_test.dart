@@ -13,7 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   group('Die Webseiten laufen ohne unsafe-inline', () {
     test('die CSP in _headers erlaubt keine Inline-Skripte', () {
-      final headers = File('passkey-assets/_headers').readAsStringSync();
+      final headers = File('website/_headers').readAsStringSync();
       final csp = headers
           .split('\n')
           .firstWhere((z) => z.contains('Content-Security-Policy'));
@@ -30,8 +30,8 @@ void main() {
 
     test('die Meta-CSPs ziehen mit', () {
       for (final pfad in [
-        'passkey-assets/index.html',
-        'passkey-assets/en/index.html',
+        'website/index.html',
+        'website/en/index.html',
       ]) {
         final inhalt = File(pfad).readAsStringSync();
         final csp = inhalt
@@ -47,10 +47,10 @@ void main() {
 
     test('keine Inline-Skripte mehr in den Seiten', () {
       for (final pfad in [
-        'passkey-assets/index.html',
-        'passkey-assets/en/index.html',
-        'passkey-assets/eltern-einstellungen.html',
-        'passkey-assets/en/eltern-einstellungen.html',
+        'website/index.html',
+        'website/en/index.html',
+        'website/eltern-einstellungen.html',
+        'website/en/eltern-einstellungen.html',
       ]) {
         final inhalt = File(pfad).readAsStringSync();
         expect(
@@ -65,12 +65,12 @@ void main() {
 
     test('die ausgelagerten Skripte liegen daneben', () {
       for (final pfad in [
-        'passkey-assets/head-schalter.js',
-        'passkey-assets/seiten-funktionen.js',
-        'passkey-assets/eltern-portal.js',
-        'passkey-assets/en/head-schalter.js',
-        'passkey-assets/en/seiten-funktionen.js',
-        'passkey-assets/en/eltern-portal.js',
+        'website/head-schalter.js',
+        'website/seiten-funktionen.js',
+        'website/eltern-portal.js',
+        'website/en/head-schalter.js',
+        'website/en/seiten-funktionen.js',
+        'website/en/eltern-portal.js',
       ]) {
         expect(
           File(pfad).existsSync(),

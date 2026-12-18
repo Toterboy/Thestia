@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Gemeinsames Web-Design für alle Seiten in passkey-assets/.
+"""Gemeinsames Web-Design für alle Seiten in website/.
 
 DREI VORGABEN, die hier zusammenkommen:
 
@@ -789,7 +789,7 @@ BESCHREIBUNG = {
 def beschreibung(seitenname: str, sprache: str = 'de') -> str:
     """Die Suchmaschinen-Beschreibung für eine Seite (leer, wenn keine).
 
-    [seitenname] ist der Pfad relativ zu passkey-assets/, z. B.
+    [seitenname] ist der Pfad relativ zu website/, z. B.
     "en/eltern-einstellungen.html" oder "impressum.html".
 
     [sprache] ist "de" oder "en" - die Seite ist zweisprachig, die

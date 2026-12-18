@@ -96,9 +96,9 @@ def laufe(ordner: pathlib.Path) -> str:
 
 
 def main() -> int:
-    quelle = ROOT / "passkey-assets"
+    quelle = ROOT / "website"
     if not quelle.exists():
-        print("FEHLER: passkey-assets/ existiert nicht.")
+        print("FEHLER: website/ existiert nicht.")
         return 1
 
     fehlgeschlagen = []
@@ -111,7 +111,7 @@ def main() -> int:
         #
         # MEHRFACH VERSUCHEN (BEFUND 07.11.2026): Die Kopie kann eine
         # halb geschriebene Datei erwischen, wenn gerade ein anderes
-        # Werkzeug in passkey-assets/ schreibt (apply_web_theme.py,
+        # Werkzeug in website/ schreibt (apply_web_theme.py,
         # make_favicon.py, make_terms.py) - zum Beispiel, wenn der
         # lokale CI-Spiegel und ein Handlauf gleichzeitig laufen. Der
         # zweite Versuch sieht dann einen konsistenten Stand.

@@ -1,12 +1,12 @@
 # tool/checks/check_privacy_deployment.py
 """
-Prüft, ob der PUBLISH-ORDNER (passkey-assets/) mit dem live
+Prüft, ob der PUBLISH-ORDNER (website/) mit dem live
 ausgelieferten Stand übereinstimmt - und vor allem: WELCHE Dateien
 hochgeladen werden müssen.
 
 WARUM ES DAS GIBT
 -----------------
-`passkey-assets/` wird auf Netlify per Drag-and-Drop hochgeladen, nicht
+`website/` wird auf Netlify per Drag-and-Drop hochgeladen, nicht
 aus dem Repo deployed. Zwei Kopien, keine Kopplung - und das ist bereits
 zweimal schiefgegangen:
 
@@ -17,7 +17,7 @@ zweimal schiefgegangen:
      ("[ANBIETER]") online.
 
 Zusätzlich zur Prüfung: WELCHE Dateien abweichen. Vorher stand am
-Ende nur "Netlify: passkey-assets/ neu hochladen" - das hiess: den
+Ende nur "Netlify: website/ neu hochladen" - das hiess: den
 GANZEN Ordner. Das war bei jeder kleinen Änderung Arbeit ohne Anlass.
 
 HINWEIS (02.11.2026): Für diesen Ordner gibt es ZWEI Wege, und
@@ -71,7 +71,7 @@ def _projektwurzel() -> pathlib.Path:
 
 ROOT = _projektwurzel()
 
-ASSETS = os.path.join(ROOT, 'passkey-assets')
+ASSETS = os.path.join(ROOT, 'website')
 LOCAL = os.path.join(ASSETS, 'datenschutz.html')
 DEFAULT_URL = 'https://auth.thestia.de/datenschutz.html'
 BASIS_DEFAULT = 'https://auth.thestia.de'
@@ -417,7 +417,7 @@ def main() -> int:
         print('  Weg 1: der Deploy aus dem Repository zieht nach. Er kann')
         print('         etliche Minuten dauern (Netlify reiht Builds ein).')
         print('  Weg 2: Site -> Deploys -> Add new deploy -> Deploy')
-        print('         manually und den Inhalt von passkey-assets/')
+        print('         manually und den Inhalt von website/')
         print('         hochziehen (den ORDNER, nicht die Einzeldateien).')
         print('  Pruefen danach mit: python tool/checks/check_privacy_deployment.py')
         return 1

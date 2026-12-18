@@ -86,7 +86,7 @@ def _projektwurzel() -> pathlib.Path:
 
 WURZEL = _projektwurzel()
 
-PUBLISH = WURZEL / "passkey-assets"
+PUBLISH = WURZEL / "website"
 
 #: Die Logo-Quelle (die einzige im Projekt).
 QUELLE = WURZEL / "assets" / "images" / "thestia_icon_base.png"

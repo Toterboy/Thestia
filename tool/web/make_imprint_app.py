@@ -16,8 +16,8 @@ Text jetzt IN der App. Quelle ist die Webfassung - dieselbe Datei, die
 auf thestia.de liegt. So können App und Website nicht auseinander-
 laufen.
 
-Das Skript liest `passkey-assets/impressum.html` und
-`passkey-assets/en/impressum.html` und schreibt
+Das Skript liest `website/impressum.html` und
+`website/en/impressum.html` und schreibt
 
     lib/generated/imprint_de.dart
     lib/generated/imprint_en.dart
@@ -59,8 +59,8 @@ GEN = ROOT / "lib" / "generated"
 
 #: Die Webfassungen und die Dateien, die daraus entstehen.
 QUELLEN = (
-    ("passkey-assets/impressum.html", GEN / "imprint_de.dart", "kImprintDe"),
-    ("passkey-assets/en/impressum.html", GEN / "imprint_en.dart", "kImprintEn"),
+    ("website/impressum.html", GEN / "imprint_de.dart", "kImprintDe"),
+    ("website/en/impressum.html", GEN / "imprint_en.dart", "kImprintEn"),
 )
 
 #: Die Blöcke, die der Bildschirm kennt.

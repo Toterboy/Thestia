@@ -1,5 +1,5 @@
 // GENERIERTE DATEI - NICHT VON HAND ÄNDERN.
-// Quelle: passkey-assets/impressum.html
+// Quelle: website/impressum.html
 // Neu erzeugen mit: python tool/web/make_imprint_app.py
 
 import 'package:thestia/generated/privacy_policy_blocks.dart';

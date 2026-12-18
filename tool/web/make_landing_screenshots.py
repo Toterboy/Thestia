@@ -18,8 +18,8 @@ gemalte Statusleiste (Uhrzeit, WLAN, Akku) auf weissem Grund - das
 sieht in der Galerie nach einem Screenshot aus und ist für die
 Webseite die falsche Wahl.
 
-ZIEL: passkey-assets/screenshots/*.jpg (deutsch) und
-passkey-assets/en/screenshots/*.jpg (englisch). Die Bildpfade in den
+ZIEL: website/screenshots/*.jpg (deutsch) und
+website/en/screenshots/*.jpg (englisch). Die Bildpfade in den
 Landing-Seiten sind RELATIV, damit die englische Seite ihre eigenen
 Bilder zeigt.
 
@@ -54,7 +54,7 @@ def _projektwurzel() -> pathlib.Path:
 ROOT = _projektwurzel()
 
 FASTLANE = ROOT / 'fastlane' / 'metadata' / 'android'
-PUBLISH = ROOT / 'passkey-assets'
+PUBLISH = ROOT / 'website'
 
 # Die Breite im Web. Die Landing-Seite hält den Inhalt bei maximal
 # 46 rem (~736 px) - mit 720 px liegt das Bild genau in der Breite.
@@ -145,8 +145,8 @@ def main() -> int:
                      gross_pfad.stat().st_size, q))
 
     # Gegenprobe: Die Landing-Seiten verweisen auf genau diese Dateien.
-    for seite, basis in (('passkey-assets/index.html', 'screenshots'),
-                          ('passkey-assets/en/index.html', 'screenshots')):
+    for seite, basis in (('website/index.html', 'screenshots'),
+                          ('website/en/index.html', 'screenshots')):
         p = ROOT / seite
         if not p.is_file():
             fehlend.append('%s fehlt' % seite)

@@ -43,7 +43,7 @@ ROOT = _projektwurzel()
 
 MIG = ROOT / "supabase" / "migrations"
 LIB = ROOT / "lib"
-ASSETS = ROOT / "passkey-assets"
+ASSETS = ROOT / "website"
 
 
 def lies(p: pathlib.Path) -> str:
@@ -144,7 +144,7 @@ def main() -> int:
     ]
     # Auch die App-Texte: der Jugendliche liest sie im Elternbereich.
     alle_seiten = sorted(
-        p for p in (ROOT / "passkey-assets").rglob("*.html"))
+        p for p in (ROOT / "website").rglob("*.html"))
     # DIE APP-TEXTE: sie liegen nach Themen getrennt (lib/l10n/strings/).
     alle_seiten.extend(sorted((ROOT / "lib" / "l10n" / "strings").glob("*.dart")))
     for satz, warum in verboten:

@@ -828,7 +828,7 @@ Chat (Kamera, Galerie, ein kaputtes Bild), der Teilen-Screen
     Browser musste nicht einmal fehlen.
   * *Die Lösung:* Der Text steht jetzt **in der App** – wie
     Datenschutzerklärung und Nutzungsbedingungen. Quelle ist die
-    Webfassung (`passkey-assets/impressum.html`); das neue Skript
+    Webfassung (`website/impressum.html`); das neue Skript
     `tool/web/make_imprint_app.py` erzeugt daraus beide Sprachfassungen
     (`lib/generated/imprint_de.dart` / `imprint_en.dart`), damit App
     und Website nicht auseinanderlaufen. Die CI prüft das mit
@@ -1887,7 +1887,7 @@ Ein vollständiger Durchgang über Funktion, Sicherheit und Datenschutz hat
   Store ab 18 Jahren, in anderen Kanälen (F-Droid) ab 16 Jahren mit
   Elternfreigabe. Eine Invariante sichert das ab.
 - **Die Nutzungsbedingungen sind jetzt auch in der App** (05.11.2026):
-  Die Seiten gab es seit dem 05.11. (passkey-assets/
+  Die Seiten gab es seit dem 05.11. (website/
   nutzungsbedingungen.html), in der App gab es aber keinen Link darauf.
   Jetzt steht die Kachel neben der Datenschutzerklärung und dem
   Impressum - Play verlangt für jede App eine erreichbare Adresse der
