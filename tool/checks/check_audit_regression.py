@@ -526,7 +526,7 @@ def teil3() -> None:
         "cancel-registration",      # öffentlicher Abbruch-Link
         "mail-ingest",              # Mail-Worker mit eigenem Secret
         "guardian-consent",         # Eltern-Portal mit Token
-        "guardian-digest",          # Eltern-Digest mit Token
+        "guardian-digest", "security-digest",          # Eltern-Digest mit Token
         "request-unban",            # öffentliche Entsperr-Anfrage
     }
     config = lese(ROOT / "supabase" / "config.toml")
