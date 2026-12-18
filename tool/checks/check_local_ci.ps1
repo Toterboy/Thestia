@@ -327,6 +327,8 @@ if (Soll 'static-checks') {
         # (in der CI im Schritt mit den übrigen statischen Prüfern).
         # Der Selbsttest prüft sie ohne Netz und ohne Werkzeuge.
         (G 'Selbsttest des Pin-Rotations-Laufs' @($py, 'tool/release/pin_rotation_lauf.py', '--selbsttest'))
+        (G 'Uebrige statische Pruefer (Konto-UUIDs)' @($py, 'tool/checks/check_konto_uuids.py'))
+        (G 'Selbsttest der Konto-UUID-Pruefung' @($py, 'tool/checks/check_konto_uuids.py', '--selbsttest'))
     )
 }
 

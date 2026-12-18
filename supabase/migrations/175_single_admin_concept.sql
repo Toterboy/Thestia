@@ -31,13 +31,22 @@
 
 BEGIN;
 
--- Das Adminkonto bekommt das Flag. Die UUID ist die des
--- ADMIN_UUID-Secrets (SHA-256 des Secret-Werts:
--- 6c97ab0ce6c348f86972a50c2cbc04abbf1aa4d6bc4ec353fbd2194971548c33).
+-- Das Adminkonto bekommt das Flag. DIE UUID STEHT NICHT MEHR HIER
+-- (19.12.2026): Konten-UUIDs sind Betriebsgeheimnis und gehoeren nicht
+-- in ein oeffentliches Repository (siehe docs/betrieb/ADMIN-UUID.md,
+-- lokal). Auf der Produktionsdatenbank ist dieser Abschnitt bereits
+-- gelaufen (04.11.2026). Fuer eine FRISCHE Datenbank die UUID vor dem
+-- Einspielen setzen:
+--
+--     PGOPTIONS="-c app.admin_uuid=<uuid>" supabase db push
+--
+-- oder danach tool/db/set_admin_flag.sql ausfuehren. Ohne gesetzten
+-- Wert ist das UPDATE leer und der Kontroll-Block darunter bricht mit
+-- einer klaren Meldung ab.
 UPDATE public.profiles
    SET is_admin = true,
        updated_at = now()
- WHERE user_id = '46f3f558-b134-4d25-946b-4e052a8ab3b5'
+ WHERE user_id = NULLIF(current_setting('app.admin_uuid', true), '')::uuid
    AND is_admin IS DISTINCT FROM true;
 
 -- Kontrolle: das Flag muss jetzt an genau einem Konto stehen. Sonst
@@ -53,7 +62,7 @@ BEGIN
 
   IF v_anzahl < 1 THEN
     RAISE EXCEPTION
-      'Kein Admin-Konto mit is_admin = true gefunden - die Administration waere ausgesperrt.';
+      'Kein Admin-Konto mit is_admin = true gefunden - die Administration waere ausgesperrt. Fuer eine frische Datenbank: die Admin-UUID als app.admin_uuid setzen (Kommentar oben) oder tool/db/set_admin_flag.sql ausfuehren.';
   END IF;
 
   RAISE NOTICE 'Admin-Konten mit is_admin = true: %', v_anzahl;

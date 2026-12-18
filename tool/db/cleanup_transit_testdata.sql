@@ -6,37 +6,41 @@
 -- (relay_ack) - die Likes und der Match bleiben, weil die App keine
 -- Funktion hat, sie zu loeschen.
 --
--- Das Skript wird nach dem Testlauf aufgerufen:
+-- Das Skript wird nach dem Testlauf aufgerufen. Die Konten-UUIDs sind
+-- Betriebsgeheimnisse und stehen nicht im Repository (siehe
+-- docs/betrieb/ADMIN-UUID.md, lokal) - sie werden als psql-Variablen
+-- uebergeben, die Werte stehen in der .env (LIVE_KONTO_A/LIVE_KONTO_B):
 --
---     psql "$SUPABASE_DB_URL" -f tool/cleanup_transit_testdata.sql
+--     psql "$SUPABASE_DB_URL" -v konto_a='<uuid-a>' -v konto_b='<uuid-b>' \
+--       -f tool/db/cleanup_transit_testdata.sql
 --
--- oder ueber den Supabase-CLI:
+-- Ohne psql ersetzt tool/db/sql_mit_konten.py die Variablen selbst:
 --
---     supabase db query --linked --file tool/cleanup_transit_testdata.sql
+--     python tool/db/sql_mit_konten.py tool/db/cleanup_transit_testdata.sql
 
 BEGIN;
 
 -- Die beidseitigen Likes der Testkonten.
 DELETE FROM public.likes
- WHERE (user_id = '46f3f558-b134-4d25-946b-4e052a8ab3b5'
-        AND liked_user_id = 'd177d5f9-f2d0-420e-981b-4d6ef5b77056')
-    OR (user_id = 'd177d5f9-f2d0-420e-981b-4d6ef5b77056'
-        AND liked_user_id = '46f3f558-b134-4d25-946b-4e052a8ab3b5');
+ WHERE (user_id = :'konto_a'
+        AND liked_user_id = :'konto_b')
+    OR (user_id = :'konto_b'
+        AND liked_user_id = :'konto_a');
 
 -- Der daraus entstandene Match.
 DELETE FROM public.matches
- WHERE ((user_one_id = '46f3f558-b134-4d25-946b-4e052a8ab3b5'
-        AND user_two_id = 'd177d5f9-f2d0-420e-981b-4d6ef5b77056')
-     OR (user_one_id = 'd177d5f9-f2d0-420e-981b-4d6ef5b77056'
-         AND user_two_id = '46f3f558-b134-4d25-946b-4e052a8ab3b5'))
+ WHERE ((user_one_id = :'konto_a'
+        AND user_two_id = :'konto_b')
+     OR (user_one_id = :'konto_b'
+         AND user_two_id = :'konto_a'))
    AND created_at > now() - interval '2 hours';
 
 -- Und was vom Relay noch liegen blieb.
 DELETE FROM public.direct_message_relay
- WHERE (sender_id = '46f3f558-b134-4d25-946b-4e052a8ab3b5'
-        AND receiver_id = 'd177d5f9-f2d0-420e-981b-4d6ef5b77056')
-    OR (sender_id = 'd177d5f9-f2d0-420e-981b-4d6ef5b77056'
-        AND receiver_id = '46f3f558-b134-4d25-946b-4e052a8ab3b5');
+ WHERE (sender_id = :'konto_a'
+        AND receiver_id = :'konto_b')
+    OR (sender_id = :'konto_b'
+        AND receiver_id = :'konto_a');
 
 -- Die Kontrolle: es darf nichts mehr da sein.
 DO $$
@@ -44,21 +48,21 @@ DECLARE
   v_rest int;
 BEGIN
   SELECT (SELECT count(*) FROM public.likes
-           WHERE (user_id = '46f3f558-b134-4d25-946b-4e052a8ab3b5'
-                  AND liked_user_id = 'd177d5f9-f2d0-420e-981b-4d6ef5b77056')
-              OR (user_id = 'd177d5f9-f2d0-420e-981b-4d6ef5b77056'
-                  AND liked_user_id = '46f3f558-b134-4d25-946b-4e052a8ab3b5'))
+           WHERE (user_id = :'konto_a'
+                  AND liked_user_id = :'konto_b')
+              OR (user_id = :'konto_b'
+                  AND liked_user_id = :'konto_a'))
        + (SELECT count(*) FROM public.matches
-           WHERE ((user_one_id = '46f3f558-b134-4d25-946b-4e052a8ab3b5'
-                   AND user_two_id = 'd177d5f9-f2d0-420e-981b-4d6ef5b77056')
-               OR (user_one_id = 'd177d5f9-f2d0-420e-981b-4d6ef5b77056'
-                   AND user_two_id = '46f3f558-b134-4d25-946b-4e052a8ab3b5'))
+           WHERE ((user_one_id = :'konto_a'
+                   AND user_two_id = :'konto_b')
+               OR (user_one_id = :'konto_b'
+                   AND user_two_id = :'konto_a'))
              AND created_at > now() - interval '2 hours')
        + (SELECT count(*) FROM public.direct_message_relay
-           WHERE (sender_id = '46f3f558-b134-4d25-946b-4e052a8ab3b5'
-                  AND receiver_id = 'd177d5f9-f2d0-420e-981b-4d6ef5b77056')
-              OR (sender_id = 'd177d5f9-f2d0-420e-981b-4d6ef5b77056'
-                  AND receiver_id = '46f3f558-b134-4d25-946b-4e052a8ab3b5'))
+           WHERE (sender_id = :'konto_a'
+                  AND receiver_id = :'konto_b')
+              OR (sender_id = :'konto_b'
+                  AND receiver_id = :'konto_a'))
     INTO v_rest;
 
   IF v_rest > 0 THEN

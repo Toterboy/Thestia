@@ -60,6 +60,8 @@ jobs:
       SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
       SUPABASE_SECRET_KEY_NEW: ${{ secrets.SUPABASE_SECRET_KEY_NEW }}
       SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      LIVE_KONTO_A: ${{ secrets.LIVE_KONTO_A }}
+      LIVE_KONTO_B: ${{ secrets.LIVE_KONTO_B }}
 
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
@@ -90,6 +92,8 @@ jobs:
             printf 'SUPABASE_URL=%s\n' "$SUPABASE_URL"
             printf 'SUPABASE_PUBLISHABLE_KEY=%s\n' "$SUPABASE_PUBLISHABLE_KEY"
             printf 'SUPABASE_SECRET_KEY_NEW=%s\n' "$SUPABASE_SECRET_KEY_NEW"
+            printf 'LIVE_KONTO_A=%s\n' "$LIVE_KONTO_A"
+            printf 'LIVE_KONTO_B=%s\n' "$LIVE_KONTO_B"
           } > .env
           echo " .env erzeugt (Schluessel sind nicht im Log)."
 
@@ -100,7 +104,9 @@ jobs:
         run: |
           echo "::notice::Die Live-Tests laufen ohne die Repository-Secrets"
           echo "::notice::nicht. Gesetzt werden muessen: SUPABASE_URL,"
-          echo "::notice::SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY_NEW."
+          echo "::notice::SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY_NEW"
+          echo "::notice::sowie LIVE_KONTO_A/LIVE_KONTO_B (die beiden"
+          echo "::notice::Testkonten, Betriebsgeheimnis)."
           echo "::notice::Der Lauf ist damit gruen - es wurde nichts geprueft."
 
       - name: Live-Tests gegen den echten Server
@@ -147,11 +153,18 @@ jobs:
             echo "::warning::SUPABASE_DB_URL ist nicht gesetzt - die"
             echo "::warning::Testdaten (Likes/Match der Testkonten) bleiben"
             echo "::warning::stehen. Aufraeumen:"
-            echo "::warning::psql \"\$SUPABASE_DB_URL\" -f tool/db/cleanup_transit_testdata.sql"
+            echo "::warning::python tool/db/sql_mit_konten.py tool/db/cleanup_transit_testdata.sql"
+            exit 0
+          fi
+          if [ -z "$LIVE_KONTO_A" ] || [ -z "$LIVE_KONTO_B" ]; then
+            echo "::warning::LIVE_KONTO_A/LIVE_KONTO_B sind nicht gesetzt -"
+            echo "::warning::ohne die Konten laesst sich nicht aufraeumen."
+            echo "::warning::python tool/db/sql_mit_konten.py tool/db/cleanup_transit_testdata.sql"
             exit 0
           fi
           if command -v psql >/dev/null 2>&1; then
             psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 \
+              -v konto_a="$LIVE_KONTO_A" -v konto_b="$LIVE_KONTO_B" \
               -f tool/db/cleanup_transit_testdata.sql
           else
             echo "::warning::psql ist in diesem Runner nicht vorhanden -"

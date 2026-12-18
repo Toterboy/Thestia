@@ -63,8 +63,14 @@ def _projektwurzel() -> pathlib.Path:
 
 ROOT = _projektwurzel()
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / 'helpers'))
+import konten  # noqa: E402
+
 #: Das Testkonto (der Betreiber). Es sieht nur die eigenen Daten.
-KONTO = "46f3f558-b134-4d25-946b-4e052a8ab3b5"
+#: Die UUID ist ein Betriebsgeheimnis: sie steht nur in der .env
+#: (LIVE_KONTO_A) bzw. in der Umgebung der CI. Ohne Wert wird nichts
+#: gefuzzt (die Sitzung fehlt dann).
+KONTO, _ = konten.konten()
 
 #: Die LESE-RPCs, die gefuzzt werden.
 #:

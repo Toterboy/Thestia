@@ -28,7 +28,7 @@ import 'package:thestia/models/profile/user_profile.dart';
 
 /// Das Profil, wie der SERVER es liefert (snake_case).
 Map<String, dynamic> serverMap() => <String, dynamic>{
-  'user_id': '46f3f558-b134-4d25-946b-4e052a8ab3b5',
+  'user_id': '11111111-2222-3333-4444-555555555555',
   'name': 'Thoralf',
   'bio': 'Hallo',
   'interests': <dynamic>['Wandern'],
@@ -36,7 +36,7 @@ Map<String, dynamic> serverMap() => <String, dynamic>{
   'gender': 'male',
   'age': 18,
   'intro_text': 'Hallo, ich bin neu hier.',
-  'intro_audio_path': '46f3f558-b134-4d25-946b-4e052a8ab3b5/intro.m4a',
+  'intro_audio_path': '11111111-2222-3333-4444-555555555555/intro.m4a',
   'favorite_song': 'Some Song',
   'birthday_style': 'classic',
   'birthday_today': false,
@@ -46,14 +46,14 @@ Map<String, dynamic> serverMap() => <String, dynamic>{
 /// Das Profil, wie der CACHE es liefert (camelCase, so wie toJson es
 /// schreibt).
 Map<String, dynamic> cacheMap() => <String, dynamic>{
-  'id': '46f3f558-b134-4d25-946b-4e052a8ab3b5',
+  'id': '11111111-2222-3333-4444-555555555555',
   'name': 'Thoralf',
   'bio': 'Hallo',
   'interests': <dynamic>['Wandern'],
   'photos': <dynamic>[],
   'gender': 'male',
   'introText': 'Hallo, ich bin neu hier.',
-  'introAudioPath': '46f3f558-b134-4d25-946b-4e052a8ab3b5/intro.m4a',
+  'introAudioPath': '11111111-2222-3333-4444-555555555555/intro.m4a',
   'favoriteSong': 'Some Song',
   'birthdayStyle': 'classic',
   'birthdayToday': false,
@@ -67,7 +67,7 @@ void main() {
       expect(profil.introText, 'Hallo, ich bin neu hier.');
       expect(
         profil.introAudioPath,
-        '46f3f558-b134-4d25-946b-4e052a8ab3b5/intro.m4a',
+        '11111111-2222-3333-4444-555555555555/intro.m4a',
       );
     });
 
@@ -76,7 +76,7 @@ void main() {
       expect(profil.introText, 'Hallo, ich bin neu hier.');
       expect(
         profil.introAudioPath,
-        '46f3f558-b134-4d25-946b-4e052a8ab3b5/intro.m4a',
+        '11111111-2222-3333-4444-555555555555/intro.m4a',
       );
     });
 
@@ -98,7 +98,7 @@ void main() {
       expect(profil.introText, 'Hallo, ich bin neu hier.');
       expect(
         profil.introAudioPath,
-        '46f3f558-b134-4d25-946b-4e052a8ab3b5/intro.m4a',
+        '11111111-2222-3333-4444-555555555555/intro.m4a',
       );
     });
 

@@ -29,7 +29,7 @@ Aufruf::
 
     python tool/checks/check_profile_write_allowed.py
 
-Der Testkonto ist das des Betreibers (46f3f558-...). Es wird nichts
+Der Testkonto ist das des Betreibers (LIVE_KONTO_A aus der .env). Es wird nichts
 verändert - die Transaktion wird zurückgerollt.
 """
 
@@ -61,8 +61,12 @@ ROOT = _projektwurzel()
 
 
 # Das Testkonto (der Betreiber). Es wird nur zum SCHREIBEN benutzt -
-# die Transaktion wird zurückgerollt.
-KONTO = "46f3f558-b134-4d25-946b-4e052a8ab3b5"
+# die Transaktion wird zurückgerollt. Die UUID ist ein Betriebsgeheimnis:
+# sie steht nur in der .env (LIVE_KONTO_A) bzw. in der Umgebung der CI.
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / 'helpers'))
+import konten  # noqa: E402
+
+KONTO, _ = konten.konten()
 
 # Der Body aus dem Profil-Editor (lib/screens/profile/profile_edit_screen.dart).
 # Die Werte sind die, die die App bei einem normalen Speichern schickt.
@@ -167,6 +171,10 @@ def ursache(text: str) -> str:
 
 
 def main() -> int:
+    if not KONTO:
+        print("  SKIP: LIVE_KONTO_A ist nicht hinterlegt.")
+        print("        Ohne Testkonto ist die Pruefung nicht moeglich.")
+        return 0
     print("=" * 70)
     print("PROFIL-SPEICHERN: nimmt die Datenbank den Schreibvorgang an?")
     print("=" * 70)

@@ -15,7 +15,7 @@ passiert:
 Aufruf (in einem zweiten Fenster, während du testest):
     python tool/scripts/watch_transit.py            # beobachtet alle 5 Sekunden
     python tool/scripts/watch_transit.py --sekunden 2
-    python tool/scripts/watch_transit.py --konto 46f3f558-b134-4d25-946b-4e052a8ab3b5
+    python tool/scripts/watch_transit.py --konto <LIVE_KONTO_A aus der .env>
 
 Beenden mit Strg+C.
 """

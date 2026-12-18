@@ -89,7 +89,7 @@ void main() {
           ),
           31337,
         );
-        const adresseB = SignalProtocolAddress(kontoB, 1);
+        final adresseB = SignalProtocolAddress(kontoB, 1);
         final builder = SessionBuilder.fromSignalStore(storeA, adresseB);
         await builder.processPreKeyBundle(bundleBauen(bundleDaten!));
 
@@ -163,9 +163,7 @@ void main() {
           'p_ids': [meine.first['id']],
         }, tokenB);
       },
-      skip: liveTestsLaufen(env)
-          ? null
-          : 'Ohne .env gibt es keinen Server und keine Schluessel.',
+      skip: liveTestsLaufen(env) ? null : 'Ohne .env und ohne LIVE_KONTO_A/LIVE_KONTO_B gibt es keinen Server und keine Schluessel.',
     );
   });
 }

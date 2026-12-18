@@ -69,7 +69,7 @@ void main() {
     });
 
     test('behaelt die UUID der eigenen User-ID (fuer den Bug-Report)', () {
-      const uuid = '46f3f558-b134-4d25-946b-4e052a8ab3b5';
+      const uuid = '11111111-2222-3333-4444-555555555555';
       final redigiert = CrashJournal.redact('Fehler bei $uuid');
 
       // Die User-ID wird für die Bearbeitung des Bug-Reports

@@ -32,8 +32,22 @@ import 'package:http/http.dart' as http;
 /// dort Likes und einen Match an und räumt sie danach über
 /// tool/db/cleanup_transit_testdata.sql wieder weg. Die Konten selbst
 /// werden NICHT verändert.
-const String kontoA = '46f3f558-b134-4d25-946b-4e052a8ab3b5';
-const String kontoB = 'd177d5f9-f2d0-420e-981b-4d6ef5b77056';
+///
+/// DIE UUIDs SIND BETRIEBSGEHEIMNIS und stehen nicht im Repository
+/// (Grundregel: docs/betrieb/ADMIN-UUID.md, lokal). Sie kommen aus der
+/// .env bzw. der Umgebung: LIVE_KONTO_A und LIVE_KONTO_B.
+final String kontoA = _kontoAusEnv('LIVE_KONTO_A');
+final String kontoB = _kontoAusEnv('LIVE_KONTO_B');
+
+/// Die UUID eines Testkontos: zuerst aus der Prozess-Umgebung (CI),
+/// sonst aus der .env. Leer, wenn nirgends hinterlegt.
+String _kontoAusEnv(String name) {
+  final ausProzess = Platform.environment[name];
+  if (ausProzess != null && ausProzess.trim().isNotEmpty) {
+    return ausProzess.trim();
+  }
+  return (envLesen()[name] ?? '').trim();
+}
 
 /// Liest die .env im Projektverzeichnis.
 Map<String, String> envLesen() {
@@ -68,9 +82,10 @@ bool hatSchluessel(Map<String, String> env) {
 
 /// Dürfen die Live-Tests überhaupt laufen?
 ///
-/// ZWEI Bedingungen:
+/// DREI Bedingungen:
 ///   1. Die .env muss die Schlüssel enthalten (die CI hat keine).
-///   2. `THESTIA_SKIP_LIVE_TESTS=1` schaltet sie ab.
+///   2. Die Testkonten müssen hinterlegt sein (LIVE_KONTO_A/LIVE_KONTO_B).
+///   3. `THESTIA_SKIP_LIVE_TESTS=1` schaltet sie ab.
 ///
 /// **WARUM (13.11.2026):** Der lokale CI-Spiegel
 /// (tool/checks/check_local_ci.ps1) hat früher die .env des Entwicklers
@@ -84,6 +99,8 @@ bool hatSchluessel(Map<String, String> env) {
 /// Die .env des Entwicklers bleibt unangetastet.
 bool liveTestsLaufen(Map<String, String> env) =>
     hatSchluessel(env) &&
+    kontoA.isNotEmpty &&
+    kontoB.isNotEmpty &&
     Platform.environment['THESTIA_SKIP_LIVE_TESTS'] != '1';
 
 /// Der Schlüssel, mit dem die App den Server anspricht.

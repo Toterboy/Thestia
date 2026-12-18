@@ -58,9 +58,13 @@ def _projektwurzel() -> pathlib.Path:
 ROOT = _projektwurzel()
 
 
-# Die beiden Testkonten (siehe die Projekt-Dokumentation).
-NUTZER_A = "46f3f558-b134-4d25-946b-4e052a8ab3b5"
-NUTZER_B = "d177d5f9-f2d0-420e-981b-4d6ef5b77056"
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / 'helpers'))
+import konten  # noqa: E402
+
+# Die beiden Testkonten (siehe die Projekt-Dokumentation). Die UUIDs
+# sind Betriebsgeheimnisse: sie stehen nur in der .env (LIVE_KONTO_A /
+# LIVE_KONTO_B) bzw. in der Umgebung der CI.
+NUTZER_A, NUTZER_B = konten.konten()
 
 # Feste Test-Tokens: 20 Hexzeichen, wie die RPC es verlangt. Sie
 # erkennt die Testzeilen wieder und räumt genau sie weg.
@@ -264,6 +268,10 @@ DELETE FROM public.likes
 
 
 def main() -> int:
+    if not NUTZER_A or not NUTZER_B:
+        print("  SKIP: LIVE_KONTO_A/LIVE_KONTO_B sind nicht hinterlegt.")
+        print("        Ohne Testkonten ist der Live-Lauf nicht moeglich.")
+        return 0
     if "--yes" not in sys.argv:
         print(__doc__)
         print("  Zum Ausfuehren: python tool/checks/check_live_transit_flow.py --yes")

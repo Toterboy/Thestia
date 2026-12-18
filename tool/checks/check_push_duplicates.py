@@ -34,8 +34,15 @@ import pathlib
 import re
 import subprocess
 import sys
+import tempfile
 
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
+#: Der Helfer mit den Konten-Werten (Betriebsgeheimnis) liegt in
+#: tool/helpers/. Er wird über den DATEI-Pfad gesucht, nicht über ROOT:
+#: der Selbsttest setzt ROOT auf einen temporären Baum.
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "helpers"))
+import konten  # noqa: E402
 
 #: Die Wurzel des Projekts - der Ordner mit der pubspec.yaml.
 #:
@@ -157,10 +164,32 @@ def live_pruefung():
     print("LIVE-MESSUNG (Transaktion + ROLLBACK - es geht keine Nachricht raus)")
     print("=" * 70)
 
+    # Die Konten-UUIDs sind Betriebsgeheimnisse (docs/betrieb/ADMIN-UUID.md,
+    # lokal): sie kommen aus der Umgebung/.env und werden in die
+    # psql-Variablen der Mess-Datei eingesetzt.
+    konto_a, konto_b = konten.konten()
+    if not konto_a or not konto_b:
+        print("  (LIVE_KONTO_A/LIVE_KONTO_B nicht hinterlegt - die Messung")
+        print("   braucht die beiden Testkonten.)")
+        return None
+    try:
+        ersetztes_sql = konten.sql_mit_konten(
+            MESSUNG.read_text(encoding="utf-8"), konto_a, konto_b)
+    except ValueError as fehler:
+        print("  (%s)" % fehler)
+        return None
+    # Die Supabase-CLI kennt keine psql-Variablen - die ersetzte Fassung
+    # geht deshalb ueber eine Temporärdatei (die Werte landen nie im Repo).
+    with tempfile.NamedTemporaryFile(
+            "w", suffix=".sql", encoding="utf-8", delete=False) as tmp:
+        tmp.write(ersetztes_sql)
+        tmp_pfad = tmp.name
+
     ergebnis = subprocess.run(
-        ["supabase.cmd", "db", "query", "--linked", "--file", str(MESSUNG)],
+        ["supabase.cmd", "db", "query", "--linked", "--file", tmp_pfad],
         capture_output=True, text=True, encoding="utf-8", errors="replace",
     )
+    pathlib.Path(tmp_pfad).unlink(missing_ok=True)
     kombi = ergebnis.stdout + ergebnis.stderr
     start = kombi.find("\n{")
     if start < 0:

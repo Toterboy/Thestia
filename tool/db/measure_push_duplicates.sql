@@ -6,8 +6,10 @@
 -- anderen Sitzung nicht sehen) - darum kann man hier zaehlen, ohne dass
 -- eine einzige Push-Nachricht rausgeht. ROLLBACK macht alles rueckgaengig.
 --
--- A = 46f3f558-b134-4d25-946b-4e052a8ab3b5 (Testkonto)
--- B = d177d5f9-f2d0-420e-981b-4d6ef5b77056 (Testkonto)
+-- A/B = die beiden Testkonten. Die UUIDs sind Betriebsgeheimnisse und
+--       stehen nicht im Repository (docs/betrieb/ADMIN-UUID.md, lokal):
+--       als psql-Variablen konto_a/konto_b uebergeben, die Werte stehen
+--       in der .env (LIVE_KONTO_A/LIVE_KONTO_B).
 --
 -- DER SOLL-ZUSTAND (Migration 200): ein Ereignis, eine Meldung.
 --   Szenario 1 (Transit-Funke):   2 Aufrufe - je einer pro Seite.
@@ -40,33 +42,33 @@ CREATE TEMP TABLE marke AS SELECT coalesce(max(id), 0) AS id FROM net.http_reque
 -- zwei technische Likes, ein Match, ein Soft-Ping.
 -- =========================================================================
 DELETE FROM public.transit_soft_pings
- WHERE (sender = '46f3f558-b134-4d25-946b-4e052a8ab3b5' AND recipient = 'd177d5f9-f2d0-420e-981b-4d6ef5b77056')
-    OR (sender = 'd177d5f9-f2d0-420e-981b-4d6ef5b77056' AND recipient = '46f3f558-b134-4d25-946b-4e052a8ab3b5');
+ WHERE (sender = :'konto_a' AND recipient = :'konto_b')
+    OR (sender = :'konto_b' AND recipient = :'konto_a');
 DELETE FROM public.matches
- WHERE (user_one_id = '46f3f558-b134-4d25-946b-4e052a8ab3b5' AND user_two_id = 'd177d5f9-f2d0-420e-981b-4d6ef5b77056')
-    OR (user_one_id = 'd177d5f9-f2d0-420e-981b-4d6ef5b77056' AND user_two_id = '46f3f558-b134-4d25-946b-4e052a8ab3b5');
+ WHERE (user_one_id = :'konto_a' AND user_two_id = :'konto_b')
+    OR (user_one_id = :'konto_b' AND user_two_id = :'konto_a');
 DELETE FROM public.likes
- WHERE (user_id = '46f3f558-b134-4d25-946b-4e052a8ab3b5' AND liked_user_id = 'd177d5f9-f2d0-420e-981b-4d6ef5b77056')
-    OR (user_id = 'd177d5f9-f2d0-420e-981b-4d6ef5b77056' AND liked_user_id = '46f3f558-b134-4d25-946b-4e052a8ab3b5');
+ WHERE (user_id = :'konto_a' AND liked_user_id = :'konto_b')
+    OR (user_id = :'konto_b' AND liked_user_id = :'konto_a');
 
 INSERT INTO public.likes (user_id, liked_user_id, source)
-VALUES ('46f3f558-b134-4d25-946b-4e052a8ab3b5', 'd177d5f9-f2d0-420e-981b-4d6ef5b77056', 'transit'),
-       ('d177d5f9-f2d0-420e-981b-4d6ef5b77056', '46f3f558-b134-4d25-946b-4e052a8ab3b5', 'transit');
+VALUES (:'konto_a', :'konto_b', 'transit'),
+       (:'konto_b', :'konto_a', 'transit');
 
 INSERT INTO public.matches (user_one_id, user_two_id, created_via, status, kind)
-VALUES (least('46f3f558-b134-4d25-946b-4e052a8ab3b5'::uuid, 'd177d5f9-f2d0-420e-981b-4d6ef5b77056'::uuid),
-        greatest('46f3f558-b134-4d25-946b-4e052a8ab3b5'::uuid, 'd177d5f9-f2d0-420e-981b-4d6ef5b77056'::uuid),
+VALUES (least(:'konto_a'::uuid, :'konto_b'::uuid),
+        greatest(:'konto_a'::uuid, :'konto_b'::uuid),
         'swipe', 'active', 'spark');
 
 INSERT INTO public.transit_soft_pings
   (sender, recipient, encounter_token, message_key, custom_line, status, expires_at)
-VALUES ('46f3f558-b134-4d25-946b-4e052a8ab3b5', 'd177d5f9-f2d0-420e-981b-4d6ef5b77056',
+VALUES (:'konto_a', :'konto_b',
         'messung-duplikat-test', 'wave', 'Testzeile', 'pending', now() + interval '1 hour');
 
 INSERT INTO messung
 SELECT '1 Transit-Funke',
        CASE WHEN convert_from(body, 'UTF8')::jsonb ->> 'target_user_id'
-               = '46f3f558-b134-4d25-946b-4e052a8ab3b5' THEN 'A' ELSE 'B' END,
+               = :'konto_a' THEN 'A' ELSE 'B' END,
        convert_from(body, 'UTF8')::jsonb ->> 'kind',
        convert_from(body, 'UTF8')::jsonb ->> 'title'
   FROM net.http_request_queue
@@ -78,22 +80,22 @@ UPDATE marke SET id = (SELECT coalesce(max(id), 0) FROM net.http_request_queue);
 -- Szenario 2: ein einseitiger Profil-Like (A liked B).
 -- =========================================================================
 DELETE FROM public.transit_soft_pings
- WHERE (sender = '46f3f558-b134-4d25-946b-4e052a8ab3b5' AND recipient = 'd177d5f9-f2d0-420e-981b-4d6ef5b77056')
-    OR (sender = 'd177d5f9-f2d0-420e-981b-4d6ef5b77056' AND recipient = '46f3f558-b134-4d25-946b-4e052a8ab3b5');
+ WHERE (sender = :'konto_a' AND recipient = :'konto_b')
+    OR (sender = :'konto_b' AND recipient = :'konto_a');
 DELETE FROM public.matches
- WHERE (user_one_id = '46f3f558-b134-4d25-946b-4e052a8ab3b5' AND user_two_id = 'd177d5f9-f2d0-420e-981b-4d6ef5b77056')
-    OR (user_one_id = 'd177d5f9-f2d0-420e-981b-4d6ef5b77056' AND user_two_id = '46f3f558-b134-4d25-946b-4e052a8ab3b5');
+ WHERE (user_one_id = :'konto_a' AND user_two_id = :'konto_b')
+    OR (user_one_id = :'konto_b' AND user_two_id = :'konto_a');
 DELETE FROM public.likes
- WHERE (user_id = '46f3f558-b134-4d25-946b-4e052a8ab3b5' AND liked_user_id = 'd177d5f9-f2d0-420e-981b-4d6ef5b77056')
-    OR (user_id = 'd177d5f9-f2d0-420e-981b-4d6ef5b77056' AND liked_user_id = '46f3f558-b134-4d25-946b-4e052a8ab3b5');
+ WHERE (user_id = :'konto_a' AND liked_user_id = :'konto_b')
+    OR (user_id = :'konto_b' AND liked_user_id = :'konto_a');
 
 INSERT INTO public.likes (user_id, liked_user_id, source)
-VALUES ('46f3f558-b134-4d25-946b-4e052a8ab3b5', 'd177d5f9-f2d0-420e-981b-4d6ef5b77056', 'profile');
+VALUES (:'konto_a', :'konto_b', 'profile');
 
 INSERT INTO messung
 SELECT '2 Profil-Like (einseitig)',
        CASE WHEN convert_from(body, 'UTF8')::jsonb ->> 'target_user_id'
-               = '46f3f558-b134-4d25-946b-4e052a8ab3b5' THEN 'A' ELSE 'B' END,
+               = :'konto_a' THEN 'A' ELSE 'B' END,
        convert_from(body, 'UTF8')::jsonb ->> 'kind',
        convert_from(body, 'UTF8')::jsonb ->> 'title'
   FROM net.http_request_queue
@@ -109,14 +111,14 @@ UPDATE marke SET id = (SELECT coalesce(max(id), 0) FROM net.http_request_queue);
 --       beide Seiten schon informiert).
 -- =========================================================================
 INSERT INTO public.matches (user_one_id, user_two_id, created_via, status, kind)
-VALUES (least('46f3f558-b134-4d25-946b-4e052a8ab3b5'::uuid, 'd177d5f9-f2d0-420e-981b-4d6ef5b77056'::uuid),
-        greatest('46f3f558-b134-4d25-946b-4e052a8ab3b5'::uuid, 'd177d5f9-f2d0-420e-981b-4d6ef5b77056'::uuid),
+VALUES (least(:'konto_a'::uuid, :'konto_b'::uuid),
+        greatest(:'konto_a'::uuid, :'konto_b'::uuid),
         'swipe', 'active', 'spark');
 
 INSERT INTO messung
 SELECT '3a Match entsteht',
        CASE WHEN convert_from(body, 'UTF8')::jsonb ->> 'target_user_id'
-               = '46f3f558-b134-4d25-946b-4e052a8ab3b5' THEN 'A' ELSE 'B' END,
+               = :'konto_a' THEN 'A' ELSE 'B' END,
        convert_from(body, 'UTF8')::jsonb ->> 'kind',
        convert_from(body, 'UTF8')::jsonb ->> 'title'
   FROM net.http_request_queue
@@ -125,12 +127,12 @@ SELECT '3a Match entsteht',
 UPDATE marke SET id = (SELECT coalesce(max(id), 0) FROM net.http_request_queue);
 
 INSERT INTO public.likes (user_id, liked_user_id, source)
-VALUES ('d177d5f9-f2d0-420e-981b-4d6ef5b77056', '46f3f558-b134-4d25-946b-4e052a8ab3b5', 'profile');
+VALUES (:'konto_b', :'konto_a', 'profile');
 
 INSERT INTO messung
 SELECT '3b zweiter Like (Match besteht)',
        CASE WHEN convert_from(body, 'UTF8')::jsonb ->> 'target_user_id'
-               = '46f3f558-b134-4d25-946b-4e052a8ab3b5' THEN 'A' ELSE 'B' END,
+               = :'konto_a' THEN 'A' ELSE 'B' END,
        convert_from(body, 'UTF8')::jsonb ->> 'kind',
        convert_from(body, 'UTF8')::jsonb ->> 'title'
   FROM net.http_request_queue
@@ -142,24 +144,24 @@ UPDATE marke SET id = (SELECT coalesce(max(id), 0) FROM net.http_request_queue);
 -- Szenario 4: der manuelle "Zuzwinken" (Soft-Ping ohne Funke).
 -- =========================================================================
 DELETE FROM public.transit_soft_pings
- WHERE (sender = '46f3f558-b134-4d25-946b-4e052a8ab3b5' AND recipient = 'd177d5f9-f2d0-420e-981b-4d6ef5b77056')
-    OR (sender = 'd177d5f9-f2d0-420e-981b-4d6ef5b77056' AND recipient = '46f3f558-b134-4d25-946b-4e052a8ab3b5');
+ WHERE (sender = :'konto_a' AND recipient = :'konto_b')
+    OR (sender = :'konto_b' AND recipient = :'konto_a');
 DELETE FROM public.matches
- WHERE (user_one_id = '46f3f558-b134-4d25-946b-4e052a8ab3b5' AND user_two_id = 'd177d5f9-f2d0-420e-981b-4d6ef5b77056')
-    OR (user_one_id = 'd177d5f9-f2d0-420e-981b-4d6ef5b77056' AND user_two_id = '46f3f558-b134-4d25-946b-4e052a8ab3b5');
+ WHERE (user_one_id = :'konto_a' AND user_two_id = :'konto_b')
+    OR (user_one_id = :'konto_b' AND user_two_id = :'konto_a');
 DELETE FROM public.likes
- WHERE (user_id = '46f3f558-b134-4d25-946b-4e052a8ab3b5' AND liked_user_id = 'd177d5f9-f2d0-420e-981b-4d6ef5b77056')
-    OR (user_id = 'd177d5f9-f2d0-420e-981b-4d6ef5b77056' AND liked_user_id = '46f3f558-b134-4d25-946b-4e052a8ab3b5');
+ WHERE (user_id = :'konto_a' AND liked_user_id = :'konto_b')
+    OR (user_id = :'konto_b' AND liked_user_id = :'konto_a');
 
 INSERT INTO public.transit_soft_pings
   (sender, recipient, encounter_token, message_key, custom_line, status, expires_at)
-VALUES ('46f3f558-b134-4d25-946b-4e052a8ab3b5', 'd177d5f9-f2d0-420e-981b-4d6ef5b77056',
+VALUES (:'konto_a', :'konto_b',
         'messung-zuzwinken', 'wave', 'Testzeile', 'pending', now() + interval '1 hour');
 
 INSERT INTO messung
 SELECT '4 Soft-Ping (ohne Funke)',
        CASE WHEN convert_from(body, 'UTF8')::jsonb ->> 'target_user_id'
-               = '46f3f558-b134-4d25-946b-4e052a8ab3b5' THEN 'A' ELSE 'B' END,
+               = :'konto_a' THEN 'A' ELSE 'B' END,
        convert_from(body, 'UTF8')::jsonb ->> 'kind',
        convert_from(body, 'UTF8')::jsonb ->> 'title'
   FROM net.http_request_queue

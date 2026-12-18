@@ -4,6 +4,8 @@ import 'package:image/image.dart' as img;
 
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/live_test_support.dart';
+
 /// Publish-Verzeichnis für thestia.de.
 final Directory assets = Directory('${Directory.current.path}/passkey-assets');
 
@@ -613,11 +615,40 @@ void main() {
   });
 
   group('Die veroeffentlichten Artefakte', () {
+    // DIE KONTO-UUIDs sind Betriebsgeheimnisse und stehen nicht im
+    // Repository (docs/betrieb/ADMIN-UUID.md, lokal). Geprüft wird
+    // gegen die Werte aus der Umgebung bzw. der .env - sind keine
+    // hinterlegt, meldet der Inhaltstest das als übersprungen.
+
+    test('Keine Datei mit Betriebsgeheimnis im Publish-Ordner', () {
+      // docs/betrieb/ADMIN-UUID.md (lokal) darf nie in den Publish-
+      // Ordner gelangen - er wird per Drag-and-Drop hochgeladen.
+      for (final datei in assets.listSync(recursive: true).whereType<File>()) {
+        final name = datei.uri.pathSegments.last.toUpperCase();
+        expect(
+          name.contains('ADMIN') && name.contains('UUID'),
+          isFalse,
+          reason: '${datei.path} könnte ein Betriebsgeheimnis enthalten.',
+        );
+      }
+    });
+
     test('Die Sitemap enthaelt kein Geheimnis', () {
-      // docs/betrieb/ADMIN-UUID.md enthält die Admin-UUID und darf nicht
-      // veröffentlicht werden. Das Publish-Verzeichnis wird per
-      // Drag-and-Drop hochgeladen - dort darf sie nicht liegen.
-      final verboten = ['46f3f558-b134-4d25-946b-4e052a8ab3b5'];
+      final env = envLesen();
+      String wert(String name) =>
+          (Platform.environment[name] ?? env[name] ?? '').trim();
+      final verboten = [
+        wert('ADMIN_UUID'),
+        kontoA,
+        kontoB,
+      ].where((w) => w.isNotEmpty).toList();
+      if (verboten.isEmpty) {
+        markTestSkipped(
+          'Keine ADMIN_UUID/LIVE_KONTO_* in der Umgebung oder .env - '
+          'der Inhaltstest entfällt.',
+        );
+        return;
+      }
       for (final datei in assets.listSync(recursive: true).whereType<File>()) {
         if (![
           '.html',
@@ -633,7 +664,7 @@ void main() {
           expect(
             inhalt.contains(geheimnis),
             isFalse,
-            reason: '${datei.path} enthaelt ein Geheimnis.',
+            reason: '${datei.path} enthält ein Geheimnis.',
           );
         }
       }

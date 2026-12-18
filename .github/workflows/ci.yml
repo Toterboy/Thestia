@@ -814,6 +814,16 @@ jobs:
             # Selbsttest prüft sie ohne Netz und ohne Werkzeuge.
             echo "PRUEFER: tool/release/pin_rotation_lauf.py --selbsttest"
             python3 tool/release/pin_rotation_lauf.py --selbsttest
+            # KONTO-UUIDs sind Betriebsgeheimnisse (19.12.2026): sie
+            # hatten sich in eine Migration und mehrere Werkzeuge
+            # geschlichen. Das Gate sieht jede UUID in den Bereichen, in
+            # denen Konten-IDs vorkommen koennten - ausser den
+            # Musterwerten auf der Ausnahmeliste. Der Selbsttest beweist,
+            # dass es Fehler findet.
+            echo "PRUEFER: tool/checks/check_konto_uuids.py"
+            python3 tool/checks/check_konto_uuids.py
+            echo "PRUEFER: tool/checks/check_konto_uuids.py --selbsttest"
+            python3 tool/checks/check_konto_uuids.py --selbsttest
           } 2>&1 | tee /tmp/static-checks.txt
 
       # Welcher Pruefer ist rot? (14.11.2026) Ohne diese Zeilen stand im

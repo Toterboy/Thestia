@@ -53,7 +53,12 @@ def _projektwurzel() -> pathlib.Path:
 
 ROOT = _projektwurzel()
 
-KONTO = "46f3f558-b134-4d25-946b-4e052a8ab3b5"
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / 'helpers'))
+import konten  # noqa: E402
+
+# Das Testkonto (der Betreiber). Die UUID ist ein Betriebsgeheimnis:
+# sie steht nur in der .env (LIVE_KONTO_A) bzw. in der Umgebung der CI.
+KONTO, _ = konten.konten()
 
 # Was die App braucht (lib/services/storage/app_config_service.dart).
 BRAUCHT = ["min_app_version_build", "transit_spark_enabled"]
@@ -101,6 +106,10 @@ def main() -> int:
               or env.get("SUPABASE_SERVICE_ROLE_KEY") or "")
     if not url or not public or not secret:
         print("  SKIP: keine .env (SUPABASE_URL / Keys fehlen).")
+        return 0
+    if not KONTO:
+        print("  SKIP: LIVE_KONTO_A ist nicht hinterlegt - ohne Testkonto")
+        print("        ist die Abfrage nicht moeglich.")
         return 0
 
     admin = {"apikey": secret, "Authorization": "Bearer %s" % secret,

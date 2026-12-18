@@ -10,8 +10,8 @@
 -- DER BEWEIS (live, mit den echten Testkonten):
 --
 --   select public.random_chat_pair_allowed(
---            '46f3f558-...'::uuid,   -- Testkonto A
---            'd177d5f9-...'::uuid);  -- Testkonto B (Funke mit A)
+--            '<konto-a>'::uuid,   -- Testkonto A (UUID siehe .env,
+--            '<konto-b>'::uuid);  -- LIVE_KONTO_A/LIVE_KONTO_B)
 --
 --   Ergebnis: TRUE   <- FALSCH. A und B haben einen Funken, das Paar
 --                         darf sich im Zufallschat NICHT finden.
