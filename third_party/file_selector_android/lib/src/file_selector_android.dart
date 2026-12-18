@@ -12,7 +12,8 @@ import 'types/native_illegal_argument_exception.dart';
 
 /// An implementation of [FileSelectorPlatform] for Android.
 class FileSelectorAndroid extends FileSelectorPlatform {
-  FileSelectorAndroid({@visibleForTesting FileSelectorApi? api}) : _api = api ?? FileSelectorApi();
+  FileSelectorAndroid({@visibleForTesting FileSelectorApi? api})
+    : _api = api ?? FileSelectorApi();
 
   final FileSelectorApi _api;
 
@@ -48,7 +49,10 @@ class FileSelectorAndroid extends FileSelectorPlatform {
   }
 
   @override
-  Future<String?> getDirectoryPath({String? initialDirectory, String? confirmButtonText}) async {
+  Future<String?> getDirectoryPath({
+    String? initialDirectory,
+    String? confirmButtonText,
+  }) async {
     return _api.getDirectoryPath(initialDirectory);
   }
 
@@ -56,15 +60,17 @@ class FileSelectorAndroid extends FileSelectorPlatform {
     if (file.fileSelectorNativeException != null) {
       _resolveErrorCodeAndMaybeThrow(file.fileSelectorNativeException!);
     }
-    return XFile.fromData(
-      file.bytes,
-      // Note: The name parameter is not used by XFile. The XFile.name returns
-      // the extracted file name from XFile.path.
-      name: file.name,
-      length: file.size,
-      mimeType: file.mimeType,
-      path: file.path,
-    );
+    // THESTIA-PATCH (18.12.2026): Die dateibasierte Variante statt
+    // XFile.fromData(file.bytes, ...). file.bytes enthielt die KOMPLETTE
+    // Datei im Speicher und wurde zudem ein zweites Mal durch den
+    // Nachrichten-Kanal kopiert - bei 1,1-GB-GGUF-Modellen folgte
+    // OutOfMemoryError (die Meldung "Failed to read file" der
+    // Fehlermeldung des Nutzers). Die gewaehlte Datei liegt als
+    // gestreamte Kopie im App-Cache: XFile liest von dort stets nur so
+    // viel, wie gerade gebraucht wird. Name und Laenge kommen aus der
+    // Datei selbst (der Konstruktor von XFile ignoriert beide Angaben
+    // ohnehin).
+    return XFile(file.path, mimeType: file.mimeType);
   }
 
   FileTypes _fileTypesFromTypeGroups(List<XTypeGroup>? typeGroups) {
@@ -76,7 +82,9 @@ class FileSelectorAndroid extends FileSelectorPlatform {
     final extensions = <String>{};
 
     for (final XTypeGroup group in typeGroups) {
-      if (!group.allowsAny && group.mimeTypes == null && group.extensions == null) {
+      if (!group.allowsAny &&
+          group.mimeTypes == null &&
+          group.extensions == null) {
         throw ArgumentError(
           'Provided type group $group does not allow all files, but does not '
           'set any of the Android supported filter categories. At least one of '
@@ -88,15 +96,22 @@ class FileSelectorAndroid extends FileSelectorPlatform {
       extensions.addAll(group.extensions ?? <String>{});
     }
 
-    return FileTypes(mimeTypes: mimeTypes.toList(), extensions: extensions.toList());
+    return FileTypes(
+      mimeTypes: mimeTypes.toList(),
+      extensions: extensions.toList(),
+    );
   }
 
   /// Translates a [FileSelectorExceptionCode] to its corresponding error and
   /// handles throwing.
-  void _resolveErrorCodeAndMaybeThrow(FileSelectorNativeException fileSelectorNativeException) {
+  void _resolveErrorCodeAndMaybeThrow(
+    FileSelectorNativeException fileSelectorNativeException,
+  ) {
     switch (fileSelectorNativeException.fileSelectorExceptionCode) {
       case FileSelectorExceptionCode.illegalArgumentException:
-        throw NativeIllegalArgumentException(fileSelectorNativeException.message);
+        throw NativeIllegalArgumentException(
+          fileSelectorNativeException.message,
+        );
       case (FileSelectorExceptionCode.illegalStateException ||
           FileSelectorExceptionCode.ioException ||
           FileSelectorExceptionCode.securityException):

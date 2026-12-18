@@ -181,6 +181,20 @@ class SanctuaryModellService {
   /// DER WEG: prüfen, kopieren, merken. Die Originaldatei bleibt, wo
   /// sie ist (der Nutzer hat sie heruntergeladen - die App stört ihn
   /// nicht damit).
+  ///
+  /// SPEICHER (18.12.2026, NUTZERBEFUND): Der Import stürzte bei
+  /// großen GGUF-Modellen mit OutOfMemoryError ab - weil das
+  /// Datei-Auswahl-Plugin die GANZE Datei in den Speicher lud
+  /// (1099627824 Byte-Allokation für eine 1,1-GB-Datei, Java-Heap der
+  /// App nur 256 MB). Gefixt im Fork
+  /// third_party/file_selector_android (THESTIA-PATCH 3). DIESE
+  /// Methode bleibt die zweite Verteidigungslinie: das Kopieren unten
+  /// läuft über `File.copy`, das die Datei mit einem kleinen Puffer
+  /// Stück für Stück durchreicht - der Speicherverbrauch wächst nicht
+  /// mit der Dateigröße. Kein Schritt dieses Wegs darf die Datei als
+  /// Ganzes in den Speicher holen (kein Ganz-Datei-Puffer, kein
+  /// Einlesen in eine Byte-Liste); das sichert
+  /// test/technical/import_streaming_test.dart ab.
   Future<SanctuaryImportErgebnis> importieren(String quelldatei) async {
     final quelle = File(quelldatei);
     if (!await quelle.exists()) {
@@ -246,6 +260,11 @@ class SanctuaryModellService {
     if (mb > maxGroesseMb) return SanctuaryImportFehler.zuGross;
 
     // DIE SIGNATUR: Eine GGUF-Datei beginnt mit "GGUF".
+    //
+    // SPEICHER (18.12.2026): Gelesen werden bewusst nur die ersten
+    // 4 Bytes (openRead(0, 4) - das Ende ist exklusiv, gemessen: 4
+    // Bytes). Der Prüf-Kopf darf nie wachsen: auch bei einem
+    // 20-GB-Modell bleiben es 4 Bytes, nie ein Ganz-Datei-Puffer.
     final kopf = await bestEffortOr<List<int>>(
       'sanctuary.kopf lesen',
       () async {

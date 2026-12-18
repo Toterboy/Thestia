@@ -12,7 +12,6 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -29,9 +28,7 @@ import android.provider.OpenableColumns;
 import androidx.annotation.NonNull;
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding;
 import io.flutter.plugin.common.PluginRegistry;
-import java.io.DataInputStream;
 import java.io.FileNotFoundException;
-import java.io.InputStream;
 import java.util.Collections;
 import java.util.List;
 import org.junit.Rule;
@@ -69,13 +66,12 @@ public class FileSelectorAndroidPluginTest {
 
     when(mockCursor.getColumnIndex(OpenableColumns.SIZE)).thenReturn(1);
     when(mockCursor.isNull(1)).thenReturn(false);
-    when(mockCursor.getInt(1)).thenReturn(size);
+    when(mockCursor.getLong(1)).thenReturn((long) size);
 
     when(mockResolver.query(uri, null, null, null, null, null)).thenReturn(mockCursor);
     // `getType` is only reached when a `FileResponse` is built, so it is unused by
     // the error-path tests; keep it lenient to avoid strict-stubbing warnings.
     lenient().when(mockResolver.getType(uri)).thenReturn(mimeType);
-    when(mockResolver.openInputStream(uri)).thenReturn(mock(InputStream.class));
   }
 
   @SuppressWarnings({"rawtypes", "unchecked"})
@@ -92,7 +88,17 @@ public class FileSelectorAndroidPluginTest {
       mockContentResolver(mockContentResolver, mockUri, "filename", 30, "text/plain");
 
       when(mockObjectFactory.newIntent(Intent.ACTION_OPEN_DOCUMENT)).thenReturn(mockIntent);
-      when(mockObjectFactory.newDataInputStream(any())).thenReturn(mock(DataInputStream.class));
+      // THESTIA-PATCH 5: Der Ergebnis-Weg von openFile laeuft im Test
+      // synchron (in der App: Hintergrund-Thread + Haupt-Thread).
+      lenient().when(mockObjectFactory.newExecutor()).thenReturn(Runnable::run);
+      lenient()
+          .doAnswer(
+              invocation -> {
+                ((Runnable) invocation.getArgument(0)).run();
+                return null;
+              })
+          .when(mockObjectFactory)
+          .postToMain(any());
       when(mockActivity.getContentResolver()).thenReturn(mockContentResolver);
       when(mockActivityBinding.getActivity()).thenReturn(mockActivity);
       final FileSelectorApiImpl fileSelectorApi =
@@ -110,7 +116,10 @@ public class FileSelectorAndroidPluginTest {
                 callbackCalled[0] = true;
                 FileResponse file = reply.getOrNull();
                 assertNotNull(file);
-                assertEquals(30, file.getBytes().length);
+                // THESTIA-PATCH 3: bytes bleibt leer - die Datei wird nie
+                // in den Speicher geladen, nur gestreamt in den Cache
+                // kopiert (der Pfad liegt in file.getPath()).
+                assertEquals(0, file.getBytes().length);
                 assertEquals("text/plain", file.getMimeType());
                 assertEquals("filename", file.getName());
                 assertEquals(30L, file.getSize());
@@ -155,7 +164,17 @@ public class FileSelectorAndroidPluginTest {
       mockContentResolver(mockContentResolver, mockUri2, "filename2", 40, "image/jpg");
 
       when(mockObjectFactory.newIntent(Intent.ACTION_OPEN_DOCUMENT)).thenReturn(mockIntent);
-      when(mockObjectFactory.newDataInputStream(any())).thenReturn(mock(DataInputStream.class));
+      // THESTIA-PATCH 5: Der Ergebnis-Weg von openFile laeuft im Test
+      // synchron (in der App: Hintergrund-Thread + Haupt-Thread).
+      lenient().when(mockObjectFactory.newExecutor()).thenReturn(Runnable::run);
+      lenient()
+          .doAnswer(
+              invocation -> {
+                ((Runnable) invocation.getArgument(0)).run();
+                return null;
+              })
+          .when(mockObjectFactory)
+          .postToMain(any());
       when(mockActivity.getContentResolver()).thenReturn(mockContentResolver);
       when(mockActivityBinding.getActivity()).thenReturn(mockActivity);
       final FileSelectorApiImpl fileSelectorApi =
@@ -174,14 +193,14 @@ public class FileSelectorAndroidPluginTest {
                 List<FileResponse> fileList = reply.getOrNull();
                 assertNotNull(fileList);
                 FileResponse file1 = fileList.get(0);
-                assertEquals(30, file1.getBytes().length);
+                assertEquals(0, file1.getBytes().length);
                 assertEquals("text/plain", file1.getMimeType());
                 assertEquals("filename", file1.getName());
                 assertEquals(30L, file1.getSize());
                 assertEquals(mockUriPath, file1.getPath());
 
                 FileResponse file2 = fileList.get(1);
-                assertEquals(40, file2.getBytes().length);
+                assertEquals(0, file2.getBytes().length);
                 assertEquals("image/jpg", file2.getMimeType());
                 assertEquals("filename2", file2.getName());
                 assertEquals(40L, file2.getSize());
@@ -237,7 +256,17 @@ public class FileSelectorAndroidPluginTest {
       mockContentResolver(mockContentResolver, mockUri, "filename", 30, "text/plain");
 
       when(mockObjectFactory.newIntent(Intent.ACTION_OPEN_DOCUMENT)).thenReturn(mockIntent);
-      when(mockObjectFactory.newDataInputStream(any())).thenReturn(mock(DataInputStream.class));
+      // THESTIA-PATCH 5: Der Ergebnis-Weg von openFile laeuft im Test
+      // synchron (in der App: Hintergrund-Thread + Haupt-Thread).
+      lenient().when(mockObjectFactory.newExecutor()).thenReturn(Runnable::run);
+      lenient()
+          .doAnswer(
+              invocation -> {
+                ((Runnable) invocation.getArgument(0)).run();
+                return null;
+              })
+          .when(mockObjectFactory)
+          .postToMain(any());
       when(mockActivity.getContentResolver()).thenReturn(mockContentResolver);
       when(mockActivityBinding.getActivity()).thenReturn(mockActivity);
       final FileSelectorApiImpl fileSelectorApi =
@@ -302,13 +331,25 @@ public class FileSelectorAndroidPluginTest {
     when(mockCursor.getString(0)).thenReturn("filename");
     when(mockCursor.getColumnIndex(OpenableColumns.SIZE)).thenReturn(1);
     when(mockCursor.isNull(1)).thenReturn(false);
-    when(mockCursor.getInt(1)).thenReturn(30);
+    when(mockCursor.getLong(1)).thenReturn(30L);
     when(mockContentResolver.query(mockUri, null, null, null, null, null)).thenReturn(mockCursor);
-    // A provider that cannot serve the file answers the open with null; previously this reached
-    // `DataInputStream#readFully` and threw a NullPointerException on the main thread.
+    // A provider that cannot serve the file answers the open with null; the copy in
+    // FileUtils.getPathFromCopyOfFileFromUri turns that into an IOException, which surfaces to
+    // Dart as a failed result instead of building a `FileResponse` from a missing stream.
     when(mockContentResolver.openInputStream(mockUri)).thenReturn(null);
 
     when(mockObjectFactory.newIntent(Intent.ACTION_OPEN_DOCUMENT)).thenReturn(mockIntent);
+    // THESTIA-PATCH 5: Der Ergebnis-Weg von openFile laeuft im Test
+    // synchron (in der App: Hintergrund-Thread + Haupt-Thread).
+    lenient().when(mockObjectFactory.newExecutor()).thenReturn(Runnable::run);
+    lenient()
+        .doAnswer(
+            invocation -> {
+              ((Runnable) invocation.getArgument(0)).run();
+              return null;
+            })
+        .when(mockObjectFactory)
+        .postToMain(any());
     when(mockActivity.getContentResolver()).thenReturn(mockContentResolver);
     when(mockActivityBinding.getActivity()).thenReturn(mockActivity);
     final FileSelectorApiImpl fileSelectorApi =
@@ -340,7 +381,8 @@ public class FileSelectorAndroidPluginTest {
     assertTrue(callbackCalled[0]);
     assertNotNull(failure[0]);
     assertTrue(failure[0].getMessage().contains("Failed to read file"));
-    verify(mockObjectFactory, never()).newDataInputStream(any());
+    // The stream is opened exactly once - by the streaming copy in FileUtils.
+    verify(mockContentResolver).openInputStream(mockUri);
   }
 
   @SuppressWarnings({"rawtypes", "unchecked"})
@@ -359,7 +401,17 @@ public class FileSelectorAndroidPluginTest {
       mockContentResolver(mockContentResolver, mockUri, "filename", 30, "text/plain");
 
       when(mockObjectFactory.newIntent(Intent.ACTION_OPEN_DOCUMENT)).thenReturn(mockIntent);
-      when(mockObjectFactory.newDataInputStream(any())).thenReturn(mock(DataInputStream.class));
+      // THESTIA-PATCH 5: Der Ergebnis-Weg von openFile laeuft im Test
+      // synchron (in der App: Hintergrund-Thread + Haupt-Thread).
+      lenient().when(mockObjectFactory.newExecutor()).thenReturn(Runnable::run);
+      lenient()
+          .doAnswer(
+              invocation -> {
+                ((Runnable) invocation.getArgument(0)).run();
+                return null;
+              })
+          .when(mockObjectFactory)
+          .postToMain(any());
       when(mockActivity.getContentResolver()).thenReturn(mockContentResolver);
       when(mockActivityBinding.getActivity()).thenReturn(mockActivity);
       final FileSelectorApiImpl fileSelectorApi =
@@ -411,7 +463,17 @@ public class FileSelectorAndroidPluginTest {
       mockContentResolver(mockContentResolver, mockUri, "filename", 30, "text/plain");
 
       when(mockObjectFactory.newIntent(Intent.ACTION_OPEN_DOCUMENT)).thenReturn(mockIntent);
-      when(mockObjectFactory.newDataInputStream(any())).thenReturn(mock(DataInputStream.class));
+      // THESTIA-PATCH 5: Der Ergebnis-Weg von openFile laeuft im Test
+      // synchron (in der App: Hintergrund-Thread + Haupt-Thread).
+      lenient().when(mockObjectFactory.newExecutor()).thenReturn(Runnable::run);
+      lenient()
+          .doAnswer(
+              invocation -> {
+                ((Runnable) invocation.getArgument(0)).run();
+                return null;
+              })
+          .when(mockObjectFactory)
+          .postToMain(any());
       when(mockActivity.getContentResolver()).thenReturn(mockContentResolver);
       when(mockActivityBinding.getActivity()).thenReturn(mockActivity);
       final FileSelectorApiImpl fileSelectorApi =
@@ -466,7 +528,17 @@ public class FileSelectorAndroidPluginTest {
       mockContentResolver(mockContentResolver, mockUri, "filename", 30, "text/plain");
 
       when(mockObjectFactory.newIntent(Intent.ACTION_OPEN_DOCUMENT)).thenReturn(mockIntent);
-      when(mockObjectFactory.newDataInputStream(any())).thenReturn(mock(DataInputStream.class));
+      // THESTIA-PATCH 5: Der Ergebnis-Weg von openFile laeuft im Test
+      // synchron (in der App: Hintergrund-Thread + Haupt-Thread).
+      lenient().when(mockObjectFactory.newExecutor()).thenReturn(Runnable::run);
+      lenient()
+          .doAnswer(
+              invocation -> {
+                ((Runnable) invocation.getArgument(0)).run();
+                return null;
+              })
+          .when(mockObjectFactory)
+          .postToMain(any());
       when(mockActivity.getContentResolver()).thenReturn(mockContentResolver);
       when(mockActivityBinding.getActivity()).thenReturn(mockActivity);
       final FileSelectorApiImpl fileSelectorApi =

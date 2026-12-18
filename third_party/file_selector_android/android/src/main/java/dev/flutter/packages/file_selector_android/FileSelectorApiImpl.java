@@ -23,11 +23,11 @@ import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding;
 import io.flutter.plugin.common.PluginRegistry;
-import java.io.DataInputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.concurrent.Executor;
+import java.util.concurrent.Executors;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -62,9 +62,23 @@ public class FileSelectorApiImpl implements FileSelectorApi {
       return new Intent(action);
     }
 
+    // THESTIA-PATCH 5 (18.12.2026): Testbare Nahtstellen fuer den
+    // Ergebnis-Weg von openFile. Der Weg arbeitet im Hintergrund
+    // (THESTIA-PATCH 1) und meldet das Ergebnis auf dem Haupt-Thread
+    // zurueck (THESTIA-PATCH 2). Im reinen JUnit-Test laeuft KEIN
+    // Android-Haupt-Loop: "new Handler(Looper.getMainLooper()).post()"
+    // ist dort ein Stub ohne Wirkung, der Ergebnis-Callback wurde nie
+    // ausgeloest und die openFile-Tests schlugen grundsaetzlich fehl
+    // ("assertTrue(callbackCalled[0])" ohne jemals gesetzten Wert).
+    // Die Fabrik liefert deshalb beides - im Test synchron, in der App
+    // unveraendert im Hintergrund und auf dem Haupt-Thread.
     @NonNull
-    DataInputStream newDataInputStream(InputStream inputStream) {
-      return new DataInputStream(inputStream);
+    Executor newExecutor() {
+      return Executors.newSingleThreadExecutor();
+    }
+
+    void postToMain(@NonNull Runnable runnable) {
+      new android.os.Handler(android.os.Looper.getMainLooper()).post(runnable);
     }
   }
 
@@ -127,8 +141,10 @@ public class FileSelectorApiImpl implements FileSelectorApi {
                 // Modell-Import". Deshalb: Kopie im Hintergrund, Ergebnis
                 // zurueck auf dem Haupt-Thread (Kanal-Aufrufe gehoeren
                 // dorthin).
-                final java.util.concurrent.ExecutorService diener =
-                    java.util.concurrent.Executors.newSingleThreadExecutor();
+                // THESTIA-PATCH 5: Hintergrund-Thread und Rueckweg ueber
+                // die Fabrik - im Test laeuft beides synchron, in der App
+                // bleibt es wie beschrieben (Hintergrund + Haupt-Thread).
+                final Executor diener = objectFactory.newExecutor();
                 diener.execute(() -> {
                   // THESTIA-PATCH 2 (18.12.2026): Eine Ausnahme im
                   // Hintergrund-Thread beendet auf Android den GANZEN
@@ -145,7 +161,7 @@ public class FileSelectorApiImpl implements FileSelectorApi {
                   }
                   final FileResponse ergebnis = datei;
                   final String fehlergrund = grund;
-                  new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+                  objectFactory.postToMain(() -> {
                     if (ergebnis != null) {
                       ResultUtilsKt.<FileResponse>completeWithValue(callback, ergebnis);
                     } else {
@@ -356,7 +372,7 @@ public class FileSelectorApiImpl implements FileSelectorApi {
         activityPluginBinding.getActivity().getContentResolver();
 
     String name = null;
-    Integer size = null;
+    Long size = null;
     try (Cursor cursor = contentResolver.query(uri, null, null, null, null, null)) {
       if (cursor != null && cursor.moveToFirst()) {
         // Note it's called "Display Name". This is
@@ -371,7 +387,11 @@ public class FileSelectorApiImpl implements FileSelectorApi {
         // happen often: The storage API allows for remote files, whose
         // size might not be locally known.
         if (!cursor.isNull(sizeIndex)) {
-          size = cursor.getInt(sizeIndex);
+          // THESTIA-PATCH 4 (18.12.2026): getLong statt getInt. Ein
+          // int laeuft oberhalb von 2^31 Bytes (2 GB) ueber - und genau
+          // so grosse GGUF-Modelle gibt es. Das Feld size der
+          // Pigeon-Schnittstelle ist ohnehin ein Long.
+          size = cursor.getLong(sizeIndex);
         }
       }
     }
@@ -380,21 +400,17 @@ public class FileSelectorApiImpl implements FileSelectorApi {
       return null;
     }
 
-    final byte[] bytes = new byte[size];
-    try (InputStream inputStream = contentResolver.openInputStream(uri)) {
-      if (inputStream == null) {
-        // `ContentResolver#openInputStream()` returns null when the provider cannot serve the
-        // file (for example after the provider crashed). Reading it would throw a
-        // NullPointerException on the activity-result callback, i.e. the main thread.
-        Log.w(TAG, "The content provider returned no stream for the selected file.");
-        return null;
-      }
-      final DataInputStream dataInputStream = objectFactory.newDataInputStream(inputStream);
-      dataInputStream.readFully(bytes);
-    } catch (IOException exception) {
-      Log.w(TAG, exception.getMessage());
-      return null;
-    }
+    // THESTIA-PATCH 3 (18.12.2026): Keine Ganz-Datei-Allokation mehr.
+    // Upstream las hier die KOMPLETTE Datei in einen byte-Puffer
+    // ("final byte[] bytes = new byte[size]" + DataInputStream.readFully),
+    // um sie in FileResponse.bytes an Dart zu uebergeben. Bei einem
+    // 1,1-GB-GGUF verlangte "new byte[size]" auf einen Schlag
+    // 1099627824 Bytes - Android killte die App mit OutOfMemoryError
+    // (Growth Limit 256 MB). NOETIG war das nie: die Datei liegt zu
+    // diesem Zeitpunkt bereits als gestreamte Kopie im App-Cache (siehe
+    // unten) und die App arbeitet ohnehin mit deren Pfad. bytes bleibt
+    // deshalb leer - der Datei-Inhalt wird nie in den Speicher geladen,
+    // nur mit einem kleinen Puffer durchgereicht (FileUtils.copy).
 
     String uriPath;
     FileSelectorNativeException nativeError = null;
@@ -431,6 +447,9 @@ public class FileSelectorApiImpl implements FileSelectorApi {
       return null;
     }
 
-    return new FileResponse(uriPath, contentResolver.getType(uri), name, size, bytes, nativeError);
+    // bytes bleibt leer (THESTIA-PATCH 3) - die gestreamte Kopie im
+    // App-Cache ist die Datenquelle, nicht ein Speicher-Puffer.
+    return new FileResponse(
+        uriPath, contentResolver.getType(uri), name, size, new byte[0], nativeError);
   }
 }
