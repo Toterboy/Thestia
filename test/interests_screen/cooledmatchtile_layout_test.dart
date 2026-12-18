@@ -34,13 +34,31 @@ const String kBio =
     'Ich gehe gern wandern, lese viel und koche am liebsten mit '
     'Freunden. Am Wochenende bin ich meistens unterwegs.';
 
-/// Ein gekühlter Funke mit einem langen Text (der Umbruch muss greifen).
+/// Ein gekühlter Funke mit langem Text (der Umbruch muss greifen).
 MatchWithState funkeMitLangemText() {
   return MatchWithState(
     matchId: 42,
     partner: UserProfile(
       id: 'p9',
       name: 'Mara',
+      bio: kBio,
+      birthDate: DateTime(DateTime.now().year - 30, 5, 4),
+    ),
+    unlockLevel: 2,
+    failedAttempts: 0,
+    createdVia: 'swipe',
+    status: 'cooled',
+    createdAt: DateTime.now(),
+  );
+}
+
+/// Ein gekühlter Funke mit langem Namen (der Umbruch muss zulässig sein).
+MatchWithState funkeMitLangemNamen() {
+  return MatchWithState(
+    matchId: 43,
+    partner: UserProfile(
+      id: 'p10',
+      name: 'Bartholomäus-Wilhelm Ferdinand',
       bio: kBio,
       birthDate: DateTime(DateTime.now().year - 30, 5, 4),
     ),
@@ -91,61 +109,74 @@ void main() {
     return service;
   }
 
-  group('Der Text neben dem Re-Funke-Knopf', () {
-    testWidgets('bekommt eine lesbare Breite', (tester) async {
-      await baue(tester, funken: [funkeMitLangemText()]);
+  group('Der Name der Kachel', () {
+    testWidgets('bekommt Platz und bricht nicht Buchstabe für Buchstabe um', (
+      tester,
+    ) async {
+      // Langer Name: er darf über zwei Zeilen umbrechen, aber nicht in
+      // einen Buchstabenstapel (der Fehler vom 27.11.2026).
+      await baue(tester, funken: [funkeMitLangemNamen()]);
 
-      final text = find.textContaining('Ich gehe gern wandern');
-      expect(text, findsOneWidget, reason: 'Der Text muss stehen.');
+      final text = find.textContaining('Bartholomäus');
+      expect(text, findsOneWidget, reason: 'Der Name muss stehen.');
 
       final breite = tester.getSize(text).width;
       expect(
         breite,
         greaterThan(100),
         reason:
-            'Der Text hat nur $breite Pixel - bei so wenig Platz bricht '
-            'Flutter ihn Buchstabe für Buchstabe um (der Fehler vom '
-            '27.11.2026).',
+            'Der Name hat nur $breite Pixel - bei so wenig Platz bricht '
+            'Flutter ihn Buchstabe für Buchstabe um.',
       );
-    });
 
-    testWidgets('bricht nicht Buchstabe für Buchstabe um', (tester) async {
-      // Der kurze Text der Kachel: "Liest gern". Bei der alten Anordnung
-      // (33 Pixel breit) stand jedes Wort in einer eigenen Zeile.
-      await baue(tester, funken: [funke(status: 'cooled')]);
-
-      final text = find.text('Liest gern');
-      expect(text, findsOneWidget, reason: 'Der Text muss stehen.');
-
-      final breite = tester.getSize(text).width;
       final stil = tester.widget<Text>(text).style;
-
       final maler = TextPainter(
-        text: TextSpan(text: 'Liest gern', style: stil),
+        text: TextSpan(text: 'Bartholomäus-Wilhelm Ferdinand', style: stil),
         textDirection: TextDirection.ltr,
       )..layout(maxWidth: breite);
       final zeilen = maler.computeLineMetrics().length;
-
       expect(
         zeilen,
-        1,
+        lessThanOrEqualTo(3),
         reason:
-            'Der Text braucht $zeilen Zeilen bei $breite Pixeln Breite - '
-            'er gehört in eine Zeile (sonst bricht ihn Flutter Buchstabe '
-            'für Buchstabe um).',
+            'Der Name braucht $zeilen Zeilen bei $breite Pixeln - drei '
+            'sind für einen sehr langen Namen in Ordnung. Ein '
+            'Buchstabenstapel (der Fehler vom 27.11.2026) wären zehn '
+            'und mehr Zeilen.',
       );
     });
 
-    testWidgets('der Name und das Alter stehen da', (tester) async {
+    testWidgets('ist größer als früher (headlineSmall)', (tester) async {
+      await baue(tester, funken: [funkeMitLangemText()]);
+      final stil = tester.widget<Text>(find.text('Mara')).style;
+      expect(
+        stil?.fontSize,
+        greaterThanOrEqualTo(20),
+        reason:
+            'NUTZERWUNSCH 18.12.2026: "Name kann größer" - der Name ist '
+            'jetzt der Inhalt der Kachel und bekommt eine Überschrift.',
+      );
+    });
+
+    testWidgets('Alter und Beschreibung werden NICHT gezeigt', (tester) async {
       await baue(tester, funken: [funkeMitLangemText()]);
 
-      expect(find.text('Mara'), findsOneWidget);
+      expect(find.text('Mara'), findsOneWidget, reason: 'Der Name bleibt.');
       final context = tester.element(find.text('Mara'));
       final jahre = L10n.t(context, 'common.years');
       expect(
         find.textContaining(jahre),
-        findsOneWidget,
-        reason: 'Das Alter gehört zur Kachel.',
+        findsNothing,
+        reason:
+            'NUTZERWUNSCH 18.12.2026: "Alter eigentlich auch nicht" - '
+            'das Alter gehört nicht mehr auf die Kachel.',
+      );
+      expect(
+        find.textContaining('wandern'),
+        findsNothing,
+        reason:
+            'NUTZERWUNSCH 18.12.2026: "Profilbeschreibung muss da nicht '
+            'stehen" - die Beschreibung gehört nicht mehr auf die Kachel.',
       );
     });
   });

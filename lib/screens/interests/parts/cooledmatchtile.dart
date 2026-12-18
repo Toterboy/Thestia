@@ -64,74 +64,56 @@ class _CooledMatchTile extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.center,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                // Das Profil (ein Tap öffnet es).
-                GestureDetector(
-                  onTap: onProfile,
-                  child: const CircleAvatar(child: Icon(Icons.person_outline)),
-                ),
-                const SizedBox(width: 12),
-                // Name und Zeichen als EINE zentrierte Gruppe (ein Tap
-                // auf den Text öffnet die Person).
-                Flexible(
-                  child: InkWell(
-                    onTap: onOpen,
-                    borderRadius: BorderRadius.circular(8),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 2,
-                        horizontal: 4,
-                      ),
-                      child: Wrap(
-                        alignment: WrapAlignment.center,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: 6,
-                        runSpacing: 4,
-                        children: [
-                          // NUTZERWUNSCH (31.10.2026): "Verifizierung soll
-                          // für alle Personen sichtbar sein" - auch in der
-                          // Funken-Liste. Kräftiger als früher (titleSmall).
-                          Text(
-                            p.name,
-                            textAlign: TextAlign.center,
-                            style: Theme.of(context).textTheme.titleSmall,
-                          ),
-                          if (p.isVerified)
-                            Tooltip(
-                              message: L10n.t(context, 'verify.badge'),
-                              child: Icon(
-                                Icons.verified,
-                                size: 18,
-                                color: Colors.lightBlue.shade400,
-                              ),
-                            ),
-                          // Der automatische Funke (Migration 177) -
-                          // auch hier sichtbar, die Rückfrage kommt
-                          // beim Antippen.
-                          if (match.autoMatch) const _AutoMatchBadge(),
-                        ],
-                      ),
+            // NUTZERWUNSCH (18.12.2026, zweite Rückmeldung): "Name kann
+            // größer. Profilbeschreibung muss da nicht stehen und Alter
+            // eigentlich auch nicht. Dadurch ist mehr Platz für den
+            // Namen." Der Aufbau ist jetzt DREI klare Zeilen: Avatar
+            // mittig, der Name in GANZER Breite groß darunter, die
+            // Aktionen mittig. Der Name bekommt die volle Kachelbreite
+            // statt neben dem Avatar zu konkurrieren.
+            //
+            // Das Profil (ein Tap öffnet es).
+            GestureDetector(
+              onTap: onProfile,
+              child: const CircleAvatar(child: Icon(Icons.person_outline)),
+            ),
+            const SizedBox(height: 8),
+            // Name und Zeichen: volle Breite, mittig (ein Tap auf den
+            // Namen öffnet die Person).
+            InkWell(
+              onTap: onOpen,
+              borderRadius: BorderRadius.circular(8),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 4),
+                child: Wrap(
+                  alignment: WrapAlignment.center,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: [
+                    // NUTZERWUNSCH (31.10.2026): "Verifizierung soll für
+                    // alle Personen sichtbar sein" - auch in der
+                    // Funken-Liste.
+                    Text(
+                      p.name,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.headlineSmall,
                     ),
-                  ),
+                    if (p.isVerified)
+                      Tooltip(
+                        message: L10n.t(context, 'verify.badge'),
+                        child: Icon(
+                          Icons.verified,
+                          size: 18,
+                          color: Colors.lightBlue.shade400,
+                        ),
+                      ),
+                    // Der automatische Funke (Migration 177) - auch hier
+                    // sichtbar, die Rückfrage kommt beim Antippen.
+                    if (match.autoMatch) const _AutoMatchBadge(),
+                  ],
                 ),
-              ],
-            ),
-            Text(
-              '${p.age ?? '?'} ${L10n.t(context, 'common.years')}',
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-            const SizedBox(height: 2),
-            Text(
-              p.bio.isNotEmpty ? p.bio : L10n.t(context, 'interests.noBio'),
-              // ZWEI BIS DREI ZEILEN: Der Text bricht um, aber nicht
-              // Buchstabe für Buchstabe. Zentriert wie der Rest.
-              textAlign: TextAlign.center,
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
+              ),
             ),
             // DIE AKTIONEN: eine eigene Zeile unter dem Text.
             //
