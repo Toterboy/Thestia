@@ -54,6 +54,15 @@ class AppRoutes {
   /// kein Konto. Er ist trotzdem eine Route (nicht ein Dialog), weil
   /// er zu viel Inhalt hat (Banner, Reflexionsfeld, Modelle, Katalog).
   static const String sanctuary = '/sanctuary';
+
+  /// Der KI-Reflexions-Chat des Sanctuary (NUTZERWUNSCH 18.12.2026:
+  /// "Außerdem soll der KI-Chat ein eigenes Fenster/Screen sein.").
+  ///
+  /// DER WEG: Der Chat liegt als Unterroute UNTER dem Sanctuary
+  /// (wie '/settings/public-profile' unter den Einstellungen) - er
+  /// wird vom Sanctuary-Bildschirm gestapelt und ist wie dieser ein
+  /// Vollbild ohne Reiterleiste.
+  static const String kiChat = '/sanctuary/ki-chat';
   static const String personalityTest = '/personality-test';
   static const String settingsPrivacyOnce = '/settings-privacy-once';
   // Sicherheits-Aufklärung nach der E-Mail-Bestätigung, vor dem Setup.

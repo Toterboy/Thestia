@@ -83,6 +83,20 @@ function isRateLimited(key: string): boolean {
   return timestamps.length > RATE_LIMIT;
 }
 
+// OWASP-Check (18.12.2026, A09): Auch die Rate-Limit-Treffer werden
+// persistent protokolliert (Migration 254) - vorher landeten sie nur in
+// den Plattform-Logs. Feuer-und-vergiss: ein Protokolleintrag darf nie
+// einen Hauptweg aufhalten oder abbrechen.
+function merkeSecurityEvent(kind: string, detail: string, ip: string): void {
+  Promise.resolve(supabaseAdmin.rpc("log_security_event", {
+    p_kind: kind,
+    p_detail: detail,
+    p_ip: ip,
+  })).then(() => {}).catch((e: unknown) =>
+    console.error("prekeys: log_security_event:", e)
+  );
+}
+
 interface PreKeyBundle {
   identityKeyPublic: string;
   registrationId: number;
@@ -103,6 +117,11 @@ Deno.serve(async (req) => {
 
   // Rate-Limit für alle Operationen prüfen (schon vor Auth, da billig).
   if (isRateLimited(rateLimitKey(req))) {
+    merkeSecurityEvent(
+      "rate_limit_prekeys",
+      "In-Memory-Limit getroffen (alle Operationen)",
+      clientIp(req),
+    );
     return new Response(
       JSON.stringify({ error: "Too many requests" }),
       { status: 429, headers: { "Content-Type": "application/json" } },
@@ -153,6 +172,11 @@ Deno.serve(async (req) => {
 
     // Zusätzliches Rate-Limit pro authentifiziertem User.
     if (isRateLimited(rateLimitKey(req, callerAuth.user.id))) {
+      merkeSecurityEvent(
+        "rate_limit_prekeys",
+        "In-Memory-Limit getroffen (Bundle-Abruf)",
+        clientIp(req),
+      );
       return new Response(
         JSON.stringify({ error: "Too many requests" }),
         { status: 429, headers: { "Content-Type": "application/json" } },
@@ -171,6 +195,11 @@ Deno.serve(async (req) => {
       p_window_seconds: 3600,
     });
     if (dbRateOk !== true) {
+      merkeSecurityEvent(
+        "rate_limit_prekeys",
+        "DB-Limit getroffen (Bundle-Abruf)",
+        clientIp(req),
+      );
       return new Response(
         JSON.stringify({ error: "Too many requests" }),
         { status: 429, headers: { "Content-Type": "application/json" } },
@@ -313,6 +342,11 @@ Deno.serve(async (req) => {
 
     // Zusätzliches Rate-Limit pro authentifiziertem User.
     if (isRateLimited(rateLimitKey(req, userId))) {
+      merkeSecurityEvent(
+        "rate_limit_prekeys",
+        "In-Memory-Limit getroffen (Bundle-Ablage)",
+        clientIp(req),
+      );
       return new Response(
         JSON.stringify({ error: "Too many requests" }),
         { status: 429, headers: { "Content-Type": "application/json" } },
@@ -326,6 +360,11 @@ Deno.serve(async (req) => {
       p_window_seconds: 3600,
     });
     if (dbRateOk !== true) {
+      merkeSecurityEvent(
+        "rate_limit_prekeys",
+        "DB-Limit getroffen (Bundle-Ablage)",
+        clientIp(req),
+      );
       return new Response(
         JSON.stringify({ error: "Too many requests" }),
         { status: 429, headers: { "Content-Type": "application/json" } },

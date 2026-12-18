@@ -134,6 +134,14 @@ enabled = true
 verify_jwt = false
 enabled = true
 
+# security-digest: das Security-Alerting (Migration 258). Zaehlt die
+# security_events seit dem letzten Lauf und meldet sie dem Betreiber.
+# Wird ausschliesslich aus der Datenbank aufgerufen (pg_cron ->
+# run_security_digest -> net.http_post mit dem internen Secret).
+[functions.security-digest]
+verify_jwt = false
+enabled = true
+
 # request-unban: Entsperrungsantrag fuer gesperrte E-Mail-Adressen.
 # Der Nutzer ist bewusst NICHT eingeloggt (Konto gesperrt) -> verify_jwt
 # deaktiviert. Eigene Absicherung in der Funktion: nur Eintraege aus

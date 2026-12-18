@@ -235,6 +235,21 @@ async function isRateLimited(callerId: string, targetId?: string): Promise<boole
   return false;
 }
 
+// OWASP-Check (18.12.2026, A09): Auch die Rate-Limit-Treffer werden
+// persistent protokolliert (Migration 254) - vorher landeten sie nur in
+// den Plattform-Logs. Feuer-und-vergiss: ein Protokolleintrag darf nie
+// einen Hauptweg aufhalten oder abbrechen. Ohne IP (PII) - hier ist der
+// Aufrufer ohnehin angemeldet oder intern.
+function merkeSecurityEvent(kind: string, detail: string): void {
+  Promise.resolve(admin.rpc("log_security_event", {
+    p_kind: kind,
+    p_detail: detail,
+    p_ip: "",
+  })).then(() => {}).catch((e: unknown) =>
+    console.error("notify-user: log_security_event:", e)
+  );
+}
+
 /** Serverseitig generierte Texte pro kind (kein client-kontrollierter Text). */
 const clientTextsByKind: Record<string, { title: string; body: string }> = {
   messages: { title: "Thestia", body: "Du hast eine neue Nachricht erhalten." },
@@ -524,6 +539,10 @@ Deno.serve(async (req) => {
     // konnte ein Ziel mit dem vollen globalen Budget traktiert werden,
     // während legitime Pushes anderer Nutzer still wegbrechen.
     if (await isRateLimited("internal:global", targetUserId)) {
+      merkeSecurityEvent(
+        "rate_limit_notify",
+        "Limit getroffen (interner Aufruf)",
+      );
       return new Response(JSON.stringify({ ok: false, reason: "rate_limited" }), {
         status: 200, headers: { "Content-Type": "application/json" },
       });
@@ -563,6 +582,10 @@ Deno.serve(async (req) => {
       });
     }
     if (await isRateLimited(callerId, targetUserId)) {
+      merkeSecurityEvent(
+        "rate_limit_notify",
+        "Limit getroffen (Client-Aufruf)",
+      );
       return new Response(JSON.stringify({ ok: false, reason: "rate_limited" }), {
         status: 200, headers: { "Content-Type": "application/json" },
       });

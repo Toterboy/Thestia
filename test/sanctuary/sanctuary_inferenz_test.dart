@@ -56,6 +56,12 @@ class _FakeEngine implements SanctuaryEngine {
   int? groesse;
 
   @override
+  bool get istGeladen => geladen;
+
+  @override
+  String? get geladenerPfad => pfad;
+
+  @override
   bool get verfuegbar => true;
 
   @override
@@ -96,7 +102,12 @@ class _FakeEngine implements SanctuaryEngine {
   @override
   Future<void> aufraeumen() async {
     freigegeben = true;
+    geladen = false;
+    pfad = null;
   }
+
+  @override
+  Future<void> entladen() => aufraeumen();
 }
 
 void main() {
@@ -307,5 +318,117 @@ void main() {
       expect(sanctuaryPruefeKrise('Ich will nicht mehr leben.'), isNotNull);
       expect(sanctuaryPruefeKrise('Das klingt nach einem Plan.'), isNull);
     });
+  });
+
+  group('Laden und Entladen (NUTZERWUNSCH 18.12.2026)', () {
+    test('der Lade-Status folgt der Engine', () async {
+      final engine = _FakeEngine(stuecke: <String>['a']);
+      final notifier = SanctuaryInferenzNotifier(engine);
+
+      expect(notifier.state.modellGeladen, isFalse);
+      await notifier.starte('Text', modellPfad: '/m.gguf');
+      expect(
+        notifier.state.modellGeladen,
+        isTrue,
+        reason: 'Nach dem Laden steht die Statuszeile auf "geladen".',
+      );
+      expect(notifier.state.modellPfad, '/m.gguf');
+    });
+
+    test('modellLaden lädt ohne eine Reflexion zu starten', () async {
+      final engine = _FakeEngine();
+      final notifier = SanctuaryInferenzNotifier(engine);
+
+      await notifier.modellLaden(pfad: '/m.gguf', modellGroesse: 2048);
+
+      expect(engine.geladen, isTrue);
+      expect(engine.groesse, 2048);
+      expect(
+        engine.nutzertext,
+        isNull,
+        reason: 'Das Laden ist KEINE Reflexion - das Modell sagt nichts.',
+      );
+      expect(notifier.state.phase, InferenzPhase.ruht);
+      expect(notifier.state.modellGeladen, isTrue);
+      expect(notifier.state.modellPfad, '/m.gguf');
+    });
+
+    test('ein gescheitertes Laden wird gemeldet', () async {
+      final engine = _FakeEngine(
+        fehler: SanctuaryEngineFehler.ladenFehlgeschlagen,
+      );
+      final notifier = SanctuaryInferenzNotifier(engine);
+
+      await notifier.modellLaden(pfad: '/m.gguf');
+
+      expect(notifier.state.phase, InferenzPhase.fehler);
+      expect(notifier.state.fehler, contains('Modell'));
+      expect(notifier.state.modellGeladen, isFalse);
+    });
+
+    test('das Entladen gibt den Speicher frei und meldet den Status', () async {
+      final engine = _FakeEngine(stuecke: <String>['a']);
+      final notifier = SanctuaryInferenzNotifier(engine);
+      await notifier.starte('Text', modellPfad: '/m.gguf');
+
+      await notifier.entladen();
+
+      expect(
+        engine.freigegeben,
+        isTrue,
+        reason: 'Ein Modell belegt 1-3 GB RAM - entladen heißt frei.',
+      );
+      expect(notifier.state.modellGeladen, isFalse);
+      expect(
+        notifier.state.antwort,
+        'a',
+        reason:
+            'Die Antwort bleibt lesbar - verworfen wird sie über '
+            'zuruecksetzen.',
+      );
+    });
+
+    test('das Entladen hält eine laufende Reflexion an', () async {
+      // DER WEG: "erst abbrechen, dann entladen" - die Oberfläche
+      // sperrt den Knopf, und hier fängt die zweite Sicherung ab,
+      // falls doch jemand direkt ruft: der Lauf wird stillgelegt und
+      // auch die native Erzeugung angehalten (K2).
+      final engine = _FakeEngine(stuecke: <String>['a', 'b', 'c']);
+      final notifier = SanctuaryInferenzNotifier(engine);
+
+      final lauf = notifier.starte('Text', modellPfad: '/m.gguf');
+      await notifier.entladen();
+      await lauf;
+
+      expect(engine.gestoppt, isTrue);
+      expect(engine.freigegeben, isTrue);
+      expect(notifier.state.phase, InferenzPhase.ruht);
+      expect(notifier.state.modellGeladen, isFalse);
+    });
+
+    test(
+      'der Statusabgleich holt die Anzeige auf den Stand der Engine',
+      () async {
+        // AUDIT 4 (H1): beim Verlassen des Bildschirms gibt
+        // modellFreigeben frei, ohne in den Zustand zu schreiben. Beim
+        // Wiederkommen holt statusAbgleichen die Anzeige hinterher.
+        final engine = _FakeEngine(stuecke: <String>['a']);
+        final notifier = SanctuaryInferenzNotifier(engine);
+        await notifier.starte('Text', modellPfad: '/m.gguf');
+
+        await notifier.modellFreigeben();
+
+        expect(
+          notifier.state.modellGeladen,
+          isTrue,
+          reason: 'H1: beim Verlassen wird NICHT geschrieben.',
+        );
+
+        notifier.statusAbgleichen();
+
+        expect(notifier.state.modellGeladen, isFalse);
+        expect(notifier.state.modellPfad, isNull);
+      },
+    );
   });
 }

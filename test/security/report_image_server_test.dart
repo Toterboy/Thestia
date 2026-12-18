@@ -215,4 +215,56 @@ void main() {
       );
     });
   });
+
+  group('Migration 256: der Aufräum-Lauf (Retention)', () {
+    // Lücke 18.12.2026 geschlossen: Der Cron räumt die gemeldeten
+    // Bilder nach der Sichtung ab - bisher hatte er keinen Test, obwohl
+    // er personenbezogene Daten endlich wieder löscht.
+    late String migration;
+
+    setUpAll(() {
+      migration = File('supabase/migrations/256_cleanup_reported_images.sql')
+          .readAsStringSync();
+    });
+
+    test('die Regeln aus 255 sind übernommen', () {
+      expect(
+        migration.contains("interval '90 days'"),
+        isTrue,
+        reason:
+            'Nach Abschluss der Prüfung wird das Bild 90 Tage später '
+            'gelöscht - so steht es in der Aufbewahrung von 255.',
+      );
+      expect(
+        migration.contains("interval '365 days'"),
+        isTrue,
+        reason: 'Die harte Grenze auch für nie gesichtete Meldungen.',
+      );
+    });
+
+    test('der Pfad wird mit geleert, die Zeile bleibt', () {
+      expect(
+        migration.contains('SET reported_image_path = NULL'),
+        isTrue,
+        reason:
+            'Sonst zeigt die Admin-Zeile auf ein verschwundenes Bild - '
+            'die Meldung selbst bleibt als Nachweis erhalten.',
+      );
+    });
+
+    test('gelöscht wird im privaten Bucket, über storage.objects', () {
+      expect(migration.contains('DELETE FROM storage.objects'), isTrue);
+      expect(migration.contains("bucket_id = 'reported-images'"), isTrue);
+    });
+
+    test('der Lauf ist täglich angelegt', () {
+      expect(migration.contains('cleanup-reported-images'), isTrue);
+      expect(migration.contains('cron.schedule'), isTrue);
+      expect(
+        migration.contains("'15 4 * * *'"),
+        isTrue,
+        reason: 'Ein täglicher Lauf (04:15 UTC) - kein einmaliger Job.',
+      );
+    });
+  });
 }

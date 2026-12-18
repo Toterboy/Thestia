@@ -76,6 +76,12 @@ class SanctuaryLlamaEngine implements SanctuaryEngine {
   }
 
   @override
+  bool get istGeladen => _laeuft;
+
+  @override
+  String? get geladenerPfad => _geladenerPfad;
+
+  @override
   Future<void> laden(
     String pfad, {
     required int threads,
@@ -251,5 +257,18 @@ class SanctuaryLlamaEngine implements SanctuaryEngine {
       // DER WEG: Das Aufräumen darf nie einen Fehler werfen - der
       // Speicher wird beim Beenden des Bildschirms ohnehin freigegeben.
     }
+  }
+
+  @override
+  Future<void> entladen() {
+    // NUTZERWUNSCH (18.12.2026): "Baue jetzt aber noch ein Entladen-
+    // Button vom KI-Modell ein, damit man über Laden und Entladen
+    // Kontrolle hat."
+    //
+    // DER WEG: Das Entladen IST das Aufräumen - ein zweiter Codepfad
+    // hätte zwei Wahrheiten über den Speicher. Wie das Aufräumen darf
+    // es nie werfen; was nicht sauber frei wird, meldet die Engine
+    // nicht als Absturz (genau wie beim Verlassen des Bildschirms).
+    return aufraeumen();
   }
 }

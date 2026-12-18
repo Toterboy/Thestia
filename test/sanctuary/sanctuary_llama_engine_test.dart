@@ -125,6 +125,25 @@ void main() {
       expect(controller.freigegeben, isTrue);
       expect(controller.geladenePfade, <String>['/a.gguf', '/a.gguf']);
     });
+
+    test('nach dem Entladen lässt sich neu laden', () async {
+      // NUTZERWUNSCH (18.12.2026): "Baue jetzt aber noch ein Entladen-
+      // Button vom KI-Modell ein, damit man über Laden und Entladen
+      // Kontrolle hat." Das Entladen nutzt denselben Weg wie das
+      // Aufräumen - danach lädt es wieder.
+      final controller = _FakeController();
+      final engine = _engineMit(controller);
+
+      await engine.laden('/a.gguf', threads: 4, kontext: 2048);
+      await engine.entladen();
+
+      expect(controller.freigegeben, isTrue);
+      expect(engine.istGeladen, isFalse);
+
+      await engine.laden('/a.gguf', threads: 4, kontext: 2048);
+
+      expect(controller.geladenePfade, <String>['/a.gguf', '/a.gguf']);
+    });
   });
 
   group('Das Anhalten und der Nebenläufer', () {

@@ -16,9 +16,9 @@ library;
 
 /// Die Engine des Sanctuary.
 ///
-/// DER WEG: Der Weg ist bewusst klein - laden, erzeugen, aufräumen.
-/// Alles andere (der Prompt, die Krisen-Erkennung, die Oberfläche)
-/// liegt außerhalb.
+/// DER WEG: Der Weg ist bewusst klein - laden, erzeugen, entladen,
+/// aufräumen. Alles andere (der Prompt, die Krisen-Erkennung, die
+/// Oberfläche) liegt außerhalb.
 abstract class SanctuaryEngine {
   /// Läuft die Engine auf diesem Gerät?
   ///
@@ -27,6 +27,22 @@ abstract class SanctuaryEngine {
   /// sagt die Engine "nein" - die Oberfläche erklärt das dem Nutzer,
   /// statt einen Absturz zu produzieren.
   bool get verfuegbar;
+
+  /// Ist gerade ein Modell geladen?
+  ///
+  /// NUTZERWUNSCH (18.12.2026): "Baue jetzt aber noch ein Entladen-
+  /// Button vom KI-Modell ein, damit man über Laden und Entladen
+  /// Kontrolle hat." Die Anzeige "Modell: geladen/entladen" braucht
+  /// dafür eine ehrliche Quelle - und das ist die Engine selbst.
+  bool get istGeladen;
+
+  /// Der Pfad des gerade geladenen Modells (null = nichts geladen).
+  ///
+  /// DER WEG: Der Status soll ehrlich sein, auch nach einem Wechsel:
+  /// ist ein ANDERES Modell geladen als das gewählte, sagt die
+  /// Statuszeile dennoch die Wahrheit ("geladen (a.gguf)"). Ein
+  /// reiner Wahrheitswert könnte das nicht unterscheiden.
+  String? get geladenerPfad;
 
   /// Lädt das Modell (der Pfad liegt auf dem Gerät).
   ///
@@ -63,6 +79,18 @@ abstract class SanctuaryEngine {
 
   /// Gibt den Speicher wieder frei (das Modell aus dem RAM).
   Future<void> aufraeumen();
+
+  /// Entlädt das Modell bewusst (der Knopf des Nutzers).
+  ///
+  /// NUTZERWUNSCH (18.12.2026): "...damit man über Laden und Entladen
+  /// Kontrolle hat."
+  ///
+  /// DER WEG: Das Entladen ist das Freigeben mit einem Namen für die
+  /// Oberfläche - es ruft intern `aufraeumen()` auf und ist ein
+  /// eigener Weg NUR als sichtbare Handlung. Wie das Aufräumen darf
+  /// es nie einen Fehler werfen: ein Modell, das sich nicht sauber
+  /// freigeben lässt, darf den Bildschirm nicht zerlegen.
+  Future<void> entladen();
 }
 
 /// Warum die Engine nicht arbeiten konnte.

@@ -807,6 +807,13 @@ jobs:
             # oeffnete die App selbst - der Text steht jetzt im Binary).
             echo "PRUEFER: tool/web/make_imprint_app.py --check"
             python3 tool/web/make_imprint_app.py --check
+            # DER SELBSTTEST DES PIN-ROTATIONS-LAUFS (18.12.2026): Die
+            # Phasen-Logik (rotation/vorab/ruhe/cleanup) entscheidet, ob
+            # und wann die Pin-Rotation ansteht - ein Fehler darin bliebe
+            # unbemerkt, bis die Rotation ausgespielt werden soll. Der
+            # Selbsttest prüft sie ohne Netz und ohne Werkzeuge.
+            echo "PRUEFER: tool/release/pin_rotation_lauf.py --selbsttest"
+            python3 tool/release/pin_rotation_lauf.py --selbsttest
           } 2>&1 | tee /tmp/static-checks.txt
 
       # Welcher Pruefer ist rot? (14.11.2026) Ohne diese Zeilen stand im

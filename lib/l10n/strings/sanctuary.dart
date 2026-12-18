@@ -45,6 +45,8 @@ const Map<String, Map<String, String>> stringsSanctuary = {
         'ausgeschaltet - Reflexions-Chat und eigene Modelle sind damit '
         'weg. Die Sicherheitsprüfungen der App bleiben unabhängig '
         'davon an.',
+    'sanctuary.kiChatOeffnen': 'Reflexions-Chat öffnen',
+    'sanctuary.kiChatTitel': 'Reflexions-Chat',
     'sanctuary.kriseHoch':
         'Es klingt, als ginge es dir gerade sehr schlecht. Bitte rede mit '
         'jemandem - die Nummern unten sind sofort erreichbar.',
@@ -70,9 +72,14 @@ const Map<String, Map<String, String>> stringsSanctuary = {
     'sanctuary.lizenz.qwen35': 'Apache-2.0 (vor dem Download prüfen)',
     'sanctuary.lizenz.spark25': 'Lizenz des Repositorys prüfen',
     'sanctuary.lizenz.spark25gross': 'Lizenz des Repositorys prüfen',
+    'sanctuary.modellAuswahlTitel': 'Modell für die Reflexion',
     'sanctuary.modellEmpfehlung': 'Passt zu {modell}',
+    'sanctuary.modellEntladen': 'Modell entladen',
+    'sanctuary.modellEntladenGesperrt':
+        'Während eine Reflexion läuft: erst abbrechen, dann entladen.',
     'sanctuary.modellFremd':
         'Fremdmodell: ungeprüfte Qualität, keine Haftungsübernahme.',
+    'sanctuary.modellGeladen': 'Modell: geladen ({modell})',
     'sanctuary.modellGewaehlt': 'Für diese Reflexion: {modell}',
     'sanctuary.modellGroesse': '{mb} MB',
     'sanctuary.modellImportHinweis':
@@ -80,7 +87,9 @@ const Map<String, Map<String, String>> stringsSanctuary = {
         'PC) und wählst sie hier aus - es muss eine .gguf-Datei sein. Die '
         'App lädt nichts selbst herunter.',
     'sanctuary.modellImportieren': 'Modell importieren',
+    'sanctuary.modellLaden': 'Modell laden',
     'sanctuary.modellLoeschen': 'Löschen',
+    'sanctuary.modellNichtGeladen': 'Modell: entladen',
     'sanctuary.modelleLeer': 'Noch kein Modell importiert.',
     'sanctuary.nummerGegenKummer': 'Nummer gegen Kummer',
     'sanctuary.modelleTitel': 'Deine Modelle',
@@ -144,6 +153,8 @@ const Map<String, Map<String, String>> stringsSanctuary = {
         'You switched off AI extras in settings - reflection chat and '
         'own models are gone with it. The app\'s safety checks stay on '
         'regardless.',
+    'sanctuary.kiChatOeffnen': 'Open the reflection chat',
+    'sanctuary.kiChatTitel': 'Reflection chat',
     'sanctuary.kriseHoch':
         'It sounds like things are very hard for you right now. Please talk '
         'to someone - the numbers below are reachable right away.',
@@ -169,9 +180,14 @@ const Map<String, Map<String, String>> stringsSanctuary = {
     'sanctuary.lizenz.qwen35': 'Apache-2.0 (check before downloading)',
     'sanctuary.lizenz.spark25': 'Check the license of the repository',
     'sanctuary.lizenz.spark25gross': 'Check the license of the repository',
+    'sanctuary.modellAuswahlTitel': 'Model for the reflection',
     'sanctuary.modellEmpfehlung': 'Matches {modell}',
+    'sanctuary.modellEntladen': 'Unload the model',
+    'sanctuary.modellEntladenGesperrt':
+        'While a reflection is running: stop it first, then unload.',
     'sanctuary.modellFremd':
         'Third-party model: unchecked quality, no liability taken.',
+    'sanctuary.modellGeladen': 'Model: loaded ({modell})',
     'sanctuary.modellGewaehlt': 'For this reflection: {modell}',
     'sanctuary.modellGroesse': '{mb} MB',
     'sanctuary.modellImportHinweis':
@@ -179,7 +195,9 @@ const Map<String, Map<String, String>> stringsSanctuary = {
         'pick it here - it must be a .gguf file. The app downloads nothing '
         'on its own.',
     'sanctuary.modellImportieren': 'Import a model',
+    'sanctuary.modellLaden': 'Load the model',
     'sanctuary.modellLoeschen': 'Delete',
+    'sanctuary.modellNichtGeladen': 'Model: unloaded',
     'sanctuary.modelleLeer': 'No model imported yet.',
     'sanctuary.nummerGegenKummer': 'Nummer gegen Kummer',
     'sanctuary.modelleTitel': 'Your models',

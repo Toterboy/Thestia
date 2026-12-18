@@ -8,7 +8,10 @@
 //   * sie fängt einen fehlenden Plugin-Ersatz (das ist ein Error, keine
 //     Exception - auf einem 32-Bit-Gerät),
 //   * sie fängt jeden anderen Fehler als "laden fehlgeschlagen",
-//   * sie gibt den Speicher wieder frei.
+//   * sie gibt den Speicher wieder frei,
+//   * ihr Lade-Status (istGeladen, geladenerPfad) folgt dem Modell -
+//     die Quelle für die Laden-/Entladen-Kontrolle des Nutzers
+//     (NUTZERWUNSCH 18.12.2026).
 //
 // DER WEG: Die Brücke zum nativen Teil (LlamaController) ist nachgebaut
 // - auf dem Testrechner gibt es keine llama.cpp-Bibliothek.
@@ -205,6 +208,49 @@ void main() {
       expect(controller.freigegeben, isTrue);
       // Das zweite Aufräumen ist ein No-op (und wirft nicht).
       await engine.aufraeumen();
+    });
+
+    test('der Lade-Status folgt dem Modell', () async {
+      // NUTZERWUNSCH (18.12.2026): "...damit man über Laden und
+      // Entladen Kontrolle hat." Die Statuszeile braucht die Wahrheit
+      // der Engine - und die nennt auch, WELCHES Modell im Speicher
+      // liegt.
+      final controller = _FakeController();
+      final engine = SanctuaryLlamaEngine(
+        controller: controller,
+        verfuegbar: true,
+      );
+
+      expect(engine.istGeladen, isFalse);
+      expect(engine.geladenerPfad, isNull);
+
+      await engine.laden('/m.gguf', threads: 4, kontext: 2048);
+
+      expect(engine.istGeladen, isTrue);
+      expect(engine.geladenerPfad, '/m.gguf');
+
+      await engine.entladen();
+
+      expect(engine.istGeladen, isFalse);
+      expect(engine.geladenerPfad, isNull);
+      expect(
+        controller.freigegeben,
+        isTrue,
+        reason: 'Das Entladen gibt den Speicher frei - wie das Aufräumen.',
+      );
+    });
+
+    test('das Entladen ohne Modell wirft nicht', () async {
+      // DER WEG: Das Entladen ist ein Sauber-Machen - ein Modell, das
+      // nicht da ist, ist kein Fehler (sonst wäre der Knopf ein
+      // Risiko).
+      final engine = SanctuaryLlamaEngine(
+        controller: _FakeController(),
+        verfuegbar: true,
+      );
+
+      await engine.entladen();
+      await engine.entladen();
     });
   });
 }

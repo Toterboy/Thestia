@@ -193,6 +193,13 @@ if (Soll 'analyze-and-test') {
         -Argumente @('dart', 'format', '--output=none',
                      '--set-exit-if-changed', 'lib', 'test', 'tool')
 
+    # DER SELBSTTEST DES ROTATIONS-WERKZEUGS (wie in der CI): das
+    # Werkzeug hatte einmal eine eigene SHA-256 mit einem Fehler in der
+    # Nachrichtenplanung - der Testvektor „abc“ fängt genau das ab.
+    Gate -Name 'analyze-and-test: Selbsttest des Pin-Werkzeugs' `
+        -Argumente @('dart', 'run', 'tool/scripts/rotate_cert_pins.dart',
+                     '--selftest')
+
     if (-not $Schnell) {
         # DIE LIVE-TESTS ÜBERSPRINGEN - OHNE DIE .env ANZUFASSEN.
         #
@@ -315,6 +322,11 @@ if (Soll 'static-checks') {
         # Der Impressum-Text in der App muss zur Webfassung passen (der
         # Link auf thestia.de/impressum öffnete die App selbst).
         (G 'Impressum-Text aktuell' @($py, 'tool/web/make_imprint_app.py', '--check'))
+        # DER SELBSTTEST DES PIN-ROTATIONS-LAUFS (18.12.2026): die
+        # Phasen-Logik entscheidet, ob und wann die Pin-Rotation ansteht
+        # (in der CI im Schritt mit den übrigen statischen Prüfern).
+        # Der Selbsttest prüft sie ohne Netz und ohne Werkzeuge.
+        (G 'Selbsttest des Pin-Rotations-Laufs' @($py, 'tool/release/pin_rotation_lauf.py', '--selbsttest'))
     )
 }
 

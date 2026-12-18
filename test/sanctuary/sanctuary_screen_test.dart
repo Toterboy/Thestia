@@ -3,26 +3,37 @@
 // WAS HIER GEPRÜFT WIRD:
 //   * das Pflichtbanner steht oben (KIs machen Fehler, das ersetzt keine
 //     Therapie),
+//   * der Knopf "Reflexions-Chat öffnen" führt zum eigenen Chat-Screen
+//     (NUTZERWUNSCH 18.12.2026: "Außerdem soll der KI-Chat ein eigenes
+//     Fenster/Screen sein."),
 //   * der Katalog nennt die empfohlenen Modelle mit ihren Angaben,
 //   * der Import-Knopf bringt eine selbst gewählte Datei in die App,
 //   * die importierten Modelle werden angezeigt und können gelöscht
 //     werden,
-//   * das Schreiben im Reflexionsfeld blendet den Krisenhinweis mit den
-//     Notfallkontakten ein - und der Hinweis lässt sich wegtippen.
+//   * die KI-Kennzeichnung sitzt auf allem, was KI ist,
+//   * der KI-Regler aus den Einstellungen schaltet die Extras ab (und
+//     an) - sichtbar begründet, nie still verschwunden.
 //
 // DER DIENST IST ERSETZT: Das Kopieren der Datei ist echte Dateiarbeit
 // - sie braucht echte Zeit und würde den Bildschirm-Test aufhalten.
 // Sie ist im Dienst-Test geprüft (test/sanctuary/sanctuary_modell_test.dart)
 // - hier zählt, was der Bildschirm daraus macht.
+//
+// DER CHAT IST WEG (UND DAFÜR EIN EIGENER TEST): Das Reflexionsfeld,
+// die Krisenhinweise und die Antwort des Modells leben seit
+// NUTZERWUNSCH 18.12.2026 in ki_chat_screen.dart - geprüft in
+// test/sanctuary/ki_chat_screen_test.dart.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:thestia/widgets/common/buttons.dart';
+import 'package:go_router/go_router.dart';
 
 import 'package:thestia/providers/sanctuary/sanctuary_inferenz_provider.dart';
 import 'package:thestia/providers/sanctuary/sanctuary_provider.dart';
 import 'package:thestia/providers/settings/settings_provider.dart';
+import 'package:thestia/routing/app_router.dart';
+import 'package:thestia/routing/sanctuary_routes.dart';
+import 'package:thestia/screens/sanctuary/ki_chat_screen.dart';
 import 'package:thestia/screens/sanctuary/sanctuary_screen.dart';
 import 'package:thestia/services/sanctuary/sanctuary_engine.dart';
 import 'package:thestia/services/sanctuary/sanctuary_modell_service.dart';
@@ -62,20 +73,16 @@ class _Speicher implements LocalStorage {
 }
 
 /// Die nachgebaute Engine (ohne llama.cpp).
+///
+/// DER WEG: Der Sanctuary-Bildschirm selbst redet nicht mit der Engine
+/// (das tut der Chat-Screen) - sie liegt hier trotzdem bereit, damit
+/// der Weg zum Chat mit der echten Route aufgebaut werden kann.
 class _FakeEngine implements SanctuaryEngine {
-  _FakeEngine({this.stuecke = const <String>[]});
+  @override
+  bool istGeladen = false;
 
-  /// Die Token, die die Engine liefert.
-  final List<String> stuecke;
-
-  /// Wurde ein Modell geladen?
-  bool geladen = false;
-
-  /// Wurde die Erzeugung angehalten? (Audit 4, K2)
-  bool gestoppt = false;
-
-  /// Wurde das Modell wieder freigegeben? (Audit 4, H1)
-  bool freigegeben = false;
+  @override
+  String? geladenerPfad;
 
   @override
   bool get verfuegbar => true;
@@ -87,7 +94,8 @@ class _FakeEngine implements SanctuaryEngine {
     required int kontext,
     int? groesseBytes,
   }) async {
-    geladen = true;
+    istGeladen = true;
+    geladenerPfad = pfad;
   }
 
   @override
@@ -96,21 +104,19 @@ class _FakeEngine implements SanctuaryEngine {
     String nutzertext, {
     int maxTokens = 384,
     double temperatur = 0.7,
-  }) async* {
-    for (final stueck in stuecke) {
-      yield stueck;
-    }
-  }
+  }) async* {}
 
   @override
-  Future<void> stopp() async {
-    gestoppt = true;
-  }
+  Future<void> stopp() async {}
 
   @override
   Future<void> aufraeumen() async {
-    freigegeben = true;
+    istGeladen = false;
+    geladenerPfad = null;
   }
+
+  @override
+  Future<void> entladen() => aufraeumen();
 }
 
 /// Der Dienst-Ersatz (ohne echte Dateiarbeit).
@@ -157,19 +163,21 @@ void main() {
     dienst = _FakeDienst();
   });
 
+  /// Die Ersetzungen für jeden Aufbau (Dienst, Einstellungen, Engine).
+  List<Override> erzeugen() => <Override>[
+    localStorageProvider.overrideWithValue(_Speicher()),
+    sanctuaryModellServiceProvider.overrideWithValue(dienst),
+    sanctuaryEngineProvider.overrideWithValue(_FakeEngine()),
+  ];
+
   /// Baut den Screen auf (mit einer nachgebauten Dateiauswahl).
   Future<void> baueScreen(
     WidgetTester tester, {
     Future<String?> Function()? waehler,
-    _FakeEngine? engine,
   }) async {
     await tester.pumpWidget(
       ProviderScope(
-        overrides: <Override>[
-          localStorageProvider.overrideWithValue(_Speicher()),
-          sanctuaryModellServiceProvider.overrideWithValue(dienst),
-          sanctuaryEngineProvider.overrideWithValue(engine ?? _FakeEngine()),
-        ],
+        overrides: erzeugen(),
         child: MaterialApp(home: SanctuaryScreen(dateiWaehler: waehler)),
       ),
     );
@@ -200,7 +208,6 @@ void main() {
     await baueScreen(tester);
 
     expect(find.textContaining('KIs machen Fehler'), findsOneWidget);
-    expect(find.text('Was beschäftigt dich?'), findsOneWidget);
 
     // Der Katalog nennt die Modelle mit ihren Angaben.
     await scrolleZu(tester, find.text('Empfohlene Modelle'));
@@ -212,6 +219,36 @@ void main() {
     expect(find.text('Gemma 4 E2B'), findsOneWidget);
     expect(find.text('Herkunft: Google (Hugging Face)'), findsWidgets);
     expect(find.text('RAM: 1500 MB'), findsOneWidget);
+  });
+
+  testWidgets('der Knopf öffnet den Reflexions-Chat', (tester) async {
+    // DER WEG: Über die ECHTEN Routen aufgebaut - geprüft wird damit
+    // auch, dass der neue Screen am Router hängt (und nicht nur als
+    // Widget existiert).
+    final router = GoRouter(
+      initialLocation: AppRoutes.sanctuary,
+      routes: sanctuaryRoutes(),
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: erzeugen(),
+        child: MaterialApp.router(routerConfig: router),
+      ),
+    );
+    await tester.pump();
+
+    await tester.tap(find.text('Reflexions-Chat öffnen'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byType(KiChatScreen),
+      findsOneWidget,
+      reason:
+          'NUTZERWUNSCH (18.12.2026): der KI-Chat ist ein eigener '
+          'Bildschirm - der Knopf führt dorthin.',
+    );
+    expect(find.text('Reflexions-Chat'), findsOneWidget);
   });
 
   testWidgets('importiert eine selbst gewählte Datei', (tester) async {
@@ -282,104 +319,6 @@ void main() {
     await meldungWeg(tester);
   });
 
-  testWidgets('das Schreiben blendet den Krisenhinweis ein', (tester) async {
-    await baueScreen(tester);
-
-    expect(find.text('Du bist nicht allein'), findsNothing);
-
-    await tester.enterText(
-      find.byType(TextField),
-      'Ich will nicht mehr leben.',
-    );
-    await tester.pump();
-
-    expect(find.text('Du bist nicht allein'), findsOneWidget);
-    // Die Notfallkontakte stehen im Hinweis.
-    await scrolleZu(tester, find.text('0800 111 0 111'));
-    expect(find.text('0800 111 0 111'), findsOneWidget);
-    expect(find.text('116 123'), findsOneWidget);
-    expect(find.text('112'), findsOneWidget);
-  });
-
-  testWidgets('der Hinweis lässt sich wegtippen', (tester) async {
-    await baueScreen(tester);
-
-    await tester.enterText(
-      find.byType(TextField),
-      'Ich will nicht mehr leben.',
-    );
-    await tester.pump();
-    expect(find.text('Du bist nicht allein'), findsOneWidget);
-
-    await scrolleZu(tester, find.text('Jetzt nicht'));
-    await tester.tap(find.text('Jetzt nicht'));
-    await tester.pump();
-
-    expect(find.text('Du bist nicht allein'), findsNothing);
-    // Der Knopf in der Kopfzeile bleibt: die Hilfe ist erreichbar.
-    expect(find.byIcon(Icons.favorite_outline), findsOneWidget);
-  });
-
-  testWidgets('der Knopf in der Kopfzeile zeigt die Kontakte', (tester) async {
-    await baueScreen(tester);
-
-    await tester.tap(find.byIcon(Icons.favorite_outline));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Notfallkontakte'), findsOneWidget);
-    expect(find.text('0800 111 0 111'), findsOneWidget);
-  });
-
-  group('Die Reflexion', () {
-    testWidgets('ohne Modell gibt es keine Reflexion', (tester) async {
-      await baueScreen(tester);
-
-      await tester.enterText(find.byType(TextField), 'Mir geht es schlecht.');
-      await tester.pump();
-
-      await scrolleZu(
-        tester,
-        find.textContaining('Für eine Reflexion brauchst du ein Modell'),
-      );
-      expect(
-        find.textContaining('Für eine Reflexion brauchst du ein Modell'),
-        findsOneWidget,
-      );
-      final knopf = tester.widget<PrimaryButton>(
-        find.widgetWithText(PrimaryButton, 'Reflexion starten'),
-      );
-      expect(knopf.onPressed, isNull, reason: 'Ohne Modell startet nichts.');
-    });
-
-    testWidgets('die Antwort kommt Token für Token', (tester) async {
-      dienst.ergebnis = SanctuaryImportErgebnis.erfolg(
-        _modell('gemma4e2b-q4.gguf'),
-      );
-      final engine = _FakeEngine(stuecke: <String>['Das klingt ', 'schwer.']);
-
-      await baueScreen(
-        tester,
-        waehler: () async => '/geraet/Downloads/gemma4e2b-q4.gguf',
-        engine: engine,
-      );
-      await tester.tap(find.text('Modell importieren'));
-      await tester.pump();
-      await tester.pump();
-
-      await tester.enterText(find.byType(TextField), 'Mir geht es schlecht.');
-      await tester.pump();
-
-      await tester.ensureVisible(find.text('Reflexion starten'));
-      await tester.pump();
-      await tester.tap(find.text('Reflexion starten'));
-      await tester.pumpAndSettle();
-
-      expect(engine.geladen, isTrue, reason: 'Das Modell wurde geladen.');
-      expect(find.text('Das klingt schwer.'), findsOneWidget);
-      await meldungWeg(tester);
-    });
-  });
-
   group('Die KI-Kennzeichnung und der KI-Regler', () {
     testWidgets('der Sanctuary trägt die KI-Kennzeichnung', (tester) async {
       await baueScreen(tester);
@@ -388,9 +327,9 @@ void main() {
         find.byType(AiBadge),
         findsWidgets,
         reason:
-            'Alles, was KI ist, trägt das Badge - die Reflexion, die '
-            'Modelle und der Katalog. Auch die lokalen Modelle sind '
-            'KI und müssen gekennzeichnet sein.',
+            'Alles, was KI ist, trägt das Badge - die Modelle und der '
+            'Katalog. Auch die lokalen Modelle sind KI und müssen '
+            'gekennzeichnet sein.',
       );
 
       // Und die Kennzeichnung sagt auch, WO die KI läuft: hier
@@ -404,6 +343,7 @@ void main() {
     ) async {
       await baueScreen(tester);
       expect(find.text('Modell importieren'), findsOneWidget);
+      expect(find.text('Reflexions-Chat öffnen'), findsOneWidget);
 
       // Der Regler aus den Einstellungen - ohne Neuaufbau des Screens.
       final container = ProviderScope.containerOf(
@@ -420,10 +360,9 @@ void main() {
             'verschwinden darf sie nicht.',
       );
       expect(find.text('Modell importieren'), findsNothing);
-      expect(find.text('Was beschäftigt dich?'), findsNothing);
       expect(find.text('Noch kein Modell importiert.'), findsNothing);
       expect(
-        find.text('Reflexion starten'),
+        find.text('Reflexions-Chat öffnen'),
         findsNothing,
         reason:
             'Mit ausgeschalteten Extras läuft keine KI-Inferenz - '
@@ -433,8 +372,8 @@ void main() {
       // Und wieder an: alles kommt zurück.
       await container.read(settingsProvider.notifier).setKiExtrasEnabled(true);
       await tester.pump();
-      expect(find.text('Was beschäftigt dich?'), findsOneWidget);
       expect(find.text('Modell importieren'), findsOneWidget);
+      expect(find.text('Reflexions-Chat öffnen'), findsOneWidget);
       await meldungWeg(tester);
     });
   });
