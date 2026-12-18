@@ -235,11 +235,32 @@ void main() {
     return zeige(tester, const KiVorbereitungScreen(), engine: engine);
   }
 
-  /// Schreibt den Text und startet die Reflexion (die offen bleibt).
-  Future<void> reflexion(WidgetTester tester, String text) async {
+  /// Schreibt in das Eingabefeld des Chats.
+  ///
+  /// DER WEG: Das Feld der App ist gesperrt (die eigene Tastatur
+  /// tippt darüber) - erst der Umschalter macht es zur
+  /// System-Tastatur, in die der Test schreiben kann (wie in
+  /// test/dating_hour/bereich_chat_test.dart).
+  Future<void> schreibe(WidgetTester tester, String text) async {
+    // Nur beim ersten Mal umschalten - danach tippt der Test schon in
+    // die System-Tastatur (der Umschalter zeigt dann ein anderes
+    // Symbol).
+    final umschalter = find.byIcon(Icons.keyboard_outlined);
+    if (umschalter.evaluate().isNotEmpty) {
+      await tester.tap(umschalter);
+      await tester.pump(const Duration(milliseconds: 200));
+    }
     await tester.enterText(find.byType(TextField), text);
     await tester.pump();
-    await tester.tap(find.text(L10n.tWithoutContext('sanctuary.starten')));
+  }
+
+  /// Schreibt den Text und startet die Reflexion (die offen bleibt).
+  ///
+  /// NUTZERWUNSCH (19.12.2026): "wie im normalen Chat" - die
+  /// Senden-Taste rechts im Feld startet.
+  Future<void> reflexion(WidgetTester tester, String text) async {
+    await schreibe(tester, text);
+    await tester.tap(find.byIcon(Icons.send));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 200));
   }

@@ -179,7 +179,7 @@ def live_pruefung():
         print("  (%s)" % fehler)
         return None
     # Die Supabase-CLI kennt keine psql-Variablen - die ersetzte Fassung
-    # geht deshalb ueber eine Temporärdatei (die Werte landen nie im Repo).
+    # geht deshalb über eine Temporärdatei (die Werte landen nie im Repo).
     with tempfile.NamedTemporaryFile(
             "w", suffix=".sql", encoding="utf-8", delete=False) as tmp:
         tmp.write(ersetztes_sql)

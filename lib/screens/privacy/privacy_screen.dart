@@ -573,187 +573,245 @@ class PrivacyScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          // RUNDE KARTEN STATT GERADER TRENNLINIEN (NUTZERWUNSCH
+          // 19.12.2026): "Datenschutz und Account im Design anpassen:
+          // runde Kästen statt gerader Trennlinien, wie die anderen
+          // Einstellungen auch." Jeder Abschnitt ist deshalb
+          // Überschrift + Karte (wie in settings_screen.dart).
           _SectionTitle(L10n.t(context, 'privacy.yourData')),
-          _InfoCard(text: L10n.t(context, 'privacy.dataInfo')),
-          const SizedBox(height: 8),
-          ListTile(
-            leading: const Icon(Icons.download),
-            title: Text(L10n.t(context, 'privacy.export')),
-            subtitle: Text(L10n.t(context, 'privacy.exportSub')),
-            onTap: () => _requestDataExport(context, ref),
+          _AbschnittKarte(
+            children: [
+              _InfoText(text: L10n.t(context, 'privacy.dataInfo')),
+              const Divider(),
+              ListTile(
+                leading: const Icon(Icons.download),
+                title: Text(L10n.t(context, 'privacy.export')),
+                subtitle: Text(L10n.t(context, 'privacy.exportSub')),
+                contentPadding: EdgeInsets.zero,
+                onTap: () => _requestDataExport(context, ref),
+              ),
+              ListTile(
+                leading: const Icon(Icons.upload),
+                title: Text(L10n.t(context, 'privacy.import')),
+                subtitle: Text(L10n.t(context, 'privacy.importSub')),
+                contentPadding: EdgeInsets.zero,
+                onTap: () => _importData(context, ref),
+              ),
+            ],
           ),
-          ListTile(
-            leading: const Icon(Icons.upload),
-            title: Text(L10n.t(context, 'privacy.import')),
-            subtitle: Text(L10n.t(context, 'privacy.importSub')),
-            onTap: () => _importData(context, ref),
-          ),
-          const Divider(height: 32),
+          const SizedBox(height: 24),
+          // DER ACCOUNT-ABSCHNITT (NUTZERWUNSCH 19.12.2026): "Die
+          // Gefahrenzone kommt unter Datenschutz -> Account." Die
+          // beiden Lösch-Wege stehen deshalb hier - und genau EINMAL in
+          // der App: die zweite Gefahrenzone in den Einstellungen ist
+          // raus ("'Abmelden' ist der letzte Button, darunter nur noch
+          // die Version").
           _SectionTitle(L10n.t(context, 'privacy.accountSection')),
-          _InfoCard(text: L10n.t(context, 'privacy.accountInfo')),
-          const SizedBox(height: 8),
-          ListTile(
-            leading: const Icon(Icons.alternate_email),
-            title: Text(L10n.t(context, 'privacy.changeEmail')),
-            onTap: () => _changeEmail(context, ref),
+          _AbschnittKarte(
+            children: [
+              _InfoText(text: L10n.t(context, 'privacy.accountInfo')),
+              const Divider(),
+              ListTile(
+                leading: const Icon(Icons.alternate_email),
+                title: Text(L10n.t(context, 'privacy.changeEmail')),
+                contentPadding: EdgeInsets.zero,
+                onTap: () => _changeEmail(context, ref),
+              ),
+              ListTile(
+                leading: const Icon(Icons.password),
+                title: Text(L10n.t(context, 'privacy.changePassword')),
+                contentPadding: EdgeInsets.zero,
+                onTap: () => _changePassword(context, ref),
+              ),
+              const Divider(),
+              // DIE GEFARENZONE - hier und nirgendwo sonst.
+              Text(
+                L10n.t(context, 'privacy.dangerZone'),
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  color: Theme.of(context).colorScheme.error,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 4),
+              // BEIDE Lösch-Wege stehen hier zusammen (06.11.2026,
+              // Betreiber): "Daten löschen" (ohne das Konto aufzugeben)
+              // und "Konto löschen" (mit).
+              ListTile(
+                leading: const Icon(
+                  Icons.cleaning_services_outlined,
+                  color: Colors.red,
+                ),
+                title: Text(
+                  L10n.t(context, 'settings.deleteData'),
+                  style: const TextStyle(color: Colors.red),
+                ),
+                subtitle: Text(L10n.t(context, 'settings.deleteDataSub')),
+                contentPadding: EdgeInsets.zero,
+                onTap: () => context.push(AppRoutes.deleteData),
+              ),
+              ListTile(
+                leading: const Icon(Icons.delete_forever, color: Colors.red),
+                title: Text(
+                  L10n.t(context, 'privacy.deleteAccount'),
+                  style: const TextStyle(color: Colors.red),
+                ),
+                subtitle: Text(L10n.t(context, 'privacy.deleteAccountSub')),
+                contentPadding: EdgeInsets.zero,
+                onTap: () => _deleteAccount(context, ref),
+              ),
+            ],
           ),
-          ListTile(
-            leading: const Icon(Icons.password),
-            title: Text(L10n.t(context, 'privacy.changePassword')),
-            onTap: () => _changePassword(context, ref),
-          ),
-          const Divider(height: 32),
+          const SizedBox(height: 24),
           // Google Play verlangt die Datenschutzerklärung als Text
           // INNERHALB der App, nicht nur als Link im Store. Deshalb
           // steht hier ein eigener Eintrag und nicht nur ein Hinweis
           // auf das Impressum.
-          ListTile(
-            leading: const Icon(Icons.description_outlined),
-            title: Text(L10n.t(context, 'privacy.policyTitle')),
-            subtitle: Text(L10n.t(context, 'privacy.policySub')),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => context.push(AppRoutes.privacyPolicy),
+          _SectionTitle(L10n.t(context, 'privacy.legalSection')),
+          _AbschnittKarte(
+            children: [
+              ListTile(
+                leading: const Icon(Icons.description_outlined),
+                title: Text(L10n.t(context, 'privacy.policyTitle')),
+                subtitle: Text(L10n.t(context, 'privacy.policySub')),
+                trailing: const Icon(Icons.chevron_right),
+                contentPadding: EdgeInsets.zero,
+                onTap: () => context.push(AppRoutes.privacyPolicy),
+              ),
+              // Das Impressum ist Pflicht, nicht Kür: die App ist selbst
+              // ein digitaler Dienst im Sinne des Par. 5 DDG. Ohne diesen
+              // Eintrag kann die App die Anbieterkennzeichnung nicht
+              // liefern (Recherche 05.11.2026).
+              //
+              // BEFUND (20.11.2026, Betreiber): "Das Impressum in der App
+              // funktioniert nicht." Vorher stand hier ein Link auf
+              // thestia.de/impressum. Diese Domain ist ein VERIFIZIERTER
+              // APP-LINK (assetlinks.json + android:autoVerify) - Android
+              // öffnete den Link in der App selbst, nicht im Browser. Die
+              // App bekam ihren eigenen Link und zeigte nichts.
+              //
+              // Der Text steht jetzt IN der App (wie Datenschutz und
+              // Nutzungsbedingungen) - eine URL kann falsch, verschoben
+              // oder nicht erreichbar sein; der Text nicht.
+              ListTile(
+                leading: const Icon(Icons.badge_outlined),
+                title: Text(L10n.t(context, 'privacy.imprintTitle')),
+                subtitle: Text(L10n.t(context, 'privacy.imprintSub')),
+                trailing: const Icon(Icons.chevron_right),
+                contentPadding: EdgeInsets.zero,
+                onTap: () => context.push(AppRoutes.imprint),
+              ),
+              // Die Nutzungsbedingungen gehören ebenfalls in die App:
+              // Google Play verlangt für jede App eine erreichbare Adresse
+              // der Nutzungsbedingungen, und in der App selbst gehören die
+              // Bedingungen neben der Datenschutzerklärung und dem
+              // Impressum zu finden.
+              //
+              // BEFUND (14.11.2026, Betreiber): "Die Nutzungsbedingungen
+              // funktionieren in der App nicht." Sie waren nur ein Link auf
+              // die Webseite - das braucht einen installierten Browser und
+              // eine erreichbare Seite. Der Text steht jetzt IN der App
+              // (wie die Datenschutzerklärung).
+              ListTile(
+                leading: const Icon(Icons.description),
+                title: Text(L10n.t(context, 'privacy.termsTitle')),
+                subtitle: Text(L10n.t(context, 'privacy.termsSub')),
+                trailing: const Icon(Icons.chevron_right),
+                contentPadding: EdgeInsets.zero,
+                onTap: () => context.push(AppRoutes.privacyTerms),
+              ),
+            ],
           ),
-          // Das Impressum ist Pflicht, nicht Kür: die App ist selbst
-          // ein digitaler Dienst im Sinne des Par. 5 DDG. Ohne diesen
-          // Eintrag kann die App die Anbieterkennzeichnung nicht
-          // liefern (Recherche 05.11.2026).
-          //
-          // BEFUND (20.11.2026, Betreiber): "Das Impressum in der App
-          // funktioniert nicht." Vorher stand hier ein Link auf
-          // thestia.de/impressum. Diese Domain ist ein VERIFIZIERTER
-          // APP-LINK (assetlinks.json + android:autoVerify) - Android
-          // öffnete den Link in der App selbst, nicht im Browser. Die
-          // App bekam ihren eigenen Link und zeigte nichts.
-          //
-          // Der Text steht jetzt IN der App (wie Datenschutz und
-          // Nutzungsbedingungen) - eine URL kann falsch, verschoben
-          // oder nicht erreichbar sein; der Text nicht.
-          ListTile(
-            leading: const Icon(Icons.badge_outlined),
-            title: Text(L10n.t(context, 'privacy.imprintTitle')),
-            subtitle: Text(L10n.t(context, 'privacy.imprintSub')),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => context.push(AppRoutes.imprint),
-          ),
-          // Die Nutzungsbedingungen gehören ebenfalls in die App:
-          // Google Play verlangt für jede App eine erreichbare Adresse
-          // der Nutzungsbedingungen, und in der App selbst gehören die
-          // Bedingungen neben der Datenschutzerklärung und dem
-          // Impressum zu finden.
-          //
-          // BEFUND (14.11.2026, Betreiber): "Die Nutzungsbedingungen
-          // funktionieren in der App nicht." Sie waren nur ein Link auf
-          // die Webseite - das braucht einen installierten Browser und
-          // eine erreichbare Seite. Der Text steht jetzt IN der App
-          // (wie die Datenschutzerklärung).
-          ListTile(
-            leading: const Icon(Icons.description),
-            title: Text(L10n.t(context, 'privacy.termsTitle')),
-            subtitle: Text(L10n.t(context, 'privacy.termsSub')),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => context.push(AppRoutes.privacyTerms),
-          ),
-          const Divider(height: 32),
+          const SizedBox(height: 24),
           _SectionTitle(L10n.t(context, 'privacy.processors')),
-          _InfoCard(text: L10n.t(context, 'privacy.processorsInfo')),
-          const SizedBox(height: 8),
-          ListTile(
-            leading: const Icon(Icons.cloud_outlined),
-            title: const Text('Supabase Inc.'),
-            subtitle: Text(L10n.t(context, 'privacy.processorSupabase')),
+          _AbschnittKarte(
+            children: [
+              _InfoText(text: L10n.t(context, 'privacy.processorsInfo')),
+              const Divider(),
+              ListTile(
+                leading: const Icon(Icons.cloud_outlined),
+                title: const Text('Supabase Inc.'),
+                subtitle: Text(L10n.t(context, 'privacy.processorSupabase')),
+                contentPadding: EdgeInsets.zero,
+              ),
+              ListTile(
+                leading: const Icon(Icons.notifications_outlined),
+                title: const Text('Google LLC (Firebase)'),
+                subtitle: Text(L10n.t(context, 'privacy.processorGoogle')),
+                contentPadding: EdgeInsets.zero,
+              ),
+              ListTile(
+                leading: const Icon(Icons.mail_outline),
+                title: const Text('Brevo'),
+                subtitle: Text(L10n.t(context, 'privacy.processorBrevo')),
+                contentPadding: EdgeInsets.zero,
+              ),
+              ListTile(
+                leading: const Icon(Icons.security_outlined),
+                title: const Text('Cloudflare Inc.'),
+                subtitle: Text(L10n.t(context, 'privacy.processorCloudflare')),
+                contentPadding: EdgeInsets.zero,
+              ),
+              ListTile(
+                leading: const Icon(Icons.language_outlined),
+                title: const Text('Infomaniak'),
+                subtitle: Text(L10n.t(context, 'privacy.processorInfomaniak')),
+                contentPadding: EdgeInsets.zero,
+              ),
+              // BEFUND (16.11.2026, Audit): Hier stand kein STUN-Dienst -
+              // obwohl vier öffentliche STUN-Server beim Direktverbindungs-
+              // Aufbau die öffentliche IP-Adresse des Nutzers sehen. Das
+              // ist eine Verarbeitung im Auftrag (Art. 28 DSGVO) und
+              // gehört in die Liste.
+              ListTile(
+                leading: const Icon(Icons.router_outlined),
+                title: Text(L10n.t(context, 'privacy.processorStunNames')),
+                subtitle: Text(L10n.t(context, 'privacy.processorStun')),
+                contentPadding: EdgeInsets.zero,
+              ),
+              // Der Hinweis auf den fehlenden TURN-Relay: Die Direkt-
+              // verbindung kommt ohne fremden Relay-Server aus. Kommt sie
+              // nicht zustande, läuft der Chat über den Server des
+              // Betreibers - der sieht dann, wer mit wem schreibt (nicht
+              // den Inhalt).
+              ListTile(
+                leading: const Icon(Icons.info_outline),
+                title: Text(L10n.t(context, 'privacy.noTurnTitle')),
+                subtitle: Text(L10n.t(context, 'privacy.noTurnSub')),
+                contentPadding: EdgeInsets.zero,
+              ),
+              // BEFUND (14.11.2026, Betreiber): "apple bei auftragsverarbeiter
+              // ist aktuell falsch, da ich es dort nicht anbiete aktuell."
+              // Es gibt keine App-Store-Verteilung - also steht Apple hier
+              // nicht mehr. Wer die App im Play Store lädt, hat mit Google
+              // (Firebase) den Push-Dienst genannt; die F-Droid-Fassung
+              // nutzt UnifiedPush.
+            ],
           ),
-          ListTile(
-            leading: const Icon(Icons.notifications_outlined),
-            title: const Text('Google LLC (Firebase)'),
-            subtitle: Text(L10n.t(context, 'privacy.processorGoogle')),
-          ),
-          ListTile(
-            leading: const Icon(Icons.mail_outline),
-            title: const Text('Brevo'),
-            subtitle: Text(L10n.t(context, 'privacy.processorBrevo')),
-          ),
-          ListTile(
-            leading: const Icon(Icons.security_outlined),
-            title: const Text('Cloudflare Inc.'),
-            subtitle: Text(L10n.t(context, 'privacy.processorCloudflare')),
-          ),
-          ListTile(
-            leading: const Icon(Icons.language_outlined),
-            title: const Text('Infomaniak'),
-            subtitle: Text(L10n.t(context, 'privacy.processorInfomaniak')),
-          ),
-          // BEFUND (16.11.2026, Audit): Hier stand kein STUN-Dienst -
-          // obwohl vier öffentliche STUN-Server beim Direktverbindungs-
-          // Aufbau die öffentliche IP-Adresse des Nutzers sehen. Das
-          // ist eine Verarbeitung im Auftrag (Art. 28 DSGVO) und
-          // gehört in die Liste.
-          ListTile(
-            leading: const Icon(Icons.router_outlined),
-            title: Text(L10n.t(context, 'privacy.processorStunNames')),
-            subtitle: Text(L10n.t(context, 'privacy.processorStun')),
-          ),
-          // Der Hinweis auf den fehlenden TURN-Relay: Die Direkt-
-          // verbindung kommt ohne fremden Relay-Server aus. Kommt sie
-          // nicht zustande, läuft der Chat über den Server des
-          // Betreibers - der sieht dann, wer mit wem schreibt (nicht
-          // den Inhalt).
-          ListTile(
-            leading: const Icon(Icons.info_outline),
-            title: Text(L10n.t(context, 'privacy.noTurnTitle')),
-            subtitle: Text(L10n.t(context, 'privacy.noTurnSub')),
-          ),
-          // BEFUND (14.11.2026, Betreiber): "apple bei auftragsverarbeiter
-          // ist aktuell falsch, da ich es dort nicht anbiete aktuell."
-          // Es gibt keine App-Store-Verteilung - also steht Apple hier
-          // nicht mehr. Wer die App im Play Store lädt, hat mit Google
-          // (Firebase) den Push-Dienst genannt; die F-Droid-Fassung
-          // nutzt UnifiedPush.
-          const Divider(height: 32),
+          const SizedBox(height: 24),
           _SectionTitle(L10n.t(context, 'privacy.consent')),
-          // Standortfreigabe: Direkter Sprung in die System-Standort-
-          // Einstellungen (Einwilligung OS-seitig widerrufbar).
-          ListTile(
-            leading: const Icon(Icons.location_on),
-            title: Text(L10n.t(context, 'privacy.location')),
-            subtitle: Text(L10n.t(context, 'privacy.locationSub')),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => Geolocator.openLocationSettings(),
-          ),
-          // Push: Öffnet die App-Einstellungen des Betriebssystems
-          // (Android: Benachrichtigungen sind dort ein Tap entfernt).
-          ListTile(
-            leading: const Icon(Icons.notifications),
-            title: Text(L10n.t(context, 'privacy.push')),
-            subtitle: Text(L10n.t(context, 'privacy.pushSub')),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => openAppSettings(),
-          ),
-          const Divider(height: 32),
-          _SectionTitle(L10n.t(context, 'privacy.dangerZone')),
-          // BEIDE Lösch-Wege stehen hier zusammen (06.11.2026,
-          // Betreiber): "Daten löschen" (ohne das Konto aufzugeben) und
-          // "Konto löschen" (mit).
-          ListTile(
-            leading: const Icon(
-              Icons.cleaning_services_outlined,
-              color: Colors.red,
-            ),
-            title: Text(
-              L10n.t(context, 'settings.deleteData'),
-              style: const TextStyle(color: Colors.red),
-            ),
-            subtitle: Text(L10n.t(context, 'settings.deleteDataSub')),
-            onTap: () => context.push(AppRoutes.deleteData),
-          ),
-          ListTile(
-            leading: const Icon(Icons.delete_forever, color: Colors.red),
-            title: Text(
-              L10n.t(context, 'privacy.deleteAccount'),
-              style: const TextStyle(color: Colors.red),
-            ),
-            subtitle: Text(L10n.t(context, 'privacy.deleteAccountSub')),
-            onTap: () => _deleteAccount(context, ref),
+          _AbschnittKarte(
+            children: [
+              // Standortfreigabe: Direkter Sprung in die System-Standort-
+              // Einstellungen (Einwilligung OS-seitig widerrufbar).
+              ListTile(
+                leading: const Icon(Icons.location_on),
+                title: Text(L10n.t(context, 'privacy.location')),
+                subtitle: Text(L10n.t(context, 'privacy.locationSub')),
+                trailing: const Icon(Icons.chevron_right),
+                contentPadding: EdgeInsets.zero,
+                onTap: () => Geolocator.openLocationSettings(),
+              ),
+              // Push: Öffnet die App-Einstellungen des Betriebssystems
+              // (Android: Benachrichtigungen sind dort ein Tap entfernt).
+              ListTile(
+                leading: const Icon(Icons.notifications),
+                title: Text(L10n.t(context, 'privacy.push')),
+                subtitle: Text(L10n.t(context, 'privacy.pushSub')),
+                trailing: const Icon(Icons.chevron_right),
+                contentPadding: EdgeInsets.zero,
+                onTap: () => openAppSettings(),
+              ),
+            ],
           ),
         ],
       ),
@@ -761,32 +819,63 @@ class PrivacyScreen extends ConsumerWidget {
   }
 }
 
+/// Die Überschrift eines Abschnitts (klein, fett, in der Primärfarbe).
+///
+/// NUTZERWUNSCH (19.12.2026): "im Design anpassen ... wie die anderen
+/// Einstellungen auch" - deshalb dieselbe Überschrift wie in
+/// settings_screen.dart.
 class _SectionTitle extends StatelessWidget {
   final String text;
   const _SectionTitle(this.text);
 
   @override
   Widget build(BuildContext context) {
+    final thema = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(left: 4, bottom: 8),
       child: Text(
         text,
-        style: Theme.of(context).textTheme.titleMedium
-            ?.copyWith(fontWeight: FontWeight.bold),
+        style: thema.textTheme.titleSmall?.copyWith(
+          color: thema.colorScheme.primary,
+          fontWeight: FontWeight.bold,
+        ),
       ),
     );
   }
 }
 
-class _InfoCard extends StatelessWidget {
-  final String text;
-  const _InfoCard({required this.text});
+/// Die Karte eines Abschnitts (rund, wie in den Einstellungen).
+class _AbschnittKarte extends StatelessWidget {
+  const _AbschnittKarte({required this.children});
+
+  final List<Widget> children;
 
   @override
   Widget build(BuildContext context) {
     return Card(
       margin: EdgeInsets.zero,
-      child: Padding(padding: const EdgeInsets.all(16), child: Text(text)),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: children,
+        ),
+      ),
+    );
+  }
+}
+
+/// Ein ruhiger Hinweistext am Kopf einer Abschnitts-Karte.
+class _InfoText extends StatelessWidget {
+  final String text;
+  const _InfoText({required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      text,
+      style: Theme.of(context).textTheme.bodySmall
+          ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
     );
   }
 }

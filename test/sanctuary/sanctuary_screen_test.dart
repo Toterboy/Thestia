@@ -212,15 +212,46 @@ void main() {
     expect(find.textContaining('KIs machen Fehler'), findsOneWidget);
 
     // Der Katalog nennt die Modelle mit ihren Angaben.
-    await scrolleZu(tester, find.text('Empfohlene Modelle'));
-    expect(find.text('Empfohlene Modelle'), findsOneWidget);
+    await scrolleZu(tester, find.text('Vorgeschlagene Modelle'));
+    expect(find.text('Vorgeschlagene Modelle'), findsOneWidget);
     // Die App lädt nichts selbst - das steht dabei.
     expect(find.textContaining('Die App lädt nichts herunter'), findsOneWidget);
 
     await scrolleZu(tester, find.text('Gemma 4 E2B'));
     expect(find.text('Gemma 4 E2B'), findsOneWidget);
     expect(find.text('Herkunft: Google (Hugging Face)'), findsWidgets);
-    expect(find.text('RAM: 1500 MB'), findsOneWidget);
+  });
+
+  testWidgets('die Modell-Karte zeigt die Größe MIT Quantisierung', (
+    tester,
+  ) async {
+    // NUTZERWUNSCH (19.12.2026): "Die GRÖSSE: wenn sie da steht, muss
+    // klar sein, dass sie MIT der Quantisierung gemeint ist (z. B.
+    // Q4_K_M - die Quantisierung steht unten drunter). Lizenz: wichtige
+    // Info, aber komprimieren." Und: "Da müssen nicht so viele Infos
+    // hin."
+    await baueScreen(tester);
+    await scrolleZu(tester, find.text('Gemma 4 E2B'));
+
+    // Größe mit der Quantisierung, für die die Zahl gilt.
+    expect(find.text('Größe: ca. 1100 MB (Q4_K_M)'), findsOneWidget);
+    // Name, Kurzbeschreibung, Herkunft und die Lizenz (eine Zeile).
+    expect(find.text('Gemma 4 E2B'), findsOneWidget);
+    expect(
+      find.text('Kompakt und schnell - das Modell für die meisten Geräte.'),
+      findsOneWidget,
+    );
+    expect(find.text('Herkunft: Google (Hugging Face)'), findsWidgets);
+    expect(
+      find.text('Lizenz: Apache-2.0 (vor dem Download prüfen)'),
+      findsWidgets,
+    );
+    // WEG IST DER BALLAST: keine RAM-Zeile und keine lange Liste aller
+    // Quantisierungen (siehe NUTZERWUNSCH "Plätze sparen"). Der
+    // Stufen-Hinweis ("braucht mehr RAM und Speicher") darf bleiben -
+    // er beschreibt die Geräte-Anforderung, nicht die Karte.
+    expect(find.textContaining('RAM:'), findsNothing);
+    expect(find.textContaining('Q5_K_M'), findsNothing);
   });
 
   testWidgets('der Knopf öffnet den Weg in den Reflexions-Chat', (

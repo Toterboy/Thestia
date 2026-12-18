@@ -254,15 +254,34 @@ void main() {
     return container;
   }
 
-  /// Schreibt den Text und startet die Reflexion.
+  /// Schreibt in das Eingabefeld des Chats.
+  ///
+  /// DER WEG: Das Feld der App ist gesperrt (die eigene Tastatur
+  /// tippt darüber) - erst der Umschalter macht es zur
+  /// System-Tastatur, in die der Test schreiben kann (wie in
+  /// test/dating_hour/bereich_chat_test.dart).
+  Future<void> schreibe(WidgetTester tester, String text) async {
+    // Nur beim ersten Mal umschalten - danach tippt der Test schon in
+    // die System-Tastatur (der Umschalter zeigt dann ein anderes
+    // Symbol).
+    final umschalter = find.byIcon(Icons.keyboard_outlined);
+    if (umschalter.evaluate().isNotEmpty) {
+      await tester.tap(umschalter);
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    await tester.enterText(find.byType(TextField), text);
+    await tester.pump();
+  }
+
+  /// Schreibt den Text und startet die Reflexion über die Senden-Taste
+  /// (NUTZERWUNSCH 19.12.2026: "wie im normalen Chat").
   ///
   /// DER WEG: In Schritten pumpen (wie in ki_chat_screen_test) - die
   /// Erzeugung läuft als Strom, und ein einzelner Sprung ließe Teile
   /// davon liegen.
   Future<void> reflexion(WidgetTester tester, String text) async {
-    await tester.enterText(find.byType(TextField), text);
-    await tester.pump();
-    await tester.tap(find.text(L10n.tWithoutContext('sanctuary.starten')));
+    await schreibe(tester, text);
+    await tester.tap(find.byIcon(Icons.send));
     await tester.pump();
     for (var i = 0; i < 6; i++) {
       await tester.runAsync(() async {
@@ -356,9 +375,8 @@ void main() {
     ) async {
       await baueScreen(tester, engine: _FakeEngine(haeltOffen: true));
 
-      await tester.enterText(find.byType(TextField), 'Hallo?');
-      await tester.pump();
-      await tester.tap(find.text(L10n.tWithoutContext('sanctuary.starten')));
+      await schreibe(tester, 'Hallo?');
+      await tester.tap(find.byIcon(Icons.send));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 120));
 
@@ -371,7 +389,9 @@ void main() {
       );
 
       // Am Ende abbrechen - sonst hinge die Erzeugung noch offen.
-      await tester.tap(find.text(L10n.tWithoutContext('sanctuary.abbrechen')));
+      // (NUTZERWUNSCH 19.12.2026: die Senden-Taste wird während des
+      // Laufs zum Abbruch-Knopf.)
+      await tester.tap(find.byIcon(Icons.stop));
       await tester.pump();
     });
 

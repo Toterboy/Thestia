@@ -21,6 +21,9 @@ const Map<String, Map<String, String>> stringsEinstellungen = {
     // ===================================================================
     'location.disclosureTitle': 'Standort freigeben?',
     'settings.appearance': 'Darstellung',
+    'settings.kategorieGewohnheiten': 'Gewohnheiten',
+    'settings.kategorieMusik': 'Musik',
+    'settings.kategorieVorstellung': 'Vorstellung',
     'settings.keyboard': 'Tastatur',
     'settings.keyboardSub':
         'Die eigene Tastatur der App: Belegung und Farbe. Sie sieht '
@@ -398,6 +401,9 @@ const Map<String, Map<String, String>> stringsEinstellungen = {
     // ===================================================================
     'location.disclosureTitle': 'Share your location?',
     'settings.appearance': 'Appearance',
+    'settings.kategorieGewohnheiten': 'Habits',
+    'settings.kategorieMusik': 'Music',
+    'settings.kategorieVorstellung': 'Introduction',
     'settings.keyboard': 'Keyboard',
     'settings.keyboardSub':
         'The app\'s own keyboard: layout and colour. It sees nothing of '

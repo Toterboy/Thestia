@@ -21,7 +21,7 @@ import 'package:thestia/models/settings/app_settings.dart';
 import 'package:thestia/providers/settings/settings_provider.dart';
 import 'package:thestia/routing/app_router.dart';
 import 'package:thestia/screens/privacy/delete_account_action.dart'
-    show deleteAccountWithConfirmation, promptTotpCode;
+    show promptTotpCode;
 import 'package:thestia/services/auth/auth_exception.dart';
 import 'package:thestia/services/chat/encryption_service.dart';
 import 'package:thestia/services/storage/local_storage.dart';
@@ -578,48 +578,13 @@ class SettingsScreen extends ConsumerWidget {
               if (context.mounted) context.go(AppRoutes.login);
             },
           ),
-          // DIE LÖSCH-WEGE STEHEN GANZ UNTEN (06.11.2026, Betreiber:
-          // "Konto löschen und Daten löschen sollen die untersten
-          // Punkte sein"). Sie sind zerstörerisch - dafür gehören sie
-          // nicht zwischen "Geräte" und "Datenschutz & Konto".
-          const SizedBox(height: 32),
-          _SectionTitle(L10n.t(context, 'privacy.dangerZone')),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  ListTile(
-                    leading: const Icon(
-                      Icons.cleaning_services_outlined,
-                      color: Colors.red,
-                    ),
-                    title: Text(
-                      L10n.t(context, 'settings.deleteData'),
-                      style: const TextStyle(color: Colors.red),
-                    ),
-                    subtitle: Text(L10n.t(context, 'settings.deleteDataSub')),
-                    contentPadding: EdgeInsets.zero,
-                    onTap: () => context.push(AppRoutes.deleteData),
-                  ),
-                  ListTile(
-                    leading: const Icon(
-                      Icons.delete_forever,
-                      color: Colors.red,
-                    ),
-                    title: Text(
-                      L10n.t(context, 'privacy.deleteAccount'),
-                      style: const TextStyle(color: Colors.red),
-                    ),
-                    subtitle: Text(L10n.t(context, 'privacy.deleteAccountSub')),
-                    contentPadding: EdgeInsets.zero,
-                    onTap: () => deleteAccountWithConfirmation(context, ref),
-                  ),
-                ],
-              ),
-            ),
-          ),
+          // DIE GEFARENZONE IST UMGEZOGEN (NUTZERWUNSCH 19.12.2026):
+          // "Die Gefahrenzone aus den normalen Einstellungen raus -
+          // 'Abmelden' ist der letzte Button, darunter nur noch die
+          // Version. Die Gefahrenzone kommt unter Datenschutz ->
+          // Account." Sie steht deshalb genau EINMAL in der App:
+          // unter "Datenschutz & Account" in
+          // lib/screens/privacy/privacy_screen.dart.
           const SizedBox(height: 24),
           FutureBuilder<PackageInfo>(
             // Einmalig für die App-Lebenszeit. Im build() erzeugt,

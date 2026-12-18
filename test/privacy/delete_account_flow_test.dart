@@ -101,7 +101,7 @@ void main() {
     return auth;
   }
 
-  /// Tippt auf "Konto löschen" (der Text steht in den Einstellungen).
+  /// Tippt auf "Konto löschen" (der Text steht im Datenschutz-Bereich).
   Future<void> tippeLoeschen(WidgetTester tester) async {
     final knopf = find.text(L10n.tWithoutContext('privacy.deleteAccount'));
     if (knopf.evaluate().isEmpty) {
@@ -112,6 +112,11 @@ void main() {
       );
       await tester.pump();
     }
+    // IN DEN BLICK (19.12.2026): Der Eintrag wohnt seit der
+    // Gefahrenzone-Neugruppierung unter "Account" - er kann im Baum
+    // sein und doch knapp unter dem Rand stehen.
+    await tester.ensureVisible(knopf);
+    await tester.pump();
     await tester.tap(knopf);
     await tester.pump(const Duration(milliseconds: 300));
   }

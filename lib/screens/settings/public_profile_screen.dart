@@ -6,6 +6,13 @@
 // Lieblings-Künstler, Gewohnheiten) direkt im Datenschutz-Abschnitt der
 // Einstellungen - der Haupt-Screen wurde dadurch lang und unruhig.
 //
+// NUTZERWUNSCH (19.12.2026): "Ganz viele Buttons - übersichtlicher
+// machen, in Kategorien (z. B. Icon/Überschrift 'Präferenzen' und
+// darunter die Buttons zu den Präferenzen, usw.)." Seitdem stehen die
+// Schalter in drei ruhigen Gruppen mit Symbol und Überschrift:
+// "Vorstellung", "Musik" und "Gewohnheiten" - jede in ihrer eigenen
+// runden Karte (wie in den anderen Einstellungen).
+//
 // Die Schalter sind unverändert (derselbe Setter, derselbe Serverpfad
 // über Migration 222) - nur der Ort wechselt. Der Weg dorthin bleibt
 // als Zeile im Datenschutz-Abschnitt.
@@ -47,6 +54,29 @@ class _OeffentlicherSchalter {
   final Future<void> Function(bool) setzen;
 }
 
+/// Eine Kategorie von Schaltern (Symbol, Überschrift, Schalter).
+///
+/// NUTZERWUNSCH (19.12.2026): "Ganz viele Buttons - übersichtlicher
+/// machen, in Kategorien." Die Aufteilung folgt den Inhalten:
+/// die Vorstellung (das Erste, was andere sehen), die Musik und die
+/// Gewohnheiten.
+class _SchalterKategorie {
+  const _SchalterKategorie({
+    required this.titelKey,
+    required this.icon,
+    required this.schalter,
+  });
+
+  /// Der L10n-Key der Überschrift.
+  final String titelKey;
+
+  /// Das Symbol neben der Überschrift.
+  final IconData icon;
+
+  /// Die Schalter dieser Kategorie.
+  final List<_OeffentlicherSchalter> schalter;
+}
+
 class PublicProfileScreen extends ConsumerWidget {
   const PublicProfileScreen({super.key});
 
@@ -55,51 +85,69 @@ class PublicProfileScreen extends ConsumerWidget {
     final settings = ref.watch(settingsProvider);
     final notifier = ref.read(settingsProvider.notifier);
 
-    final schalter = <_OeffentlicherSchalter>[
-      // DER VORSTELLUNGS-SCHALTER (Punkt 6 der Betreiber-Liste,
-      // 03.12.2026): "Ob andere die Vorstellung sehen können" - er
-      // steht VORN, weil die Vorstellung das erste ist, was jemand von
-      // einem anderen sieht. Der Server maskiert (Migration 230).
-      _OeffentlicherSchalter(
-        'settings.showIntro',
-        (a) => a.showIntro,
-        notifier.setShowIntro,
-        subKey: 'settings.showIntroSub',
+    final kategorien = <_SchalterKategorie>[
+      _SchalterKategorie(
+        titelKey: 'settings.kategorieVorstellung',
+        icon: Icons.record_voice_over_outlined,
+        schalter: [
+          // DER VORSTELLUNGS-SCHALTER (Punkt 6 der Betreiber-Liste,
+          // 03.12.2026): "Ob andere die Vorstellung sehen können" - er
+          // steht VORN, weil die Vorstellung das erste ist, was jemand
+          // von einem anderen sieht. Der Server maskiert (Migration 230).
+          _OeffentlicherSchalter(
+            'settings.showIntro',
+            (a) => a.showIntro,
+            notifier.setShowIntro,
+            subKey: 'settings.showIntroSub',
+          ),
+        ],
       ),
-      _OeffentlicherSchalter(
-        'settings.showMusicLiked',
-        (a) => a.showMusicLiked,
-        notifier.setShowMusicLiked,
+      _SchalterKategorie(
+        titelKey: 'settings.kategorieMusik',
+        icon: Icons.music_note_outlined,
+        schalter: [
+          _OeffentlicherSchalter(
+            'settings.showMusicLiked',
+            (a) => a.showMusicLiked,
+            notifier.setShowMusicLiked,
+          ),
+          _OeffentlicherSchalter(
+            'settings.showMusicDisliked',
+            (a) => a.showMusicDisliked,
+            notifier.setShowMusicDisliked,
+          ),
+          _OeffentlicherSchalter(
+            'settings.showFavoriteSong',
+            (a) => a.showFavoriteSong,
+            notifier.setShowFavoriteSong,
+          ),
+          _OeffentlicherSchalter(
+            'settings.showFavoriteBand',
+            (a) => a.showFavoriteBand,
+            notifier.setShowFavoriteBand,
+          ),
+        ],
       ),
-      _OeffentlicherSchalter(
-        'settings.showMusicDisliked',
-        (a) => a.showMusicDisliked,
-        notifier.setShowMusicDisliked,
-      ),
-      _OeffentlicherSchalter(
-        'settings.showFavoriteSong',
-        (a) => a.showFavoriteSong,
-        notifier.setShowFavoriteSong,
-      ),
-      _OeffentlicherSchalter(
-        'settings.showFavoriteBand',
-        (a) => a.showFavoriteBand,
-        notifier.setShowFavoriteBand,
-      ),
-      _OeffentlicherSchalter(
-        'settings.showHabitsSmoking',
-        (a) => a.showHabitsSmoking,
-        notifier.setShowHabitsSmoking,
-      ),
-      _OeffentlicherSchalter(
-        'settings.showHabitsAlcohol',
-        (a) => a.showHabitsAlcohol,
-        notifier.setShowHabitsAlcohol,
-      ),
-      _OeffentlicherSchalter(
-        'settings.showHabitsDrugs',
-        (a) => a.showHabitsDrugs,
-        notifier.setShowHabitsDrugs,
+      _SchalterKategorie(
+        titelKey: 'settings.kategorieGewohnheiten',
+        icon: Icons.local_cafe_outlined,
+        schalter: [
+          _OeffentlicherSchalter(
+            'settings.showHabitsSmoking',
+            (a) => a.showHabitsSmoking,
+            notifier.setShowHabitsSmoking,
+          ),
+          _OeffentlicherSchalter(
+            'settings.showHabitsAlcohol',
+            (a) => a.showHabitsAlcohol,
+            notifier.setShowHabitsAlcohol,
+          ),
+          _OeffentlicherSchalter(
+            'settings.showHabitsDrugs',
+            (a) => a.showHabitsDrugs,
+            notifier.setShowHabitsDrugs,
+          ),
+        ],
       ),
     ];
 
@@ -124,42 +172,81 @@ class PublicProfileScreen extends ConsumerWidget {
             L10n.t(context, 'settings.publicProfileFieldsSub'),
             style: const TextStyle(fontSize: 12, color: Colors.grey),
           ),
-          const SizedBox(height: 8),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // JEDER PUNKT EIN SCHALTER. Der Server entscheidet
-                  // (Migration 222): die andere Person sieht das Profil
-                  // über den Server - ein Schalter nur im Gerät wäre
-                  // wertlos.
-                  for (final schalterEintrag in schalter)
-                    SwitchListTile.adaptive(
-                      contentPadding: EdgeInsets.zero,
-                      dense: true,
-                      title: Text(L10n.t(context, schalterEintrag.titelKey)),
-                      subtitle: schalterEintrag.subKey == null
-                          ? null
-                          : Text(
-                              L10n.t(context, schalterEintrag.subKey!),
-                              style: const TextStyle(fontSize: 11),
-                            ),
-                      value: schalterEintrag.lesen(settings),
-                      onChanged: (v) => unawaited(schalterEintrag.setzen(v)),
-                    ),
-                ],
+          const SizedBox(height: 16),
+          for (final kategorie in kategorien) ...[
+            _KategorieKopf(icon: kategorie.icon, titelKey: kategorie.titelKey),
+            const SizedBox(height: 8),
+            Card(
+              margin: EdgeInsets.zero,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // JEDER PUNKT EIN SCHALTER. Der Server entscheidet
+                    // (Migration 222): die andere Person sieht das Profil
+                    // über den Server - ein Schalter nur im Gerät wäre
+                    // wertlos.
+                    for (final schalterEintrag in kategorie.schalter)
+                      SwitchListTile.adaptive(
+                        contentPadding: EdgeInsets.zero,
+                        dense: true,
+                        title: Text(L10n.t(context, schalterEintrag.titelKey)),
+                        subtitle: schalterEintrag.subKey == null
+                            ? null
+                            : Text(
+                                L10n.t(context, schalterEintrag.subKey!),
+                                style: const TextStyle(fontSize: 11),
+                              ),
+                        value: schalterEintrag.lesen(settings),
+                        onChanged: (v) => unawaited(schalterEintrag.setzen(v)),
+                      ),
+                  ],
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 8),
+            const SizedBox(height: 16),
+          ],
           Text(
             L10n.t(context, 'settings.localDataNote'),
             style: const TextStyle(fontSize: 12, color: Colors.grey),
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Der Kopf einer Kategorie: Symbol und Überschrift.
+class _KategorieKopf extends StatelessWidget {
+  const _KategorieKopf({required this.icon, required this.titelKey});
+
+  /// Das Symbol der Kategorie.
+  final IconData icon;
+
+  /// Der L10n-Key der Überschrift.
+  final String titelKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final thema = Theme.of(context);
+    return Row(
+      children: [
+        Icon(icon, size: 18, color: thema.colorScheme.primary),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            L10n.t(context, titelKey),
+            style: thema.textTheme.titleSmall?.copyWith(
+              color: thema.colorScheme.primary,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

@@ -17,14 +17,31 @@
 // Rolle." Seitdem gibt es DREI Stufen: diesen Screen (Verwaltung),
 // ki_vorbereitung_screen.dart (Rolle, Modell, Laden) und
 // ki_chat_screen.dart (nur das Gespräch).
+//
+// NUTZERWUNSCH (19.12.2026): "Die Buttons 'Chat öffnen' und 'Modell
+// importieren' sind komisch. Die Seite ist überladen, sieht nicht so
+// ansprechend/verständlich aus wie der Rest der App." Und: "Da müssen
+// nicht so viele Infos hin" (zu den Modell-Karten). Seitdem ist die
+// Seite in drei ruhige Gruppen unterteilt - "Gespräch", "Deine
+// Modelle" und "Vorgeschlagene Modelle" - jede in einer runden Karte
+// wie in den Einstellungen, die Knöpfe gleichmäßig und mit klarem
+// Text. Die Modell-Karten nennen nur noch Name, Kurzbeschreibung,
+// Herkunft, Größe MIT Quantisierung und die Lizenz.
+//
+// NUTZERWUNSCH (19.12.2026, Gespräche): "Wo man dann unter 'Chats' die
+// Chats sehen kann." Weil es keinen eigenen Chats-Bereich für die
+// KI-Gespräche gibt (die Chat-Übersichten gehören zu den Personen),
+// steht "Deine Gespräche" hier - unter dem Knopf zum Gespräch.
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 import 'package:thestia/l10n/app_strings.dart';
 import 'package:thestia/models/sanctuary/sanctuary_empfehlung.dart';
+import 'package:thestia/providers/sanctuary/sanctuary_gespraeche_provider.dart';
 import 'package:thestia/providers/sanctuary/sanctuary_provider.dart';
 import 'package:thestia/providers/settings/settings_provider.dart';
 import 'package:thestia/routing/app_router.dart';
@@ -204,81 +221,78 @@ class _SanctuaryScreenState extends ConsumerState<SanctuaryScreen> {
             // sind weg, das Pflichtbanner bleibt.
             const SanctuaryKiAusHinweis(),
           ] else ...[
-            // NUTZERWUNSCH (18.12.2026): "Außerdem soll der KI-Chat ein
-            // eigenes Fenster/Screen sein." Der Weg dorthin ist der
-            // deutliche Knopf oben - und er führt zuerst in die
-            // VORBEREITUNG (Rolle wählen, Modell laden), danach in das
-            // Gespräch (NUTZERWUNSCH 18.12.2026: "Der eigentliche Chat
-            // mit der KI soll nicht auf dem selben Screen sein wie die
-            // Einstellungen mit der Rolle.").
-            PrimaryButton(
-              label: L10n.t(context, 'sanctuary.kiChatOeffnen'),
-              icon: const Icon(Icons.chat_bubble_outline),
-              onPressed: () => context.push(AppRoutes.kiVorbereitung),
-            ),
-            const SizedBox(height: 24),
-            Row(
+            // GRUPPE 1: GESPRÄCH (NUTZERWUNSCH 19.12.2026): "Die Seite
+            // ist überladen" - der Weg zum Gespräch und die
+            // gespeicherten Gespräche gehören zusammen und stehen in
+            // einer ruhigen Karte.
+            _Gruppe(
+              titel: L10n.t(context, 'sanctuary.gruppeGespraech'),
               children: [
-                Expanded(
-                  child: Text(
-                    L10n.t(context, 'sanctuary.modelleTitel'),
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
+                // NUTZERWUNSCH (19.12.2026): "Die Buttons 'Chat öffnen'
+                // und 'Modell importieren' sind komisch." Beide Knöpfe
+                // sind jetzt gleich: ganze Breite, Symbol und klare
+                // Beschriftung, jeweils am Kopf ihrer Gruppe.
+                PrimaryButton(
+                  label: L10n.t(context, 'sanctuary.kiChatOeffnen'),
+                  icon: const Icon(Icons.chat_bubble_outline),
+                  onPressed: () => context.push(AppRoutes.kiVorbereitung),
                 ),
-                const SizedBox(width: 8),
-                // KENNZEICHNUNG (0.11.0): importierte GGUF-Modelle sind
-                // eigene lokale KI - gekennzeichnet, wo sie stehen.
-                const AiBadge.localCompact(),
+                const SizedBox(height: 16),
+                _GespraecheListe(
+                  oeffnen: (id) =>
+                      context.push('${AppRoutes.kiChat}?gespraech=$id'),
+                ),
               ],
             ),
-            const SizedBox(height: 8),
-            if (modelle.isEmpty)
-              Text(
-                L10n.t(context, 'sanctuary.modelleLeer'),
-                style: Theme.of(context).textTheme.bodySmall,
-              )
-            else
-              for (final modell in modelle)
-                _ModellKarte(modell: modell, loeschen: _loeschen),
-            const SizedBox(height: 12),
-            PrimaryButton(
-              label: L10n.t(context, 'sanctuary.modellImportieren'),
-              icon: const Icon(Icons.file_download_outlined),
-              loading: _importiert,
-              onPressed: _importieren,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              L10n.t(context, 'sanctuary.modellImportHinweis'),
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
             const SizedBox(height: 24),
-            Row(
+            // GRUPPE 2: DEINE MODELLE.
+            _Gruppe(
+              titel: L10n.t(context, 'sanctuary.modelleTitel'),
+              trailing: const AiBadge.localCompact(),
               children: [
-                Expanded(
-                  child: Text(
-                    L10n.t(context, 'sanctuary.katalogTitel'),
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
+                if (modelle.isEmpty)
+                  Text(
+                    L10n.t(context, 'sanctuary.modelleLeer'),
+                    style: Theme.of(context).textTheme.bodySmall,
+                  )
+                else
+                  for (final modell in modelle)
+                    _ModellKarte(modell: modell, loeschen: _loeschen),
+                const SizedBox(height: 12),
+                PrimaryButton(
+                  label: L10n.t(context, 'sanctuary.modellImportieren'),
+                  icon: const Icon(Icons.file_download_outlined),
+                  loading: _importiert,
+                  onPressed: _importieren,
                 ),
-                const SizedBox(width: 8),
-                const AiBadge.localCompact(),
+                const SizedBox(height: 8),
+                Text(
+                  L10n.t(context, 'sanctuary.modellImportHinweis'),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
               ],
             ),
-            const SizedBox(height: 4),
-            Text(
-              L10n.t(context, 'sanctuary.katalogHinweis'),
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-            const SizedBox(height: 12),
-            _Katalog(
-              stufe: SanctuaryKatalog.stufe1,
-              titel: L10n.t(context, 'sanctuary.stufe1'),
-            ),
-            const SizedBox(height: 12),
-            _Katalog(
-              stufe: SanctuaryKatalog.stufe2,
-              titel: L10n.t(context, 'sanctuary.stufe2'),
+            const SizedBox(height: 24),
+            // GRUPPE 3: VORGESCHLAGENE MODELLE.
+            _Gruppe(
+              titel: L10n.t(context, 'sanctuary.katalogTitel'),
+              trailing: const AiBadge.localCompact(),
+              children: [
+                Text(
+                  L10n.t(context, 'sanctuary.katalogHinweis'),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                const SizedBox(height: 12),
+                _Katalog(
+                  stufe: SanctuaryKatalog.stufe1,
+                  titel: L10n.t(context, 'sanctuary.stufe1'),
+                ),
+                const SizedBox(height: 12),
+                _Katalog(
+                  stufe: SanctuaryKatalog.stufe2,
+                  titel: L10n.t(context, 'sanctuary.stufe2'),
+                ),
+              ],
             ),
             const SizedBox(height: 24),
             // AUDIT 4 (M7): dieser Hinweis ("Die Antworten kommen,
@@ -298,6 +312,151 @@ class _SanctuaryScreenState extends ConsumerState<SanctuaryScreen> {
   }
 }
 
+/// Eine Gruppe: eine Überschrift über einer runden Karte.
+///
+/// NUTZERWUNSCH (19.12.2026): "Die Seite ist überladen, sieht nicht so
+// ansprechend/verständlich aus wie der Rest der App." - "runde Karten
+/// wie in den Einstellungen, klare Abstände, Gruppierungen: 'Deine
+/// Modelle', 'Vorgeschlagene Modelle', 'Gespräch'."
+class _Gruppe extends StatelessWidget {
+  const _Gruppe({required this.titel, required this.children, this.trailing});
+
+  /// Die Überschrift der Gruppe.
+  final String titel;
+
+  /// Der Inhalt der Karte.
+  final List<Widget> children;
+
+  /// Kleiner Zusatz rechts neben der Überschrift (z. B. die
+  /// KI-Kennzeichnung).
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final thema = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                titel,
+                style: thema.textTheme.titleSmall?.copyWith(
+                  color: thema.colorScheme.primary,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+            if (trailing != null) ...[const SizedBox(width: 8), trailing!],
+          ],
+        ),
+        const SizedBox(height: 8),
+        Card(
+          margin: EdgeInsets.zero,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: children,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// "Deine Gespräche": die gespeicherten Gespräche zum Wiederöffnen.
+///
+/// NUTZERWUNSCH (19.12.2026): "Wo man dann unter 'Chats' die Chats
+/// sehen kann." - "im Sanctuary unter dem Chat-Knopf eine Liste 'Deine
+/// Gespräche' + Löschen-Knopf je Eintrag". Ein Tippen öffnet den Chat
+/// mit dem Verlauf, je Eintrag gibt es einen Löschen-Knopf und am Ende
+/// einen zum Löschen aller Gespräche.
+class _GespraecheListe extends ConsumerWidget {
+  const _GespraecheListe({required this.oeffnen});
+
+  /// Öffnet das Gespräch mit dieser Id.
+  final void Function(String id) oeffnen;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final gespraeche = ref.watch(sanctuaryGespraecheProvider);
+    final thema = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          L10n.t(context, 'sanctuary.gespraecheTitel'),
+          style: thema.textTheme.titleSmall,
+        ),
+        const SizedBox(height: 8),
+        if (gespraeche.isEmpty)
+          Text(
+            L10n.t(context, 'sanctuary.gespraecheLeer'),
+            style: thema.textTheme.bodySmall,
+          )
+        else ...[
+          for (final gespraech in gespraeche)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.forum_outlined),
+              title: Text(
+                gespraech.titel.isEmpty
+                    ? L10n.t(context, 'sanctuary.gespraecheTitel')
+                    : gespraech.titel,
+              ),
+              subtitle: Text(
+                DateFormat('dd.MM.yyyy')
+                    .format(gespraech.geaendertAm.toLocal()),
+              ),
+              onTap: () => oeffnen(gespraech.id),
+              trailing: IconButton(
+                icon: const Icon(Icons.delete_outline),
+                tooltip: L10n.t(context, 'sanctuary.gespraechLoeschen'),
+                onPressed: () => ref
+                    .read(sanctuaryGespraecheProvider.notifier)
+                    .loeschen(gespraech.id),
+              ),
+            ),
+          const SizedBox(height: 8),
+          // ALLE AUF EINMAL (NUTZERWUNSCH 19.12.2026): "Löschen:
+          // einzeln + 'alle löschen'". Weil das mehrere Gespräche auf
+          // einmal trifft, fragt dieser Weg NACH - der Einzelknopf
+          // löscht wie das Löschen beim Modell sofort.
+          SecondaryButton(
+            label: L10n.t(context, 'sanctuary.gespraecheAlleLoeschen'),
+            onPressed: () => _alleLoeschen(context, ref),
+          ),
+        ],
+      ],
+    );
+  }
+
+  /// Fragt nach und löscht dann alle Gespräche.
+  Future<void> _alleLoeschen(BuildContext context, WidgetRef ref) async {
+    final ja = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(L10n.t(context, 'sanctuary.gespraecheAlleFrage')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(L10n.t(context, 'sanctuary.abbrechen')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(L10n.t(context, 'sanctuary.gespraecheAlleJa')),
+          ),
+        ],
+      ),
+    );
+    if (ja != true) return;
+    await ref.read(sanctuaryGespraecheProvider.notifier).alleLoeschen();
+  }
+}
+
 /// Eine Karte für ein importiertes Modell.
 class _ModellKarte extends StatelessWidget {
   const _ModellKarte({required this.modell, required this.loeschen});
@@ -310,6 +469,7 @@ class _ModellKarte extends StatelessWidget {
     final empfehlung = SanctuaryKatalog.passendZu(modell.name);
     final thema = Theme.of(context);
     return Card(
+      margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
         leading: const Icon(Icons.memory),
         title: Text(modell.name),
@@ -372,6 +532,17 @@ class _Katalog extends StatelessWidget {
 }
 
 /// Eine Karte mit den Angaben zu einem empfohlenen Modell.
+///
+/// NUTZERWUNSCH (19.12.2026): "Da müssen nicht so viele Infos hin.
+/// Name behalten, die Kurzbeschreibung behalten, 'Herkunft: Google'
+/// behalten. Die GRÖSSE: wenn sie da steht, muss klar sein, dass sie
+/// MIT der Quantisierung gemeint ist (z. B. Q4_K_M - die Quantisierung
+/// steht unten drunter). Lizenz: wichtige Info, aber komprimieren."
+///
+/// DIE FESTE REIHENFOLGE (für ALLE vorgeschlagenen Modelle):
+/// Name, Kurzbeschreibung, Herkunft, Größe MIT Quantisierung, Lizenz
+/// (eine Zeile). RAM und die lange Liste aller Quantisierungen sind
+/// raus - das sind die Plätze, die gespart werden sollten.
 class _Empfehlungskarte extends StatelessWidget {
   const _Empfehlungskarte({required this.empfehlung});
 
@@ -398,35 +569,39 @@ class _Empfehlungskarte extends StatelessWidget {
               label: L10n.t(context, 'sanctuary.herkunft'),
               wert: empfehlung.herkunft,
             ),
+            // DIE GRÖSSE MIT IHRER QUANTISIERUNG (NUTZERWUNSCH
+            // 19.12.2026): "wenn sie da steht, muss klar sein, dass sie
+            // MIT der Quantisierung gemeint ist (z. B. Q4_K_M)". Die
+            // Zahl gilt für die übliche Variante - deshalb steht sie
+            // direkt dabei.
             _Zeile(
               label: L10n.t(context, 'sanctuary.groesse'),
-              wert: L10n.tf(context, 'sanctuary.modellGroesse', {
+              wert: L10n.tf(context, 'sanctuary.modellGroesseQuant', {
                 'mb': '${empfehlung.groesseMb}',
-              }),
-            ),
-            _Zeile(
-              label: L10n.t(context, 'sanctuary.ram'),
-              wert: L10n.tf(context, 'sanctuary.modellGroesse', {
-                'mb': '${empfehlung.ramMb}',
+                'quant': _standardQuantisierung(empfehlung),
               }),
             ),
             _Zeile(
               label: L10n.t(context, 'sanctuary.lizenz'),
               wert: L10n.t(context, empfehlung.lizenzTextKey),
             ),
-            _Zeile(
-              label: L10n.t(context, 'sanctuary.quantisierung'),
-              wert: empfehlung.quantisierungenGroessen.entries
-                  .map(
-                    (e) =>
-                        '${e.key} (${L10n.tf(context, 'sanctuary.modellGroesse', {'mb': '${e.value}'})})',
-                  )
-                  .join(', '),
-            ),
           ],
         ),
       ),
     );
+  }
+
+  /// Die Quantisierung, für die die Größenangabe gilt.
+  ///
+  /// DER WEG: [SanctuaryEmpfehlung.groesseMb] ist die Größe der
+  /// üblichen Variante Q4_K_M (siehe Modell-Kommentar) - steht sie in
+  /// der Liste, ist sie die gemeinte. Sonst die erste der Liste.
+  String _standardQuantisierung(SanctuaryEmpfehlung empfehlung) {
+    const ueblich = 'Q4_K_M';
+    if (empfehlung.quantisierungen.contains(ueblich)) return ueblich;
+    return empfehlung.quantisierungen.isEmpty
+        ? ueblich
+        : empfehlung.quantisierungen.first;
   }
 }
 

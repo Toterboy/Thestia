@@ -250,12 +250,20 @@ void main() {
       expect(find.text('Datenschutz'), findsOneWidget);
     });
 
-    testWidgets('die Datenloeschung oeffnet sich', (tester) async {
+    testWidgets('die Datenloeschung ist aus den Einstellungen weg', (
+      tester,
+    ) async {
       await zeige(tester);
 
-      await tippe(tester, 'settings.deleteData');
-
-      expect(find.text('Datenloeschung'), findsOneWidget);
+      // UMBEZUG (19.12.2026, NUTZERWUNSCH): "Die Gefahrenzone kommt
+      // unter Datenschutz -> Account." - "Daten löschen" wohnt dort
+      // (der Weg ist in test/settings/gefahrenzone_test.dart geprüft).
+      await scrolleZu(tester, L10n.tWithoutContext('settings.logout'));
+      expect(
+        find.text(L10n.tWithoutContext('settings.deleteData')),
+        findsNothing,
+        reason: 'Der Eintrag ist mit der Gefahrenzone umgezogen.',
+      );
     });
 
     testWidgets('die Zwei-Faktor-Einrichtung oeffnet sich', (tester) async {

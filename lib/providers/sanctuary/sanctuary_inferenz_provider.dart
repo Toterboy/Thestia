@@ -350,6 +350,40 @@ class SanctuaryInferenzNotifier extends StateNotifier<SanctuaryInferenz> {
     );
   }
 
+  /// Der Gesprächsstand für die Gesprächs-Verwaltung
+  /// (lib/providers/sanctuary/sanctuary_gespraeche_provider.dart).
+  ///
+  /// NUTZERWUNSCH (19.12.2026): "Wenn ich ein Gespräch starte, soll es
+  /// entweder nach dem Rausgehen gelöscht werden ... oder es bleibt auf
+  /// dem Gerät, bis man es selbst löscht." Der Stand wird beim
+  /// Verlassen gebraucht - die laufende Antwort gehört dazu (wie im
+  /// Verlauf verschwindet nichts einfach).
+  List<SanctuaryChatNachricht> get verlaufFuerGespraech =>
+      <SanctuaryChatNachricht>[
+        ...state.verlauf,
+        if (state.antwort.trim().isNotEmpty)
+          SanctuaryChatNachricht.ki(state.antwort),
+      ];
+
+  /// Die gewählte Rolle für die Gesprächs-Verwaltung.
+  SanctuaryGespraechsrolle get rolleFuerGespraech => state.rolle;
+
+  /// Lädt ein gespeichertes Gespräch in den Zustand (der Verlauf der
+  /// Blasen wird ersetzt).
+  void gespraechLaden(
+    List<SanctuaryChatNachricht> nachrichten, {
+    SanctuaryGespraechsrolle? rolle,
+  }) {
+    if (!mounted) return;
+    state = _mitStatus(InferenzPhase.ruht, verlauf: nachrichten, rolle: rolle);
+  }
+
+  /// Leert das Gespräch (der nächste Besuch beginnt neu).
+  void gespraechLeeren() {
+    if (!mounted) return;
+    state = _mitStatus(InferenzPhase.ruht, verlauf: const []);
+  }
+
   /// Gibt das Modell frei, OHNE den Zustand anzufassen (Audit 4, H1).
   ///
   /// DER WEG: Das ist der Aufruf beim Verlassen des Bildschirms. Ein

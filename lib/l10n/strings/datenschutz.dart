@@ -76,7 +76,7 @@ const Map<String, Map<String, String>> stringsDatenschutz = {
         'E-Mail- und Passwort-Änderungen erfordern dein aktuelles '
         'Passwort. Bei E-Mail-Wechsel bestätigst du die neue Adresse '
         'über einen Link in beiden Postfächern.',
-    'privacy.accountSection': 'Anmeldung',
+    'privacy.accountSection': 'Account',
     'privacy.changeEmail': 'E-Mail-Adresse ändern',
     'privacy.changeEmailInfo':
         'Du erhältst einen Bestätigungs-Link an deine alte UND neue '
@@ -128,6 +128,7 @@ const Map<String, Map<String, String>> stringsDatenschutz = {
         'Anbieterkennzeichnung nach § 5 DDG - Anschrift und Kontakt',
     'privacy.imprintTitle': 'Impressum',
     'privacy.imprintWeb': 'Die Webfassung im Browser öffnen',
+    'privacy.legalSection': 'Rechtliches',
     'privacy.location': 'Standortfreigabe',
     'privacy.locationSub':
         'Du kannst die Standortfreigabe in den Systemeinstellungen deines '
@@ -243,7 +244,7 @@ const Map<String, Map<String, String>> stringsDatenschutz = {
         'Email and password changes require your current password. For '
         'email changes you confirm the new address via a link sent to '
         'both inboxes.',
-    'privacy.accountSection': 'Sign-in',
+    'privacy.accountSection': 'Account',
     'privacy.changeEmail': 'Change email address',
     'privacy.changeEmailInfo':
         'You will receive a confirmation link at your old AND new '
@@ -293,6 +294,7 @@ const Map<String, Map<String, String>> stringsDatenschutz = {
         'Provider identification pursuant to Sec. 5 DDG - address and contact',
     'privacy.imprintTitle': 'Imprint',
     'privacy.imprintWeb': 'Open the web version in your browser',
+    'privacy.legalSection': 'Legal',
     'privacy.location': 'Location sharing',
     'privacy.locationSub':
         'You can revoke location sharing at any time in your device\'s '

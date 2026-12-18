@@ -48,6 +48,28 @@ class SanctuaryPflichtbanner extends StatelessWidget {
   }
 }
 
+/// Das Pflichtbanner in klein (die Fußzeile des Reflexions-Chats).
+///
+/// NUTZERWUNSCH (19.12.2026): "Dieser Hinweis mit 'KI kann Fehler
+/// machen', wenn man im Reflexionschat selbst ist, kleiner irgendwo
+/// anzeigen." Der Hinweis bleibt also - aber als ruhige kleine Zeile
+/// unter der Eingabe statt als große Karte über dem Gespräch.
+class SanctuaryPflichtbannerKompakt extends StatelessWidget {
+  const SanctuaryPflichtbannerKompakt({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final thema = Theme.of(context);
+    return Text(
+      L10n.t(context, 'sanctuary.banner'),
+      textAlign: TextAlign.center,
+      style: thema.textTheme.labelSmall?.copyWith(
+        color: thema.colorScheme.onSurfaceVariant,
+      ),
+    );
+  }
+}
+
 /// Der Hinweis, wenn die KI-Zusatzfunktionen ausgeschaltet sind.
 ///
 /// DER WEG: Der Regler in den Einstellungen schaltet nur die Extras ab

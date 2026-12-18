@@ -49,8 +49,14 @@ List<RouteBase> sanctuaryRoutes() => <RouteBase>[
   // Der KI-Reflexions-Chat (NUTZERWUNSCH 18.12.2026): eigener
   // Bildschirm, gestapelt über dem Sanctuary - der Zurück-Pfeil führt
   // zurück zur Modell-Verwaltung.
+  //
+  // NUTZERWUNSCH (19.12.2026): "Wo man dann unter 'Chats' die Chats
+  // sehen kann." Ein gespeichertes Gespräch wird über seine Kennung
+  // geöffnet ([KiChatScreen.gespraechId]) - dann zeigt der Chat seinen
+  // Verlauf.
   GoRoute(
     path: AppRoutes.kiChat,
-    builder: (context, state) => const KiChatScreen(),
+    builder: (context, state) =>
+        KiChatScreen(gespraechId: state.uri.queryParameters['gespraech']),
   ),
 ];

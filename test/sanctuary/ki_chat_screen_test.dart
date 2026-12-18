@@ -2,9 +2,13 @@
 // 18.12.2026: "Außerdem soll der KI-Chat ein eigenes Fenster/Screen
 // sein.").
 //
-// WAS HIER GEPRÜFT WIRD:
-//   * das Pflichtbanner steht oben (KIs machen Fehler, das ersetzt
-//     keine Therapie),
+// WAS HIER GEPRÜFT WIRD (NUTZERWUNSCH 19.12.2026):
+//   * die Eingabe wie im Personen-Chat: Textfeld MIT Senden-Taste
+//     rechts darin ("'Reflexion starten' unten - der soll nicht mehr da
+//     sein") und die eigene Tastatur der App (SecureComposer),
+//   * der Hinweis "KIs machen Fehler" ist klein geworden (Fußzeile
+//     unter der Eingabe) und "Was beschäftigt dich?" ist weg,
+//   * die Wahl am Anfang: "Dieses Gespräch auf dem Gerät behalten",
 //   * das Schreiben blendet den Krisenhinweis mit den Notfallkontakten
 //     ein - und der Hinweis lässt sich wegtippen,
 //   * der Knopf in der Kopfzeile zeigt die Notfallkontakte (und das
@@ -38,7 +42,8 @@ import 'package:thestia/screens/sanctuary/ki_chat_screen.dart';
 import 'package:thestia/services/sanctuary/sanctuary_engine.dart';
 import 'package:thestia/services/sanctuary/sanctuary_modell_service.dart';
 import 'package:thestia/services/storage/local_storage.dart';
-import 'package:thestia/widgets/common/buttons.dart';
+import 'package:thestia/widgets/chat/secure_composer.dart';
+import 'package:thestia/widgets/sanctuary/sanctuary_hinweise.dart';
 
 /// Der schnelle Zwischenspeicher für die Einstellungen (der Screen
 /// fragt den KI-Regler ab).
@@ -222,15 +227,37 @@ void main() {
     await tester.pump();
   }
 
-  /// Schreibt den Text und startet die Reflexion.
+  /// Schreibt in das Eingabefeld des Chats.
+  ///
+  /// DER WEG: Das Feld der App ist gesperrt (die eigene Tastatur
+  /// tippt darüber) - erst der Umschalter macht es zur
+  /// System-Tastatur, in die der Test schreiben kann (wie in
+  /// test/dating_hour/bereich_chat_test.dart).
+  Future<void> schreibe(WidgetTester tester, String text) async {
+    // Nur beim ersten Mal umschalten - danach tippt der Test schon in
+    // die System-Tastatur (der Umschalter zeigt dann ein anderes
+    // Symbol).
+    final umschalter = find.byIcon(Icons.keyboard_outlined);
+    if (umschalter.evaluate().isNotEmpty) {
+      await tester.tap(umschalter);
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    await tester.enterText(find.byType(TextField), text);
+    await tester.pump();
+  }
+
+  /// Schreibt den Text und startet die Reflexion über die Senden-Taste.
+  ///
+  /// NUTZERWUNSCH (19.12.2026): "'Reflexion starten' unten - der soll
+  /// nicht mehr da sein." - die Senden-Taste rechts im Eingabefeld
+  /// startet (und hält während der Lauf an).
   ///
   /// DER WEG: In Schritten pumpen (wie in rest_sanctuary_test) - die
   /// Erzeugung läuft als Strom, und ein einzelner Sprung ließe Teile
   /// davon liegen.
   Future<void> reflexion(WidgetTester tester, String text) async {
-    await tester.enterText(find.byType(TextField), text);
-    await tester.pump();
-    await tester.tap(find.text(L10n.tWithoutContext('sanctuary.starten')));
+    await schreibe(tester, text);
+    await tester.tap(find.byIcon(Icons.send));
     await tester.pump();
     for (var i = 0; i < 6; i++) {
       await tester.runAsync(() async {
@@ -240,16 +267,38 @@ void main() {
     }
   }
 
-  testWidgets('zeigt das Pflichtbanner und das Reflexionsfeld', (tester) async {
+  testWidgets('zeigt den kleinen Hinweis und die Chat-Eingabe', (tester) async {
     await baueScreen(tester);
 
-    expect(find.textContaining('KIs machen Fehler'), findsOneWidget);
-    expect(find.text('Was beschäftigt dich?'), findsOneWidget);
+    // DER KLEINE HINWEIS (NUTZERWUNSCH 19.12.2026): "Dieser Hinweis
+    // mit 'KI kann Fehler machen', wenn man im Reflexionschat selbst
+    // ist, kleiner irgendwo anzeigen." - als Fußzeile unter der
+    // Eingabe, nicht mehr als große Karte über dem Gespräch.
+    expect(find.byType(SanctuaryPflichtbanner), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byType(SanctuaryPflichtbannerKompakt),
+        matching: find.textContaining('KIs machen Fehler'),
+      ),
+      findsOneWidget,
+    );
+    // "Und dieses 'Was beschäftigt dich ...' kann theoretisch auch weg."
+    expect(find.text('Was beschäftigt dich?'), findsNothing);
     expect(
       find.textContaining('Dein Text bleibt auf diesem Gerät'),
       findsOneWidget,
     );
+    // DIE EINGABE wie im Personen-Chat (NUTZERWUNSCH 19.12.2026):
+    // Textfeld mit der Senden-Taste rechts darin - der Knopf
+    // "Reflexion starten" ist weg.
     expect(find.byType(TextField), findsOneWidget);
+    expect(find.byIcon(Icons.send), findsOneWidget);
+    expect(find.text('Reflexion starten'), findsNothing);
+    // Und die eigene Tastatur der App ist da (ein Tippen auf das Feld
+    // klappt sie auf).
+    await tester.tap(find.byType(TextField));
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(find.byIcon(Icons.keyboard_hide_outlined), findsOneWidget);
   });
 
   testWidgets('das Schreiben blendet den Krisenhinweis ein', (tester) async {
@@ -257,10 +306,7 @@ void main() {
 
     expect(find.text('Du bist nicht allein'), findsNothing);
 
-    await tester.enterText(
-      find.byType(TextField),
-      'Ich will nicht mehr leben.',
-    );
+    await schreibe(tester, 'Ich will nicht mehr leben.');
     await tester.pump();
 
     expect(find.text('Du bist nicht allein'), findsOneWidget);
@@ -273,10 +319,7 @@ void main() {
   testWidgets('der Hinweis lässt sich wegtippen', (tester) async {
     await baueScreen(tester);
 
-    await tester.enterText(
-      find.byType(TextField),
-      'Ich will nicht mehr leben.',
-    );
+    await schreibe(tester, 'Ich will nicht mehr leben.');
     await tester.pump();
     expect(find.text('Du bist nicht allein'), findsOneWidget);
 
@@ -308,17 +351,19 @@ void main() {
     testWidgets('ohne Modell gibt es keine Reflexion', (tester) async {
       await baueScreen(tester);
 
-      await tester.enterText(find.byType(TextField), 'Mir geht es schlecht.');
+      await schreibe(tester, 'Mir geht es schlecht.');
       await tester.pump();
 
       expect(
         find.textContaining('Für eine Reflexion brauchst du ein Modell'),
         findsOneWidget,
       );
-      final knopf = tester.widget<PrimaryButton>(
-        find.widgetWithText(PrimaryButton, 'Reflexion starten'),
+      // NUTZERWUNSCH (19.12.2026): die Senden-Taste rechts im Feld
+      // startet die Reflexion - ohne Modell bleibt sie ausgegraut.
+      final senden = tester.widget<IconButton>(
+        find.widgetWithIcon(IconButton, Icons.send),
       );
-      expect(knopf.onPressed, isNull, reason: 'Ohne Modell startet nichts.');
+      expect(senden.onPressed, isNull, reason: 'Ohne Modell startet nichts.');
     });
 
     testWidgets('die Antwort kommt Token für Token', (tester) async {
@@ -340,15 +385,15 @@ void main() {
       final engine = _FakeEngine();
       await baueScreen(tester, engine: engine);
 
-      await tester.enterText(find.byType(TextField), 'Mir geht es schlecht.');
-      await tester.pump();
-      await tester.tap(find.text(L10n.tWithoutContext('sanctuary.starten')));
+      await schreibe(tester, 'Mir geht es schlecht.');
+      await tester.tap(find.byIcon(Icons.send));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 200));
 
-      // DER ABBRUCH: Erst sichtbar, wenn etwas läuft - und er muss
-      // auch funktionieren.
-      final abbrechen = find.text(L10n.tWithoutContext('sanctuary.abbrechen'));
+      // DER ABBRUCH (NUTZERWUNSCH 19.12.2026): Während etwas läuft,
+      // wird die Senden-Taste zum Abbruch-Knopf - er muss auch
+      // funktionieren.
+      final abbrechen = find.byIcon(Icons.stop);
       expect(
         abbrechen,
         findsOneWidget,
@@ -360,7 +405,7 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(
-        find.text(L10n.tWithoutContext('sanctuary.abbrechen')),
+        find.byIcon(Icons.stop),
         findsNothing,
         reason: 'Nach dem Abbruch läuft nichts mehr.',
       );
@@ -420,14 +465,14 @@ void main() {
       );
       await baueScreen(tester, engine: engine);
 
-      await tester.enterText(find.byType(TextField), 'Mir geht es gut.');
+      await schreibe(tester, 'Mir geht es gut.');
       await tester.pump();
       expect(
         find.text('Du bist nicht allein'),
         findsNothing,
         reason: 'Der eigene Text ist harmlos - kein Krisenhinweis.',
       );
-      await tester.tap(find.text(L10n.tWithoutContext('sanctuary.starten')));
+      await tester.tap(find.byIcon(Icons.send));
       await tester.pump();
       for (var i = 0; i < 6; i++) {
         await tester.runAsync(() async {
@@ -452,7 +497,7 @@ void main() {
     ) async {
       dienst.modelle.add(modell('gemma.gguf'));
       await baueScreen(tester);
-      expect(find.text('Was beschäftigt dich?'), findsOneWidget);
+      expect(find.byType(SecureComposer), findsOneWidget);
 
       // Der Regler aus den Einstellungen - ohne Neuaufbau des Screens.
       final container = ProviderScope.containerOf(
@@ -468,21 +513,22 @@ void main() {
             'Der Nutzer muss sehen, WARUM die KI weg ist - still '
             'verschwinden darf sie nicht.',
       );
-      expect(find.text('Was beschäftigt dich?'), findsNothing);
+      expect(find.byType(SecureComposer), findsNothing);
       expect(
-        find.text('Reflexion starten'),
+        find.byIcon(Icons.send),
         findsNothing,
         reason:
             'Mit ausgeschalteten Extras läuft keine KI-Inferenz - '
             'die Sicherheitsprüfungen der App bleiben davon unberührt.',
       );
-      // Das Pflichtbanner bleibt IMMER stehen.
+      // Das Pflichtbanner bleibt IMMER stehen - hier weiterhin als
+      // der kleine Hinweis des Chats.
       expect(find.textContaining('KIs machen Fehler'), findsOneWidget);
 
       // Und wieder an: alles kommt zurück.
       await container.read(settingsProvider.notifier).setKiExtrasEnabled(true);
       await tester.pump();
-      expect(find.text('Was beschäftigt dich?'), findsOneWidget);
+      expect(find.byType(SecureComposer), findsOneWidget);
     });
   });
 }

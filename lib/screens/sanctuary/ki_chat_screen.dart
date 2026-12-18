@@ -35,6 +35,31 @@
 //     Eingabefeld),
 //   * der Knopf mit den Notfallkontakten bleibt in der Kopfzeile.
 //
+// NUTZERWUNSCH (19.12.2026): "Unten, wo man die Nachricht reinschreibt,
+// soll dieser Bereich ein bisschen kleiner sein, rechts ein Stück
+// abgeschnitten, dass da der Senden-Button ist wie im normalen Chat.
+// 'Reflexion starten' unten - der soll nicht mehr da sein." Und:
+// "Außerdem sehe ich auch die Tastatur, die eingebaute aus der App
+// nicht." Seitdem tippt dieser Bildschirm über den SecureComposer
+// (lib/widgets/chat/secure_composer.dart) - dieselbe Eingabe wie im
+// Personen-Chat: Textfeld mit der Senden-Taste rechts darin und die
+// EIGENE Tastatur der App darunter. Der Senden-Knopf startet die
+// Reflexion (während sie läuft, wird er zum Abbruch-Knopf).
+//
+// NUTZERWUNSCH (19.12.2026, Hinweise): "Dieser Hinweis mit 'KI kann
+// Fehler machen', wenn man im Reflexionschat selbst ist, kleiner
+// irgendwo anzeigen. Und dieses 'Was beschäftigt dich ...' kann
+// theoretisch auch weg." Das Pflichtbanner steht deshalb als kleine
+// Fußzeile unter der Eingabe, die Zeile "Was beschäftigt dich?" ist
+// verschwunden.
+//
+// NUTZERWUNSCH (19.12.2026, Gespräche): "Wenn ich ein Gespräch starte,
+// soll es entweder nach dem Rausgehen gelöscht werden ... oder es bleibt
+// auf dem Gerät, bis man es selbst löscht." Am Anfang steht deshalb die
+// kleine Wahl über der Eingabe (siehe [_BehaltenWahl]) - und wer ein
+// gespeichertes Gespräch tippt, kommt hier mit seinem Verlauf zurück
+// (Parameter [gespraechId]).
+//
 // DIE LADEN-/ENTLAGEN-KONTROLLE (NUTZERWUNSCH 18.12.2026) lebt seit
 // dem Wunsch nach getrennten Bildschirmen in der Vorbereitung
 // (ki_vorbereitung_screen.dart) - dorthin gehört alles, was das
@@ -45,12 +70,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:thestia/l10n/app_strings.dart';
+import 'package:thestia/providers/sanctuary/sanctuary_gespraeche_provider.dart';
 import 'package:thestia/providers/sanctuary/sanctuary_inferenz_provider.dart';
 import 'package:thestia/providers/sanctuary/sanctuary_provider.dart';
 import 'package:thestia/providers/settings/settings_provider.dart';
 import 'package:thestia/services/sanctuary/sanctuary_krise.dart';
 import 'package:thestia/services/sanctuary/sanctuary_modell_service.dart';
-import 'package:thestia/widgets/common/buttons.dart';
+import 'package:thestia/widgets/chat/secure_composer.dart';
 import 'package:thestia/widgets/profile/ai_badge.dart';
 import 'package:thestia/widgets/sanctuary/sanctuary_chat_blase.dart';
 import 'package:thestia/widgets/sanctuary/sanctuary_hinweise.dart';
@@ -59,7 +85,14 @@ import 'package:thestia/widgets/sanctuary/sanctuary_rollen.dart';
 
 /// Der KI-Reflexions-Chat.
 class KiChatScreen extends ConsumerStatefulWidget {
-  const KiChatScreen({super.key});
+  const KiChatScreen({this.gespraechId, super.key});
+
+  /// Ein gespeichertes Gespräch, das geöffnet wird (sonst ein neues).
+  ///
+  /// NUTZERWUNSCH (19.12.2026): "Wo man dann unter 'Chats' die Chats
+  /// sehen kann." - ein Tippen auf einen Eintrag öffnet den Chat mit
+  /// seinem Verlauf (siehe sanctuary_gespraeche_provider.dart).
+  final String? gespraechId;
 
   @override
   ConsumerState<KiChatScreen> createState() => _KiChatScreenState();
@@ -75,6 +108,17 @@ class _KiChatScreenState extends ConsumerState<KiChatScreen> {
   /// Nachricht ist unten. Ohne diesen Antrieb bliebe der Bildschirm
   /// oben stehen, wo die Bedienung sitzt.
   final ScrollController _liste = ScrollController();
+
+  /// Die gespeicherten Gespräche (die Wahl "behalten" und der Abschluss
+  /// beim Verlassen hängen daran, NUTZERWUNSCH 19.12.2026).
+  late final SanctuaryGespraecheNotifier _gespraeche;
+
+  /// Wird dieses Gespräch auf dem Gerät behalten?
+  ///
+  /// DER WEG: Die Wahl steht am Anfang über der Eingabe (erst solange
+  /// das Gespräch leer ist) - VORGABE ist "nein": was nicht ausdrücklich
+  /// behalten werden soll, wird nach dem Verlassen gelöscht.
+  bool _behalten = false;
 
   /// Das Modell, mit dem reflektiert wird (das gewählte, sonst das
   /// erste der Liste).
@@ -105,6 +149,12 @@ class _KiChatScreenState extends ConsumerState<KiChatScreen> {
     // use ref after the widget was disposed") - der Notifier selbst
     // lebt im Container weiter und ist hier erreichbar.
     _inferenz = ref.read(sanctuaryInferenzProvider.notifier);
+    _gespraeche = ref.read(sanctuaryGespraecheProvider.notifier);
+    // EIN GESPEICHERTES GESPRÄCH WIRD WEITERGEFÜHRT (NUTZERWUNSCH
+    // 19.12.2026): "Tippen öffnet den Chat mit dem Verlauf."
+    if (widget.gespraechId != null) {
+      unawaited(_gespeichertOeffnen(widget.gespraechId!));
+    }
     // DER ABGLEICH DES LADE-STATUSES: Beim Verlassen gibt
     // modellFreigeben das Modell frei, schreibt aber bewusst nicht in
     // den Zustand (H1). Beim Wiederkommen holt dieser Abgleich die
@@ -123,11 +173,45 @@ class _KiChatScreenState extends ConsumerState<KiChatScreen> {
       ..removeListener(_pruefe)
       ..dispose();
     _liste.dispose();
+    // DAS GESPRÄCH ENDET MIT DEM BILDSCHIRM (NUTZERWUNSCH 19.12.2026):
+    // "Wenn ich ein Gespräch starte, soll es entweder nach dem Rausgehen
+    // gelöscht werden ... oder es bleibt auf dem Gerät, bis man es selbst
+    // löscht." Die Wahl dazu steht am Anfang über der Eingabe.
+    //
+    // DER WEG: Der Stand wird vorher gemerkt (Lesen schadet nicht) und
+    // erst NACH dem Ablösen des Elements abgeschlossen - ein
+    // Zustands-Schreiben im dispose selbst läuft auf ein totes Element
+    // (Audit 4, H1). Danach beginnt der nächste Besuch mit einem neuen
+    // Gespräch.
+    final stand = _inferenz.verlaufFuerGespraech;
+    final rolle = _inferenz.rolleFuerGespraech;
+    scheduleMicrotask(() async {
+      await _gespraeche.gespraechBeenden(nachrichten: stand, rolle: rolle);
+      _inferenz.gespraechLeeren();
+    });
     // AUDIT 4 (H1): ein geladenes Modell belegt 1-3 GB RAM. Der
     // Bildschirm gibt ihn hier frei - OHNE Zustands-Schreiben: beim
     // Weggehen ist das Element schon abgebaut (siehe modellFreigeben).
     unawaited(_inferenz.modellFreigeben());
     super.dispose();
+  }
+
+  /// Öffnet ein gespeichertes Gespräch mit seinem Verlauf.
+  ///
+  /// NUTZERWUNSCH (19.12.2026): "Wo man dann unter 'Chats' die Chats
+  /// sehen kann." Ein getippter Eintrag kommt hier zurück - sein
+  /// Verlauf wird in den Zustand geholt und weitergeschrieben.
+  Future<void> _gespeichertOeffnen(String id) async {
+    final gespraech = await _gespraeche.oeffnen(id);
+    if (!mounted) return;
+    if (gespraech == null) {
+      // Gelöscht oder nicht mehr lesbar - dann beginnt ein neues
+      // Gespräch, still und ohne Meldung.
+      return;
+    }
+    setState(() => _behalten = true);
+    _inferenz.gespraechLaden(gespraech.nachrichten, rolle: gespraech.rolle);
+    _nachUnten();
   }
 
   /// Prüft den Text und merkt sich das Ergebnis (in der Oberfläche).
@@ -286,33 +370,43 @@ class _KiChatScreenState extends ConsumerState<KiChatScreen> {
               controller: _liste,
               padding: const EdgeInsets.all(16),
               children: [
-                const SanctuaryPflichtbanner(),
+                // NUTZERWUNSCH (19.12.2026): "Dieser Hinweis mit 'KI kann
+                // Fehler machen', wenn man im Reflexionschat selbst ist,
+                // kleiner irgendwo anzeigen." Das Pflichtbanner ist
+                // deshalb hier keine große Karte mehr - es steht klein
+                // unter der Eingabe (siehe [SanctuaryPflichtbannerKompakt])
+                // und bleibt damit trotzdem bei jedem Blick sichtbar.
+                Row(
+                  children: [
+                    // KENNZEICHNUNG (0.11.0): die Reflexion läuft über
+                    // ein lokales Modell - das steht sichtbar am
+                    // Gesprächsbeginn.
+                    const AiBadge.localCompact(),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        L10n.t(context, 'sanctuary.reflexionHinweis'),
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ),
+                  ],
+                ),
                 const SizedBox(height: 16),
                 if (!kiExtras) ...[
                   // Der Regler in den Einstellungen ist zu: nur die
                   // Extras sind weg, das Pflichtbanner bleibt.
                   const SanctuaryKiAusHinweis(),
+                  const SizedBox(height: 8),
+                  // AUCH OHNE EXTRAS BLEIBT DER HINWEIS (Plan
+                  // 0.11.0: "gehört zu jedem Blick auf den
+                  // Sanctuary") - nur die Fußzeile der Eingabe gibt es
+                  // dann nicht, weil es keine Eingabe gibt.
+                  const SanctuaryPflichtbannerKompakt(),
                 ] else ...[
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          L10n.t(context, 'sanctuary.reflexionTitel'),
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      // KENNZEICHNUNG (0.11.0): die Reflexion läuft über
-                      // ein lokales Modell - das steht sichtbar am Titel.
-                      const AiBadge.localCompact(),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    L10n.t(context, 'sanctuary.reflexionHinweis'),
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                  const SizedBox(height: 16),
+                  // NUTZERWUNSCH (19.12.2026): "Und dieses 'Was
+                  // beschäftigt dich ...' kann theoretisch auch weg."
+                  // Die alte Überschrift über dem Gespräch ist raus -
+                  // der Chat beginnt gleich mit dem Verlauf.
                   // NUTZERWUNSCH (18.12.2026): "Der eigentliche Chat
                   // mit der KI soll nicht auf dem selben Screen sein
                   // wie die Einstellungen mit der Rolle." Das Gespräch
@@ -461,9 +555,18 @@ class _KiChatScreenState extends ConsumerState<KiChatScreen> {
           // DAS EINGABEFELD BLEIBT UNTEN (NUTZERWUNSCH 18.12.2026):
           // wie in einem echten Chat steht das Schreiben fest am
           // unteren Rand - der Verlauf darüber ist das Gespräch.
+          //
+          // NUTZERWUNSCH (19.12.2026): "Unten, wo man die Nachricht
+          // reinschreibt, soll dieser Bereich ein bisschen kleiner sein,
+          // rechts ein Stück abgeschnitten, dass da der Senden-Button
+          // ist wie im normalen Chat. 'Reflexion starten' unten - der
+          // soll nicht mehr da sein." Seitdem tippt der Chat über den
+          // SecureComposer: das Feld endet rechts vor der Senden-Taste
+          // (wie im Personen-Chat), die Senden-Taste startet die
+          // Reflexion - und bringt die EIGENE Tastatur der App mit.
           if (kiExtras)
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -478,56 +581,110 @@ class _KiChatScreenState extends ConsumerState<KiChatScreen> {
                     ),
                     const SizedBox(height: 8),
                   ],
-                  TextField(
-                    controller: _feld,
-                    minLines: 1,
-                    maxLines: 5,
-                    textInputAction: TextInputAction.newline,
-                    // Datenschutz (06.12.2026): Der Sanctuary-Raum ist
-                    // bewusst ohne Speicher und ohne Konto. Auch die
-                    // Tastatur darf hier nichts lernen - sonst wäre die
-                    // Eingabe das einzige Teil, das Spuren hinterlässt.
-                    enableIMEPersonalizedLearning: false,
-                    enableSuggestions: false,
-                    autocorrect: false,
-                    decoration: InputDecoration(
-                      hintText: L10n.t(context, 'sanctuary.reflexionFeld'),
-                      border: const OutlineInputBorder(),
+                  // DIE WAHL AM ANFANG (NUTZERWUNSCH 19.12.2026):
+                  // "Wenn ich ein Gespräch starte, soll es entweder nach
+                  // dem Rausgehen gelöscht werden (oder das kann man am
+                  // Anfang auswählen) oder es bleibt auf dem Gerät, bis
+                  // man es selbst löscht." Die Wahl steht deshalb da,
+                  // wo das Gespräch beginnt - und verschwindet mit der
+                  // ersten Nachricht (das Gespräch hat dann eine
+                  // Richtung).
+                  if (inferenz.verlauf.isEmpty && inferenz.antwort.isEmpty) ...[
+                    _BehaltenWahl(
+                      wert: _behalten,
+                      onGeaendert: (an) {
+                        setState(() => _behalten = an);
+                        _gespraeche.aufbewahrenWaehlen(an);
+                      },
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: PrimaryButton(
-                          label: L10n.t(context, 'sanctuary.starten'),
-                          icon: const Icon(Icons.play_arrow),
-                          loading: inferenz.laeuft,
-                          onPressed: kannStarten ? _starten : null,
-                        ),
-                      ),
-                      if (inferenz.laeuft) ...[
-                        const SizedBox(width: 8),
-                        SecondaryButton(
-                          label: L10n.t(context, 'sanctuary.abbrechen'),
-                          onPressed: _abbrechen,
-                        ),
-                      ],
-                    ],
-                  ),
-                  if (inferenz.fehler != null) ...[
                     const SizedBox(height: 8),
+                  ],
+                  // Ein gescheiterter Lauf wird hier gemeldet - knapp
+                  // über der Eingabe, nicht im Verlauf.
+                  if (inferenz.fehler != null) ...[
                     Text(
                       inferenz.fehler!,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: Theme.of(context).colorScheme.error,
                       ),
                     ),
+                    const SizedBox(height: 8),
                   ],
+                  SecureComposer(
+                    controller: _feld,
+                    hintText: L10n.t(context, 'sanctuary.reflexionFeld'),
+                    // KLEINER ANFANG (NUTZERWUNSCH 19.12.2026): "dieser
+                    // Bereich ein bisschen kleiner" - das Feld beginnt
+                    // einzeilig und wächst nur mit dem Text.
+                    minLines: 1,
+                    maxLines: 4,
+                    // Die Senden-Taste rechts im Feld ersetzt den Knopf
+                    // "Reflexion starten" - während etwas läuft, wird
+                    // sie zum Abbruch-Knopf.
+                    onSend: inferenz.laeuft
+                        ? _abbrechen
+                        : () => unawaited(_starten()),
+                    sendIcon: inferenz.laeuft ? Icons.stop : Icons.send,
+                    sendEnabled: kannStarten || inferenz.laeuft,
+                    sendTooltip: L10n.t(
+                      context,
+                      inferenz.laeuft
+                          ? 'sanctuary.abbrechen'
+                          : 'sanctuary.starten',
+                    ),
+                    // DER KLEINE HINWEIS (NUTZERWUNSCH 19.12.2026):
+                    // "Dieser Hinweis mit 'KI kann Fehler machen' ...
+                    // kleiner irgendwo anzeigen." Als Fußzeile bleibt er
+                    // sichtbar - auch über der eigenen Tastatur.
+                    footer: const SanctuaryPflichtbannerKompakt(),
+                  ),
                 ],
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// Die Wahl am Anfang des Gesprächs: behalten oder löschen.
+///
+/// NUTZERWUNSCH (19.12.2026): "Wenn ich ein Gespräch starte, soll es
+/// entweder nach dem Rausgehen gelöscht werden ... oder es bleibt auf
+/// dem Gerät, bis man es selbst löscht."
+///
+/// WARUM EIN SCHALTER: Die zwei Möglichkeiten hängen als JA/NEIN an
+/// EINER Frage ("auf dem Gerät behalten") - ein Schalter zeigt diesen
+/// Zustand immer sichtbar an (und sagt ihn Screenreadern als
+/// "ein/aus"), zwei gleiche Knöpfe nebeneinander könnten dagegen wie
+/// zwei Aktionen gelesen werden. Die Erläuterung darunter nennt beide
+/// Folgen in ganzen Sätzen - nichts bleibt im Dunkeln.
+class _BehaltenWahl extends StatelessWidget {
+  const _BehaltenWahl({required this.wert, required this.onGeaendert});
+
+  /// Ist "behalten" gewählt?
+  final bool wert;
+
+  /// Die neue Wahl.
+  final ValueChanged<bool> onGeaendert;
+
+  @override
+  Widget build(BuildContext context) {
+    final thema = Theme.of(context);
+    return Card(
+      margin: EdgeInsets.zero,
+      child: SwitchListTile.adaptive(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+        title: Text(
+          L10n.t(context, 'sanctuary.gespraechBehaltenTitel'),
+          style: thema.textTheme.bodyMedium,
+        ),
+        subtitle: Text(
+          L10n.t(context, 'sanctuary.gespraechBehaltenSub'),
+          style: thema.textTheme.bodySmall,
+        ),
+        value: wert,
+        onChanged: onGeaendert,
       ),
     );
   }

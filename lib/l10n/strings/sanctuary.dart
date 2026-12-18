@@ -19,8 +19,21 @@ const Map<String, Map<String, String>> stringsSanctuary = {
     'sanctuary.eintrag': 'Sanctuary',
     'sanctuary.eintragSub':
         'Der stille Raum für Reflexion. Alles bleibt auf deinem Gerät.',
+    'sanctuary.gespraechBehaltenSub':
+        'Aus: nach dem Verlassen wird das Gespräch gelöscht. An: es bleibt '
+        'auf diesem Gerät, bis du es löschst.',
+    'sanctuary.gespraechBehaltenTitel':
+        'Dieses Gespräch auf dem Gerät behalten',
+    'sanctuary.gespraechLoeschen': 'Gespräch löschen',
     'sanctuary.gespraechStarten': 'Gespräch starten',
+    'sanctuary.gespraecheAlleFrage':
+        'Wirklich alle gespeicherten Gespräche löschen?',
+    'sanctuary.gespraecheAlleJa': 'Alle löschen',
+    'sanctuary.gespraecheAlleLoeschen': 'Alle Gespräche löschen',
+    'sanctuary.gespraecheLeer': 'Noch keine gespeicherten Gespräche.',
+    'sanctuary.gespraecheTitel': 'Deine Gespräche',
     'sanctuary.groesse': 'Größe',
+    'sanctuary.gruppeGespraech': 'Gespräch',
     'sanctuary.herkunft': 'Herkunft',
     'sanctuary.importFehler.datei_fehlt': 'Die Datei wurde nicht gefunden.',
     'sanctuary.importFehler.kein_gguf':
@@ -41,7 +54,7 @@ const Map<String, Map<String, String>> stringsSanctuary = {
         'Die App lädt nichts herunter. Diese Modelle sind ein Vorschlag - '
         'die Datei holst du dir selbst (Browser, Dateimanager oder PC), '
         'im Format .gguf.',
-    'sanctuary.katalogTitel': 'Empfohlene Modelle',
+    'sanctuary.katalogTitel': 'Vorgeschlagene Modelle',
     'sanctuary.kiAusTitel': 'KI-Zusatzfunktionen sind ausgeschaltet',
     'sanctuary.kiAusText':
         'Du hast die KI-Zusatzfunktionen in den Einstellungen '
@@ -88,6 +101,7 @@ const Map<String, Map<String, String>> stringsSanctuary = {
     'sanctuary.modellGeladen': 'Modell: geladen ({modell})',
     'sanctuary.modellGewaehlt': 'Für diese Reflexion: {modell}',
     'sanctuary.modellGroesse': '{mb} MB',
+    'sanctuary.modellGroesseQuant': 'ca. {mb} MB ({quant})',
     'sanctuary.modellImportHinweis':
         'Du lädst die Datei selbst herunter (Browser, Dateimanager oder '
         'PC) und wählst sie hier aus - es muss eine .gguf-Datei sein. Die '
@@ -112,12 +126,9 @@ const Map<String, Map<String, String>> stringsSanctuary = {
         'Gut im Deutschen, tiefer in der Reflexion - für lange Gespräche.',
     'sanctuary.notruf': 'Notruf',
     'sanctuary.notrufHinweis': 'Wenn es dir akut schlecht geht, ruf die 112.',
-    'sanctuary.quantisierung': 'Quantisierungen',
-    'sanctuary.ram': 'RAM',
     'sanctuary.reflexionFeld': 'Schreib, was dir durch den Kopf geht ...',
     'sanctuary.reflexionHinweis':
         'Dein Text bleibt auf diesem Gerät. Niemand liest mit.',
-    'sanctuary.reflexionTitel': 'Was beschäftigt dich?',
     'sanctuary.rolleAktiv': 'Rolle: {rolle}',
     'sanctuary.rolleHinweis': 'Die Rolle bestimmt, wie die KI antwortet.',
     'sanctuary.rolleNachdenken': 'Nachdenken',
@@ -150,8 +161,19 @@ const Map<String, Map<String, String>> stringsSanctuary = {
     'sanctuary.eintrag': 'Sanctuary',
     'sanctuary.eintragSub':
         'The quiet room for reflection. Everything stays on your device.',
+    'sanctuary.gespraechBehaltenSub':
+        'Off: the conversation is deleted when you leave. On: it stays on '
+        'this device until you delete it.',
+    'sanctuary.gespraechBehaltenTitel': 'Keep this conversation on this device',
+    'sanctuary.gespraechLoeschen': 'Delete conversation',
     'sanctuary.gespraechStarten': 'Start the conversation',
+    'sanctuary.gespraecheAlleFrage': 'Really delete all saved conversations?',
+    'sanctuary.gespraecheAlleJa': 'Delete all',
+    'sanctuary.gespraecheAlleLoeschen': 'Delete all conversations',
+    'sanctuary.gespraecheLeer': 'No saved conversations yet.',
+    'sanctuary.gespraecheTitel': 'Your conversations',
     'sanctuary.groesse': 'Size',
+    'sanctuary.gruppeGespraech': 'Conversation',
     'sanctuary.herkunft': 'Source',
     'sanctuary.importFehler.datei_fehlt': 'The file was not found.',
     'sanctuary.importFehler.kein_gguf':
@@ -170,7 +192,7 @@ const Map<String, Map<String, String>> stringsSanctuary = {
     'sanctuary.katalogHinweis':
         'The app downloads nothing. These models are a suggestion - get the '
         'file yourself (browser, file manager or PC), as a .gguf file.',
-    'sanctuary.katalogTitel': 'Recommended models',
+    'sanctuary.katalogTitel': 'Suggested models',
     'sanctuary.kiAusTitel': 'AI extras are switched off',
     'sanctuary.kiAusText':
         'You switched off AI extras in settings - reflection chat and '
@@ -216,6 +238,7 @@ const Map<String, Map<String, String>> stringsSanctuary = {
     'sanctuary.modellGeladen': 'Model: loaded ({modell})',
     'sanctuary.modellGewaehlt': 'For this reflection: {modell}',
     'sanctuary.modellGroesse': '{mb} MB',
+    'sanctuary.modellGroesseQuant': 'about {mb} MB ({quant})',
     'sanctuary.modellImportHinweis':
         'You download the file yourself (browser, file manager or PC) and '
         'pick it here - it must be a .gguf file. The app downloads nothing '
@@ -239,12 +262,9 @@ const Map<String, Map<String, String>> stringsSanctuary = {
         'Good in German, deeper in reflection - for long conversations.',
     'sanctuary.notruf': 'Emergency number',
     'sanctuary.notrufHinweis': 'If you are in acute distress, call 112.',
-    'sanctuary.quantisierung': 'Quantizations',
-    'sanctuary.ram': 'RAM',
     'sanctuary.reflexionFeld': 'Write what is on your mind ...',
     'sanctuary.reflexionHinweis':
         'Your text stays on this device. Nobody reads along.',
-    'sanctuary.reflexionTitel': 'What is on your mind?',
     'sanctuary.rolleAktiv': 'Role: {rolle}',
     'sanctuary.rolleHinweis': 'The role shapes how the AI answers.',
     'sanctuary.rolleNachdenken': 'Reflect',

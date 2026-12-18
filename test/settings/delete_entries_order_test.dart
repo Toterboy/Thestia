@@ -7,13 +7,15 @@ import '../support/quelltext.dart';
 /// BETREIBER (06.11.2026): "Konto löschen und Daten löschen sollen
 /// die untersten Punkte sein."
 ///
-/// Ein zerstörerischer Eintrag mitten in der Liste wird leicht
-/// versehentlich angefasst - die Lösch-Wege gehören ans Ende.
+/// NUTZERWUNSCH (19.12.2026): "Die Gefahrenzone haben wir zweimal. Die
+/// Gefahrenzone aus den normalen Einstellungen raus - 'Abmelden' ist
+/// der letzte Button, darunter nur noch die Version. Die Gefahrenzone
+/// kommt unter Datenschutz -> Account."
 ///
 /// Der Test liest den Quelltext (bewusst so, wie die anderen
 /// Reihenfolge-Prüfer in diesem Projekt): Die Reihenfolge ergibt sich
 /// aus dem Aufbau des Widgets, nicht aus einer Liste, die man
-/// umsortieren kännte.
+/// umsortieren könnte.
 void main() {
   group('Die Reihenfolge der Loesch-Punkte', () {
     late String settings;
@@ -24,44 +26,56 @@ void main() {
       privacy = liesQuelltext('lib/screens/privacy/privacy_screen.dart');
     });
 
-    test('in den Einstellungen stehen sie in der Gefahrenzone', () {
+    test('in den Einstellungen ist die Gefahrenzone raus', () {
+      // NUTZERWUNSCH (19.12.2026): "Die Gefahrenzone aus den normalen
+      // Einstellungen raus - 'Abmelden' ist der letzte Button, darunter
+      // nur noch die Version."
       expect(
         settings.contains("'privacy.dangerZone'"),
-        isTrue,
+        isFalse,
         reason:
-            'die Einstellungen brauchen einen eigenen Gefahrenzone-Abschnitt',
+            'die Gefahrenzone lebt nur noch unter Datenschutz -> '
+            'Account - nicht zweimal',
       );
-      // Der Abschnitt steht HINTER dem Abmelden-Knopf.
-      final ausloggen = settings.indexOf("'settings.logout'");
-      final gefahr = settings.indexOf("'privacy.dangerZone'");
+      expect(
+        settings.contains("'settings.deleteData'"),
+        isFalse,
+        reason: '"Daten löschen" gehört in die eine Gefahrenzone',
+      );
+      expect(
+        settings.contains("'privacy.deleteAccount'"),
+        isFalse,
+        reason: '"Konto löschen" gehört in die eine Gefahrenzone',
+      );
+      // "Abmelden" bleibt der letzte Knopf der Einstellungen.
+      expect(settings.contains("'settings.logout'"), isTrue);
+    });
+
+    test('im Datenschutz-Bereich steht die Gefahrenzone unter Account', () {
+      final konto = privacy.indexOf("'privacy.accountSection'");
+      final gefahr = privacy.indexOf("'privacy.dangerZone'");
+      expect(gefahr, greaterThan(0));
       expect(
         gefahr,
-        greaterThan(ausloggen),
+        greaterThan(konto),
         reason:
-            'die Gefahrenzone muss der LETZTE Abschnitt der Einstellungen '
-            'sein - sonst steht "Daten loeschen" mitten in der Liste',
+            'NUTZERWUNSCH 19.12.2026: "Die Gefahrenzone kommt unter '
+            'Datenschutz -> Account"',
       );
     });
 
     test('"Daten löschen" steht in der Gefahrenzone, nicht davor', () {
-      final gefahr = settings.indexOf("'privacy.dangerZone'");
-      final daten = settings.indexOf("'settings.deleteData'");
-      final konto = settings.indexOf("'privacy.deleteAccount'");
-      expect(daten, greaterThan(gefahr));
-      expect(konto, greaterThan(gefahr));
-    });
-
-    test('im Datenschutz-Bereich stehen beide Loesch-Wege zusammen', () {
       final gefahr = privacy.indexOf("'privacy.dangerZone'");
-      expect(gefahr, greaterThan(0));
+      final daten = privacy.indexOf("'settings.deleteData'");
+      final konto = privacy.indexOf("'privacy.deleteAccount'");
       expect(
-        privacy.indexOf("'settings.deleteData'"),
+        daten,
         greaterThan(gefahr),
         reason:
-            'im Datenschutz-Bereich gehoeren "Daten loeschen" und "Konto '
-            'loeschen" zusammen in der Gefahrenzone',
+            'im Datenschutz-Bereich gehören "Daten löschen" und "Konto '
+            'löschen" zusammen in die Gefahrenzone',
       );
-      expect(privacy.indexOf("'privacy.deleteAccount'"), greaterThan(gefahr));
+      expect(konto, greaterThan(gefahr));
     });
 
     test('der Lösch-Ablauf wird nur einmal implementiert', () {
@@ -76,7 +90,7 @@ void main() {
         action.contains('promptTotpCode'),
         isTrue,
         reason:
-            'das MFA-Step-up gehoert zum Ablauf - es darf nicht nur an '
+            'das MFA-Step-up gehört zum Ablauf - es darf nicht nur an '
             'einer Stelle stehen',
       );
     });

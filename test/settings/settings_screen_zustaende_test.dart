@@ -565,32 +565,23 @@ void main() {
   });
 
   group('Das Konto', () {
-    testWidgets('das Loeschen fragt erst nach', (tester) async {
+    testWidgets('die Gefahrenzone steht hier nicht mehr', (tester) async {
       await zeigeScreen(tester);
 
-      await scrolleZu(tester, L10n.tWithoutContext('privacy.dangerZone'));
-      final eintrag = find.text(L10n.tWithoutContext('privacy.deleteAccount'));
-      expect(eintrag, findsOneWidget);
-      await tester.ensureVisible(eintrag);
-      await tester.pump();
-      await tester.tap(eintrag);
-      await pumpFrames(tester);
-
-      expect(tester.takeException(), isNull);
+      // UMBEZUG (19.12.2026, NUTZERWUNSCH): "Die Gefahrenzone aus den
+      // normalen Einstellungen raus - 'Abmelden' ist der letzte
+      // Button, darunter nur noch die Version. Die Gefahrenzone kommt
+      // unter Datenschutz -> Account." Das Nachfragen beim Löschen ist
+      // dort geprüft (test/settings/gefahrenzone_test.dart und
+      // test/privacy/delete_account_flow_test.dart).
+      await scrolleZu(tester, L10n.tWithoutContext('settings.logout'));
       expect(
-        find.text(L10n.tWithoutContext('privacy.deleteTitle')),
-        findsOneWidget,
-        reason:
-            'Das Konto loeschen ist nicht rueckgaengig zu machen - der '
-            'Nutzer muss bestaetigen.',
+        find.text(L10n.tWithoutContext('privacy.dangerZone')),
+        findsNothing,
+        reason: 'Die Gefahrenzone lebt nur noch im Datenschutz-Bereich.',
       );
-
-      await tester.tap(
-        find.widgetWithText(TextButton, L10n.tWithoutContext('common.cancel')),
-      );
-      await pumpFrames(tester);
       expect(
-        find.text(L10n.tWithoutContext('privacy.deleteTitle')),
+        find.text(L10n.tWithoutContext('privacy.deleteAccount')),
         findsNothing,
       );
     });

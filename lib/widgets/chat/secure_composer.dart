@@ -125,6 +125,8 @@ class SecureComposer extends ConsumerStatefulWidget {
     this.layout,
     this.stil,
     this.farbe,
+    this.footer,
+    this.sendTooltip,
     super.key,
   });
 
@@ -176,6 +178,21 @@ class SecureComposer extends ConsumerStatefulWidget {
 
   /// Innenabstand der Leiste.
   final EdgeInsets padding;
+
+  /// Kleine Fußzeile unter der Eingabe (über der eigenen Tastatur).
+  ///
+  /// NUTZERWUNSCH (19.12.2026): der Hinweis "KIs machen Fehler" soll im
+  /// Reflexions-Chat "kleiner irgendwo" stehen. Die Fußzeile sitzt
+  /// zwischen Eingabezeile und Tastatur - sie bleibt also sichtbar,
+  /// auch wenn die eigene Tastatur aufgeklappt ist.
+  final Widget? footer;
+
+  /// Beschreibung der Senden-Taste (für Screenreader und Tooltip).
+  ///
+  /// NUTZERWUNSCH (19.12.2026): die Senden-Taste ersetzt im
+  /// Reflexions-Chat den Knopf "Reflexion starten" - ohne Namen wäre
+  /// sie für blinde Nutzer nur "Knopf".
+  final String? sendTooltip;
 
   @override
   ConsumerState<SecureComposer> createState() => _SecureComposerState();
@@ -308,6 +325,7 @@ class _SecureComposerState extends ConsumerState<SecureComposer> {
         : IconButton.filled(
             onPressed: widget.sendEnabled ? widget.onSend : null,
             icon: Icon(widget.sendIcon),
+            tooltip: widget.sendTooltip,
           );
 
     // DIE EINSTELLUNGEN DER TASTATUR (0.11.0).
@@ -414,6 +432,14 @@ class _SecureComposerState extends ConsumerState<SecureComposer> {
             ),
           ),
         ),
+        // DIE FUSSZEILE (NUTZERWUNSCH 19.12.2026): ein kleiner Hinweis
+        // unter der Eingabe - sichtbar über der eigenen Tastatur, weil
+        // sie VOR ihr steht und nicht darunter.
+        if (widget.footer != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: widget.footer,
+          ),
         // DIE EINFUG-ANIMATION (27.11.2026): Die Tastatur fährt von
         // unten ein, statt einfach da zu sein. Das ist einer der
         // Unterschiede zur Systemtastatur - die fährt ebenfalls auf.
