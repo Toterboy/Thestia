@@ -22,6 +22,24 @@ drum herum steht, ist noch nicht entschieden. Die Hintergründe stehen im
 - Eine Abweichung von der Regel wird im [CHANGELOG](CHANGELOG.md)
   begründet – nicht stillschweigend.
 
+## Die Öffentlichkeitsregel (18.12.2026, Betreiber)
+
+> "Bitte gib in den Dokumenten, die öffentlich sind nicht zu viele
+> Infos zu Sicherheitsrelevanten Fixes, da alte Versionen sonst
+> gebrochen werden könnten."
+
+In **öffentlichen** Dokumenten (dieses Repository: ROADMAP, CHANGELOG,
+README, Website-Dateien) werden sicherheitsrelevante Befunde und
+Fixes **nicht detailliert** beschrieben – nur allgemein (z. B.
+„Härtungen und Fehlerbehebungen", ohne Angriffsweg, ohne betroffene
+Stelle). Wer eine alte Fassung nutzt, soll daraus keine Anleitung
+bekommen. Die genauen Befunde gehören in die **internen** Dokumente
+(`docs/technik/`, `docs/betrieb/` – die bleiben lokal) und in die
+Commits der behobenen Stellen.
+
+Praxis für neue Einträge: im CHANGELOG sicherheitsrelevante Punkte
+kurz und ohne Technik-Details halten; die Tiefe steht intern.
+
 ## Umgesetzt
 
 - **0.5.0** – Erste öffentliche Beta: Find your Match, Zufallschat,
@@ -248,9 +266,15 @@ drum herum steht, ist noch nicht entschieden. Die Hintergründe stehen im
 
 - **Flutter Web für Gäste ohne Konto** unter eigener Domain
   (`web.thestia.de`, ein CNAME bei Spaceship – kein Nameserver-Wechsel)
-- **OS-Level „System-Ping“**, passiver Funk-Leuchtturm,
+- **OS-Level „System-Ping"**, passiver Funk-Leuchtturm,
   Fahrplan-Synchronisation mit Live-Strecken-Board, Same-Train-Matching,
-  interaktive Web-Visitenkarte, Treffpunkt-Orchestrator („Mittendrin“)
+  interaktive Web-Visitenkarte, Treffpunkt-Orchestrator („Mittendrin")
+- **Multimodale KI (Bildunterstützung):** Modelle mit `mmproj.gguf`
+  können Bilder verstehen (z. B. „Was ist auf diesem Foto?" im
+  KI-Reflexions-Chat). Grundlage: Ausbau der eingebetteten
+  llama.cpp-Runtime um die Vision-Teile (libmtmd/clip) plus
+  mmproj-Import und Übergabe an die Laufzeit. Lokal wie bisher: die
+  Bilder verlassen das Gerät nicht.
 - **Gruppen und Foren** kommen danach
 - Details: [docs/technik/web-bridge.md](docs/technik/web-bridge.md)
 

@@ -34,29 +34,22 @@ können sich Schnittstellen und Verhalten jederzeit ändern.
   Release ausrollen. Suche still beim Start, Anzeige nur bei Bedarf.
 
 ### Geändert / Gehärtet
-- **Sprachnachrichten liegen verschlüsselt** auf dem Gerät (AES-256-
-  GCM, Schlüssel nur im Speicher) - der Klartext entsteht nur kurz zur
-  Wiedergabe. Empfangene UND eigene Aufnahmen nach dem Versand.
-- **Push-Kanal gepinnt** (GTS-Roots, mit Ablaufdatum), Backup-
-  Verschlüsselung auf Argon2id umgestellt (alte Backups bleiben
-  lesbar), Zertifikats-Pins zur Laufzeit austauschbar.
+- **Sprachnachrichten liegen verschlüsselt** auf dem Gerät – der
+  Klartext entsteht nur kurz zur Wiedergabe (empfangene wie eigene
+  Aufnahmen).
+- **Verschiedene Härtungen** rund um Verbindungen, Backups und den
+  Schutz lokaler Daten.
 - Sprachnachrichten tragen ihre ID mit (Antworten wird möglich),
   Benachrichtigungs- und Chat-Details wie gehabt.
 
 ### Nachgelegt (15.12.2026, vor dem Release-Bau)
-- **Der Post-Quanten-Schlüssel ist jetzt an die Identität gebunden**
-  (PQXDH-Prinzip): der Identity-Key signiert ihn, und die PQ-Ebene
-  startet nur bei gültiger Signatur - ein getauschter Schlüssel
-  (z. B. durch einen kompromittierten Server) wird abgelehnt.
-- **Regelmäßiger Schlüsselwechsel der PQ-Ebene** (Rekey alle ~50
-  Nachrichten): ein späterer Schlüssel-Kompromiss betrifft nicht
-  mehr die ganze Unterhaltung - und es gehen dabei keine Nachrichten
-  verloren (alte Schlüssel bleiben bis zum bewiesenen Wechsel).
-- **Lokale Daten an die Biometrie gebunden** (Android): mit
-  „App-Entsperren" AN ist der lokale Master-Schlüssel an
-  Fingerabdruck, Face ID oder Geräte-Code gebunden (StrongBox/TEE) -
-  Root allein öffnet die Chats nicht mehr. Vor dem Einschalten ein
-  Identitäts-Backup ziehen (steht auch in der Einstellung).
+- **Härtungen der Verschlüsselung:** die Schlüssel der zusätzlichen
+  Schutzebene sind jetzt fest an die eigene Identität gebunden und
+  wechseln regelmäßig weiter – ganz ohne Nachrichtenverlust.
+- **Lokale Daten stärker geschützt:** mit „App-Entsperren" AN ist der
+  lokale Datenbestand zusätzlich an Fingerabdruck, Face ID oder
+  Geräte-Code gebunden. Vor dem Einschalten ein Identitäts-Backup
+  ziehen (steht auch in der Einstellung).
 - **Hörprobe-Selbsttest** (Langdruck auf die Versions-Zeile): prüft
   auf dem Gerät automatisch, ob das Audio-Stream-Format für die
   kommende Hörprobe passt.
