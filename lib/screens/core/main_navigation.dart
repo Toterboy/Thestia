@@ -32,7 +32,14 @@ Future<void> _saveLastRoute(WidgetRef ref, String path) async {
 final currentNavIndexProvider = StateProvider<int>((ref) => 0);
 
 /// Bottom-Navigation als Shell für die Hauptbereiche der App.
-class MainNavigation extends ConsumerWidget {
+///
+/// DER ZUSTAND (NUTZERWUNSCH 19.12.2026): diese Shell hält den
+/// Übergangswert für die Reiterleiste - während eines Wischens soll
+/// die Hervorhebung unten MITGLEITEN und nicht "neu aufploppen" (siehe
+/// [DockTabBar.lage]). Ein ValueNotifier und kein Neuaufbau: nur die
+/// Leiste zeichnet sich bei jedem Fingerpixel neu, der Seiten-Inhalt
+/// bleibt unberührt.
+class MainNavigation extends ConsumerStatefulWidget {
   const MainNavigation({required this.child, this.nachbarBuilder, super.key});
 
   final Widget child;
@@ -42,6 +49,9 @@ class MainNavigation extends ConsumerWidget {
   /// Ohne diesen Builder gibt es beim Wischen nur einen weichen
   /// Widerstand ohne Nachbar-Vorschau.
   final Widget? Function(int tabIndex)? nachbarBuilder;
+
+  @override
+  ConsumerState<MainNavigation> createState() => _MainNavigationState();
 
   static const _tabs = [
     DockTab(route: AppRoutes.home, icon: Icons.newspaper, labelKey: 'nav.home'),
@@ -126,7 +136,7 @@ class MainNavigation extends ConsumerWidget {
     return false;
   }
 
-  int _index(String location) {
+  static int _index(String location) {
     // 1) Exakte übereinstimmung mit einem Haupt-Tab hat Vorrang.
     for (var i = 0; i < _routes.length; i++) {
       if (location == _routes[i]) return i;
@@ -154,7 +164,11 @@ class MainNavigation extends ConsumerWidget {
   /// URI-Ermittlung über den Router-Delegate war fehleranfällig (der
   /// Kontext der Bottom-Nav sah die Unter-Route je nach Zeitpunkt nicht),
   /// wodurch die Nachfrage stil blieb.
-  Future<void> _goToTab(BuildContext context, WidgetRef ref, int i) async {
+  static Future<void> _goToTab(
+    BuildContext context,
+    WidgetRef ref,
+    int i,
+  ) async {
     final dirty = ref.read(profileEditDirtyProvider);
     if (dirty) {
       final choice = await showDialog<String>(
@@ -226,21 +240,47 @@ class MainNavigation extends ConsumerWidget {
           : Brightness.dark,
     );
   }
+}
+
+/// Der Zustand der Reiter-Shell (siehe [MainNavigation]).
+class _MainNavigationState extends ConsumerState<MainNavigation> {
+  /// DIE LAUFENDE POSITION der Reiter-Hervorhebung in Reiter-Einheiten
+  /// (0 = erster Reiter, 0.5 = halbwegs zwischen erstem und zweitem).
+  ///
+  /// NUTZERWUNSCH (19.12.2026): "Wenn man zwischen den vier Reitern
+  /// swiped soll unten in der Reiterleiste es sich auch gleich
+  /// mitverschieben und nicht 'neu aufploppen'." Der Wisch-Übergang
+  /// ([_TabSwipe]) schreibt hierher, die Reiter-Leiste ([DockTabBar])
+  /// liest und interpoliert die Pille.
+  ValueNotifier<double>? _reiterLage;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  void dispose() {
+    _reiterLage?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final routerState = GoRouterState.of(context);
     final location = routerState.matchedLocation;
     // Letzte wiederherstellbare Route für Kaltstarts nach Prozesstod
     // sichern (v0.9.1) - nur bei Wechsel, kein Schreiben pro Build.
     final concretePath = routerState.uri.path;
-    if (concretePath != _lastSavedRoute) {
-      _lastSavedRoute = concretePath;
+    if (concretePath != MainNavigation._lastSavedRoute) {
+      MainNavigation._lastSavedRoute = concretePath;
       if (isRestorableRoute(concretePath)) {
         unawaited(_saveLastRoute(ref, concretePath));
       }
     }
-    final computedIndex = _index(location);
+    final computedIndex = MainNavigation._index(location);
+    // DER ÜBERGANGSWERT: einmalig mit dem Start-Reiter angelegt (die
+    // erste Anzeige hat damit sofort die richtige Pille - kein
+    // Aufblitzen). Danach hält der Wisch-Übergang [_TabSwipe] ihn auf
+    // dem Laufenden.
+    final lage = _reiterLage ??= ValueNotifier<double>(
+      computedIndex.toDouble(),
+    );
     // Zentralen State synchronisieren, damit er überall konsistent ist.
     final stateIndex = ref.watch(currentNavIndexProvider);
     final index = stateIndex == computedIndex ? stateIndex : computedIndex;
@@ -250,7 +290,10 @@ class MainNavigation extends ConsumerWidget {
       }
     });
 
-    final hideNav = _hideForLocation(location, routerState.uri.path);
+    final hideNav = MainNavigation._hideForLocation(
+      location,
+      routerState.uri.path,
+    );
     // Desktop/Web: ab 1000 px logischer Breite NavigationRail statt
     // Bottom-Bar (Touch-Targets bleiben, Maus-Nutzung wird natürlicher).
     final useRail = MediaQuery.sizeOf(context).width >= 1000;
@@ -272,8 +315,12 @@ class MainNavigation extends ConsumerWidget {
     // Interessen-Screen - eine Form, ein Material.
     final navBar = DockTabBar(
       index: index,
-      tabs: _tabs,
-      onSelected: (i) => _goToTab(context, ref, i),
+      tabs: MainNavigation._tabs,
+      // DER ÜBERGANGSWERT (NUTZERWUNSCH 19.12.2026): die Pille der
+      // Leiste gleitet während des Wischens mit - siehe [lage] und
+      // _TabSwipe.
+      lage: lage,
+      onSelected: (i) => MainNavigation._goToTab(context, ref, i),
     );
 
     // Wischen zwischen den HAUPT-Reitern (NUTZERWUNSCH 28.10.2026).
@@ -293,7 +340,9 @@ class MainNavigation extends ConsumerWidget {
     // Deshalb: das Wischen gibt es NUR auf den vier Haupt-Reitern
     // (_routes). In allen Unterscreens ist es aus.
     final swipeAktiv =
-        !hideNav && !useRail && _routes.contains(routerState.uri.path);
+        !hideNav &&
+        !useRail &&
+        MainNavigation._routes.contains(routerState.uri.path);
 
     return Scaffold(
       // STATUSLEISTE (Nutzerwunsch, 27.10.2026).
@@ -308,15 +357,16 @@ class MainNavigation extends ConsumerWidget {
       // Fläche, in der sie sitzt - deshalb steht sie HIER, einmal für
       // die ganze App, statt in jedem Screen einzeln.
       body: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: _overlayStyle(context),
+        value: MainNavigation._overlayStyle(context),
         child: useRail && !hideNav
             ? Row(
                 children: [
                   NavigationRail(
                     selectedIndex: index,
-                    onDestinationSelected: (i) => _goToTab(context, ref, i),
+                    onDestinationSelected: (i) =>
+                        MainNavigation._goToTab(context, ref, i),
                     labelType: NavigationRailLabelType.all,
-                    destinations: _tabs
+                    destinations: MainNavigation._tabs
                         .map(
                           (t) => NavigationRailDestination(
                             icon: Icon(t.icon),
@@ -326,20 +376,23 @@ class MainNavigation extends ConsumerWidget {
                         .toList(),
                   ),
                   const VerticalDivider(width: 1, thickness: 1),
-                  Expanded(child: child),
+                  Expanded(child: widget.child),
                 ],
               )
             : _TabSwipe(
                 enabled: swipeAktiv,
                 index: index,
-                hauptReiter: _routes.contains(routerState.uri.path),
-                nachbarBuilder: nachbarBuilder,
+                lage: lage,
+                hauptReiter: MainNavigation._routes.contains(
+                  routerState.uri.path,
+                ),
+                nachbarBuilder: widget.nachbarBuilder,
                 onSwipe: (richtung) {
                   final ziel = index + richtung;
-                  if (ziel < 0 || ziel >= _tabs.length) return;
-                  _goToTab(context, ref, ziel);
+                  if (ziel < 0 || ziel >= MainNavigation._tabs.length) return;
+                  MainNavigation._goToTab(context, ref, ziel);
                 },
-                child: child,
+                child: widget.child,
               ),
       ),
       bottomNavigationBar: (hideNav || useRail)
@@ -432,6 +485,7 @@ class _TabSwipe extends StatefulWidget {
     required this.onSwipe,
     required this.enabled,
     required this.index,
+    required this.lage,
     required this.hauptReiter,
     this.nachbarBuilder,
   });
@@ -445,6 +499,16 @@ class _TabSwipe extends StatefulWidget {
 
   /// Aktueller Reiter.
   final int index;
+
+  /// DER ÜBERGANGSWERT für die Reiter-Leiste (NUTZERWUNSCH 19.12.2026:
+  /// "es soll unten in der Reiterleiste es sich auch gleich
+  /// mitverschieben und nicht 'neu aufploppen'").
+  ///
+  /// Während des Übergangs schreibt dieser Zustand die laufende
+  /// Position der Hervorhebung hinein (0 = erster Reiter, 0.5 =
+  /// halbwegs zwischen erstem und zweitem) - die DockTabBar liest den
+  /// Wert und lässt die Pille gleiten.
+  final ValueNotifier<double> lage;
 
   /// Zeigt [child] gerade einen der vier HAUPT-Reiter (und keinen
   /// Unterscreen)? Nur dann gehört die Seite in einen Reiter-Slot -
@@ -545,8 +609,55 @@ class _TabSwipeState extends State<_TabSwipe>
     _lauf.addListener(() {
       final t = Curves.easeOutCubic.transform(_lauf.value.clamp(0.0, 1.0));
       setState(() => _weg = _laufStart + (_laufZiel - _laufStart) * t);
+      // Die Pille der Reiter-Leiste gleitet mit (NUTZERWUNSCH
+      // 19.12.2026) - jeder Animationspixel wandert dorthin.
+      //
+      // ERST NACH DEM FRAME: der Lauf startet manchmal MITTEN im
+      // Bauen (didUpdateWidget) - ein direktes Melden würde die
+      // Leiste während des Aufbaus neu bauen lassen
+      // ("markNeedsBuild during build", live in den Tests gesehen).
+      // Ein Frame Verzögerung fällt nicht auf; beim WISCHEN meldet
+      // die Geste selbst und sofort (dort sind wir nicht im Bauen).
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _lageMelden();
+      });
     });
     _lauf.addStatusListener(_beiLaufEnde);
+    // DER ERSTE STAND: die Leiste soll schon beim ersten Bild auf der
+    // richtigen Stelle stehen (kein Aufblitzen eines falschen Reiters).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _lageMelden();
+    });
+  }
+
+  /// Die laufende Position der Reiter-Hervorhebung (0 = erster Reiter,
+  /// 0.5 = halbwegs zwischen erstem und zweitem, ...).
+  ///
+  /// NUTZERWUNSCH (19.12.2026): "Auch wenn man zwischen zwei screens
+  /// ist, soll das unten sichtbar sein." Während eines Übergangs liegt
+  /// die Hervorhebung deshalb ZWISCHEN den Reitern - beim Ziehen am
+  /// Finger, beim Einrasten sanft am Ziel.
+  double _position() {
+    if (_zweitIndex != null) {
+      // ZIEHEN: der Nachbar liegt am Finger. Bei _weg = 0 ist noch
+      // nichts passiert, bei -_zweitSeite * breite ist er ganz da.
+      final fortschritt = _weg / (-_zweitSeite * _breite);
+      return widget.index + (_zweitIndex! - widget.index) * fortschritt;
+    }
+    if (_ausgehend != null && _ausgehend != _unterseiteSlot) {
+      // TIPP: die alte Seite gleitet heraus, die neue ist schon die
+      // aktuelle - die Hervorhebung gleitet von dort nach hier.
+      final fortschritt = _weg / (-_ausgehendSeite * _breite);
+      return widget.index + (_ausgehend! - widget.index) * fortschritt;
+    }
+    return widget.index.toDouble();
+  }
+
+  /// Meldet die Position an die Reiter-Leiste (siehe [widget.lage]).
+  void _lageMelden() {
+    widget.lage.value = _position();
   }
 
   /// Ordnet die Router-Seite dem richtigen Platz zu: Haupt-Reiter
@@ -596,6 +707,7 @@ class _TabSwipeState extends State<_TabSwipe>
       _ausgehend = null;
       if (unterscreenRaeumtAuf) _unterseite = null;
     });
+    _lageMelden();
   }
 
   /// Fährt [_weg] animiert auf [ziel] und räumt am Ende auf.
@@ -654,6 +766,12 @@ class _TabSwipeState extends State<_TabSwipe>
         _wechsleNachLauf = false;
         _weg = 0;
       });
+      // ERST NACH DEM FRAME: wir sind mitten im Bauen (der Wert geht
+      // zur Reiter-Leiste, deren Elemente gerade aufgebaut werden).
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _lageMelden();
+      });
       return;
     }
 
@@ -678,6 +796,13 @@ class _TabSwipeState extends State<_TabSwipe>
       _zweitIndex = null;
       _ausgehend = null;
       _weg = 0;
+    });
+    // ERST NACH DEM FRAME (wir sind mitten im Bauen): die Hervorhebung
+    // folgt dem Reiter, ohne dass die Leiste mitten im Aufbau
+    // benachrichtigt wird.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _lageMelden();
     });
   }
 
@@ -760,6 +885,9 @@ class _TabSwipeState extends State<_TabSwipe>
                   breite,
                 );
               });
+              // Die Pille der Reiter-Leiste liegt am Finger (siehe
+              // _position) - jeder Pixel wandert dorthin.
+              _lageMelden();
             },
       onHorizontalDragEnd: !gestenAktiv
           ? null

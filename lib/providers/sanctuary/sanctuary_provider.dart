@@ -71,6 +71,34 @@ final sanctuaryModelleProvider =
       );
     });
 
+/// Das Modell, das der Nutzer für die Reflexion gewählt hat
+/// (null = keines ausdrücklich gewählt).
+///
+/// NUTZERWUNSCH (18.12.2026): "Der eigentliche Chat mit der KI soll
+/// nicht auf dem selben Screen sein wie die Einstellungen mit der
+/// Rolle." Die Modell-Auswahl lebt seitdem auf der Vorbereitung, das
+/// Gespräch liest sie hier - die Wahl muss deshalb über beide
+/// Bildschirme hinweg bestehen und liegt im Provider-Zustand (wie
+/// schon die Gesprächsrolle).
+final gewaehltesModellProvider = StateProvider<SanctuaryModell?>((ref) {
+  return null;
+});
+
+/// Das Modell, mit dem reflektiert wird (das gewählte, sonst das erste).
+///
+/// AUDIT 4 (H2): eine Auswahl, die es nicht mehr gibt (gelöscht), wird
+/// ignoriert - sonst hieße es weiter "Für diese Reflexion: X" und der
+/// Start lief gegen eine gelöschte Datei.
+SanctuaryModell? sanctuaryModellFuer(
+  List<SanctuaryModell> modelle,
+  SanctuaryModell? gewaehlt,
+) {
+  if (gewaehlt != null && modelle.any((m) => m.pfad == gewaehlt.pfad)) {
+    return gewaehlt;
+  }
+  return modelle.isEmpty ? null : modelle.first;
+}
+
 /// Der erkannte Krisenhinweis (null = keiner).
 class SanctuaryKriseNotifier extends StateNotifier<SanctuaryKrise?> {
   SanctuaryKriseNotifier() : super(null);

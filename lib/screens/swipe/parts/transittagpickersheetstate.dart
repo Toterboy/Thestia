@@ -241,13 +241,17 @@ class _TransitTagPickerSheetState extends State<_TransitTagPickerSheet> {
                   }),
                   style: theming.textTheme.bodySmall,
                 ),
-                if (_selected.isNotEmpty)
-                  Text(
-                    L10n.t(context, 'transit.limitHint'),
-                    style: theming.textTheme.bodySmall?.copyWith(
-                      color: theming.colorScheme.onSurfaceVariant,
-                    ),
+                // STABIL (NUTZERBEFUND 18.12.2026, "verschieben sich
+                // die Felder"): der Hinweis steht IMMER da - er ist
+                // eine Regel der Auswahl und keine Meldung. Ein Text,
+                // der beim ersten Antippen dazukommt, lässt diese
+                // Zeile (und alles darunter) umherpringen.
+                Text(
+                  L10n.t(context, 'transit.limitHint'),
+                  style: theming.textTheme.bodySmall?.copyWith(
+                    color: theming.colorScheme.onSurfaceVariant,
                   ),
+                ),
               ],
             ),
             const SizedBox(height: 6),
@@ -317,6 +321,13 @@ class _TransitTagPickerSheetState extends State<_TransitTagPickerSheet> {
                       ))
                         FilterChip(
                           avatar: Icon(tag.icon, size: 18),
+                          // STABIL (NUTZERBEFUND 18.12.2026,
+                          // "verschieben sich die Felder"): der Haken
+                          // beim Auswählen wächst der Breite des Chips
+                          // an - der Wrap bricht um und alles springt.
+                          // Der Zustand steht am Rahmen (und in der
+                          // Semantik), die Breite bleibt dieselbe.
+                          showCheckmark: false,
                           label: Text(L10n.t(context, tag.labelKey)),
                           selected: _selected.contains(tag.slug),
                           onSelected: (sel) => _waehlen(tag, sel),
@@ -334,28 +345,56 @@ class _TransitTagPickerSheetState extends State<_TransitTagPickerSheet> {
                   for (final tag in treffer.where(
                     (t) => t.category == kategorie.slug && t.hasValues,
                   )) ...[
-                    if (_selected.contains(tag.slug)) ...[
-                      const SizedBox(height: 8),
-                      Padding(
-                        padding: const EdgeInsets.only(left: 4),
-                        child: Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            for (final wert in tag.availableValues)
-                              ChoiceChip(
-                                label: Text(
-                                  L10n.t(context, 'transit.value.$wert'),
-                                ),
-                                selected: _values[tag.slug] == wert,
-                                onSelected: (sel) => sel
-                                    ? _wertWaehlen(tag, wert)
-                                    : setState(() => _values.remove(tag.slug)),
+                    // DER WERT-BLOCK wächst beim Auswählen des
+                    // Merkmals - als AnimatedSize gleitet er auf,
+                    // statt die Felder darunter zu versetzen (NUTZER-
+                    // BEFUND 18.12.2026, "Geruckel"). Die Chips selbst
+                    // haben einen FESTEN Häkchen-Slot: beim Auswählen
+                    // ändert sich nur die Füllung, nie die Breite -
+                    // sonst bricht die Reihe um.
+                    AnimatedSize(
+                      duration: const Duration(milliseconds: 200),
+                      curve: Curves.easeOutCubic,
+                      alignment: Alignment.topLeft,
+                      child: !_selected.contains(tag.slug)
+                          ? const SizedBox(width: double.infinity)
+                          : Padding(
+                              padding: const EdgeInsets.only(left: 4, top: 8),
+                              child: Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: [
+                                  for (final wert in tag.availableValues)
+                                    ChoiceChip(
+                                      // Der feste Slot: immer 18x18.
+                                      avatar: SizedBox(
+                                        width: 18,
+                                        height: 18,
+                                        child: _values[tag.slug] == wert
+                                            ? Icon(
+                                                Icons.check,
+                                                size: 18,
+                                                color: theming
+                                                    .colorScheme
+                                                    .onSecondaryContainer,
+                                              )
+                                            : null,
+                                      ),
+                                      showCheckmark: false,
+                                      label: Text(
+                                        L10n.t(context, 'transit.value.$wert'),
+                                      ),
+                                      selected: _values[tag.slug] == wert,
+                                      onSelected: (sel) => sel
+                                          ? _wertWaehlen(tag, wert)
+                                          : setState(
+                                              () => _values.remove(tag.slug),
+                                            ),
+                                    ),
+                                ],
                               ),
-                          ],
-                        ),
-                      ),
-                    ],
+                            ),
+                    ),
                   ],
                 ],
               ],
@@ -374,15 +413,24 @@ class _TransitTagPickerSheetState extends State<_TransitTagPickerSheet> {
               const SizedBox(height: 6),
               // Die gewählte Farbe steht als Text dabei - man soll
               // nicht raten müssen, welcher Kreis gerade gewählt ist.
-              if (_colors[tag.slug] != null) ...[
-                Text(
-                  L10n.t(context, TransitTag.colorLabelKey(_colors[tag.slug]!)),
-                  style: theming.textTheme.bodySmall?.copyWith(
-                    color: theming.colorScheme.onSurfaceVariant,
-                  ),
+              //
+              // STABIL (NUTZERBEFUND 18.12.2026, "verschieben sich die
+              // Felder"): die Zeile steht IMMER da - sie nennt die
+              // Farbe oder "Keine gewählt". Ein Text, der beim ersten
+              // Tipp dazukommt, versetzt das Farbraster darunter (und
+              // alles, was noch folgt).
+              Text(
+                _colors[tag.slug] == null
+                    ? L10n.t(context, 'transit.colorNone')
+                    : L10n.t(
+                        context,
+                        TransitTag.colorLabelKey(_colors[tag.slug]!),
+                      ),
+                style: theming.textTheme.bodySmall?.copyWith(
+                  color: theming.colorScheme.onSurfaceVariant,
                 ),
-                const SizedBox(height: 8),
-              ],
+              ),
+              const SizedBox(height: 8),
               // Die Farben als Raster statt als Reihe.
               //
               // BEFUND (07.11.2026, Betreiber): "Vielleicht kann man das

@@ -102,6 +102,7 @@ const Map<String, Map<String, String>> stringsTransit = {
     'transit.value.kurz': 'Kurz',
     'transit.color.white': 'Weiß',
     'transit.color.yellow': 'Gelb',
+    'transit.colorNone': 'Keine gewählt',
     'transit.colorOptional': 'Farbe (optional)',
     'transit.exchanged': 'Blicke getauscht',
     'transit.exitBody':
@@ -411,6 +412,7 @@ const Map<String, Map<String, String>> stringsTransit = {
     'transit.value.kurz': 'Short',
     'transit.color.white': 'White',
     'transit.color.yellow': 'Yellow',
+    'transit.colorNone': 'None chosen',
     'transit.colorOptional': 'Color (optional)',
     'transit.exchanged': 'Exchanged glances',
     'transit.exitBody':

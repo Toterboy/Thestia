@@ -255,6 +255,7 @@ const Map<String, Map<String, String>> stringsVerwaltung = {
     // Modus musst du ...") - auf dem Startbildschirm geht es nicht um
     // einen Modus, sondern um den Vollzugang.
     'home.verifyHintUnverifiedTitle': 'Dein Profil ist noch nicht verifiziert',
+    'home.progressLoading': 'Dein Profil wird geladen ...',
     'home.progressTitle': 'Dein Profil ist zu {p} % vollständig',
     'home.progressMissing': 'Es fehlt noch: {list}',
     'home.progressPhoto': 'Foto',
@@ -512,6 +513,7 @@ const Map<String, Map<String, String>> stringsVerwaltung = {
     // ones for the mode-lock dialog ("For this mode you have to ...") do
     // not fit here - this is about full access, not about one mode.
     'home.verifyHintUnverifiedTitle': 'Your profile is not verified yet',
+    'home.progressLoading': 'Your profile is loading ...',
     'home.progressTitle': 'Your profile is {p}% complete',
     'home.progressMissing': 'Still missing: {list}',
     'home.progressPhoto': 'Photo',

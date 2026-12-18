@@ -32,8 +32,11 @@ class _MessageBubble extends StatelessWidget {
     final color = mine
         ? Theme.of(context).colorScheme.primary
         : Theme.of(context).colorScheme.surfaceContainerHighest;
+    // KONTRAST (18.12.2026): wie beim "Ich bin dabei"-Knopf - die
+    // Schrift trägt die Farbe mit dem BESTEN Kontrast. Weiß auf dem
+    // hellen Theme-Primary war im Dark-Theme kaum lesbar.
     final textColor = mine
-        ? Colors.white
+        ? kontrastTextFarbe(color)
         : Theme.of(context).colorScheme.onSurfaceVariant;
     String timeLabel = '';
     bestEffortSync('Hm.format', () {

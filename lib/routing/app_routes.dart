@@ -63,6 +63,12 @@ class AppRoutes {
   /// wird vom Sanctuary-Bildschirm gestapelt und ist wie dieser ein
   /// Vollbild ohne Reiterleiste.
   static const String kiChat = '/sanctuary/ki-chat';
+
+  /// Die Vorbereitung des KI-Gesprächs (NUTZERWUNSCH 18.12.2026):
+  /// "Der eigentliche Chat mit der KI soll nicht auf dem selben Screen
+  /// sein wie die Einstellungen mit der Rolle." Rolle, Modell und das
+  /// Laden/Entladen leben hier - das Gespräch allein in [kiChat].
+  static const String kiVorbereitung = '/sanctuary/ki-vorbereitung';
   static const String personalityTest = '/personality-test';
   static const String settingsPrivacyOnce = '/settings-privacy-once';
   // Sicherheits-Aufklärung nach der E-Mail-Bestätigung, vor dem Setup.

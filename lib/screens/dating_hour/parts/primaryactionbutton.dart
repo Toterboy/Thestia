@@ -43,10 +43,16 @@ class _PrimaryActionButton extends StatelessWidget {
           // (onPrimaryContainer) - und die Farbe folgt dem gewählten
           // Theme mit.
           backgroundColor: aktiv ? color : scheme.primaryContainer,
+          // KONTRAST (18.12.2026, Betreiber): "Bei Dating Hour kann
+          // man die Schrift bei dem Button 'Ich bin dabei' schlecht
+          // lesen." Die Schriftfarbe wurde bisher aus der Helligkeit
+          // der Fläche geraten und fiel dabei auf "onSurface" aus -
+          // im Dark-Theme eine helle Farbe auf dem hellen Theme-Primary.
+          // Jetzt gewinnt die Schriftfarbe mit dem BESTEN Kontrast
+          // (siehe lib/utils/common/kontrast.dart) - das funktioniert
+          // in Light UND Dark mit jeder Knopf-Farbe (grün, rot, grau).
           foregroundColor: aktiv
-              ? (ThemeData.estimateBrightnessForColor(color) == Brightness.dark
-                    ? Colors.white
-                    : scheme.onSurface)
+              ? kontrastTextFarbe(color)
               : scheme.onPrimaryContainer,
           padding: const EdgeInsets.symmetric(vertical: 16),
           textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),

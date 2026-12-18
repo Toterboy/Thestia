@@ -1,7 +1,14 @@
-// Der KI-Chat und seine Modelle: die Auswahl und die neue Laden-/
+// Die Modelle des KI-Gesprächs: die Auswahl und die Laden-/
 // Entladen-Kontrolle (NUTZERWUNSCH 18.12.2026: "Baue jetzt aber noch
 // ein Entladen-Button vom KI-Modell ein, damit man über Laden und
 // Entladen Kontrolle hat.").
+//
+// NUTZERWUNSCH (18.12.2026, zweiter Wunsch): "Der eigentliche Chat
+// mit der KI soll nicht auf dem selben Screen sein wie die
+// Einstellungen mit der Rolle." Seitdem gehört ALLES VORBEREITENDE -
+// auch die Modell-Auswahl und das Laden/Entladen - auf die
+// Vorbereitung (ki_vorbereitung_screen.dart). Geprüft wird deshalb
+// meist dort; der Start selbst bleibt im Gespräch.
 //
 // WAS HIER GEPRÜFT WIRD:
 //   * zwischen den importierten Modellen lässt sich wählen (und die
@@ -14,7 +21,7 @@
 //   * während einer Reflexion ist das Entladen gesperrt (erst
 //     abbrechen, dann entladen) - der gesperrte Knopf nennt seinen
 //     Grund,
-//   * beim Verlassen des Screens gibt das Modell frei (Audit 4, H1),
+//   * beim Verlassen des Gesprächs gibt das Modell frei (Audit 4, H1),
 //   * beim Wiederkommen zeigt die Statuszeile den Stand der Engine
 //     (H1 verbietet das Schreiben beim Verlassen - der Abgleich holt
 //     die Anzeige auf den echten Stand).
@@ -35,6 +42,7 @@ import 'package:thestia/l10n/app_strings.dart';
 import 'package:thestia/providers/sanctuary/sanctuary_inferenz_provider.dart';
 import 'package:thestia/providers/sanctuary/sanctuary_provider.dart';
 import 'package:thestia/screens/sanctuary/ki_chat_screen.dart';
+import 'package:thestia/screens/sanctuary/ki_vorbereitung_screen.dart';
 import 'package:thestia/services/sanctuary/sanctuary_engine.dart';
 import 'package:thestia/services/sanctuary/sanctuary_modell_service.dart';
 import 'package:thestia/services/storage/local_storage.dart';
@@ -80,6 +88,9 @@ class _FakeEngine implements SanctuaryEngine {
   final List<String> stuecke;
 
   /// Hält die Erzeugung offen (eine laufende Reflexion).
+  ///
+  /// DER WEG: Nur wer offen bleibt, zeigt den gesperrten
+  /// Entladen-Knopf.
   final bool haeltOffen;
 
   /// Die offene Erzeugung (für [haeltOffen]).
@@ -188,17 +199,40 @@ void main() {
     sanctuaryEngineProvider.overrideWithValue(engine),
   ];
 
-  /// Baut den Chat-Screen auf.
-  Future<void> baueScreen(WidgetTester tester, {_FakeEngine? engine}) async {
-    await tester.binding.setSurfaceSize(const Size(400, 2200));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+  /// Zeigt [inhalt] in einem Container - und gibt ihn zurück.
+  ///
+  /// DER WEG: Der Container überlebt Bildschirm-Wechsel (wie der
+  /// Riverpod-Container der App). Vorbereitung und Gespräch teilen
+  /// sich so denselben Zustand - genau wie im echten Weg.
+  Future<ProviderContainer> zeige(
+    WidgetTester tester,
+    Widget inhalt, {
+    _FakeEngine? engine,
+    ProviderContainer? container,
+  }) async {
+    final kasten =
+        container ??
+        ProviderContainer(overrides: erzeugen(engine ?? _FakeEngine()));
+    if (container == null) addTearDown(kasten.dispose);
     await tester.pumpWidget(
-      ProviderScope(
-        overrides: erzeugen(engine ?? _FakeEngine()),
-        child: const MaterialApp(home: KiChatScreen()),
+      UncontrolledProviderScope(
+        container: kasten,
+        child: MaterialApp(home: inhalt),
       ),
     );
     await tester.pump();
+    return kasten;
+  }
+
+  /// Baut die Vorbereitung auf (Modell-Auswahl und
+  /// Laden-/Entladen-Kontrolle).
+  Future<ProviderContainer> baueVorbereitung(
+    WidgetTester tester, {
+    _FakeEngine? engine,
+  }) async {
+    await tester.binding.setSurfaceSize(const Size(400, 2200));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    return zeige(tester, const KiVorbereitungScreen(), engine: engine);
   }
 
   /// Schreibt den Text und startet die Reflexion (die offen bleibt).
@@ -219,7 +253,7 @@ void main() {
       dienst.modelle
         ..add(modell('eins.gguf'))
         ..add(modell('zwei.gguf'));
-      await baueScreen(tester);
+      await baueVorbereitung(tester);
 
       // VOR DER WAHL: Das erste Modell ist ausgewählt.
       expect(find.textContaining('eins.gguf'), findsWidgets);
@@ -251,15 +285,12 @@ void main() {
         ..add(modell('eins.gguf'))
         ..add(modell('zwei.gguf'));
       final engine = _FakeEngine(stuecke: <String>['ok'], haeltOffen: false);
-      await baueScreen(tester, engine: engine);
+      final container = await baueVorbereitung(tester, engine: engine);
 
       await tester.tap(find.text('zwei.gguf'));
       await tester.pump();
 
       // DAS LÖSCHEN der ausgewählten Datei (über die Verwaltung).
-      final container = ProviderScope.containerOf(
-        tester.element(find.byType(KiChatScreen)),
-      );
       await container
           .read(sanctuaryModelleProvider.notifier)
           .loeschen('/geraet/sanctuary/zwei.gguf');
@@ -280,7 +311,9 @@ void main() {
             'gebliebene Modell zurück.',
       );
 
-      // UND DER START lädt genau dieses - nicht die gelöschte Datei.
+      // UND DER START im Gespräch lädt genau dieses - nicht die
+      // gelöschte Datei (der Zustand lebt im geteilten Provider).
+      await zeige(tester, const KiChatScreen(), container: container);
       await reflexion(tester, 'Mir geht es schlecht.');
       expect(engine.geladenePfade, <String>['/geraet/sanctuary/eins.gguf']);
     });
@@ -290,7 +323,7 @@ void main() {
     testWidgets('die Statuszeile zeigt "entladen", solange nichts im '
         'Speicher ist', (tester) async {
       dienst.modelle.add(modell('gemma.gguf'));
-      await baueScreen(tester);
+      await baueVorbereitung(tester);
 
       expect(
         find.text(L10n.tWithoutContext('sanctuary.modellNichtGeladen')),
@@ -307,7 +340,7 @@ void main() {
     });
 
     testWidgets('ohne gewähltes Modell lädt nichts', (tester) async {
-      await baueScreen(tester);
+      await baueVorbereitung(tester);
 
       final laden = knopf(
         tester,
@@ -323,7 +356,7 @@ void main() {
     testWidgets('der Knopf "Modell laden" lädt das Modell', (tester) async {
       dienst.modelle.add(modell('gemma.gguf'));
       final engine = _FakeEngine();
-      await baueScreen(tester, engine: engine);
+      await baueVorbereitung(tester, engine: engine);
 
       await tester.tap(
         find.text(L10n.tWithoutContext('sanctuary.modellLaden')),
@@ -360,7 +393,7 @@ void main() {
     ) async {
       dienst.modelle.add(modell('gemma.gguf'));
       final engine = _FakeEngine();
-      await baueScreen(tester, engine: engine);
+      await baueVorbereitung(tester, engine: engine);
       await tester.tap(
         find.text(L10n.tWithoutContext('sanctuary.modellLaden')),
       );
@@ -391,10 +424,20 @@ void main() {
     ) async {
       dienst.modelle.add(modell('gemma.gguf'));
       final engine = _FakeEngine();
-      await baueScreen(tester, engine: engine);
-      await reflexion(tester, 'Mir geht es schlecht.');
+      final container = await baueVorbereitung(tester, engine: engine);
 
-      // DER KNOPF IST DA (das Modell läuft ja), aber gesperrt.
+      // EINE LAUFENDE REFLEXION (der Zustand hängt am geteilten
+      // Provider - die Sperre gilt auf der Vorbereitung genauso wie im
+      // Gespräch).
+      unawaited(
+        container
+            .read(sanctuaryInferenzProvider.notifier)
+            .starte('Hallo', modellPfad: '/geraet/sanctuary/gemma.gguf'),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+
+      // DER KNOPF IST DA, aber gesperrt.
       final gesperrt = knopf(
         tester,
         L10n.tWithoutContext('sanctuary.modellEntladen'),
@@ -412,7 +455,8 @@ void main() {
         reason: 'Der gesperrte Knopf nennt seinen Grund.',
       );
 
-      // NACH DEM ABBRUCH ist der Weg frei.
+      // NACH DEM ABBRUCH ist der Weg frei (der Abbruch-Knopf steht
+      // neben der Sperre - "erst abbrechen, dann entladen").
       await tester.tap(find.text(L10n.tWithoutContext('sanctuary.abbrechen')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
@@ -428,14 +472,16 @@ void main() {
       );
     });
 
-    testWidgets('beim Verlassen des Screens gibt das Modell frei', (
+    testWidgets('beim Verlassen des Gesprächs gibt das Modell frei', (
       tester,
     ) async {
       // AUDIT 4 (H1): ein geladenes Modell belegt 1-3 GB RAM - es blieb
       // sonst für die Lebenszeit der App im Speicher.
       dienst.modelle.add(modell('gemma.gguf'));
       final engine = _FakeEngine(stuecke: <String>['ok'], haeltOffen: false);
-      await baueScreen(tester, engine: engine);
+      await tester.binding.setSurfaceSize(const Size(400, 2200));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await zeige(tester, const KiChatScreen(), engine: engine);
       await reflexion(tester, 'Mir geht es schlecht.');
       expect(engine.geladenePfade, isNotEmpty);
 
@@ -459,26 +505,14 @@ void main() {
       // Engine längst frei hat.
       dienst.modelle.add(modell('gemma.gguf'));
       final engine = _FakeEngine();
-      final container = ProviderContainer(overrides: erzeugen(engine));
-      addTearDown(container.dispose);
-
-      // OHNE SCROLLEN: wie im Kopf der Datei beschrieben ist die Fläche
-      // hoch gewählt - die Bedienung sitzt jetzt im scrollenden Gespräch
-      // über der Eingabe (NUTZERWUNSCH 18.12.2026: Chat-Aufbau).
       await tester.binding.setSurfaceSize(const Size(400, 2200));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
-      Future<void> zeige(Widget inhalt) async {
-        await tester.pumpWidget(
-          UncontrolledProviderScope(
-            container: container,
-            child: MaterialApp(home: inhalt),
-          ),
-        );
-        await tester.pump();
-      }
+      // EIN CONTAINER für beide Besuche (die Provider sind dieselben).
+      final container = ProviderContainer(overrides: erzeugen(engine));
+      addTearDown(container.dispose);
 
-      await zeige(const KiChatScreen());
+      await zeige(tester, const KiVorbereitungScreen(), container: container);
       await tester.tap(
         find.text(L10n.tWithoutContext('sanctuary.modellLaden')),
       );
@@ -486,10 +520,10 @@ void main() {
       expect(engine.istGeladen, isTrue);
 
       // WEG UND WIEDER HER: der Screen gibt beim Verlassen frei.
-      await zeige(const SizedBox());
+      await tester.pumpWidget(const MaterialApp(home: SizedBox()));
       expect(engine.freigegeben, isTrue);
 
-      await zeige(const KiChatScreen());
+      await zeige(tester, const KiVorbereitungScreen(), container: container);
       await tester.pump();
       await tester.pump();
       expect(

@@ -6,17 +6,20 @@
 //
 // WAS AUF DIESEM SCREEN IST (NUTZERWUNSCH 18.12.2026):
 //   * das Pflichtbanner (KIs machen Fehler, das ersetzt keine Therapie),
-//   * der Weg in den Reflexions-Chat (ein eigener Bildschirm),
+//   * der Weg in den Reflexions-Chat (Vorbereitung und Gespräch, beide
+//     eigene Bildschirme),
 //   * die importierten Modelle und der Import-Knopf,
 //   * der Katalog der empfohlenen Modelle (die App lädt nichts selbst).
 //
 // NUTZERWUNSCH (18.12.2026): "Außerdem soll der KI-Chat ein eigenes
-// Fenster/Screen sein." Der Reflexions-Chat (Textfeld, Krisenhinweis,
-// Antwort, Laden/Entladen des Modells) lebt deshalb seitdem in
-// ki_chat_screen.dart - dieser Screen bleibt die Verwaltung der
-// Modelle und der Einstieg in den Chat.
+// Fenster/Screen sein." Und: "Der eigentliche Chat mit der KI soll
+// nicht auf dem selben Screen sein wie die Einstellungen mit der
+// Rolle." Seitdem gibt es DREI Stufen: diesen Screen (Verwaltung),
+// ki_vorbereitung_screen.dart (Rolle, Modell, Laden) und
+// ki_chat_screen.dart (nur das Gespräch).
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -71,6 +74,18 @@ String _fehlerKey(SanctuaryImportFehler? fehler) {
   }
 }
 
+/// Der kurze Grund eines unerwarteten Fehlers (für die Meldung).
+///
+/// NUTZERBEFUND (18.12.2026): "Es kommt auch keine Bestätigung oder
+/// so." Der Grund darf angesagt werden - er wird deshalb als kurzer
+/// Text aufbereitet (nie ein roher Code ohne Erklärung).
+String _fehlerGrund(Object fehler) {
+  if (fehler is PlatformException) {
+    return fehler.message ?? fehler.code;
+  }
+  return fehler.toString();
+}
+
 /// Der Screen des Sanctuary (Modell-Verwaltung und Katalog).
 class SanctuaryScreen extends ConsumerStatefulWidget {
   const SanctuaryScreen({this.dateiWaehler, super.key});
@@ -87,6 +102,19 @@ class _SanctuaryScreenState extends ConsumerState<SanctuaryScreen> {
   bool _importiert = false;
 
   /// Importiert eine Datei (die der Nutzer selbst ausgewählt hat).
+  ///
+  /// NUTZERBEFUND (18.12.2026): "Beim KI Modell import passiert nichts.
+  /// Es kommt auch keine Bestätigung oder so."
+  ///
+  /// URSACHE: Dieser Weg hatte ein `try ... finally` OHNE `catch`.
+  /// Wirft die Dateiauswahl des Geräts (z. B. "Speicher voll" als
+  /// PlatformException), ließ das `finally` den Fehler still
+  /// verschwinden - der Nutzer sah wirklich nichts, keine Meldung,
+  /// kein Modell.
+  ///
+  /// JETZT endet JEDE Auswahl sichtbar: der Erfolg, der bekannte
+  /// Fehler mit seinem Grund und der unerwartete Fehler mit dem Grund
+  /// aus der Ausnahme (M4: der wahre Grund bleibt gemeldet).
   Future<void> _importieren() async {
     if (_importiert) return;
     setState(() => _importiert = true);
@@ -101,10 +129,50 @@ class _SanctuaryScreenState extends ConsumerState<SanctuaryScreen> {
       final text = ergebnis.ok
           ? L10n.t(context, 'sanctuary.importOk')
           : L10n.t(context, _fehlerKey(ergebnis.fehler));
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+      _meldungZeigen(text);
+    } catch (fehler) {
+      // GEMELDET bleibt der wahre Grund (M4: kein stilles
+      // Verschlucken) - angezeigt wird er als kurzer, ruhiger Text.
+      debugPrint('[SanctuaryScreen] Modell-Import: $fehler');
+      if (!mounted) return;
+      _meldungZeigen(
+        L10n.tf(context, 'sanctuary.importFehler.unerwartet', {
+          'grund': _fehlerGrund(fehler),
+        }),
+      );
     } finally {
       if (mounted) setState(() => _importiert = false);
     }
+  }
+
+  /// Zeigt die Meldung zu einem Import.
+  ///
+  /// DER WEG (NUTZERBEFUND 18.12.2026, "Es kommt auch keine
+  /// Bestätigung oder so."): Die Meldung ist schwebend sichtbar und
+  /// trägt einen eigenen Knopf ("Verstanden") - wer sie gelesen hat,
+  /// schließt sie selbst. BLEIBEN darf sie nicht: eine Meldung mit
+  /// Knopf würde sonst ewig stehen (Flutter hält sie dann fest) und
+  /// die nächste Meldung käme nie an. Sie blendet deshalb wie üblich
+  /// von selbst aus, nur mit dem Knopf als Abkürzung. Die
+  /// importierten Modelle stehen zusätzlich sofort in der Liste
+  /// "Deine Modelle".
+  void _meldungZeigen(String text) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(text),
+        behavior: SnackBarBehavior.floating,
+        // EIGENS AUS: eine Meldung mit Knopf hält Flutter sonst fest
+        // (persist = action != null) - die nächste Meldung käme dann
+        // nie an (live in den Tests gesehen).
+        persist: false,
+        action: SnackBarAction(
+          label: L10n.t(context, 'sanctuary.meldungSchliessen'),
+          onPressed: () {
+            ScaffoldMessenger.of(context).hideCurrentSnackBar();
+          },
+        ),
+      ),
+    );
   }
 
   /// Löscht ein Modell.
@@ -138,12 +206,15 @@ class _SanctuaryScreenState extends ConsumerState<SanctuaryScreen> {
           ] else ...[
             // NUTZERWUNSCH (18.12.2026): "Außerdem soll der KI-Chat ein
             // eigenes Fenster/Screen sein." Der Weg dorthin ist der
-            // deutliche Knopf oben - der Chat hat jetzt seinen eigenen
-            // Raum (mit dem Textfeld und der Laden-/Entladen-Kontrolle).
+            // deutliche Knopf oben - und er führt zuerst in die
+            // VORBEREITUNG (Rolle wählen, Modell laden), danach in das
+            // Gespräch (NUTZERWUNSCH 18.12.2026: "Der eigentliche Chat
+            // mit der KI soll nicht auf dem selben Screen sein wie die
+            // Einstellungen mit der Rolle.").
             PrimaryButton(
               label: L10n.t(context, 'sanctuary.kiChatOeffnen'),
               icon: const Icon(Icons.chat_bubble_outline),
-              onPressed: () => context.push(AppRoutes.kiChat),
+              onPressed: () => context.push(AppRoutes.kiVorbereitung),
             ),
             const SizedBox(height: 24),
             Row(

@@ -14,10 +14,18 @@
 // oben der Verlauf als Blasen (eigene Nachrichten rechts und dunkel,
 // die der KI links und hell), während etwas läuft eine "KI schreibt"-
 // Blase, unten die Antwort-Karte mit der jüngsten Antwort und das
-// Eingabefeld fest am unteren Rand. Wer spricht, sagt die
-// Rollen-Auswahl (Chips): jede Rolle ist ein kurzer System-Prompt,
-// alle mit derselben Sicherheits-Präambel
+// Eingabefeld fest am unteren Rand. WER spricht, sagt die gewählte
+// Rolle als kleiner Hinweis in der Kopfzeile: jede Rolle ist ein kurzer
+// System-Prompt, alle mit derselben Sicherheits-Präambel
 // (lib/services/sanctuary/sanctuary_prompt.dart).
+//
+// NUTZERWUNSCH (18.12.2026): "Der eigentliche Chat mit der KI soll
+// nicht auf dem selben Screen sein wie die Einstellungen mit der
+// Rolle." Seitdem zeigt DIESES Fenster NUR noch das Gespräch - die
+// Rollen-Auswahl (mit ihren Erläuterungen), die Modell-Auswahl und das
+// Laden/Entladen leben in ki_vorbereitung_screen.dart. Die gewählte
+// Rolle darf dezent als Hinweis erscheinen (die Kopfzeile), aber ohne
+// Auswahl-UI.
 //
 // Was BLEIBT, ist die Schutzschicht unter dem Modell:
 //
@@ -27,11 +35,10 @@
 //     Eingabefeld),
 //   * der Knopf mit den Notfallkontakten bleibt in der Kopfzeile.
 //
-// DIE LADEN-/ENTLAGEN-KONTROLLE (NUTZERWUNSCH 18.12.2026): Eine
-// Statuszeile sagt, was im Speicher liegt ("Modell: geladen
-// (m.gguf)" / "Modell: entladen"), zwei Knöpfe laden und entladen.
-// Während eine Reflexion läuft, ist das Entladen gesperrt (der Knopf
-// ist ausgegraut, der Weg heißt: erst abbrechen, dann entladen).
+// DIE LADEN-/ENTLAGEN-KONTROLLE (NUTZERWUNSCH 18.12.2026) lebt seit
+// dem Wunsch nach getrennten Bildschirmen in der Vorbereitung
+// (ki_vorbereitung_screen.dart) - dorthin gehört alles, was das
+// Gespräch VORBEREITET, nicht das Gespräch selbst.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -43,12 +50,12 @@ import 'package:thestia/providers/sanctuary/sanctuary_provider.dart';
 import 'package:thestia/providers/settings/settings_provider.dart';
 import 'package:thestia/services/sanctuary/sanctuary_krise.dart';
 import 'package:thestia/services/sanctuary/sanctuary_modell_service.dart';
-import 'package:thestia/services/sanctuary/sanctuary_prompt.dart';
 import 'package:thestia/widgets/common/buttons.dart';
 import 'package:thestia/widgets/profile/ai_badge.dart';
 import 'package:thestia/widgets/sanctuary/sanctuary_chat_blase.dart';
 import 'package:thestia/widgets/sanctuary/sanctuary_hinweise.dart';
 import 'package:thestia/widgets/sanctuary/sanctuary_krise_banner.dart';
+import 'package:thestia/widgets/sanctuary/sanctuary_rollen.dart';
 
 /// Der KI-Reflexions-Chat.
 class KiChatScreen extends ConsumerStatefulWidget {
@@ -69,11 +76,19 @@ class _KiChatScreenState extends ConsumerState<KiChatScreen> {
   /// oben stehen, wo die Bedienung sitzt.
   final ScrollController _liste = ScrollController();
 
-  /// Das Modell, mit dem reflektiert wird (null = das erste der Liste).
+  /// Das Modell, mit dem reflektiert wird (das gewählte, sonst das
+  /// erste der Liste).
   ///
-  /// DER WEG: Der Nutzer kann ein Modell antippen; sonst nimmt die App
-  /// das erste importierte.
-  SanctuaryModell? _gewaehltesModell;
+  /// NUTZERWUNSCH (18.12.2026): die AUSWAHL liegt jetzt auf der
+  /// Vorbereitung (ki_vorbereitung_screen.dart) - hier wird sie nur
+  /// noch gelesen (siehe [gewaehltesModellProvider]).
+  ///
+  /// AUDIT 4 (H2): eine Auswahl, die es nicht mehr gibt (gelöscht),
+  /// wird ignoriert - sonst hieß es weiter "Für diese Reflexion: X"
+  /// und der Start lief gegen eine gelöschte Datei.
+  SanctuaryModell? _modellFuer(List<SanctuaryModell> modelle) {
+    return sanctuaryModellFuer(modelle, ref.read(gewaehltesModellProvider));
+  }
 
   /// Der Inferenz-Notifier (für das Aufräumen beim Verlassen).
   late final SanctuaryInferenzNotifier _inferenz;
@@ -124,20 +139,6 @@ class _KiChatScreenState extends ConsumerState<KiChatScreen> {
     if (mounted) setState(() {});
   }
 
-  /// Das Modell, mit dem reflektiert wird (das erste, solange der
-  /// Nutzer keines auswählt).
-  ///
-  /// AUDIT 4 (H2): eine Auswahl, die es nicht mehr gibt (gelöscht),
-  /// wird ignoriert - sonst hieß es weiter "Für diese Reflexion: X"
-  /// und der Start lief gegen eine gelöschte Datei.
-  SanctuaryModell? _modellFuer(List<SanctuaryModell> modelle) {
-    final gewaehlt = _gewaehltesModell;
-    if (gewaehlt != null && modelle.any((m) => m.pfad == gewaehlt.pfad)) {
-      return gewaehlt;
-    }
-    return modelle.isEmpty ? null : modelle.first;
-  }
-
   /// Startet die Reflexion (das Modell antwortet).
   ///
   /// DER WEG: Das Modell muss schon importiert sein - die App lädt
@@ -181,29 +182,6 @@ class _KiChatScreenState extends ConsumerState<KiChatScreen> {
     }
   }
 
-  /// Lädt das gewählte Modell - ohne eine Reflexion zu starten.
-  ///
-  /// NUTZERWUNSCH (18.12.2026): "...damit man über Laden und Entladen
-  /// Kontrolle hat." Das Laden dauert je nach Modell einige Sekunden -
-  /// wer es vorab startet, wartet nicht mitten im Schreiben.
-  Future<void> _modellLaden() async {
-    final modell = _modellFuer(ref.read(sanctuaryModelleProvider));
-    if (modell == null) return;
-    await ref
-        .read(sanctuaryInferenzProvider.notifier)
-        .modellLaden(pfad: modell.pfad, modellGroesse: modell.groesseBytes);
-  }
-
-  /// Entlädt das Modell und gibt den Speicher frei.
-  ///
-  /// NUTZERWUNSCH (18.12.2026): "...damit man über Laden und Entladen
-  /// Kontrolle hat." Der Knopf ist während einer Reflexion gesperrt -
-  /// der Weg heißt "erst abbrechen, dann entladen" (siehe
-  /// [SanctuaryInferenzNotifier.entladen]).
-  Future<void> _entladen() async {
-    await ref.read(sanctuaryInferenzProvider.notifier).entladen();
-  }
-
   /// Zeigt die Notfallkontakte (der Knopf in der Kopfzeile).
   void _zeigeHilfe(BuildContext context) {
     showModalBottomSheet<void>(
@@ -211,22 +189,6 @@ class _KiChatScreenState extends ConsumerState<KiChatScreen> {
       showDragHandle: true,
       builder: (context) => const _HilfeSheet(),
     );
-  }
-
-  /// Der Anzeige-Name einer Gesprächsrolle (L10n).
-  ///
-  /// NUTZERWUNSCH (18.12.2026): "dann kann man auswählen zwischen z. B.
-  /// Unterhalten, Unterstützung und co." Die Namen sind Texte und
-  /// gehören deshalb in die Textdateien, nicht in die Rollen selbst.
-  String _rolleName(BuildContext context, SanctuaryGespraechsrolle rolle) {
-    switch (rolle) {
-      case SanctuaryGespraechsrolle.unterhalten:
-        return L10n.t(context, 'sanctuary.rolleUnterhalten');
-      case SanctuaryGespraechsrolle.unterstuetzung:
-        return L10n.t(context, 'sanctuary.rolleUnterstuetzung');
-      case SanctuaryGespraechsrolle.nachdenken:
-        return L10n.t(context, 'sanctuary.rolleNachdenken');
-    }
   }
 
   /// Scrollt an das Ende des Gesprächs (die neue Nachricht ist unten).
@@ -267,22 +229,15 @@ class _KiChatScreenState extends ConsumerState<KiChatScreen> {
     // Regler - die Sicherheitsprüfungen der App laufen unabhängig davon.
     final kiExtras = ref.watch(settingsProvider).kiExtrasEnabled;
 
-    // Das gewählte Modell (das erste, solange der Nutzer keines
-    // auswählt).
-    final gewaehlt = _modellFuer(modelle);
+    // Das gewählte Modell (das gewählte aus der Vorbereitung, sonst
+    // das erste - NUTZERWUNSCH 18.12.2026: die Auswahl lebt auf der
+    // Vorbereitung).
+    final gewaehlt = sanctuaryModellFuer(
+      modelle,
+      ref.watch(gewaehltesModellProvider),
+    );
     final kannStarten =
         gewaehlt != null && _feld.text.trim().isNotEmpty && !inferenz.laeuft;
-
-    // DIE STATUSZEILE (NUTZERWUNSCH 18.12.2026): sie nennt nicht nur
-    // "geladen/entladen", sondern auch, WELCHES Modell im Speicher
-    // liegt - nach einem Wechsel der Auswahl ist sonst nicht klar,
-    // wovon die Rede ist.
-    final geladenerName = inferenz.modellPfad?.split(RegExp(r'[/\\]')).last;
-    final statusText = inferenz.modellGeladen
-        ? L10n.tf(context, 'sanctuary.modellGeladen', {
-            'modell': geladenerName ?? '',
-          })
-        : L10n.t(context, 'sanctuary.modellNichtGeladen');
 
     // DER SCHREIB-/LADE-ZUSTAND (NUTZERWUNSCH 18.12.2026): solange das
     // Modell lädt oder die ersten Worte noch fehlen, steht als Blase
@@ -292,7 +247,23 @@ class _KiChatScreenState extends ConsumerState<KiChatScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(L10n.t(context, 'sanctuary.kiChatTitel')),
+        // NUTZERWUNSCH (18.12.2026): die gewählte Rolle darf "dezent
+        // als Hinweis erscheinen, aber ohne Auswahl-UI" - sie steht
+        // deshalb klein unter dem Titel. Die Auswahl selbst lebt auf
+        // der Vorbereitung (ki_vorbereitung_screen.dart).
+        title: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(L10n.t(context, 'sanctuary.kiChatTitel')),
+            Text(
+              L10n.tf(context, 'sanctuary.rolleAktiv', {
+                'rolle': sanctuaryRolleName(context, inferenz.rolle),
+              }),
+              style: Theme.of(context).textTheme.labelSmall,
+            ),
+          ],
+        ),
         actions: [
           // DER KNÖPF BLEIBT: Auch wenn der Hinweis weggetippt wurde,
           // ist die Hilfe einen Fingertipp entfernt.
@@ -342,123 +313,20 @@ class _KiChatScreenState extends ConsumerState<KiChatScreen> {
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                   const SizedBox(height: 16),
-                  // DIE ROLLEN-AUSWAHL (NUTZERWUNSCH 18.12.2026):
-                  // "mehrere kurze Systemprompts machen ... und dann kann
-                  // man auswählen zwischen z. B. Unterhalten,
-                  // Unterstützung und co." Jede Rolle ist ein kurzer
-                  // System-Prompt, alle mit derselben Sicherheits-
-                  // Präambel - die Wahl bleibt während der Sitzung
-                  // gewählt (sie liegt im Provider-Zustand).
-                  Text(
-                    L10n.t(context, 'sanctuary.rolleTitel'),
-                    style: Theme.of(context).textTheme.titleSmall,
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    L10n.t(context, 'sanctuary.rolleHinweis'),
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final rolle in SanctuaryGespraechsrolle.values)
-                        ChoiceChip(
-                          label: Text(_rolleName(context, rolle)),
-                          selected: inferenz.rolle == rolle,
-                          onSelected: (_) => _inferenz.rolleWaehlen(rolle),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
+                  // NUTZERWUNSCH (18.12.2026): "Der eigentliche Chat
+                  // mit der KI soll nicht auf dem selben Screen sein
+                  // wie die Einstellungen mit der Rolle." Das Gespräch
+                  // zeigt deshalb nur noch das Gespräch - die
+                  // Rollen-Auswahl (mit ihren Erläuterungen), die
+                  // Modell-Auswahl und das Laden/Entladen leben auf der
+                  // Vorbereitung (ki_vorbereitung_screen.dart). Ohne
+                  // Modell sagt ein kurzer Hinweis, was fehlt.
                   if (modelle.isEmpty) ...[
                     Text(
                       L10n.t(context, 'sanctuary.keinModell'),
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
-                  ] else ...[
-                    Text(
-                      L10n.t(context, 'sanctuary.modellAuswahlTitel'),
-                      style: Theme.of(context).textTheme.titleSmall,
-                    ),
-                    const SizedBox(height: 8),
-                    // DIE WAHL: ein Tipp auf ein Modell setzt es für die
-                    // nächste Reflexion - die Wahl ist sichtbar (die
-                    // "Für diese Reflexion:"-Zeile darunter).
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final modell in modelle)
-                          ChoiceChip(
-                            label: Text(modell.name),
-                            selected: gewaehlt?.pfad == modell.pfad,
-                            onSelected: (_) =>
-                                setState(() => _gewaehltesModell = modell),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      L10n.tf(context, 'sanctuary.modellGewaehlt', {
-                        'modell': gewaehlt?.name ?? '',
-                      }),
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
                   ],
-                  const SizedBox(height: 16),
-                  // DIE LADEN-/ENTLAGEN-KONTROLLE (NUTZERWUNSCH
-                  // 18.12.2026): "damit man über Laden und Entladen
-                  // Kontrolle hat."
-                  Row(
-                    children: [
-                      Icon(
-                        inferenz.modellGeladen
-                            ? Icons.memory
-                            : Icons.memory_outlined,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          statusText,
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  if (!inferenz.modellGeladen)
-                    SecondaryButton(
-                      label: L10n.t(context, 'sanctuary.modellLaden'),
-                      // Ohne gewähltes Modell und während etwas läuft
-                      // gibt es nichts zu laden.
-                      onPressed: gewaehlt != null && !inferenz.laeuft
-                          ? _modellLaden
-                          : null,
-                    )
-                  else ...[
-                    SecondaryButton(
-                      label: L10n.t(context, 'sanctuary.modellEntladen'),
-                      // DER WEG: Während eine Reflexion läuft, ist das
-                      // Entladen gesperrt - erst abbrechen, dann
-                      // entladen. Ein Entladen unter einer laufenden
-                      // nativen Erzeugung würde llama.cpp in
-                      // freigegebenen Speicher schreiben lassen; die
-                      // Notifier-Seite fängt denselben Fall zusätzlich
-                      // ab (SanctuaryInferenzNotifier.entladen).
-                      onPressed: inferenz.laeuft ? null : _entladen,
-                    ),
-                    if (inferenz.laeuft) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        L10n.t(context, 'sanctuary.modellEntladenGesperrt'),
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ],
-                  ],
-                  const SizedBox(height: 16),
                   // DER VERLAUF ALS BLASEN (NUTZERWUNSCH 18.12.2026):
                   // "Der Chat soll mehr wie der Chat mit anderen echten
                   // Personen aufgebaut sein." Eigene Nachrichten rechts

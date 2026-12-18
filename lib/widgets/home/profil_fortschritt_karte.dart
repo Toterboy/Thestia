@@ -19,6 +19,17 @@ class ProfilFortschrittKarte extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final p = ref.watch(profileProvider);
+    // DER LADE-ZUSTAND (NUTZERBEFUND 18.12.2026): "die
+    // Vervollständigung des Profils ist beim App-Start ganz kurz zu
+    // sehen." Vorher rechnete diese Karte im ERSTEN Frame mit dem
+    // leeren Platzhalter-Profil (alles fehlt, 0 %) und verschwand
+    // einen Augenblick später wieder - genau dieses Aufblitzen. Jetzt
+    // zeigt sie, solange das Profil noch aus dem Speicher kommt, einen
+    // Lade-Zustand: gleicher Aufbau (Titel, Balken, Zeile), damit beim
+    // Umschalten nichts darunter umherpringt.
+    final geladen = ref.watch(profileGeladenProvider);
+    if (!geladen) return const _ProfilFortschrittLadekarte();
+
     // Die Punkte, die das Profil ausmachen - jeder Punkt ist ein Feld.
     final punkte = <(String, bool)>[
       ('home.progressPhoto', p.photos.isNotEmpty),
@@ -73,6 +84,53 @@ class ProfilFortschrittKarte extends ConsumerWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Der Lade-Zustand der Fortschritts-Karte (siehe oben).
+///
+/// DER WEG: gleicher Aufbau wie die fertige Karte (Titel, Balken,
+/// Zeile) - nur, dass der Balken noch läuft und die Zeile ein fester
+/// Platzhalter ist. Dadurch behält die Karte beim Umschalten auf den
+/// echten Stand ihre Höhe, und was darunter steht, wird nicht
+/// verschoben (NUTZERBEFUND 18.12.2026, "Geruckel").
+class _ProfilFortschrittLadekarte extends StatelessWidget {
+  const _ProfilFortschrittLadekarte();
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      color: scheme.secondaryContainer,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              L10n.t(context, 'home.progressLoading'),
+              style: Theme.of(context).textTheme.titleSmall
+                  ?.copyWith(color: scheme.onSecondaryContainer),
+            ),
+            const SizedBox(height: 8),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: const LinearProgressIndicator(minHeight: 6),
+            ),
+            const SizedBox(height: 8),
+            // DIE ZEILE wie im echten Stand ("Es fehlt noch: ..."),
+            // aber ohne Inhalt: dieselbe Zeile, dieselbe Höhe - beim
+            // Umschalten auf den echten Stand wird nichts darunter
+            // verschoben (NUTZERBEFUND 18.12.2026, "Geruckel").
+            Text(
+              L10n.tf(context, 'home.progressMissing', {'list': ''}),
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: scheme.onSecondaryContainer),
+            ),
+          ],
         ),
       ),
     );

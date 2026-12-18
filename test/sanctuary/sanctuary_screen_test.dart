@@ -24,6 +24,7 @@
 // NUTZERWUNSCH 18.12.2026 in ki_chat_screen.dart - geprüft in
 // test/sanctuary/ki_chat_screen_test.dart.
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -34,6 +35,7 @@ import 'package:thestia/providers/settings/settings_provider.dart';
 import 'package:thestia/routing/app_router.dart';
 import 'package:thestia/routing/sanctuary_routes.dart';
 import 'package:thestia/screens/sanctuary/ki_chat_screen.dart';
+import 'package:thestia/screens/sanctuary/ki_vorbereitung_screen.dart';
 import 'package:thestia/screens/sanctuary/sanctuary_screen.dart';
 import 'package:thestia/services/sanctuary/sanctuary_engine.dart';
 import 'package:thestia/services/sanctuary/sanctuary_modell_service.dart';
@@ -221,10 +223,17 @@ void main() {
     expect(find.text('RAM: 1500 MB'), findsOneWidget);
   });
 
-  testWidgets('der Knopf öffnet den Reflexions-Chat', (tester) async {
+  testWidgets('der Knopf öffnet den Weg in den Reflexions-Chat', (
+    tester,
+  ) async {
+    // HOCH GENUG: die Vorbereitung hat viel Inhalt (Rollen, Modelle,
+    // Laden) - auf einer kleinen Fläche baut die träge Liste ihren
+    // Fuß mit dem Start-Knopf gar nicht erst.
+    await tester.binding.setSurfaceSize(const Size(400, 2200));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
     // DER WEG: Über die ECHTEN Routen aufgebaut - geprüft wird damit
-    // auch, dass der neue Screen am Router hängt (und nicht nur als
-    // Widget existiert).
+    // auch, dass die neuen Bildschirme am Router hängen (und nicht nur
+    // als Widgets existieren).
     final router = GoRouter(
       initialLocation: AppRoutes.sanctuary,
       routes: sanctuaryRoutes(),
@@ -241,12 +250,25 @@ void main() {
     await tester.tap(find.text('Reflexions-Chat öffnen'));
     await tester.pumpAndSettle();
 
+    // NUTZERWUNSCH (18.12.2026): "Der eigentliche Chat mit der KI
+    // soll nicht auf dem selben Screen sein wie die Einstellungen mit
+    // der Rolle." Der Weg führt deshalb zuerst in die VORBEREITUNG.
+    expect(
+      find.byType(KiVorbereitungScreen),
+      findsOneWidget,
+      reason:
+          'Der Knopf führt zuerst in die Vorbereitung (Rolle wählen, '
+          'Modell laden) - nicht gleich ins Gespräch.',
+    );
+    await tester.tap(find.text('Gespräch starten'));
+    await tester.pumpAndSettle();
+
     expect(
       find.byType(KiChatScreen),
       findsOneWidget,
       reason:
           'NUTZERWUNSCH (18.12.2026): der KI-Chat ist ein eigener '
-          'Bildschirm - der Knopf führt dorthin.',
+          'Bildschirm - von der Vorbereitung führt der Weg dorthin.',
     );
     expect(find.text('Reflexions-Chat'), findsOneWidget);
   });
@@ -293,6 +315,45 @@ void main() {
       find.textContaining('Das ist keine GGUF-Datei'),
       findsOneWidget,
       reason: 'Der Grund steht im Hinweis - nicht nur ein Fehlercode.',
+    );
+    await meldungWeg(tester);
+  });
+
+  testWidgets('ein unerwarteter Importfehler wird mit seinem Grund gemeldet', (
+    tester,
+  ) async {
+    // NUTZERBEFUND (18.12.2026): "Beim KI Modell import passiert
+    // nichts. Es kommt auch keine Bestätigung oder so."
+    //
+    // URSACHE: der Weg hatte ein try/finally OHNE catch - die
+    // Ausnahme der Dateiauswahl (hier "Speicher voll") wurde still
+    // verschluckt, der Nutzer sah wirklich nichts. Jetzt endet auch
+    // dieser Fall sichtbar: Meldung MIT Grund.
+    await baueScreen(
+      tester,
+      waehler: () async {
+        throw PlatformException(
+          code: 'voll',
+          message: 'Der Speicher ist voll.',
+        );
+      },
+    );
+
+    await tester.tap(find.text('Modell importieren'));
+    await tester.pump();
+
+    expect(tester.takeException(), isNull);
+    expect(
+      find.textContaining('Der Import ist fehlgeschlagen'),
+      findsOneWidget,
+      reason:
+          'Ein gescheiterter Import muss gemeldet werden - nie wieder '
+          'stillschweigend nichts.',
+    );
+    expect(
+      find.textContaining('Der Speicher ist voll.'),
+      findsOneWidget,
+      reason: 'Der Grund steht in der Meldung (der Platzhalter {grund}).',
     );
     await meldungWeg(tester);
   });

@@ -31,11 +31,20 @@ class ProfileNotifier extends StateNotifier<UserProfile> {
           bio: '',
         ),
       ) {
-    _load();
+    ladeFertig = _load();
   }
 
   final LocalStorage _storage;
   final SecureProfileStore _secure;
+
+  /// Der Abschluss des Ladens aus dem Speicher.
+  ///
+  /// NUTZERBEFUND (18.12.2026): "die Vervollständigung des Profils ist
+  /// beim App-Start ganz kurz zu sehen" - die Fortschritts-Karte
+  /// rechnete im ERSTEN Frame mit dem leeren Platzhalter-Profil. Dieser
+  /// Wert sagt, wann das Laden fertig ist (siehe
+  /// [profileGeladenProvider]).
+  late final Future<void> ladeFertig;
 
   Future<void> _load() async {
     var raw = await _secure.read();
@@ -69,6 +78,14 @@ class ProfileNotifier extends StateNotifier<UserProfile> {
         state = UserProfile(id: AppConstants.currentUserId, name: '', bio: '');
       }
     }
+
+    // DER LADE-ABSCHLUSS wird NICHT über einen neuen Profil-Zustand
+    // gemeldet (NUTZERBEFUND 18.12.2026): ein zweiter Zustand würde
+    // alle Provider wieder aufbauen, die am Profil hängen - live
+    // gesehen wurde der Kategorie-Browser von Find your Spark mitten
+    // im Laden neu erzeugt und verlor seine Daten. Der Lade-Zustand
+    // hat deshalb seinen eigenen Wert ([profileGeladenProvider], siehe
+    // die Provider unten).
 
     // Serververwaltete Felder nachziehen.
     //
@@ -384,10 +401,40 @@ class ProfileNotifier extends StateNotifier<UserProfile> {
 }
 
 /// Provider für das eigene Profil.
+/// Wurde das Profil schon aus dem Speicher geladen?
+///
+/// NUTZERBEFUND (18.12.2026): "die Vervollständigung des Profils ist
+/// beim App-Start ganz kurz zu sehen" - die Fortschritts-Karte
+/// (ProfilFortschrittKarte) rechnete im ERSTEN Frame mit dem leeren
+/// Platzhalter-Profil (alles fehlt, 0 %) und blitzte auf. Bis dieser
+/// Wert gesetzt ist, zeigt sie einen Lade-Zustand.
+///
+/// WARUM EIN EIGENER WERT: der Lade-Abschluss darf KEIN neuer
+/// Profil-Zustand sein - ein zweiter Zustand baut alle Provider neu
+/// auf, die am Profil hängen (live gesehen: der Kategorie-Browser von
+/// Find your Spark wurde mitten im Laden neu erzeugt und verlor seine
+/// Daten).
+final profileGeladenProvider = StateProvider<bool>((ref) => false);
+
 final profileProvider = StateNotifierProvider<ProfileNotifier, UserProfile>((
   ref,
 ) {
   final storage = ref.watch(localStorageProvider);
   final secure = ref.watch(secureProfileStoreProvider);
-  return ProfileNotifier(storage, secure);
+  final notifier = ProfileNotifier(storage, secure);
+  // DER LADE-ABSCHLUSS (NUTZERBEFUND 18.12.2026) geht in den eigenen
+  // Lade-Wert - nicht in einen neuen Profil-Zustand (siehe
+  // [profileGeladenProvider]).
+  unawaited(
+    notifier.ladeFertig.then((_) {
+      try {
+        ref.read(profileGeladenProvider.notifier).state = true;
+      } catch (e) {
+        // Der Container kann schon weg sein (App-Ende) - dann braucht
+        // niemand mehr den Lade-Hinweis.
+        debugPrint('[ProfileNotifier] Lade-Abschluss nicht gemeldet: $e');
+      }
+    }),
+  );
+  return notifier;
 });

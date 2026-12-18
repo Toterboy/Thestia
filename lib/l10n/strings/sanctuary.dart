@@ -19,6 +19,7 @@ const Map<String, Map<String, String>> stringsSanctuary = {
     'sanctuary.eintrag': 'Sanctuary',
     'sanctuary.eintragSub':
         'Der stille Raum für Reflexion. Alles bleibt auf deinem Gerät.',
+    'sanctuary.gespraechStarten': 'Gespräch starten',
     'sanctuary.groesse': 'Größe',
     'sanctuary.herkunft': 'Herkunft',
     'sanctuary.importFehler.datei_fehlt': 'Die Datei wurde nicht gefunden.',
@@ -26,6 +27,8 @@ const Map<String, Map<String, String>> stringsSanctuary = {
         'Das ist keine GGUF-Datei (die Signatur "GGUF" fehlt am Anfang).',
     'sanctuary.importFehler.kopieren_fehlt':
         'Die Datei konnte nicht kopiert werden. Ist der Speicher voll?',
+    'sanctuary.importFehler.unerwartet':
+        'Der Import ist fehlgeschlagen: {grund}',
     'sanctuary.importFehler.zu_gross':
         'Die Datei ist zu groß für das Modell (höchstens 20 GB).',
     'sanctuary.importFehler.zu_klein':
@@ -74,6 +77,7 @@ const Map<String, Map<String, String>> stringsSanctuary = {
     'sanctuary.lizenz.qwen35': 'Apache-2.0 (vor dem Download prüfen)',
     'sanctuary.lizenz.spark25': 'Lizenz des Repositorys prüfen',
     'sanctuary.lizenz.spark25gross': 'Lizenz des Repositorys prüfen',
+    'sanctuary.meldungSchliessen': 'Verstanden',
     'sanctuary.modellAuswahlTitel': 'Modell für die Reflexion',
     'sanctuary.modellEmpfehlung': 'Passt zu {modell}',
     'sanctuary.modellEntladen': 'Modell entladen',
@@ -114,17 +118,27 @@ const Map<String, Map<String, String>> stringsSanctuary = {
     'sanctuary.reflexionHinweis':
         'Dein Text bleibt auf diesem Gerät. Niemand liest mit.',
     'sanctuary.reflexionTitel': 'Was beschäftigt dich?',
+    'sanctuary.rolleAktiv': 'Rolle: {rolle}',
     'sanctuary.rolleHinweis': 'Die Rolle bestimmt, wie die KI antwortet.',
     'sanctuary.rolleNachdenken': 'Nachdenken',
+    'sanctuary.rolleNachdenkenErklaerung':
+        'Wenn du ein Thema gründlich durchdenken und ordnen möchtest.',
     'sanctuary.rolleTitel': 'Wobei soll ich helfen?',
     'sanctuary.rolleUnterhalten': 'Unterhalten',
+    'sanctuary.rolleUnterhaltenErklaerung':
+        'Wenn du einfach plaudern und ablenken möchtest - leicht und '
+        'freundlich.',
     'sanctuary.rolleUnterstuetzung': 'Unterstützung',
+    'sanctuary.rolleUnterstuetzungErklaerung':
+        'Wenn dir etwas auf dem Herzen liegt und du jemanden brauchst, '
+        'der zuhört und mitdenkt.',
     'sanctuary.stufe1': 'Kompakt (für die meisten Geräte)',
     'sanctuary.stufe2': 'Gründlicher (braucht mehr RAM und Speicher)',
     'sanctuary.starten': 'Reflexion starten',
     'sanctuary.telefonseelsorge': 'Telefonseelsorge',
     'sanctuary.telefonseelsorgeOesterreich': 'Telefonseelsorge Österreich',
     'sanctuary.verwerfen': 'Antwort verwerfen',
+    'sanctuary.vorbereitungTitel': 'Gespräch vorbereiten',
     'sanctuary.title': 'Sanctuary',
   },
   'en': {
@@ -136,6 +150,7 @@ const Map<String, Map<String, String>> stringsSanctuary = {
     'sanctuary.eintrag': 'Sanctuary',
     'sanctuary.eintragSub':
         'The quiet room for reflection. Everything stays on your device.',
+    'sanctuary.gespraechStarten': 'Start the conversation',
     'sanctuary.groesse': 'Size',
     'sanctuary.herkunft': 'Source',
     'sanctuary.importFehler.datei_fehlt': 'The file was not found.',
@@ -143,6 +158,7 @@ const Map<String, Map<String, String>> stringsSanctuary = {
         'This is not a GGUF file (the "GGUF" signature is missing).',
     'sanctuary.importFehler.kopieren_fehlt':
         'The file could not be copied. Is the storage full?',
+    'sanctuary.importFehler.unerwartet': 'The import failed: {grund}',
     'sanctuary.importFehler.zu_gross':
         'The file is too large for the model (at most 20 GB).',
     'sanctuary.importFehler.zu_klein':
@@ -189,6 +205,7 @@ const Map<String, Map<String, String>> stringsSanctuary = {
     'sanctuary.lizenz.qwen35': 'Apache-2.0 (check before downloading)',
     'sanctuary.lizenz.spark25': 'Check the license of the repository',
     'sanctuary.lizenz.spark25gross': 'Check the license of the repository',
+    'sanctuary.meldungSchliessen': 'Understood',
     'sanctuary.modellAuswahlTitel': 'Model for the reflection',
     'sanctuary.modellEmpfehlung': 'Matches {modell}',
     'sanctuary.modellEntladen': 'Unload the model',
@@ -228,17 +245,27 @@ const Map<String, Map<String, String>> stringsSanctuary = {
     'sanctuary.reflexionHinweis':
         'Your text stays on this device. Nobody reads along.',
     'sanctuary.reflexionTitel': 'What is on your mind?',
+    'sanctuary.rolleAktiv': 'Role: {rolle}',
     'sanctuary.rolleHinweis': 'The role shapes how the AI answers.',
     'sanctuary.rolleNachdenken': 'Reflect',
+    'sanctuary.rolleNachdenkenErklaerung':
+        'When you want to think a topic through and put it in order.',
     'sanctuary.rolleTitel': 'What should I help with?',
     'sanctuary.rolleUnterhalten': 'Chat',
+    'sanctuary.rolleUnterhaltenErklaerung':
+        'When you just want to chat and take your mind off things - '
+        'light and friendly.',
     'sanctuary.rolleUnterstuetzung': 'Support',
+    'sanctuary.rolleUnterstuetzungErklaerung':
+        'When something is on your mind and you need someone who '
+        'listens and thinks along.',
     'sanctuary.stufe1': 'Compact (for most devices)',
     'sanctuary.stufe2': 'More thorough (needs more RAM and storage)',
     'sanctuary.starten': 'Start the reflection',
     'sanctuary.telefonseelsorge': 'Telefonseelsorge',
     'sanctuary.telefonseelsorgeOesterreich': 'Telefonseelsorge Austria',
     'sanctuary.verwerfen': 'Discard the answer',
+    'sanctuary.vorbereitungTitel': 'Prepare the conversation',
     'sanctuary.title': 'Sanctuary',
   },
 };

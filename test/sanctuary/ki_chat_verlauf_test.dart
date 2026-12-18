@@ -12,8 +12,11 @@
 //     dass die KI schreibt,
 //   * die Antwort-Karte zeigt die jüngste Antwort mit "Antwort
 //     verwerfen",
-//   * zwischen den Rollen lässt sich wählen (als Chips) und die Wahl
-//     bleibt während der Sitzung gewählt,
+//   * zwischen den Rollen lässt sich auf der VORBEREITUNG wählen (mit
+//     Erläuterungen, NUTZERWUNSCH 18.12.2026: "Der eigentliche Chat
+//     mit der KI soll nicht auf dem selben Screen sein wie die
+//     Einstellungen mit der Rolle.") und die Wahl bleibt während der
+//     Sitzung gewählt,
 //   * der gewählte System-Prompt geht mit - JEDE Rolle enthält die
 //     gemeinsame Sicherheitszeile ("Sage niemals etwas Negatives ..."),
 //   * das Modell bekommt das ganze Gespräch als Nachrichten mit ihren
@@ -35,11 +38,13 @@ import 'package:thestia/l10n/app_strings.dart';
 import 'package:thestia/providers/sanctuary/sanctuary_inferenz_provider.dart';
 import 'package:thestia/providers/sanctuary/sanctuary_provider.dart';
 import 'package:thestia/screens/sanctuary/ki_chat_screen.dart';
+import 'package:thestia/screens/sanctuary/ki_vorbereitung_screen.dart';
 import 'package:thestia/services/sanctuary/sanctuary_engine.dart';
 import 'package:thestia/services/sanctuary/sanctuary_modell_service.dart';
 import 'package:thestia/services/sanctuary/sanctuary_prompt.dart';
 import 'package:thestia/services/storage/local_storage.dart';
 import 'package:thestia/widgets/sanctuary/sanctuary_chat_blase.dart';
+import 'package:thestia/widgets/sanctuary/sanctuary_rollen.dart';
 
 /// Der schnelle Zwischenspeicher für die Einstellungen (der Screen
 /// fragt den KI-Regler ab).
@@ -222,6 +227,33 @@ void main() {
     await tester.pump();
   }
 
+  /// Baut die Vorbereitung auf (die Rollen-Auswahl, NUTZERWUNSCH
+  /// 18.12.2026: "Der eigentliche Chat mit der KI soll nicht auf dem
+  /// selben Screen sein wie die Einstellungen mit der Rolle.").
+  Future<ProviderContainer> baueVorbereitung(
+    WidgetTester tester, {
+    _FakeEngine? engine,
+  }) async {
+    await tester.binding.setSurfaceSize(const Size(400, 2200));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final container = ProviderContainer(
+      overrides: <Override>[
+        localStorageProvider.overrideWithValue(_Speicher()),
+        sanctuaryModellServiceProvider.overrideWithValue(dienst),
+        sanctuaryEngineProvider.overrideWithValue(engine ?? _FakeEngine()),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(home: KiVorbereitungScreen()),
+      ),
+    );
+    await tester.pump();
+    return container;
+  }
+
   /// Schreibt den Text und startet die Reflexion.
   ///
   /// DER WEG: In Schritten pumpen (wie in ki_chat_screen_test) - die
@@ -371,22 +403,28 @@ void main() {
   });
 
   group('Die Rollen-Auswahl', () {
-    testWidgets('die Rollen stehen als Chips bereit', (tester) async {
-      await baueScreen(tester);
+    testWidgets('die Rollen stehen mit ihren Erläuterungen bereit', (
+      tester,
+    ) async {
+      // NUTZERWUNSCH (18.12.2026): "Es soll kurz erläutert werden
+      // wofür die Rollen sind." Die Auswahl lebt auf der Vorbereitung
+      // (nicht mehr im Gespräch).
+      await baueVorbereitung(tester);
 
       expect(find.text('Wobei soll ich helfen?'), findsOneWidget);
       expect(find.text('Unterhalten'), findsOneWidget);
       expect(find.text('Unterstützung'), findsOneWidget);
       expect(find.text('Nachdenken'), findsOneWidget);
+      // Und JEDE sagt, wann man sie nimmt.
+      expect(find.textContaining('plaudern und ablenken'), findsOneWidget);
+      expect(find.textContaining('auf dem Herzen liegt'), findsOneWidget);
+      expect(find.textContaining('gründlich durchdenken'), findsOneWidget);
     });
 
     testWidgets('eine andere Rolle lässt sich wählen und bleibt gewählt', (
       tester,
     ) async {
-      await baueScreen(tester);
-      final container = ProviderScope.containerOf(
-        tester.element(find.byType(KiChatScreen)),
-      );
+      final container = await baueVorbereitung(tester);
 
       // VORHER: die ruhige Standardrolle.
       expect(
@@ -404,13 +442,13 @@ void main() {
             'Die Wahl liegt im Provider-Zustand - sie bleibt während '
             'der Sitzung gewählt.',
       );
-      final chip = tester.widget<ChoiceChip>(
+      final karte = tester.widget<SanctuaryRolleKarte>(
         find.ancestor(
           of: find.text('Nachdenken'),
-          matching: find.byType(ChoiceChip),
+          matching: find.byType(SanctuaryRolleKarte),
         ),
       );
-      expect(chip.selected, isTrue);
+      expect(karte.gewaehlt, isTrue);
     });
 
     testWidgets('die gewählte Rolle geht als System-Prompt mit', (
@@ -423,7 +461,15 @@ void main() {
       );
       await baueScreen(tester, engine: engine);
 
-      await tester.tap(find.text('Unterhalten'));
+      // Die Auswahl selbst lebt auf der Vorbereitung (siehe oben) -
+      // hier zählt der Weg in den Prompt: die gewählte Rolle wird als
+      // System-Prompt mitgeschickt.
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(KiChatScreen)),
+      );
+      container
+          .read(sanctuaryInferenzProvider.notifier)
+          .rolleWaehlen(SanctuaryGespraechsrolle.unterhalten);
       await tester.pump();
       await reflexion(tester, 'Erzähl mal was Nettes.');
 

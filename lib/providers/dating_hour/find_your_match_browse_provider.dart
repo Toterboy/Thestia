@@ -87,6 +87,11 @@ class FindYourMatchBrowseNotifier
         ageMin: state.alterMin,
         ageMax: state.alterMax,
       );
+      // MOUNTED-PRÜFUNG: der Browser kann weg sein, während der
+      // Server antwortet (im Rauchtest live gesehen: "Tried to use
+      // FindYourMatchBrowseNotifier after dispose"). Dann darf hier
+      // nicht mehr in den Zustand geschrieben werden.
+      if (!mounted) return;
       state = state.copyWith(kategorien: kategorien, laedt: false);
       // Die erste Kategorie mit Treffern gleich auswählen - das
       // spart einen Klick und zeigt sofort, dass es funktioniert.
@@ -100,6 +105,7 @@ class FindYourMatchBrowseNotifier
       }
     } catch (e) {
       debugPrint('[FindYourMatchBrowse] Kategorien laden fehlgeschlagen: $e');
+      if (!mounted) return;
       state = state.copyWith(laedt: false);
     }
   }
@@ -128,9 +134,12 @@ class FindYourMatchBrowseNotifier
         ageMin: state.alterMin,
         ageMax: state.alterMax,
       );
+      // MOUNTED-PRÜFUNG: siehe loadKategorien.
+      if (!mounted) return;
       state = state.copyWith(kandidaten: kandidaten, laedt: false);
     } catch (e) {
       debugPrint('[FindYourMatchBrowse] Kandidaten laden fehlgeschlagen: $e');
+      if (!mounted) return;
       state = state.copyWith(laedt: false);
     }
   }
@@ -147,9 +156,13 @@ class FindYourMatchBrowseNotifier
   ) async {
     try {
       final res = await _service.likeUser(profil.id);
-      state = state.copyWith(
-        kandidaten: state.kandidaten.where((k) => k.id != profil.id).toList(),
-      );
+      // MOUNTED-PRÜFUNG: siehe loadKategorien (der Like ging raus -
+      // nur die Anzeige darf dann nicht mehr beschrieben werden).
+      if (mounted) {
+        state = state.copyWith(
+          kandidaten: state.kandidaten.where((k) => k.id != profil.id).toList(),
+        );
+      }
       return (
         ok: true,
         isMatch: res?['is_match'] == true,
