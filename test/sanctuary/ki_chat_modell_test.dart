@@ -118,7 +118,7 @@ class _FakeEngine implements SanctuaryEngine {
   @override
   Stream<String> erzeuge(
     String systemPrompt,
-    String nutzertext, {
+    List<SanctuaryChatNachricht> verlauf, {
     int maxTokens = 384,
     double temperatur = 0.7,
   }) async* {
@@ -461,6 +461,12 @@ void main() {
       final engine = _FakeEngine();
       final container = ProviderContainer(overrides: erzeugen(engine));
       addTearDown(container.dispose);
+
+      // OHNE SCROLLEN: wie im Kopf der Datei beschrieben ist die Fläche
+      // hoch gewählt - die Bedienung sitzt jetzt im scrollenden Gespräch
+      // über der Eingabe (NUTZERWUNSCH 18.12.2026: Chat-Aufbau).
+      await tester.binding.setSurfaceSize(const Size(400, 2200));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
 
       Future<void> zeige(Widget inhalt) async {
         await tester.pumpWidget(

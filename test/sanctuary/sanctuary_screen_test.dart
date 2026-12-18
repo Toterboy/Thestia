@@ -101,7 +101,7 @@ class _FakeEngine implements SanctuaryEngine {
   @override
   Stream<String> erzeuge(
     String systemPrompt,
-    String nutzertext, {
+    List<SanctuaryChatNachricht> verlauf, {
     int maxTokens = 384,
     double temperatur = 0.7,
   }) async* {}

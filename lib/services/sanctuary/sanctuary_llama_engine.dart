@@ -207,17 +207,24 @@ class SanctuaryLlamaEngine implements SanctuaryEngine {
   @override
   Stream<String> erzeuge(
     String systemPrompt,
-    String nutzertext, {
+    List<SanctuaryChatNachricht> verlauf, {
     int maxTokens = 384,
     double temperatur = 0.7,
   }) {
     if (!_laeuft) {
       throw SanctuaryEngineFehler.ladenFehlgeschlagen;
     }
+    // DER SYSTEM-PROMPT GEHT ALS ERSTE NACHRICHT (NUTZERWUNSCH
+    // 18.12.2026): mit Rolle 'system' - das ist der Kanal, über den die
+    // gewählte Gesprächsrolle das Verhalten des Modells festlegt. Der
+    // Verlauf folgt mit seinen Rollen ('user'/'assistant'), damit das
+    // Modell wie ein echter Gesprächspartner weiß, was schon gesagt
+    // wurde.
     return _controller.generateChat(
       messages: <ChatMessage>[
         ChatMessage(role: 'system', content: systemPrompt),
-        ChatMessage(role: 'user', content: nutzertext),
+        for (final nachricht in verlauf)
+          ChatMessage(role: nachricht.rolle.wire, content: nachricht.text),
       ],
       maxTokens: maxTokens,
       temperature: temperatur,

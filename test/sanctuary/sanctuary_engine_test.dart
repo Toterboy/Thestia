@@ -190,7 +190,9 @@ void main() {
       );
 
       expect(
-        () => engine.erzeuge('System', 'Text'),
+        () => engine.erzeuge('System', const <SanctuaryChatNachricht>[
+          SanctuaryChatNachricht.nutzer('Text'),
+        ]),
         throwsA(isA<SanctuaryEngineFehler>()),
       );
     });

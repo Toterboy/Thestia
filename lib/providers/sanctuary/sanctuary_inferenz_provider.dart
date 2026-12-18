@@ -2,9 +2,13 @@
 // zum Modell.
 //
 // DER WEG: Der Provider hält den Zustand der Reflexion (sie ruht, das
-// Modell lädt, die Antwort kommt, ein Fehler). Die Engine kommt von
-// außen (im Test eine nachgebaute) - so muss dieser Weg ohne llama.cpp
-// prüfbar sein.
+// Modell lädt, die Antwort kommt, ein Fehler) - dazu das Gespräch als
+// Verlauf und die gewählte Gesprächsrolle (NUTZERWUNSCH 18.12.2026:
+// "Der Chat soll mehr wie der Chat mit anderen echten Personen
+// aufgebaut sein." und "dann kann man auswählen zwischen z. B.
+// Unterhalten, Unterstützung und co."). Die Engine kommt von außen (im
+// Test eine nachgebaute) - so muss dieser Weg ohne llama.cpp prüfbar
+// sein.
 //
 // DIE SCHUTZSCHICHT: Die Krisen-Erkennung läuft ZWEIMAL - einmal auf
 // dem Text des Menschen (das Feld) und einmal auf der Antwort des
@@ -55,6 +59,8 @@ class SanctuaryInferenz {
     this.fehler,
     this.modellGeladen = false,
     this.modellPfad,
+    this.verlauf = const <SanctuaryChatNachricht>[],
+    this.rolle = sanctuaryStandardRolle,
   });
 
   /// Wie weit es ist.
@@ -82,6 +88,24 @@ class SanctuaryInferenz {
   /// liegt - nach einem Wechsel der Auswahl sagt sie sonst "geladen",
   /// ohne dass klar ist, von welchem Modell die Rede ist.
   final String? modellPfad;
+
+  /// Das Gespräch bis hierher (die Blasen des Verlaufs).
+  ///
+  /// NUTZERWUNSCH (18.12.2026): "Der Chat soll mehr wie der Chat mit
+  /// anderen echten Personen aufgebaut sein." Der Verlauf ist das
+  /// Gedächtnis des Gesprächs - die vorige Antwort wandert beim
+  /// nächsten Senden hinein (siehe
+  /// [SanctuaryInferenzNotifier.starte]), damit die ANTWORT-Karte
+  /// immer die jüngste Antwort zeigt und der Rest als Blasen steht.
+  final List<SanctuaryChatNachricht> verlauf;
+
+  /// Die gewählte Gesprächsrolle (der System-Prompt).
+  ///
+  /// NUTZERWUNSCH (18.12.2026): "dann kann man auswählen zwischen z. B.
+  /// Unterhalten, Unterstützung und co." Die Wahl bleibt während der
+  /// Sitzung erhalten - sie liegt hier im Provider-Zustand und nicht im
+  /// Bildschirm.
+  final SanctuaryGespraechsrolle rolle;
 
   /// Läuft gerade etwas?
   bool get laeuft =>
@@ -112,10 +136,14 @@ class SanctuaryInferenzNotifier extends StateNotifier<SanctuaryInferenz> {
   /// DER WEG: Eine eigene Buchführung über "ist geladen" wäre irgend-
   /// wann schiefgegangen (zwei Wege, eine Wahrheit). Die Engine weiß,
   /// was in ihrem Speicher liegt - die Anzeige zeigt, was sie sagt.
+  /// Gespräch und Rolle wandern unverändert durch (wer sie ändert,
+  /// sagt es ausdrücklich).
   SanctuaryInferenz _mitStatus(
     InferenzPhase phase, {
     String antwort = '',
     String? fehler,
+    List<SanctuaryChatNachricht>? verlauf,
+    SanctuaryGespraechsrolle? rolle,
   }) {
     return SanctuaryInferenz(
       phase: phase,
@@ -123,6 +151,8 @@ class SanctuaryInferenzNotifier extends StateNotifier<SanctuaryInferenz> {
       fehler: fehler,
       modellGeladen: _engine.istGeladen,
       modellPfad: _engine.geladenerPfad,
+      verlauf: verlauf ?? state.verlauf,
+      rolle: rolle ?? state.rolle,
     );
   }
 
@@ -143,6 +173,13 @@ class SanctuaryInferenzNotifier extends StateNotifier<SanctuaryInferenz> {
   /// Engine, dass es geladen ist, und die zweite Frage läuft sofort.
   /// [modellGroesse] ist die Größe der Datei (die Engine prüft damit
   /// den freien Arbeitsspeicher).
+  ///
+  /// DER VERLAUF (NUTZERWUNSCH 18.12.2026): "Der Chat soll mehr wie der
+  /// Chat mit anderen echten Personen aufgebaut sein." Beim Senden
+  /// wandert die vorige Antwort als Blase in den Verlauf, die neue
+  /// Nachricht des Menschen gleich hinterher - so sieht die ANTWORT-
+  /// Karte immer die jüngste Antwort, und das Modell bekommt das ganze
+  /// Gespräch mit (als Nachrichten mit ihren Rollen).
   Future<void> starte(
     String nutzertext, {
     required String modellPfad,
@@ -151,7 +188,15 @@ class SanctuaryInferenzNotifier extends StateNotifier<SanctuaryInferenz> {
     if (state.laeuft) return;
     if (nutzertext.trim().isEmpty) return;
     final id = ++_laufId;
-    state = _mitStatus(InferenzPhase.laedt);
+    final verlauf = <SanctuaryChatNachricht>[
+      ...state.verlauf,
+      // Die abgebrochene oder gelesene Antwort bleibt im Gespräch -
+      // wie in einem echten Chat, wo nichts einfach verschwindet.
+      if (state.antwort.trim().isNotEmpty)
+        SanctuaryChatNachricht.ki(state.antwort),
+      SanctuaryChatNachricht.nutzer(nutzertext),
+    ];
+    state = _mitStatus(InferenzPhase.laedt, verlauf: verlauf);
     try {
       await _engine.laden(
         modellPfad,
@@ -163,8 +208,8 @@ class SanctuaryInferenzNotifier extends StateNotifier<SanctuaryInferenz> {
       state = _mitStatus(InferenzPhase.laeuft);
       final antwort = StringBuffer();
       await for (final stueck in _engine.erzeuge(
-        sanctuarySystemPrompt,
-        nutzertext,
+        sanctuarySystemPromptFuer(state.rolle),
+        verlauf,
       )) {
         if (_gestoppt(id)) return;
         antwort.write(stueck);
@@ -279,10 +324,30 @@ class SanctuaryInferenzNotifier extends StateNotifier<SanctuaryInferenz> {
   }
 
   /// Setzt den Zustand zurück (die Antwort wird verworfen).
+  ///
+  /// DER WEG: Wie das Verwerfen in der Oberfläche heißt es "Antwort
+  /// verwerfen" - verworfen wird die ANTWORT, das Gespräch bleibt als
+  /// Verlauf erhalten. Das Modell wird dabei freigegeben (der alte Weg
+  /// zurück zum leeren Feld).
   Future<void> zuruecksetzen() async {
     _laufId++;
     await _engine.aufraeumen();
     state = _mitStatus(InferenzPhase.ruht);
+  }
+
+  /// Wählt die Gesprächsrolle (der System-Prompt des nächsten Laufs).
+  ///
+  /// NUTZERWUNSCH (18.12.2026): "...und dann kann man auswählen
+  /// zwischen z. B. Unterhalten, Unterstützung und co." Die Wahl liegt
+  /// im Provider-Zustand - sie bleibt während der Sitzung erhalten und
+  /// wandert mit dem Bildschirm.
+  void rolleWaehlen(SanctuaryGespraechsrolle rolle) {
+    state = _mitStatus(
+      state.phase,
+      antwort: state.antwort,
+      fehler: state.fehler,
+      rolle: rolle,
+    );
   }
 
   /// Gibt das Modell frei, OHNE den Zustand anzufassen (Audit 4, H1).

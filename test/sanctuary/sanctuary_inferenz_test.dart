@@ -49,8 +49,9 @@ class _FakeEngine implements SanctuaryEngine {
   /// Der System-Prompt, den die Engine bekommen hat.
   String? systemPrompt;
 
-  /// Der Text des Nutzers, den die Engine bekommen hat.
-  String? nutzertext;
+  /// Das Gespräch, das die Engine bekommen hat (NUTZERWUNSCH
+  /// 18.12.2026: wie ein echtes Gespräch - mit Verlauf).
+  List<SanctuaryChatNachricht>? verlauf;
 
   /// Die Größe, die die Engine bekommen hat.
   int? groesse;
@@ -83,12 +84,12 @@ class _FakeEngine implements SanctuaryEngine {
   @override
   Stream<String> erzeuge(
     String systemPrompt,
-    String nutzertext, {
+    List<SanctuaryChatNachricht> verlauf, {
     int maxTokens = 384,
     double temperatur = 0.7,
   }) async* {
     this.systemPrompt = systemPrompt;
-    this.nutzertext = nutzertext;
+    this.verlauf = verlauf;
     for (final stueck in stuecke) {
       yield stueck;
     }
@@ -160,7 +161,13 @@ void main() {
       await notifier.starte('Mein Text', modellPfad: '/m.gguf');
 
       expect(engine.systemPrompt, sanctuarySystemPrompt);
-      expect(engine.nutzertext, 'Mein Text');
+      expect(engine.verlauf, isNotNull);
+      expect(engine.verlauf!.last.text, 'Mein Text');
+      expect(
+        engine.verlauf!.last.istNutzer,
+        isTrue,
+        reason: 'Die letzte Nachricht ist die des Menschen.',
+      );
     });
 
     test('gibt der Engine die Größe des Modells', () async {
@@ -250,7 +257,7 @@ void main() {
 
       expect(notifier.state.phase, InferenzPhase.fertig);
       expect(
-        engine.nutzertext,
+        engine.verlauf?.last.text,
         'Neu',
         reason:
             'Nur der ZWEITE Lauf darf die Erzeugung erreichen - der '
@@ -344,7 +351,7 @@ void main() {
       expect(engine.geladen, isTrue);
       expect(engine.groesse, 2048);
       expect(
-        engine.nutzertext,
+        engine.verlauf,
         isNull,
         reason: 'Das Laden ist KEINE Reflexion - das Modell sagt nichts.',
       );

@@ -9,10 +9,55 @@
 //     ändert nur diese Datei und nicht die Oberfläche.
 //
 // DIE SICHERHEITSSCHICHT: Die Engine kennt nur den System-Prompt und
-// den Text des Nutzers. Die Krisen-Erkennung liegt DARUNTER (sie läuft
-// im eigenen Provider, unabhängig von der Engine) - so kann weder ein
-// selbst geladenes Modell noch ein Fehler in der Engine sie aushebeln.
+// die Nachrichten des Gesprächs. Die Krisen-Erkennung liegt DARUNTER
+// (sie läuft im eigenen Provider, unabhängig von der Engine) - so kann
+// weder ein selbst geladenes Modell noch ein Fehler in der Engine sie
+// aushebeln.
 library;
+
+/// Die Rolle einer Chat-Nachricht (so geht sie an das Modell).
+///
+/// NUTZERWUNSCH (18.12.2026): "Der Chat soll mehr wie der Chat mit
+/// anderen echten Personen aufgebaut sein." Dazu gehört, dass das
+/// Modell die vorigen Nachrichten DESSEN Gesprächs mitbekommt - jede
+/// Nachricht trägt ihre Rolle (die Namen versteht die Chat-Vorlage des
+/// Modells).
+enum SanctuaryChatRolle {
+  /// Die Anweisung an das Modell (der System-Prompt).
+  system('system'),
+
+  /// Der Mensch.
+  nutzer('user'),
+
+  /// Das Modell.
+  ki('assistant');
+
+  const SanctuaryChatRolle(this.wire);
+
+  /// Der Name, den die Chat-Vorlage des Modells versteht.
+  final String wire;
+}
+
+/// Eine Nachricht des Gesprächs (Rolle und Text).
+class SanctuaryChatNachricht {
+  const SanctuaryChatNachricht({required this.rolle, required this.text});
+
+  /// Eine Nachricht des Menschen.
+  const SanctuaryChatNachricht.nutzer(this.text)
+    : rolle = SanctuaryChatRolle.nutzer;
+
+  /// Eine Nachricht des Modells.
+  const SanctuaryChatNachricht.ki(this.text) : rolle = SanctuaryChatRolle.ki;
+
+  /// Wer geschrieben hat.
+  final SanctuaryChatRolle rolle;
+
+  /// Der Text.
+  final String text;
+
+  /// Ist das eine Nachricht des Menschen (nicht des Modells)?
+  bool get istNutzer => rolle == SanctuaryChatRolle.nutzer;
+}
 
 /// Die Engine des Sanctuary.
 ///
@@ -61,11 +106,18 @@ abstract class SanctuaryEngine {
 
   /// Erzeugt die Antwort (Token für Token).
   ///
-  /// [systemPrompt] und [nutzertext] werden als Chat geformt - die
-  /// Engine sucht das Chat-Format des Modells selbst (am Dateinamen).
+  /// [systemPrompt] geht als ERSTE Nachricht mit Rolle 'system' an das
+  /// Modell, [verlauf] ist das Gespräch bis hierher (chronologisch, mit
+  /// der letzten Nachricht des Menschen am Ende).
+  ///
+  /// NUTZERWUNSCH (18.12.2026): "Der Chat soll mehr wie der Chat mit
+  /// anderen echten Personen aufgebaut sein." Ein echtes Gespräch
+  /// erinnert sich - deshalb bekommt das Modell den Verlauf und nicht
+  /// nur die letzte Nachricht. Die Chat-Format-Vorlage sucht die Engine
+  /// selbst (am Dateinamen des Modells).
   Stream<String> erzeuge(
     String systemPrompt,
-    String nutzertext, {
+    List<SanctuaryChatNachricht> verlauf, {
     int maxTokens = 384,
     double temperatur = 0.7,
   });

@@ -79,6 +79,25 @@ class _FakeController implements LlamaController {
 SanctuaryLlamaEngine _engineMit(_FakeController controller) =>
     SanctuaryLlamaEngine(controller: controller, verfuegbar: true);
 
+/// Der Controller, der das GESPRÄCH festhält (NUTZERWUNSCH 18.12.2026).
+///
+/// DER WEG: Wie der Nachbau darüber fängt er generateChat über
+/// noSuchMethod ab - hier aber so, dass die Nachrichten mit ihren
+/// Rollen sichtbar werden.
+class _GespraechController extends _FakeController {
+  /// Die Nachrichten des letzten generateChat-Aufrufs.
+  List<ChatMessage>? nachrichten;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) {
+    if (invocation.memberName == #generateChat) {
+      nachrichten = invocation.namedArguments[#messages] as List<ChatMessage>?;
+      return const Stream<String>.empty();
+    }
+    return super.noSuchMethod(invocation);
+  }
+}
+
 void main() {
   group('Das Wechseln zwischen Modellen', () {
     test('ein anderes Modell wird wirklich geladen', () async {
@@ -191,5 +210,37 @@ void main() {
         throwsA(SanctuaryEngineFehler.keineBibliothek),
       );
     });
+  });
+
+  group('Das Gespräch mit dem Modell', () {
+    test(
+      'der System-Prompt geht als erste Nachricht mit Rolle system',
+      () async {
+        // NUTZERWUNSCH (18.12.2026): "Vielleicht könnte man mehrere kurze
+        // Systemprompts machen ..." Der gewählte Prompt geht als ERSTE
+        // Nachricht mit Rolle 'system' an generateChat - das ist der
+        // Kanal, über den die Gesprächsrolle das Verhalten festlegt.
+        final controller = _GespraechController();
+        final engine = _engineMit(controller);
+        await engine.laden('/a.gguf', threads: 4, kontext: 2048);
+
+        await engine.erzeuge(
+          'Sicher und freundlich.',
+          const <SanctuaryChatNachricht>[
+            SanctuaryChatNachricht.nutzer('Hallo'),
+            SanctuaryChatNachricht.ki('Hallo!'),
+            SanctuaryChatNachricht.nutzer('Weiter?'),
+          ],
+        ).drain<void>();
+
+        expect(controller.nachrichten, hasLength(4));
+        expect(controller.nachrichten![0].role, 'system');
+        expect(controller.nachrichten![0].content, 'Sicher und freundlich.');
+        expect(controller.nachrichten![1].role, 'user');
+        expect(controller.nachrichten![2].role, 'assistant');
+        expect(controller.nachrichten![3].role, 'user');
+        expect(controller.nachrichten![3].content, 'Weiter?');
+      },
+    );
   });
 }

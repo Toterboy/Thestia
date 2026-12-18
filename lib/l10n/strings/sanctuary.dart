@@ -47,6 +47,8 @@ const Map<String, Map<String, String>> stringsSanctuary = {
         'davon an.',
     'sanctuary.kiChatOeffnen': 'Reflexions-Chat öffnen',
     'sanctuary.kiChatTitel': 'Reflexions-Chat',
+    'sanctuary.kiLaedt': 'Das Modell wird geladen ...',
+    'sanctuary.kiSchreibt': 'Die KI schreibt ...',
     'sanctuary.kriseHoch':
         'Es klingt, als ginge es dir gerade sehr schlecht. Bitte rede mit '
         'jemandem - die Nummern unten sind sofort erreichbar.',
@@ -112,6 +114,11 @@ const Map<String, Map<String, String>> stringsSanctuary = {
     'sanctuary.reflexionHinweis':
         'Dein Text bleibt auf diesem Gerät. Niemand liest mit.',
     'sanctuary.reflexionTitel': 'Was beschäftigt dich?',
+    'sanctuary.rolleHinweis': 'Die Rolle bestimmt, wie die KI antwortet.',
+    'sanctuary.rolleNachdenken': 'Nachdenken',
+    'sanctuary.rolleTitel': 'Wobei soll ich helfen?',
+    'sanctuary.rolleUnterhalten': 'Unterhalten',
+    'sanctuary.rolleUnterstuetzung': 'Unterstützung',
     'sanctuary.stufe1': 'Kompakt (für die meisten Geräte)',
     'sanctuary.stufe2': 'Gründlicher (braucht mehr RAM und Speicher)',
     'sanctuary.starten': 'Reflexion starten',
@@ -155,6 +162,8 @@ const Map<String, Map<String, String>> stringsSanctuary = {
         'regardless.',
     'sanctuary.kiChatOeffnen': 'Open the reflection chat',
     'sanctuary.kiChatTitel': 'Reflection chat',
+    'sanctuary.kiLaedt': 'The model is loading ...',
+    'sanctuary.kiSchreibt': 'The AI is writing ...',
     'sanctuary.kriseHoch':
         'It sounds like things are very hard for you right now. Please talk '
         'to someone - the numbers below are reachable right away.',
@@ -219,6 +228,11 @@ const Map<String, Map<String, String>> stringsSanctuary = {
     'sanctuary.reflexionHinweis':
         'Your text stays on this device. Nobody reads along.',
     'sanctuary.reflexionTitel': 'What is on your mind?',
+    'sanctuary.rolleHinweis': 'The role shapes how the AI answers.',
+    'sanctuary.rolleNachdenken': 'Reflect',
+    'sanctuary.rolleTitel': 'What should I help with?',
+    'sanctuary.rolleUnterhalten': 'Chat',
+    'sanctuary.rolleUnterstuetzung': 'Support',
     'sanctuary.stufe1': 'Compact (for most devices)',
     'sanctuary.stufe2': 'More thorough (needs more RAM and storage)',
     'sanctuary.starten': 'Start the reflection',
