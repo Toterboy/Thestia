@@ -282,6 +282,13 @@ dev_dependencies:
 dependency_overrides:
   flutter_webrtc:
     path: third_party/flutter_webrtc
+  # Hintergrund-Fork (18.12.2026): upstream kopiert die gewählte Datei
+  # im Picker-Callback auf dem HAUPT-Thread - bei GB-großen Dateien
+  # (KI-Modelle) friert die App ein und Android killt sie (ANR). Der
+  # Fork verlagert die Kopie in einen Hintergrund-Thread. Siehe
+  # third_party/file_selector_android/README.md.
+  file_selector_android:
+    path: third_party/file_selector_android
   # KGP-freier Fork: passkeys_android zieht upstream bedingungslos
   # kotlin-android an (trotz reinem Java-Quellcode) und loest damit die
   # Flutter-KGP-Warnung aus. Siehe third_party/passkeys_android.
