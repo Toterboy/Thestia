@@ -6,7 +6,6 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -23,11 +22,9 @@ import 'package:thestia/routing/app_router.dart';
 import 'package:thestia/screens/privacy/delete_account_action.dart'
     show promptTotpCode;
 import 'package:thestia/services/auth/auth_exception.dart';
-import 'package:thestia/services/chat/encryption_service.dart';
 import 'package:thestia/services/storage/local_storage.dart';
 import 'package:thestia/services/auth/mfa_service.dart';
 import 'package:thestia/services/auth/passkey_auth.dart';
-import 'package:thestia/services/chat/prekey_service.dart';
 import 'package:thestia/widgets/settings/captcha_challenge.dart';
 import 'package:thestia/services/auth/supabase_service.dart';
 import 'package:thestia/services/server/unified_push_service.dart';
@@ -490,50 +487,6 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 16),
-          _SectionTitle(L10n.t(context, 'settings.e2e')),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    L10n.t(context, 'settings.keyBackup'),
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    L10n.t(context, 'settings.keyBackupSub'),
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  ListTile(
-                    leading: const Icon(Icons.download_outlined),
-                    title: Text(L10n.t(context, 'settings.backupCreate')),
-                    subtitle: Text(L10n.t(context, 'settings.backupCreateSub')),
-                    contentPadding: EdgeInsets.zero,
-                    onTap: SupabaseService.isInitialized
-                        ? () => _createIdentityBackup(context, ref)
-                        : null,
-                  ),
-                  ListTile(
-                    leading: const Icon(Icons.restore),
-                    title: Text(L10n.t(context, 'settings.backupRestore')),
-                    subtitle: Text(
-                      L10n.t(context, 'settings.backupRestoreSub'),
-                    ),
-                    contentPadding: EdgeInsets.zero,
-                    onTap: SupabaseService.isInitialized
-                        ? () => _restoreIdentityBackup(context, ref)
-                        : null,
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
           _SectionTitle(L10n.t(context, 'settings.privacyAccount')),
           Card(
             child: Padding(
@@ -608,220 +561,6 @@ class SettingsScreen extends ConsumerWidget {
 
   /// Einmalig: die Version ändert sich während der Sitzung nicht.
   static final Future<PackageInfo> _packageInfo = PackageInfo.fromPlatform();
-}
-
-// ===========================================================================
-// E2E-Identität: verschlüsseltes Key-Backup (Migration Roadmap 0.6)
-// ===========================================================================
-
-/// Erstellt ein passwortverschlüsseltes Backup der Signal-Identität und
-/// zeigt es zum Kopieren an. Der Nutzer bewahrt den Code selbst auf
-/// (Passwortmanager/Papier) - kein Cloud-Zwang.
-Future<void> _createIdentityBackup(BuildContext context, WidgetRef ref) async {
-  final pwCtrl = TextEditingController();
-  final pw2Ctrl = TextEditingController();
-  final formKey = GlobalKey<FormState>();
-
-  final confirmed = await showDialog<bool>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      title: Text(L10n.t(context, 'settings.backupChoosePw')),
-      content: Form(
-        key: formKey,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextFormField(
-              enableIMEPersonalizedLearning: false,
-              controller: pwCtrl,
-              obscureText: true,
-              autofocus: true,
-              decoration: InputDecoration(
-                labelText: L10n.t(ctx, 'settings.backupPw'),
-              ),
-              validator: (v) => v != null && v.length >= 8
-                  ? null
-                  : L10n.t(ctx, 'settings.backupPwShort'),
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              enableIMEPersonalizedLearning: false,
-              controller: pw2Ctrl,
-              obscureText: true,
-              decoration: InputDecoration(
-                labelText: L10n.t(ctx, 'settings.backupPwRepeat'),
-              ),
-              validator: (v) => v == pwCtrl.text
-                  ? null
-                  : L10n.t(ctx, 'settings.backupPwMismatch'),
-            ),
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(ctx).pop(false),
-          child: Text(L10n.t(ctx, 'common.cancel')),
-        ),
-        FilledButton(
-          // BEFUND (15.11.2026, gefunden von einem Test): Vorher
-          // schloss der Dialog IMMER - auch bei einem zu kurzen oder
-          // verschiedenen Passwort (`pop(validate())` schließt, auch
-          // wenn `validate()` false ergibt). Der Nutzer tippte auf
-          // "Backup erstellen", der Dialog war weg, der Fehlerhinweis
-          // (den die Prüfung zwar zeigt) verschwand mit ihm - und es
-          // passierte gar nichts.
-          //
-          // JETZT: Der Dialog bleibt offen, solange die Angaben nicht
-          // stimmen. Der Fehlerhinweis bleibt sichtbar.
-          onPressed: () {
-            if (formKey.currentState!.validate()) {
-              Navigator.of(ctx).pop(true);
-            }
-          },
-          child: Text(L10n.t(ctx, 'settings.backupCreateBtn')),
-        ),
-      ],
-    ),
-  );
-  if (confirmed != true || !context.mounted) return;
-
-  final blob = await ref
-      .read(encryptionServiceProvider)
-      .createEncryptedBackup(pwCtrl.text);
-  if (!context.mounted) return;
-  if (blob == null) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(L10n.t(context, 'settings.backupCreateFailed'))),
-    );
-    return;
-  }
-
-  await showDialog<void>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      title: Text(L10n.t(ctx, 'settings.backupCodeTitle')),
-      content: SizedBox(
-        width: double.maxFinite,
-        child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SelectableText(
-                blob,
-                style: const TextStyle(fontSize: 11, fontFamily: 'monospace'),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                L10n.t(context, 'settings.backupKeepSafe'),
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ],
-          ),
-        ),
-      ),
-      actions: [
-        TextButton.icon(
-          onPressed: () {
-            Clipboard.setData(ClipboardData(text: blob));
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(L10n.t(context, 'settings.backupCopied'))),
-            );
-          },
-          icon: const Icon(Icons.copy),
-          label: Text(L10n.t(ctx, 'common.copy')),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.of(ctx).pop(),
-          child: Text(L10n.t(ctx, 'common.done')),
-        ),
-      ],
-    ),
-  );
-}
-
-/// Stellt die E2E-Identität aus einem Backup-Code wieder her und
-/// veröffentlicht anschließend frische PreKeys auf dem Server, damit
-/// Partner wieder verschlüsselte Sessions aufbauen können.
-Future<void> _restoreIdentityBackup(BuildContext context, WidgetRef ref) async {
-  final proceed = await showDialog<bool>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      title: Text(L10n.t(context, 'settings.restoreConfirmTitle')),
-      content: Text(L10n.t(context, 'settings.restoreOverwrite')),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(ctx).pop(false),
-          child: Text(L10n.t(ctx, 'common.cancel')),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.of(ctx).pop(true),
-          child: Text(L10n.t(ctx, 'common.continue')),
-        ),
-      ],
-    ),
-  );
-  if (proceed != true || !context.mounted) return;
-
-  final blobCtrl = TextEditingController();
-  final pwCtrl = TextEditingController();
-  final restored = await showDialog<bool>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      title: Text(L10n.t(ctx, 'settings.restoreEnterTitle')),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TextField(
-            enableIMEPersonalizedLearning: false,
-            controller: blobCtrl,
-            maxLines: 5,
-            decoration: InputDecoration(
-              labelText: L10n.t(context, 'settings.backupPasteCode'),
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            enableIMEPersonalizedLearning: false,
-            controller: pwCtrl,
-            obscureText: true,
-            decoration: InputDecoration(
-              labelText: L10n.t(ctx, 'settings.restorePw'),
-            ),
-          ),
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(ctx).pop(false),
-          child: Text(L10n.t(ctx, 'common.cancel')),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.of(ctx).pop(true),
-          child: Text(L10n.t(ctx, 'settings.restoreBtn')),
-        ),
-      ],
-    ),
-  );
-  if (restored != true || !context.mounted) return;
-
-  try {
-    await ref
-        .read(encryptionServiceProvider)
-        .restoreFromBackup(blobCtrl.text.trim(), pwCtrl.text);
-    // Frische PreKeys veröffentlichen, damit Partner wieder Sessions
-    // aufbauen können (das Backup enthält keine One-Time-PreKeys).
-    await ref.read(preKeyServiceProvider).publishOwnPreKeysFromStore();
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(L10n.t(context, 'settings.restored'))),
-    );
-  } catch (_) {
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(L10n.t(context, 'settings.restoreFailed'))),
-    );
-  }
 }
 
 /// Stellt sicher, dass die Session AAL2 erfüllt, wenn 2FA aktiv ist

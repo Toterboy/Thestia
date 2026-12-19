@@ -95,12 +95,17 @@ void main() {
 
     // Die Kachel steht nicht ganz oben - der Test muss scrollen.
     final kachel = find.text('Impressum');
-    for (var i = 0; i < 12 && kachel.evaluate().isEmpty; i++) {
+    for (var i = 0; i < 20 && kachel.evaluate().isEmpty; i++) {
       await tester.drag(find.byType(Scrollable).first, const Offset(0, -260));
       await tester.pump(const Duration(milliseconds: 120));
     }
     expect(kachel, findsOneWidget);
 
+    // BEFUND (19.12.2026): Die neuen Erklärtexte unter "Deine Daten"
+    // und der Bereich "Deine Chats verschlüsseln" haben die Kachel nach
+    // unten geschoben - der Tipp ging ins Leere. Erst sichtbar machen.
+    await tester.ensureVisible(kachel);
+    await tester.pump();
     await tester.tap(kachel);
     await tester.pumpAndSettle();
 

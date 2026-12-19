@@ -22,7 +22,6 @@ import 'package:thestia/models/profile/user_profile.dart';
 import 'package:thestia/providers/profile/profile_provider.dart';
 import 'package:thestia/providers/settings/settings_provider.dart';
 import 'package:thestia/screens/settings/settings_screen.dart';
-import 'package:thestia/services/chat/encryption_service.dart';
 import 'package:thestia/services/storage/local_storage.dart';
 import 'package:thestia/services/storage/secure_storage.dart';
 
@@ -69,18 +68,6 @@ class _FakeSecureProfileStore extends SecureProfileStore {
 
   @override
   Future<void> delete() async {}
-}
-
-/// Der Verschlüsselungs-Dienst mit einem fertigen Backup-Code.
-///
-/// DER GRUND: Der echte Dienst braucht die verschlüsselten Hive-Boxen -
-/// im Test wäre das der Weg über die Schlüsselverwaltung. Für die
-/// Oberfläche reicht der Code: der Dialog muss ihn anzeigen und das
-/// Kopieren anbieten.
-class _FakeEncryptionService extends EncryptionService {
-  @override
-  Future<String?> createEncryptedBackup(String password) async =>
-      'TEST_BACKUP_CODE_1234';
 }
 
 void main() {
@@ -139,10 +126,6 @@ void main() {
       overrides: [
         localStorageProvider.overrideWithValue(storage),
         secureProfileStoreProvider.overrideWithValue(secure),
-        // DER VERSCHLÜSSELUNGS-DIENST: Der echte braucht die
-        // verschlüsselten Boxen - im Test liefert der Ersatz den
-        // Backup-Code direkt.
-        encryptionServiceProvider.overrideWithValue(_FakeEncryptionService()),
         profileProvider.overrideWith((ref) {
           final notifier = ProfileNotifier(storage, secure);
           notifier.setProfile(
@@ -383,41 +366,6 @@ void main() {
     expect(container.read(settingsProvider).useDarkMode, isNull);
   });
 
-  group('Das Wiederherstellen der Identitaet', () {
-    testWidgets('es fragt erst nach', (tester) async {
-      await zeigeScreen(tester);
-
-      await scrolleZu(tester, L10n.tWithoutContext('settings.backupRestore'));
-      // Der Eintrag liegt unterhalb der Falz - ohne das landet der Tipp
-      // ins Leere.
-      await tester.ensureVisible(
-        find.text(L10n.tWithoutContext('settings.backupRestore')),
-      );
-      await tester.pump(const Duration(milliseconds: 120));
-      await tester.tap(
-        find.text(L10n.tWithoutContext('settings.backupRestore')),
-      );
-      await pumpFrames(tester);
-
-      expect(tester.takeException(), isNull);
-      // Ohne Rückfrage würde die Identität überschrieben - das muss
-      // der Nutzer bestätigen.
-      expect(find.byType(AlertDialog), findsOneWidget);
-      expect(
-        find.text(L10n.tWithoutContext('settings.restoreConfirmTitle')),
-        findsOneWidget,
-      );
-
-      // "Abbrechen" - es passiert nichts.
-      await tester.tap(
-        find.widgetWithText(TextButton, L10n.tWithoutContext('common.cancel')),
-      );
-      await pumpFrames(tester);
-
-      expect(find.byType(AlertDialog), findsNothing);
-    });
-  });
-
   group('Der lokal gespeicherte Chat-Verlauf', () {
     testWidgets('die Auswahl steht da und wird gespeichert', (tester) async {
       // GROSSER Bildschirm: der Dialog mit den drei Auswahlmöglichkeiten
@@ -498,175 +446,6 @@ void main() {
       // Der Verlauf wird gespeichert - aber nicht komplett.
       expect(await storage.getBool('chat_history_local'), isTrue);
       expect(await storage.getBool('chat_history_all'), isFalse);
-    });
-  });
-
-  group('Das Backup der Ende-zu-Ende-Identitaet', () {
-    /// Öffnet den Dialog für das Backup-Passwort.
-    Future<void> oeffneBackupDialog(WidgetTester tester) async {
-      // GROSSER Bildschirm: der Abschnitt "Ende-zu-Ende-Verschlüsselung"
-      // liegt weit unten. Mit einem hohen Bildschirm baut die Liste
-      // mehr Einträge auf einmal - das Scrollen durch die lange Liste
-      // wäre im Test zäh und fehleranfällig.
-      await zeigeScreen(tester, hoehe: 3000);
-
-      // Der Abschnitt liegt weit unten - die Liste baut nur die
-      // sichtbaren Einträge, also wird bis zum Knopf gescrollt.
-      // Über das Symbol gesucht: der Text "Backup erstellen" steht
-      // auch als Knopf im Dialog.
-      final knopf = find.byIcon(Icons.download_outlined);
-      for (var i = 0; i < 60 && knopf.evaluate().isEmpty; i++) {
-        await tester.drag(find.byType(Scrollable).first, const Offset(0, -400));
-        await tester.pump(const Duration(milliseconds: 120));
-      }
-      expect(knopf, findsOneWidget, reason: 'Der Backup-Knopf muss da sein.');
-      // DER KNOPF KANN AUSSERHALB DES BILDSCHIRMS LIEGEN: die Liste
-      // baut auch die Einträge direkt unterhalb des Bildschirms - das
-      // Symbol ist dann im Baum, aber nicht antippbar ("off-screen").
-      // BEFUND (22.11.2026): Die sieben neuen Schalter für das
-      // öffentliche Profil haben den Abschnitt nach unten geschoben -
-      // der Test tippte ins Leere.
-      await tester.ensureVisible(knopf);
-      await tester.pump();
-      await tester.tap(knopf);
-      await pumpFrames(tester);
-    }
-
-    testWidgets('der Dialog fragt nach dem Passwort', (tester) async {
-      await oeffneBackupDialog(tester);
-
-      expect(tester.takeException(), isNull);
-      expect(find.byType(AlertDialog), findsOneWidget);
-      expect(
-        find.text(L10n.tWithoutContext('settings.backupChoosePw')),
-        findsOneWidget,
-      );
-      // Zwei Felder: Passwort und Wiederholung.
-      expect(find.byType(TextFormField), findsNWidgets(2));
-    });
-
-    testWidgets('ein zu kurzes Passwort wird abgewiesen', (tester) async {
-      await oeffneBackupDialog(tester);
-
-      await tester.enterText(find.byType(TextFormField).first, 'kurz');
-      await tester.enterText(find.byType(TextFormField).last, 'kurz');
-      await pumpFrames(tester);
-      // Der Dialog-Knopf (der Text steht auch auf der Kachel dahinter -
-      // darum der FilledButton).
-      await tester.tap(
-        find.widgetWithText(
-          FilledButton,
-          L10n.tWithoutContext('settings.backupCreateBtn'),
-        ),
-      );
-      await pumpFrames(tester);
-
-      expect(tester.takeException(), isNull);
-      // Der Dialog bleibt offen und sagt, was fehlt.
-      expect(find.byType(AlertDialog), findsOneWidget);
-      expect(
-        find.text(L10n.tWithoutContext('settings.backupPwShort')),
-        findsOneWidget,
-        reason:
-            'Ein zu kurzes Passwort waere unbrauchbar - der Nutzer muss es '
-            'wissen.',
-      );
-    });
-
-    testWidgets('ein gueltiges Passwort zeigt den Backup-Code', (tester) async {
-      await oeffneBackupDialog(tester);
-
-      await tester.enterText(
-        find.byType(TextFormField).first,
-        'ein-sehr-langes-passwort',
-      );
-      await tester.enterText(
-        find.byType(TextFormField).last,
-        'ein-sehr-langes-passwort',
-      );
-      await pumpFrames(tester);
-      await tester.tap(
-        find.widgetWithText(
-          FilledButton,
-          L10n.tWithoutContext('settings.backupCreateBtn'),
-        ),
-      );
-      await pumpFrames(tester);
-
-      expect(tester.takeException(), isNull);
-      // Der Code steht da - er ist das, was der Nutzer sichern muss.
-      expect(find.text('TEST_BACKUP_CODE_1234'), findsOneWidget);
-      expect(
-        find.text(L10n.tWithoutContext('settings.backupCodeTitle')),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets('der Backup-Code laesst sich kopieren', (tester) async {
-      await oeffneBackupDialog(tester);
-
-      await tester.enterText(
-        find.byType(TextFormField).first,
-        'ein-sehr-langes-passwort',
-      );
-      await tester.enterText(
-        find.byType(TextFormField).last,
-        'ein-sehr-langes-passwort',
-      );
-      await pumpFrames(tester);
-      await tester.tap(
-        find.widgetWithText(
-          FilledButton,
-          L10n.tWithoutContext('settings.backupCreateBtn'),
-        ),
-      );
-      await pumpFrames(tester);
-
-      // "Kopieren" - dann ist der Code in der Zwischenablage.
-      await tester.tap(
-        find.widgetWithText(TextButton, L10n.tWithoutContext('common.copy')),
-      );
-      await pumpFrames(tester);
-
-      expect(tester.takeException(), isNull);
-      expect(
-        find.text(L10n.tWithoutContext('settings.backupCopied')),
-        findsOneWidget,
-        reason: 'Der Nutzer muss wissen, dass der Code kopiert wurde.',
-      );
-    });
-
-    testWidgets('zwei verschiedene Passwoerter werden abgewiesen', (
-      tester,
-    ) async {
-      await oeffneBackupDialog(tester);
-
-      await tester.enterText(
-        find.byType(TextFormField).first,
-        'ein-sehr-langes-passwort',
-      );
-      await tester.enterText(
-        find.byType(TextFormField).last,
-        'ein-anderes-passwort',
-      );
-      await pumpFrames(tester);
-      await tester.tap(
-        find.widgetWithText(
-          FilledButton,
-          L10n.tWithoutContext('settings.backupCreateBtn'),
-        ),
-      );
-      await pumpFrames(tester);
-
-      expect(tester.takeException(), isNull);
-      expect(find.byType(AlertDialog), findsOneWidget);
-      expect(
-        find.text(L10n.tWithoutContext('settings.backupPwMismatch')),
-        findsOneWidget,
-        reason:
-            'Ein Tippfehler beim Wiederholen darf nicht still zu einem '
-            'unbrauchbaren Backup fuehren.',
-      );
     });
   });
 }

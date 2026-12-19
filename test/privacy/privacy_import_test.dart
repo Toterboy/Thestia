@@ -105,6 +105,10 @@ void main() {
   }
 
   /// Tippt den Import-Knopf (der Screen ist eine lange Liste).
+  ///
+  /// BEFUND (19.12.2026): Die neuen Erklärtexte unter "Deine Daten"
+  /// haben die Kacheln nach unten geschoben - der Tipp ging ins Leere.
+  /// Wie in den anderen Tests wird deshalb erst sichtbar gemacht.
   Future<void> tippeImport(WidgetTester tester) async {
     final knopf = find.text(L10n.tWithoutContext('privacy.import'));
     if (knopf.evaluate().isEmpty) {
@@ -116,6 +120,8 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 120));
     }
+    await tester.ensureVisible(knopf);
+    await tester.pump();
     await tester.tap(knopf);
     await tester.pump(const Duration(milliseconds: 300));
   }

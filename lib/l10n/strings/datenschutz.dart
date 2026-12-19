@@ -77,6 +77,27 @@ const Map<String, Map<String, String>> stringsDatenschutz = {
         'Passwort. Bei E-Mail-Wechsel bestätigst du die neue Adresse '
         'über einen Link in beiden Postfächern.',
     'privacy.accountSection': 'Account',
+    'privacy.backupChoosePw': 'Backup-Passwort wählen',
+    'privacy.backupCodeTitle': 'Dein Backup-Code',
+    'privacy.backupCopied': 'Backup-Code kopiert.',
+    'privacy.backupCreate': 'Backup erstellen',
+    'privacy.backupCreateBtn': 'Backup erstellen',
+    'privacy.backupCreateFailed': 'Backup konnte nicht erstellt werden.',
+    'privacy.backupCreateSub':
+        'Erstellt einen verschlüsselten Code mit deinen Chatschlüsseln. '
+        'Bewahre Code und Passwort gut auf.',
+    'privacy.backupKeepSafe':
+        'Bewahre Code UND Passwort sicher auf (z. B. Passwort-Manager). '
+        'Ohne beides ist eine Wiederherstellung unmöglich.',
+    'privacy.backupPasteCode': 'Backup-Code einfügen',
+    'privacy.backupPw': 'Passwort (min. 8 Zeichen)',
+    'privacy.backupPwMismatch': 'Passwörter stimmen nicht überein',
+    'privacy.backupPwRepeat': 'Passwort wiederholen',
+    'privacy.backupPwShort': 'Zu kurz (min. 8)',
+    'privacy.backupRestore': 'Backup wiederherstellen',
+    'privacy.backupRestoreSub':
+        'Stellt die Chatschlüssel aus einem Backup-Code wieder her. Das '
+        'überschreibt die aktuelle E2E-Identität. Nur für dasselbe Konto.',
     'privacy.changeEmail': 'E-Mail-Adresse ändern',
     'privacy.changeEmailInfo':
         'Du erhältst einen Bestätigungs-Link an deine alte UND neue '
@@ -93,6 +114,15 @@ const Map<String, Map<String, String>> stringsDatenschutz = {
         'sie freigibst), Fotos, Chats, Likes und Funken. Alle Daten '
         'werden verschlüsselt übertragen und nur so lange gespeichert, '
         'wie dein Account aktiv ist.',
+    'privacy.dataWaysInfo':
+        'Beim Export entsteht die Datei thestia_data_export.json mit '
+        'deinem Profil, deinen Einstellungen, deinen Such-Präferenzen '
+        'und deiner Stimmung. Nicht dabei sind Fotos, Likes und Funken. '
+        'Deine Chat-Nachrichten sind nur dabei, wenn du den lokalen '
+        'Chat-Verlauf eingeschaltet hast. Du kannst die Datei in ein '
+        'anderes Konto mitnehmen. Die Schlüssel deiner Chats sind etwas '
+        'anderes: die sichert der Bereich Deine Chats verschlüsseln '
+        'weiter unten.',
     'privacy.deleteAccount': 'Account dauerhaft löschen',
     'privacy.deleteAccountSub':
         'DSGVO Art. 17: Recht auf Löschung. Alle Daten werden entfernt.',
@@ -107,22 +137,47 @@ const Map<String, Map<String, String>> stringsDatenschutz = {
     'privacy.deletePasswordHint': 'Zum Löschen bitte dein Passwort eingeben.',
     'privacy.deletePasswordWrong':
         'Falsches Passwort - die Löschung wurde abgebrochen.',
+    'privacy.e2eInfo':
+        'Dieser Bereich sichert nur die Schlüssel deiner Chats, deine '
+        'E2E-Identität. Er ist für dasselbe Konto gedacht, zum Beispiel '
+        'nach einer Neuinstallation. Profil und Einstellungen kommen '
+        'hier nicht mit: dafür ist Meine Daten exportieren weiter oben '
+        'da.',
+    'privacy.e2eSection': 'Deine Chats verschlüsseln',
     'privacy.export': 'Meine Daten exportieren',
     'privacy.exportFailed': 'Export fehlgeschlagen',
-    'privacy.exportSub': 'JSON Download aller personenbezogenen Daten',
+    'privacy.exportFilter': 'JSON-Dateien',
+    'privacy.exportSave': 'Daten in Dateien speichern',
+    'privacy.exportSaveFailed': 'Die Datei konnte nicht gespeichert werden.',
+    'privacy.exportSaveSub':
+        'Legt dieselbe Datei direkt in deinen Dateien ab. Du wählst den '
+        'Ort selbst, das Teilen-Menü kommt nicht.',
+    'privacy.exportSaveUnsupported':
+        'Auf diesem Gerät geht das Speichern direkt nicht. Nutze bitte '
+        'Teilen und dort die Möglichkeit, die Datei in deinen Dateien '
+        'abzulegen.',
+    'privacy.exportSaved':
+        'Datei gespeichert: {name}. Du findest sie an dem Ort, den du '
+        'gewählt hast.',
+    'privacy.exportSub':
+        'Öffnet das Teilen-Menü deines Geräts. Von dort kannst du die '
+        'Datei verschicken oder auf deinem Gerät ablegen.',
     'privacy.import': 'Daten importieren',
     'privacy.importApply': 'Importieren',
     'privacy.importBody':
         'Füge hier den Inhalt deiner Export-Datei (thestia_data_export.json) '
-        'ein. Profil, Einstellungen und Präferenzen werden '
-        'wiederhergestellt.',
+        'ein. Profil, Einstellungen und Such-Präferenzen werden '
+        'wiederhergestellt. Die Daten landen in dem Konto, mit dem du '
+        'gerade angemeldet bist. Fotos, Likes und Funken sind nicht dabei.',
     'privacy.importDone': 'Daten erfolgreich importiert.',
     'privacy.importFailed': 'Import fehlgeschlagen',
     'privacy.importHint': '{ ... JSON hier einfügen ... }',
     'privacy.importInvalid':
         'Das eingefügte JSON konnte nicht gelesen '
         'werden. Bitte prüfe den Inhalt.',
-    'privacy.importSub': 'JSON-Datenexport wiederherstellen',
+    'privacy.importSub':
+        'Stellt Profil, Einstellungen und Such-Präferenzen im Konto '
+        'wieder her, mit dem du gerade angemeldet bist.',
     'privacy.importTitle': 'Daten importieren',
     'privacy.imprintSub':
         'Anbieterkennzeichnung nach § 5 DDG - Anschrift und Kontakt',
@@ -162,6 +217,17 @@ const Map<String, Map<String, String>> stringsDatenschutz = {
     'privacy.pushSub':
         'Öffnet die App-Einstellungen deines Geräts, dort kannst du die '
         'Benachrichtigungen steuern.',
+    'privacy.restoreBtn': 'Wiederherstellen',
+    'privacy.restoreConfirmTitle': 'Identität wiederherstellen?',
+    'privacy.restoreEnterTitle': 'Backup eingeben',
+    'privacy.restoreFailed':
+        'Wiederherstellung fehlgeschlagen. Prüfe Code und Passwort.',
+    'privacy.restoreOverwrite':
+        'Die aktuelle E2E-Identität auf diesem Gerät wird ÜBERSCHRIEBEN '
+        '(bestehende verschlüsselte Sitzungen gehen verloren). Verwende nur '
+        'ein Backup deines eigenen Kontos.',
+    'privacy.restorePw': 'Backup-Passwort',
+    'privacy.restored': 'E2E-Identität wiederhergestellt.',
     'privacy.termsSub': 'Was beim Benutzen der App erlaubt ist und was nicht',
     'privacy.termsTitle': 'Nutzungsbedingungen',
     'privacy.termsWeb': 'Die Webfassung im Browser öffnen',
@@ -245,6 +311,27 @@ const Map<String, Map<String, String>> stringsDatenschutz = {
         'email changes you confirm the new address via a link sent to '
         'both inboxes.',
     'privacy.accountSection': 'Account',
+    'privacy.backupChoosePw': 'Choose backup password',
+    'privacy.backupCodeTitle': 'Your backup code',
+    'privacy.backupCopied': 'Backup code copied.',
+    'privacy.backupCreate': 'Create backup',
+    'privacy.backupCreateBtn': 'Create backup',
+    'privacy.backupCreateFailed': 'Backup could not be created.',
+    'privacy.backupCreateSub':
+        'Generates an encrypted code with your chat keys. Keep code and '
+        'password safe.',
+    'privacy.backupKeepSafe':
+        'Keep code AND password safe (e.g. password manager). Without '
+        'both, a restore is impossible.',
+    'privacy.backupPasteCode': 'Paste backup code',
+    'privacy.backupPw': 'Password (min. 8 characters)',
+    'privacy.backupPwMismatch': 'Passwords do not match',
+    'privacy.backupPwRepeat': 'Repeat password',
+    'privacy.backupPwShort': 'Too short (min. 8)',
+    'privacy.backupRestore': 'Restore backup',
+    'privacy.backupRestoreSub':
+        'Restores the chat keys from a backup code. This overwrites the '
+        'current E2E identity. Only for the same account.',
     'privacy.changeEmail': 'Change email address',
     'privacy.changeEmailInfo':
         'You will receive a confirmation link at your old AND new '
@@ -261,6 +348,14 @@ const Map<String, Map<String, String>> stringsDatenschutz = {
         'share it), photos, chats, likes and matches. All data is '
         'transferred encrypted and stored only as long as your account is '
         'active.',
+    'privacy.dataWaysInfo':
+        'Exporting creates the file thestia_data_export.json with your '
+        'profile, your settings, your search preferences and your mood. '
+        'Photos, likes and sparks are not included. Your chat messages '
+        'are only included if you switched on the local chat history. '
+        'You can carry the file over to another account. The keys of '
+        'your chats are a different thing: they are backed up in the '
+        'section Encrypt your chats below.',
     'privacy.deleteAccount': 'Delete account permanently',
     'privacy.deleteAccountSub':
         'GDPR Art. 17: Right to erasure. All data will be removed.',
@@ -274,21 +369,44 @@ const Map<String, Map<String, String>> stringsDatenschutz = {
     'privacy.deletePasswordHint': 'Enter your password to delete the account.',
     'privacy.deletePasswordWrong':
         'Wrong password - the deletion was cancelled.',
+    'privacy.e2eInfo':
+        'This area only backs up the keys of your chats, your E2E '
+        'identity. It is meant for the same account, for example after '
+        'reinstalling. Profile and settings are not included: for that '
+        'see Export my data above.',
+    'privacy.e2eSection': 'Encrypt your chats',
     'privacy.export': 'Export my data',
     'privacy.exportFailed': 'Export failed',
-    'privacy.exportSub': 'JSON download of all personal data',
+    'privacy.exportFilter': 'JSON files',
+    'privacy.exportSave': 'Save data to files',
+    'privacy.exportSaveFailed': 'The file could not be saved.',
+    'privacy.exportSaveSub':
+        'Puts the same file straight into your files. You pick the '
+        'place yourself, without the share menu.',
+    'privacy.exportSaveUnsupported':
+        'On this device, saving directly is not possible. Please use '
+        'Share and there the option to put the file into your files.',
+    'privacy.exportSaved':
+        'File saved: {name}. You will find it in the place you chose.',
+    'privacy.exportSub':
+        'Opens the share menu of your device. From there you can send '
+        'the file or keep it on your device.',
     'privacy.import': 'Import my data',
     'privacy.importApply': 'Import',
     'privacy.importBody':
         'Paste the contents of your export file '
-        '(thestia_data_export.json) here. Profile, settings and '
-        'preferences will be restored.',
+        '(thestia_data_export.json) here. Profile, settings and search '
+        'preferences will be restored. The data goes into the account '
+        'you are currently signed in to. Photos, likes and sparks are '
+        'not included.',
     'privacy.importDone': 'Data imported successfully.',
     'privacy.importFailed': 'Import failed',
     'privacy.importHint': '{ ... paste JSON here ... }',
     'privacy.importInvalid':
         'The pasted JSON could not be read. Please check the content.',
-    'privacy.importSub': 'Restore your JSON data export',
+    'privacy.importSub':
+        'Restores profile, settings and search preferences in the '
+        'account you are currently signed in to.',
     'privacy.importTitle': 'Import data',
     'privacy.imprintSub':
         'Provider identification pursuant to Sec. 5 DDG - address and contact',
@@ -328,6 +446,16 @@ const Map<String, Map<String, String>> stringsDatenschutz = {
     'privacy.pushSub':
         'Opens your device\'s app settings, where you can control '
         'notifications.',
+    'privacy.restoreBtn': 'Restore',
+    'privacy.restoreConfirmTitle': 'Restore identity?',
+    'privacy.restoreEnterTitle': 'Enter backup',
+    'privacy.restoreFailed': 'Restore failed. Check code and password.',
+    'privacy.restoreOverwrite':
+        'The current E2E identity on this device will be OVERWRITTEN '
+        '(existing encrypted sessions are lost). Only use a backup of '
+        'your own account.',
+    'privacy.restorePw': 'Backup password',
+    'privacy.restored': 'E2E identity restored.',
     'privacy.termsSub': 'What is allowed when using the app, and what is not',
     'privacy.termsTitle': 'Terms of use',
     'privacy.termsWeb': 'Open the web version in the browser',

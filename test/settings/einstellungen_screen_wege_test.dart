@@ -1,4 +1,4 @@
-// Die Wege im Einstellungs-Bildschirm: Ruhemodus, Abmelden, Wiederherstellen.
+// Die Wege im Einstellungs-Bildschirm: Ruhemodus, Abmelden und Step-up.
 //
 // ANLASS (01.12.2026): Die Coverage-Messung zeigte für
 // lib/screens/settings/settings_screen.dart 37 offene Zeilen - der
@@ -11,6 +11,10 @@
 // braucht einen Server, der einen verifizierten Faktor meldet - sonst
 // fragt die App gar nicht erst nach dem Code.
 //
+// DER UMZUG (19.12.2026): Das Backup der Ende-zu-Ende-Identität ist
+// unter Datenschutz & Account - die Tests der Wiederherstellung stehen
+// jetzt in test/privacy/e2e_backup_test.dart.
+//
 // WAS HIER GEPRÜFT WIRD:
 //   * der Ruhemodus wird angezeigt und lässt sich beenden,
 //   * das Abmelden führt zum Login,
@@ -18,8 +22,6 @@
 //     02.12.2026 im Profil-Menü),
 //   * die beiden neuen Untermenüs ("Was andere über mich sehen" und
 //     Tastatur) öffnen sich von den Einstellungen,
-//   * die Wiederherstellung fragt nach, stellt her und meldet den
-//     Erfolg - ein Scheitern wird ebenfalls gemeldet,
 //   * die Passkey-Erstellung verlangt erst den Code - und ein
 //     falscher Code wird gemeldet.
 import 'dart:convert';
@@ -45,8 +47,6 @@ import 'package:thestia/screens/settings/settings_screen.dart';
 import 'package:thestia/screens/settings/tastatur_screen.dart';
 import 'package:thestia/widgets/settings/tastatur_einstellungen.dart';
 import 'package:thestia/services/auth/mfa_service.dart';
-import 'package:thestia/services/chat/encryption_service.dart';
-import 'package:thestia/services/chat/prekey_service.dart';
 import 'package:thestia/services/storage/local_storage.dart';
 import 'package:thestia/services/storage/secure_storage.dart';
 
@@ -70,40 +70,6 @@ class _SchnellAbmelden extends AuthNotifier {
   Future<void> logout() async {
     abgemeldet = true;
     state = const AsyncValue.data(false);
-  }
-}
-
-/// Der Verschlüsselungs-Dienst für den Test.
-///
-/// DER GRUND: Der echte Dienst braucht die gesicherten Hive-Boxen. Für
-/// die Oberfläche zählt: wird die Wiederherstellung wirklich versucht -
-/// und was passiert, wenn sie scheitert?
-class _FakeVerschluesselung extends EncryptionService {
-  String? code;
-  String? passwort;
-  bool scheitert = false;
-
-  @override
-  Future<void> restoreFromBackup(String backupBase64, String password) async {
-    code = backupBase64;
-    passwort = password;
-    if (scheitert) throw Exception('Das Backup ist unlesbar.');
-  }
-}
-
-/// Der PreKey-Dienst für den Test.
-///
-/// DER GRUND: Nach der Wiederherstellung veröffentlicht die App frische
-/// PreKeys - sonst könnten Partner keine Sessions mehr aufbauen. Ob das
-/// passiert, zeichnet dieser Ersatz auf.
-class _FakePreKeys extends PreKeyService {
-  _FakePreKeys() : super(EncryptionService());
-
-  bool veroeffentlicht = false;
-
-  @override
-  Future<void> publishOwnPreKeysFromStore() async {
-    veroeffentlicht = true;
   }
 }
 
@@ -163,8 +129,6 @@ void main() {
   /// Baut den Einstellungs-Bildschirm in einem Router.
   Future<ProviderContainer> zeigeScreen(
     WidgetTester tester, {
-    _FakeVerschluesselung? verschluesselung,
-    _FakePreKeys? preKeys,
     MfaStatus? mfa,
     DateTime? ruhemodusBis,
   }) async {
@@ -179,10 +143,6 @@ void main() {
       overrides: <Override>[
         localStorageProvider.overrideWithValue(speicher),
         secureProfileStoreProvider.overrideWithValue(secure),
-        encryptionServiceProvider.overrideWithValue(
-          verschluesselung ?? _FakeVerschluesselung(),
-        ),
-        preKeyServiceProvider.overrideWithValue(preKeys ?? _FakePreKeys()),
         if (mfa != null) mfaStatusProvider.overrideWith((ref) => mfa),
         profileProvider.overrideWith((ref) {
           final profil = TestProfil();
@@ -453,144 +413,6 @@ void main() {
             'Der Untermenü-Screen bringt die Tastatur-Einstellungen '
             'mit (02.12.2026).',
       );
-    });
-  });
-
-  group('Die Wiederherstellung', () {
-    /// Öffnet den Wiederherstellen-Dialog und bestätigt die Rückfrage.
-    Future<void> oeffneWiederherstellung(WidgetTester tester) async {
-      await scrolleZu(tester, L10n.tWithoutContext('settings.keyBackup'));
-      final knopf = find.byIcon(Icons.restore);
-      expect(knopf, findsOneWidget);
-      await tester.ensureVisible(knopf);
-      await tester.pump();
-      await tester.tap(knopf);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-
-      await tester.tap(
-        find.widgetWithText(
-          FilledButton,
-          L10n.tWithoutContext('common.continue'),
-        ),
-      );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(
-        find.text(L10n.tWithoutContext('settings.restoreEnterTitle')),
-        findsOneWidget,
-      );
-    }
-
-    testWidgets('der zweite Dialog lässt sich abbrechen', (tester) async {
-      final verschluesselung = _FakeVerschluesselung();
-      final preKeys = _FakePreKeys();
-      await zeigeScreen(
-        tester,
-        verschluesselung: verschluesselung,
-        preKeys: preKeys,
-      );
-      await oeffneWiederherstellung(tester);
-
-      await tester.tap(
-        find.widgetWithText(TextButton, L10n.tWithoutContext('common.cancel')),
-      );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-
-      expect(find.byType(AlertDialog), findsNothing);
-      expect(
-        verschluesselung.code,
-        isNull,
-        reason:
-            'Beim Abbruch darf die Identität NICHT überschrieben werden '
-            '- sie ließe sich nicht zurückholen.',
-      );
-    });
-
-    testWidgets('das Backup wird eingespielt und gemeldet', (tester) async {
-      final verschluesselung = _FakeVerschluesselung();
-      final preKeys = _FakePreKeys();
-      await zeigeScreen(
-        tester,
-        verschluesselung: verschluesselung,
-        preKeys: preKeys,
-      );
-      await oeffneWiederherstellung(tester);
-
-      final felder = find.descendant(
-        of: find.byType(AlertDialog),
-        matching: find.byType(TextField),
-      );
-      await tester.enterText(felder.first, 'TEST_BACKUP_CODE');
-      await tester.enterText(felder.last, 'geheim');
-      await tester.pump();
-      await tester.tap(
-        find.widgetWithText(
-          FilledButton,
-          L10n.tWithoutContext('settings.restoreBtn'),
-        ),
-      );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-
-      expect(tester.takeException(), isNull);
-      expect(verschluesselung.code, 'TEST_BACKUP_CODE');
-      expect(verschluesselung.passwort, 'geheim');
-      expect(
-        preKeys.veroeffentlicht,
-        isTrue,
-        reason:
-            'Ohne frische PreKeys könnten Partner keine verschlüsselten '
-            'Sessions mehr aufbauen.',
-      );
-      expect(
-        find.text(L10n.tWithoutContext('settings.restored')),
-        findsOneWidget,
-        reason: 'Der Erfolg muss gemeldet werden.',
-      );
-      await meldungWeg(tester);
-    });
-
-    testWidgets('ein Scheitern wird gemeldet', (tester) async {
-      final verschluesselung = _FakeVerschluesselung()..scheitert = true;
-      final preKeys = _FakePreKeys();
-      await zeigeScreen(
-        tester,
-        verschluesselung: verschluesselung,
-        preKeys: preKeys,
-      );
-      await oeffneWiederherstellung(tester);
-
-      final felder = find.descendant(
-        of: find.byType(AlertDialog),
-        matching: find.byType(TextField),
-      );
-      await tester.enterText(felder.first, 'TEST_BACKUP_CODE');
-      await tester.enterText(felder.last, 'geheim');
-      await tester.pump();
-      await tester.tap(
-        find.widgetWithText(
-          FilledButton,
-          L10n.tWithoutContext('settings.restoreBtn'),
-        ),
-      );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-
-      expect(
-        find.text(L10n.tWithoutContext('settings.restoreFailed')),
-        findsOneWidget,
-        reason:
-            'Ein stilles Scheitern wäre das Schlimmste - der Nutzer '
-            'würde denken, seine Identität sei wieder da.',
-      );
-      expect(
-        preKeys.veroeffentlicht,
-        isFalse,
-        reason: 'Bei einem Fehlschlag gibt es nichts zu veröffentlichen.',
-      );
-      await meldungWeg(tester);
     });
   });
 

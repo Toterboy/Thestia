@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
@@ -19,12 +20,21 @@ import 'package:thestia/providers/profile/profile_provider.dart';
 import 'package:thestia/providers/settings/settings_provider.dart';
 import 'package:thestia/providers/settings/user_preferences_provider.dart';
 import 'package:thestia/routing/app_router.dart';
+import 'package:thestia/services/chat/encryption_service.dart';
+import 'package:thestia/services/chat/prekey_service.dart';
 import 'package:thestia/services/server/device_session_service.dart';
+import 'package:thestia/services/storage/datei_speicher.dart';
 import 'package:thestia/widgets/settings/captcha_challenge.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show UserAttributes;
 import 'package:thestia/services/auth/supabase_service.dart';
 import 'package:thestia/utils/common/constants.dart';
 import 'package:thestia/utils/common/best_effort.dart';
+
+// Die Teile: Export/Speichern/Import und die E2E-Identität. Die
+// Hauptdatei war sonst zu lang (> 1000 Zeilen) - siehe
+// test/code_datei_groessen_test.dart.
+part 'parts/datenexport.dart';
+part 'parts/e2e_backup.dart';
 
 /// DSGVO-relevanter Datenschutz- und Account-Screen.
 ///
@@ -35,245 +45,6 @@ import 'package:thestia/utils/common/best_effort.dart';
 /// - Ermöglicht das vollständige Löschen des Accounts inkl. aller Daten.
 class PrivacyScreen extends ConsumerWidget {
   const PrivacyScreen({super.key});
-
-  Future<void> _requestDataExport(BuildContext context, WidgetRef ref) async {
-    // Lokale Daten bündeln (Profile, Einstellungen, Präferenzen, Mood).
-    // Chat-Verläufe sind E2E-verschlüsselt und werden bewusst NICHT
-    // exportiert — sie verbleiben auf dem Gerät.
-    final profile = ref.read(profileProvider);
-    final settings = ref.read(settingsProvider);
-    final prefs = ref.read(userPreferencesProvider);
-    // Chat-Verläufe (v0.8.0): nur im Export, wenn der verschlüsselte
-    // lokale Verlauf aktiv ist (Opt-in) - sonst existieren keine
-    // gespeicherten Nachrichten.
-    final historyEnabled = await ref.read(
-      chatHistoryLocalEnabledProvider.future,
-    );
-    final chatExport = historyEnabled
-        ? await ref.read(chatServiceProvider).exportHistory()
-        : <String, dynamic>{};
-    final qrContacts = historyEnabled
-        ? ref.read(chatProvider.notifier).exportQrContacts()
-        : <Map<String, String>>[];
-
-    final exportData = <String, dynamic>{
-      'exportedAt': DateTime.now().toIso8601String(),
-      'app': 'Thestia',
-      'userId': AppConstants.currentUserId,
-      'profile': profile.toJson(),
-      'settings': settings.toJson(),
-      'preferences': prefs.toJson(),
-      'mood': ref.read(moodProvider)?.value,
-      // Chat-Verläufe (v0.8.0): entschlüsselte Nachrichten AUS DEM lokalen
-      // Speicher - NUR wenn der Nutzer den verschlüsselten Verlauf aktiv
-      // hat. Beim Import werden sie wiederhergestellt (Gerätewechsel).
-      if (chatExport.isNotEmpty) 'chats': chatExport,
-      if (qrContacts.isNotEmpty) 'qrContacts': qrContacts,
-      'note':
-          'Chat-Verläufe sind Ende-zu-Ende verschlüsselt und verbleiben '
-          'auf deinen Geräten. Sie werden von keinem Server verarbeitet '
-          'und können daher nicht exportiert werden.',
-      'processors': [
-        {'name': 'Supabase Inc.', 'purpose': 'Hosting, Datenbank, Auth'},
-        {'name': 'Google LLC (Firebase)', 'purpose': 'Push-Benachrichtigungen'},
-        {'name': 'Brevo', 'purpose': 'Transaktions-E-Mails'},
-        {'name': 'Cloudflare Inc.', 'purpose': 'CAPTCHA (Turnstile)'},
-        {'name': 'Infomaniak', 'purpose': 'Hosting Auth-/CAPTCHA-Seite'},
-        // BEFUND (16.11.2026, Audit): Die vier öffentlichen STUN-Server
-        // sehen beim Aufbau der Direktverbindung die öffentliche
-        // IP-Adresse des Nutzers - das ist eine Verarbeitung im Auftrag
-        // und gehört in den Export. Ebenso der Hinweis, dass es derzeit
-        // KEINEN TURN-Relay gibt (die Liste behauptete vorher, Cloudflare
-        // betreibe TURN - das war falsch).
-        {
-          'name': 'Nextcloud, OVH, VoIPGate, VoIPStunt',
-          'purpose':
-              'STUN: Ermittlung der oeffentlichen IP-Adresse fuer '
-              'die Direktverbindung (keine Inhalte)',
-        },
-        {
-          'name': 'Hinweis zum TURN-Relay',
-          'purpose':
-              'Es gibt derzeit keinen TURN-Relay-Server. Kommt die '
-              'Direktverbindung nicht zustande, laeuft der Chat ueber den '
-              'Server des Betreibers - der sieht dann, wer mit wem '
-              'schreibt, nicht aber den Inhalt.',
-        },
-        // BEFUND (14.11.2026, Betreiber): Hier stand
-        // "Apple Inc. (App-Store-Verteilung)" - der Datenschutz-Screen
-        // sagt aber (seit 14.11.2026, auf Wunsch des Betreibers), dass
-        // es KEINE App-Store-Verteilung gibt. Der Export widersprach
-        // also dem Bildschirm und der veröffentlichten Erklärung.
-        //
-        // DER WEG: Die Liste nennt dieselben Auftragsverarbeiter wie
-        // der Bildschirm - ohne Apple.
-      ],
-    };
-    final json = const JsonEncoder.withIndent('  ').convert(exportData);
-
-    if (kIsWeb) {
-      // Web kann keine Datei-Share-API nutzen: Inhalt im Dialog anzeigen.
-      if (!context.mounted) return;
-      await showDialog<void>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: Text(L10n.t(context, 'privacy.yourData')),
-          content: SingleChildScrollView(
-            child: SelectableText(json, style: const TextStyle(fontSize: 11)),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: Text(L10n.t(context, 'common.ok')),
-            ),
-          ],
-        ),
-      );
-      return;
-    }
-
-    try {
-      final dir = await getTemporaryDirectory();
-      final file = File('${dir.path}/thestia_data_export.json');
-      await file.writeAsString(json);
-      try {
-        await SharePlus.instance.share(
-          ShareParams(
-            files: [XFile(file.path, mimeType: 'application/json')],
-            subject: 'Thestia Datenexport',
-            text: 'Dein Thestia-Datenexport (JSON).',
-          ),
-        );
-      } finally {
-        // Temporäre Export-Datei (enthält alle Profildaten) wieder
-        // löschen, damit nichts im Temp-Verzeichnis liegen bleibt
-        // (Audit N2).
-        // Best effort.
-        await bestEffort('delete', () async {
-          if (await file.exists()) await file.delete();
-        });
-      }
-    } catch (e) {
-      // SECURITY-AUDIT 08.12.2026 (L-22): Rohfehler nicht in die
-      // Nutzeroberfläche - die Ursache bleibt im Log.
-      if (kDebugMode) debugPrint('[Privacy] Export fehlgeschlagen: $e');
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(L10n.t(context, 'privacy.exportFailed'))),
-        );
-      }
-    }
-  }
-
-  /// Datenimport (v0.8.0):JSON aus dem Export einlesen und Profile,
-  /// Einstellungen und Präferenzen wiederherstellen. Chat-Inhalte sind
-  /// bewusst nicht Teil des Exports/Imports (E2E).
-  Future<void> _importData(BuildContext context, WidgetRef ref) async {
-    final ctrl = TextEditingController();
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(L10n.t(context, 'privacy.importTitle')),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(L10n.t(context, 'privacy.importBody')),
-            const SizedBox(height: 12),
-            TextField(
-              enableIMEPersonalizedLearning: false,
-              autocorrect: false,
-              enableSuggestions: false,
-              controller: ctrl,
-              maxLines: 8,
-              decoration: InputDecoration(
-                hintText: L10n.t(context, 'privacy.importHint'),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(L10n.t(context, 'common.cancel')),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(L10n.t(context, 'privacy.importApply')),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !context.mounted) return;
-
-    Map<String, dynamic>? map;
-    try {
-      map = Map<String, dynamic>.from(
-        jsonDecode(ctrl.text) as Map<String, dynamic>,
-      );
-    } catch (_) {
-      map = null;
-    }
-    if (map == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(L10n.t(context, 'privacy.importInvalid')),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-      return;
-    }
-
-    try {
-      // Profil.
-      if (map['profile'] is Map) {
-        final profile = UserProfile.fromJson(
-          Map<String, dynamic>.from(map['profile'] as Map),
-        );
-        await ref.read(profileProvider.notifier).setProfile(profile);
-      }
-      // Einstellungen (blind mode, Sichtbarkeit, Dark Mode, ...).
-      if (map['settings'] is Map) {
-        await ref
-            .read(settingsProvider.notifier)
-            .applyServerUiPrefs(
-              Map<String, dynamic>.from(map['settings'] as Map),
-            );
-      }
-      // Präferenzen (Entfernung, Altersspanne, Geschlechter-Filter, ...).
-      if (map['preferences'] is Map) {
-        final prefs = UserPreferences.fromJson(
-          Map<String, dynamic>.from(map['preferences'] as Map),
-        );
-        final notifier = ref.read(userPreferencesProvider.notifier);
-        await notifier.setGenderPreferences(prefs.genderPreferences);
-        await notifier.setDistanceFilterMode(prefs.distanceFilterMode);
-        await notifier.setMaxDistanceKm(prefs.maxDistanceKm);
-        await notifier.setPreferredState(prefs.preferredState);
-        // v0.10.0: prefs.location entfällt - der Import darf keinen
-        // Ortsnamen aus einer alten Datensicherung zurückbringen.
-        await notifier.setRelationshipType(prefs.relationshipType);
-      }
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(L10n.t(context, 'privacy.importDone')),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-    } catch (e) {
-      if (kDebugMode) debugPrint('[Privacy] Import fehlgeschlagen: $e');
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(L10n.t(context, 'privacy.importFailed')),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-    }
-  }
 
   /// Re-Authentifizierung für die sensiblen Konto-Änderungen
   /// (E-Mail-Adresse, Passwort).
@@ -582,20 +353,38 @@ class PrivacyScreen extends ConsumerWidget {
           _AbschnittKarte(
             children: [
               _InfoText(text: L10n.t(context, 'privacy.dataInfo')),
+              const SizedBox(height: 8),
+              // DIE ERKLÄRUNG DER BEIDEN WEGE (NUTZERWUNSCH 19.12.2026):
+              // "Informiere bitte in der App bei beiden Wegen einfacher,
+              // was genau macht." Der Text sagt, was in der Datei steckt,
+              // was NICHT mitkommt und dass die Chatschlüssel etwas
+              // anderes sind (der eigene Bereich unter Account).
+              _InfoText(text: L10n.t(context, 'privacy.dataWaysInfo')),
               const Divider(),
               ListTile(
                 leading: const Icon(Icons.download),
                 title: Text(L10n.t(context, 'privacy.export')),
                 subtitle: Text(L10n.t(context, 'privacy.exportSub')),
                 contentPadding: EdgeInsets.zero,
-                onTap: () => _requestDataExport(context, ref),
+                onTap: () => _datenExportStarten(context, ref),
+              ),
+              // DER DIREKTE WEG (NUTZERWUNSCH 19.12.2026): "Wenn ich die
+              // json haben will, kann ich sie nur teilen und sehe keine
+              // Option sie in meinen Dateien zu speichern." Dieselbe
+              // Datei - aber ohne Teilen-Menü direkt in die Dateien.
+              ListTile(
+                leading: const Icon(Icons.save_alt),
+                title: Text(L10n.t(context, 'privacy.exportSave')),
+                subtitle: Text(L10n.t(context, 'privacy.exportSaveSub')),
+                contentPadding: EdgeInsets.zero,
+                onTap: () => _datenInDateienSichern(context, ref),
               ),
               ListTile(
                 leading: const Icon(Icons.upload),
                 title: Text(L10n.t(context, 'privacy.import')),
                 subtitle: Text(L10n.t(context, 'privacy.importSub')),
                 contentPadding: EdgeInsets.zero,
-                onTap: () => _importData(context, ref),
+                onTap: () => _datenImportStarten(context, ref),
               ),
             ],
           ),
@@ -607,6 +396,44 @@ class PrivacyScreen extends ConsumerWidget {
           // raus ("'Abmelden' ist der letzte Button, darunter nur noch
           // die Version").
           _SectionTitle(L10n.t(context, 'privacy.accountSection')),
+          // DIE E2E-IDENTITÄT (UMZUG 19.12.2026, NUTZERWUNSCH):
+          // "Vielleicht sollte das mit E2E Identität auch zu Datenschutz
+          // und Account unter/oberhalb von Deine Daten irgendwie da."
+          // Die Karte steht deshalb hier - direkt unter "Deine Daten",
+          // als EIGENE Karte mit eigener Überschrift. Sie sichert die
+          // Schlüssel der Chats (für dasselbe Konto) - das ist etwas
+          // anderes als der Datenexport oben (Profil und Einstellungen,
+          // mitnehmbar in ein anderes Konto).
+          _AbschnittKarte(
+            children: [
+              Text(
+                L10n.t(context, 'privacy.e2eSection'),
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 4),
+              _InfoText(text: L10n.t(context, 'privacy.e2eInfo')),
+              const SizedBox(height: 8),
+              ListTile(
+                leading: const Icon(Icons.download_outlined),
+                title: Text(L10n.t(context, 'privacy.backupCreate')),
+                subtitle: Text(L10n.t(context, 'privacy.backupCreateSub')),
+                contentPadding: EdgeInsets.zero,
+                onTap: SupabaseService.isInitialized
+                    ? () => _e2eBackupErstellen(context, ref)
+                    : null,
+              ),
+              ListTile(
+                leading: const Icon(Icons.restore),
+                title: Text(L10n.t(context, 'privacy.backupRestore')),
+                subtitle: Text(L10n.t(context, 'privacy.backupRestoreSub')),
+                contentPadding: EdgeInsets.zero,
+                onTap: SupabaseService.isInitialized
+                    ? () => _e2eBackupWiederherstellen(context, ref)
+                    : null,
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
           _AbschnittKarte(
             children: [
               _InfoText(text: L10n.t(context, 'privacy.accountInfo')),

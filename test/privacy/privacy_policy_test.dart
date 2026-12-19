@@ -11,8 +11,7 @@ import 'package:thestia/screens/privacy/privacy_policy_text_screen.dart';
 /// Publish-Verzeichnis für thestia.de. Dieselbe
 /// Datei wird live ausgeliefert, deshalb wird sie hier geprüft und
 /// nicht nur der Dart-Text für die App.
-final String publishPath =
-    '${Directory.current.path}/website/datenschutz.html';
+final String publishPath = '${Directory.current.path}/website/datenschutz.html';
 
 /// Google Play verlangt die Datenschutzerklärung an ZWEI Stellen:
 ///

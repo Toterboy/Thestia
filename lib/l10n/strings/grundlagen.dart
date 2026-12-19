@@ -30,8 +30,6 @@ const Map<String, Map<String, String>> stringsGrundlagen = {
     'common.confirm': 'Bestätigen',
     'common.continue': 'Weiter',
     'common.copy': 'Kopieren',
-    // Einstellungen: Backup + Passkeys
-    'settings.backupPw': 'Passwort (min. 8 Zeichen)',
     'common.discard': 'Verwerfen',
     'common.done': 'Fertig',
     'common.errorOccurred': 'Es ist ein Fehler aufgetreten:',
@@ -264,8 +262,6 @@ const Map<String, Map<String, String>> stringsGrundlagen = {
     'common.confirm': 'Confirm',
     'common.continue': 'Continue',
     'common.copy': 'Copy',
-    // Settings: backup + passkeys
-    'settings.backupPw': 'Password (min. 8 characters)',
     'common.discard': 'Discard',
     'common.done': 'Done',
     'common.errorOccurred': 'An error occurred:',

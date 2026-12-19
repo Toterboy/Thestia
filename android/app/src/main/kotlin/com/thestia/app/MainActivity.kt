@@ -36,6 +36,27 @@ class MainActivity : FlutterFragmentActivity() {
     private val channelName = "thestia/transit_ble"
     private val integrityChannelName = "thestia/integrity"
     private val appChannelName = "thestia/app"
+
+    /**
+     * Datei direkt in den Dateien speichern (19.12.2026, Nutzerwunsch:
+     * "Wenn ich die json haben will, kann ich sie nur teilen und sehe
+     * keine Option sie in meinen Dateien zu speichern."). Eigener Kanal
+     * statt file_selector: der Fork third_party/file_selector_android
+     * implementiert getSaveLocation nicht.
+     */
+    private val dateiSpeicherChannelName = "thestia/datei_speicher"
+
+    /** Anfrage-Code für den System-Speicherdialog (ACTION_CREATE_DOCUMENT). */
+    private val speicherAnfrage = 7442
+
+    /** Das wartende Ergebnis des Speicherdialogs (null = keins offen). */
+    private var pendingSaveResult: MethodChannel.Result? = null
+
+    /** Der zu schreibende Inhalt für den offenen Speicherdialog. */
+    private var pendingSaveInhalt: String? = null
+
+    /** Der vorgeschlagene Dateiname für den offenen Speicherdialog. */
+    private var pendingSaveName: String? = null
     private var advertiser: android.bluetooth.le.BluetoothLeAdvertiser? = null
     private var advertiseCallback: AdvertiseCallback? = null
 
@@ -201,6 +222,127 @@ class MainActivity : FlutterFragmentActivity() {
             "thestia/hardware_keystore"
         ).setMethodCallHandler { call, result ->
             hardwareKeystore.rufe(call, result)
+        }
+        // Datei direkt in den Dateien speichern (19.12.2026): der
+        // System-Speicherdialog (ACTION_CREATE_DOCUMENT), der Inhalt
+        // wird an den gewählten Ort geschrieben. Abbrechen ist KEIN
+        // Fehler - es kommt null zurück.
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            dateiSpeicherChannelName
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "sichern" -> dateiSichern(call, result)
+                else -> result.notImplemented()
+            }
+        }
+    }
+
+    /**
+     * Öffnet den System-Speicherdialog und merkt sich Inhalt und Ergebnis.
+     *
+     * DER WEG: ACTION_CREATE_DOCUMENT (Storage Access Framework). Der
+     * Nutzer wählt Ort und Namen - danach schreibt die App den Inhalt
+     * direkt dorthin (siehe onActivityResult). Das Ergebnis für Flutter
+     * kommt erst dort: Erfolg = Anzeigename der Datei, Abbruch = null,
+     * Fehler = error.
+     */
+    private fun dateiSichern(
+        call: io.flutter.plugin.common.MethodCall,
+        result: MethodChannel.Result
+    ) {
+        val name = call.argument<String>("name") ?: "thestia_data_export.json"
+        val inhalt = call.argument<String>("inhalt") ?: ""
+        val mime = call.argument<String>("mimeType") ?: "application/json"
+        if (pendingSaveResult != null) {
+            // Es läuft schon ein Speichervorgang - nicht überlagern.
+            result.error("LAUFEND", "Es läuft bereits ein Speichervorgang", null)
+            return
+        }
+        try {
+            val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = mime
+                putExtra(Intent.EXTRA_TITLE, name)
+            }
+            pendingSaveResult = result
+            pendingSaveInhalt = inhalt
+            pendingSaveName = name
+            startActivityForResult(intent, speicherAnfrage)
+        } catch (e: Exception) {
+            pendingSaveResult = null
+            pendingSaveInhalt = null
+            pendingSaveName = null
+            android.util.Log.e("ThestiaDatei", "Kein Speicherdialog: $e")
+            try {
+                result.error("FEHLER", "Kein Speicherdialog verfügbar", null)
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    /**
+     * Schreibt den Inhalt an den vom Nutzer gewählten Ort.
+     *
+     * WICHTIG (19.12.2026): Abbruch (RESULT_CANCELED) ist KEIN Fehler.
+     * Der Nutzer darf den Speicherdialog jederzeit schließen - es kommt
+     * null zurück und die Oberfläche meldet weder Fehler noch Erfolg.
+     */
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != speicherAnfrage) return
+        val result = pendingSaveResult ?: return
+        val inhalt = pendingSaveInhalt ?: ""
+        val ersatzName = pendingSaveName ?: "thestia_data_export.json"
+        pendingSaveResult = null
+        pendingSaveInhalt = null
+        pendingSaveName = null
+        val uri = data?.data
+        if (resultCode != Activity.RESULT_OK || uri == null) {
+            result.success(null)
+            return
+        }
+        try {
+            contentResolver.openOutputStream(uri)?.use { aus ->
+                aus.write(inhalt.toByteArray(Charsets.UTF_8))
+            } ?: run {
+                result.error("FEHLER", "Datei nicht beschreibbar", null)
+                return
+            }
+            result.success(anzeigeName(uri, ersatzName))
+        } catch (e: Exception) {
+            android.util.Log.e("ThestiaDatei", "Speichern fehlgeschlagen: $e")
+            try {
+                result.error("FEHLER", "Speichern fehlgeschlagen", null)
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    /**
+     * Der Anzeigename der gespeicherten Datei - die Rückmeldung an den
+     * Nutzer nennt ihn ("Datei gespeichert: {name}"). Ohne auslesbaren
+     * Namen bleibt der Vorschlagsname stehen.
+     */
+    private fun anzeigeName(uri: android.net.Uri, ersatz: String): String {
+        return try {
+            contentResolver.query(
+                uri,
+                arrayOf(android.provider.OpenableColumns.DISPLAY_NAME),
+                null,
+                null,
+                null
+            )?.use { zeiger ->
+                if (zeiger.moveToFirst()) {
+                    val spalte =
+                        zeiger.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+                    if (spalte >= 0) zeiger.getString(spalte) ?: ersatz else ersatz
+                } else {
+                    ersatz
+                }
+            } ?: ersatz
+        } catch (e: Exception) {
+            ersatz
         }
     }
 

@@ -44,22 +44,6 @@ const Map<String, Map<String, String>> stringsEinstellungen = {
     // gleich aussehende Zeilen, in denen die Voreinstellung nicht von
     // einer bewussten Entscheidung unterscheidbar ist.
     'appearance.light': 'Hell',
-    'settings.backupChoosePw': 'Backup-Passwort wählen',
-    'settings.backupCodeTitle': 'Dein Backup-Code',
-    'settings.backupCopied': 'Backup-Code kopiert.',
-    'settings.backupCreate': 'Backup erstellen',
-    'settings.backupCreateBtn': 'Backup erstellen',
-    'settings.backupCreateFailed': 'Backup konnte nicht erstellt werden.',
-    'settings.backupCreateSub': 'Erzeugt einen verschlüsselten Code',
-    'settings.backupKeepSafe':
-        'Bewahre Code UND Passwort sicher auf (z. B. Passwort-Manager). '
-        'Ohne beides ist eine Wiederherstellung unmöglich.',
-    'settings.backupPasteCode': 'Backup-Code einfügen',
-    'settings.backupPwMismatch': 'Passwörter stimmen nicht überein',
-    'settings.backupPwRepeat': 'Passwort wiederholen',
-    'settings.backupPwShort': 'Zu kurz (min. 8)',
-    'settings.backupRestore': 'Backup wiederherstellen',
-    'settings.backupRestoreSub': 'Überschreibt die aktuelle E2E-Identität',
     'settings.blur': 'Bilder verpixelt anzeigen',
     'settings.blurSub':
         'Schutz vor unangemessenen Inhalten: Bilder deiner Gegenstelle '
@@ -83,13 +67,6 @@ const Map<String, Map<String, String>> stringsEinstellungen = {
     'settings.deleteFailed': 'Löschen fehlgeschlagen.',
     'settings.devices': 'Angemeldete Geräte',
     'settings.devicesSub': 'Wo bin ich eingeloggt? Überall abmelden',
-    'settings.e2e': 'E2E-Identität',
-    'settings.keyBackup': 'Verschlüsseltes Key-Backup',
-    'settings.keyBackupSub':
-        'Sichert die private Identität deiner Ende-zu-Ende-Verschlüsselung '
-        '(passwortverschlüsselt, AES-256-GCM). Nur damit kannst du nach '
-        'Gerätewechsel wieder verschlüsselt chatten. Verlust von Backup '
-        'UND Passwort ist unwiederbringlich.',
     'settings.kiExtras': 'KI-Zusatzfunktionen',
     'settings.kiExtrasSub':
         'Reflexions-Chat und eigene Modelle im Sanctuary. Die '
@@ -152,17 +129,6 @@ const Map<String, Map<String, String>> stringsEinstellungen = {
     'settings.pushEnable': 'Benachrichtigungen aktivieren',
     'settings.pushEnableSub':
         'Nachrichten, Likes, Funken und Event Erinnerungen',
-    'settings.restoreBtn': 'Wiederherstellen',
-    'settings.restoreConfirmTitle': 'Identität wiederherstellen?',
-    'settings.restoreEnterTitle': 'Backup eingeben',
-    'settings.restoreFailed':
-        'Wiederherstellung fehlgeschlagen. Prüfe Code und Passwort.',
-    'settings.restoreOverwrite':
-        'Die aktuelle E2E-Identität auf diesem Gerät wird ÜBERSCHRIEBEN '
-        '(bestehende verschlüsselte Sitzungen gehen verloren). Verwende nur '
-        'ein Backup deines eigenen Kontos.',
-    'settings.restorePw': 'Backup-Passwort',
-    'settings.restored': 'E2E-Identität wiederhergestellt.',
     'settings.safetyCenter': 'Safety Center',
     'settings.safetyCenterSub':
         'Hilfe bei Belästigung oder Stalking, Blockieren, Melden',
@@ -218,7 +184,7 @@ const Map<String, Map<String, String>> stringsEinstellungen = {
         'Fingerabdruck, Face ID oder Geräte-Code vor dem Öffnen. '
         'Ab dem nächsten App-Start ist auch der lokale Schlüssel '
         'daran gebunden - bitte vorher ein Identitäts-Backup ziehen '
-        '(Einstellungen → Backup).',
+        '(Datenschutz & Account → Deine Chats verschlüsseln).',
     'settings.twoFactor': 'Zwei-Faktor-Schutz (2FA)',
     'settings.twoFactorActive': 'Aktiv: Login nur mit Authenticator-Code',
     'settings.twoFactorSetup': 'Login zusätzlich mit Authenticator-App sichern',
@@ -418,22 +384,6 @@ const Map<String, Map<String, String>> stringsEinstellungen = {
     'settings.keyboardStyleOwn': 'Own colour',
     'settings.keyboardColor': 'Own colour',
     'settings.keyboardPreview': 'Preview',
-    'settings.backupChoosePw': 'Choose backup password',
-    'settings.backupCodeTitle': 'Your backup code',
-    'settings.backupCopied': 'Backup code copied.',
-    'settings.backupCreate': 'Create backup',
-    'settings.backupCreateBtn': 'Create backup',
-    'settings.backupCreateFailed': 'Backup could not be created.',
-    'settings.backupCreateSub': 'Generates an encrypted code',
-    'settings.backupKeepSafe':
-        'Keep the code AND password safe (e.g. password manager). '
-        'Without both, restore is impossible.',
-    'settings.backupPasteCode': 'Paste backup code',
-    'settings.backupPwMismatch': 'Passwords do not match',
-    'settings.backupPwRepeat': 'Repeat password',
-    'settings.backupPwShort': 'Too short (min. 8)',
-    'settings.backupRestore': 'Restore backup',
-    'settings.backupRestoreSub': 'Overwrites the current E2E identity',
     'settings.blur': 'Show pictures pixelated',
     'settings.blurSub':
         'Protection from inappropriate content: images from your match are '
@@ -456,13 +406,6 @@ const Map<String, Map<String, String>> stringsEinstellungen = {
     'settings.deleteFailed': 'Deletion failed.',
     'settings.devices': 'Signed-in devices',
     'settings.devicesSub': 'Where am I logged in? Sign out everywhere',
-    'settings.e2e': 'E2E identity',
-    'settings.keyBackup': 'Encrypted key backup',
-    'settings.keyBackupSub':
-        'Backs up the private identity of your end-to-end encryption '
-        '(password-encrypted, AES-256-GCM). Only with it can you chat '
-        'encrypted again after switching devices. Losing both backup AND '
-        'password is irreversible.',
     'settings.kiExtras': 'AI extras',
     'settings.kiExtrasSub':
         'Reflection chat and own models in the Sanctuary. Safety checks '
@@ -521,16 +464,6 @@ const Map<String, Map<String, String>> stringsEinstellungen = {
     'settings.push': 'Push notifications',
     'settings.pushEnable': 'Enable notifications',
     'settings.pushEnableSub': 'Messages, likes, sparks and event reminders',
-    'settings.restoreBtn': 'Restore',
-    'settings.restoreConfirmTitle': 'Restore identity?',
-    'settings.restoreEnterTitle': 'Enter backup',
-    'settings.restoreFailed': 'Restore failed. Check code and password.',
-    'settings.restoreOverwrite':
-        'The current E2E identity on this device will be OVERWRITTEN '
-        '(existing encrypted sessions are lost). Only use a backup of '
-        'your own account.',
-    'settings.restorePw': 'Backup password',
-    'settings.restored': 'E2E identity restored.',
     'settings.safetyCenter': 'Safety Center',
     'settings.safetyCenterSub':
         'Help with harassment or stalking, blocking, reporting',
@@ -583,7 +516,8 @@ const Map<String, Map<String, String>> stringsEinstellungen = {
     'settings.appLockSub':
         'Fingerprint, Face ID or device code before opening. From the '
         'next app start the local key is bound to it as well - please '
-        'take an identity backup first (Settings → Backup).',
+        'take an identity backup first (Privacy & account → Encrypt '
+        'your chats).',
     'settings.twoFactor': 'Two-factor protection (2FA)',
     'settings.twoFactorActive': 'Active: login only with authenticator code',
     'settings.twoFactorSetup': 'Secure your login with an authenticator app',

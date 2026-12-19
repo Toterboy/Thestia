@@ -29,10 +29,7 @@ void main() {
     });
 
     test('die Meta-CSPs ziehen mit', () {
-      for (final pfad in [
-        'website/index.html',
-        'website/en/index.html',
-      ]) {
+      for (final pfad in ['website/index.html', 'website/en/index.html']) {
         final inhalt = File(pfad).readAsStringSync();
         final csp = inhalt
             .split('\n')

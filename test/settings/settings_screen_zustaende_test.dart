@@ -1,4 +1,4 @@
-// Die Einstellungen: die Schalter, die Dialoge und das Konto.
+// Die Einstellungen: die Schalter, das Erscheinungsbild und das Konto.
 //
 // ANLASS (25.11.2026): Die Coverage-Messung zeigte für
 // lib/screens/settings/settings_screen.dart 64 offene Zeilen - die
@@ -6,17 +6,19 @@
 //
 // DER WEG: Der Bildschirm ist eine lange Liste - der Test benutzt einen
 // hohen Bildschirm (3000 px), damit alle Einträge auf einmal gebaut
-// werden. Der Verschlüsselungs-Dienst und die Versionsangaben bekommen
-// ihre Ersatzteile.
+// werden. Die Versionsangaben bekommen ihre Ersatzteile.
+//
+// DER UMZUG (19.12.2026): Das Backup der Ende-zu-Ende-Identität ist
+// unter Datenschutz & Account - die Tests dafür stehen in
+// test/privacy/e2e_backup_test.dart.
 //
 // WAS HIER GEPRÜFT WIRD:
 //   * die einzelnen Schalter werden wirklich gespeichert (nicht nur
 //     angezeigt),
 //   * das Erscheinungsbild und die Farbe lassen sich umstellen,
 //   * die Versionsangabe steht da (der Support braucht sie),
-//   * die Dialoge lassen sich abbrechen - und ein Scheitern wird
-//     gemeldet, nicht verschwiegen,
-//   * das Löschen des Kontos fragt erst nach,
+//   * die Gefahrenzone steht hier nicht mehr (nur noch unter
+//     Datenschutz & Account),
 //   * der Zwei-Faktor-Stand steht an der Kachel.
 import 'dart:io';
 
@@ -36,7 +38,6 @@ import 'package:thestia/providers/settings/settings_provider.dart';
 import 'package:thestia/routing/app_router.dart';
 import 'package:thestia/screens/settings/settings_screen.dart';
 import 'package:thestia/services/auth/mfa_service.dart';
-import 'package:thestia/services/chat/encryption_service.dart';
 import 'package:thestia/services/storage/local_storage.dart';
 import 'package:thestia/services/storage/secure_storage.dart';
 import 'package:thestia/widgets/settings/theme_picker.dart';
@@ -85,25 +86,6 @@ class _Keystore extends SecureProfileStore {
 
   @override
   Future<void> delete() async {}
-}
-
-/// Der Verschlüsselungs-Dienst für den Test.
-///
-/// DER GRUND: Der echte Dienst braucht die verschlüsselten Hive-Boxen -
-/// im Test wäre das der Weg über die Schlüsselverwaltung. Für die
-/// Oberfläche reicht der Code: der Dialog muss ihn anzeigen und das
-/// Kopieren anbieten.
-class _Verschluesselung extends EncryptionService {
-  _Verschluesselung({this.scheitert = false});
-
-  /// Liefert der Dienst keinen Code (der Fehlerfall)?
-  bool scheitert;
-
-  @override
-  Future<String?> createEncryptedBackup(String password) async {
-    if (scheitert) return null;
-    return 'TEST_BACKUP_CODE_1234';
-  }
 }
 
 void main() {
@@ -168,13 +150,11 @@ void main() {
   Future<ProviderContainer> zeigeScreen(
     WidgetTester tester, {
     bool mitRouter = false,
-    _Verschluesselung? verschluesselung,
     MfaStatus? mfa,
   }) async {
-    // GROSSER Bildschirm: der Abschnitt "Ende-zu-Ende-Verschlüsselung"
-    // liegt weit unten. Mit einem hohen Bildschirm baut die Liste mehr
-    // Einträge auf einmal - das Scrollen durch die lange Liste wäre
-    // im Test zäh und fehleranfällig.
+    // GROSSER Bildschirm: die Liste ist lang. Mit einem hohen
+    // Bildschirm baut sie mehr Einträge auf einmal - das Scrollen
+    // durch die lange Liste wäre im Test zäh und fehleranfällig.
     await tester.binding.setSurfaceSize(const Size(390, 3000));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -183,9 +163,6 @@ void main() {
       overrides: <Override>[
         localStorageProvider.overrideWithValue(speicher),
         secureProfileStoreProvider.overrideWithValue(secure),
-        encryptionServiceProvider.overrideWithValue(
-          verschluesselung ?? _Verschluesselung(),
-        ),
         if (mfa != null) mfaStatusProvider.overrideWith((ref) => mfa),
         profileProvider.overrideWith((ref) {
           final notifier = ProfileNotifier(speicher, secure);
@@ -301,37 +278,6 @@ void main() {
     await tester.tap(knopf);
     await pumpFrames(tester);
     await warteAufSync(tester);
-  }
-
-  /// Öffnet den Backup-Dialog (das Backup der Ende-zu-Ende-Identität).
-  Future<void> oeffneBackupDialog(WidgetTester tester) async {
-    await scrolleZu(tester, L10n.tWithoutContext('settings.keyBackup'));
-    final knopf = find.byIcon(Icons.download_outlined);
-    expect(knopf, findsOneWidget, reason: 'Der Backup-Knopf muss da sein.');
-    await tester.ensureVisible(knopf);
-    await tester.pump();
-    await tester.tap(knopf);
-    await pumpFrames(tester);
-  }
-
-  /// Füllt das Passwort (zweimal) und bestätigt den Dialog.
-  Future<void> backupErstellen(WidgetTester tester) async {
-    await tester.enterText(
-      find.byType(TextFormField).first,
-      'ein-sehr-langes-passwort',
-    );
-    await tester.enterText(
-      find.byType(TextFormField).last,
-      'ein-sehr-langes-passwort',
-    );
-    await pumpFrames(tester);
-    await tester.tap(
-      find.widgetWithText(
-        FilledButton,
-        L10n.tWithoutContext('settings.backupCreateBtn'),
-      ),
-    );
-    await pumpFrames(tester);
   }
 
   // DIESE GRUPPE STEHT VORN (25.11.2026): Die Versionsangaben kommen
@@ -461,105 +407,6 @@ void main() {
         container.read(settingsProvider).themeName,
         isNot('classic'),
         reason: 'Die gewaehlte Farbe muss gespeichert werden.',
-      );
-    });
-  });
-
-  group('Die Dialoge', () {
-    testWidgets('der Backup-Dialog laesst sich abbrechen', (tester) async {
-      await zeigeScreen(tester);
-      await oeffneBackupDialog(tester);
-
-      expect(find.byType(AlertDialog), findsOneWidget);
-      await tester.tap(
-        find.widgetWithText(TextButton, L10n.tWithoutContext('common.cancel')),
-      );
-      await pumpFrames(tester);
-
-      expect(tester.takeException(), isNull);
-      expect(
-        find.byType(AlertDialog),
-        findsNothing,
-        reason: 'Der Abbruch muss den Dialog schliessen.',
-      );
-      expect(find.text('TEST_BACKUP_CODE_1234'), findsNothing);
-    });
-
-    testWidgets('scheitert das Backup, wird es gesagt', (tester) async {
-      await zeigeScreen(
-        tester,
-        verschluesselung: _Verschluesselung(scheitert: true),
-      );
-      await oeffneBackupDialog(tester);
-      await backupErstellen(tester);
-
-      expect(tester.takeException(), isNull);
-      expect(
-        find.text(L10n.tWithoutContext('settings.backupCreateFailed')),
-        findsOneWidget,
-        reason:
-            'Ein stilles Scheitern waere das Schlimmste - der Nutzer '
-            'wuerde denken, er haette ein Backup, und haette keines.',
-      );
-    });
-
-    testWidgets('der Code-Dialog laesst sich schliessen', (tester) async {
-      await zeigeScreen(tester);
-      await oeffneBackupDialog(tester);
-      await backupErstellen(tester);
-
-      expect(find.text('TEST_BACKUP_CODE_1234'), findsOneWidget);
-      await tester.tap(
-        find.widgetWithText(FilledButton, L10n.tWithoutContext('common.done')),
-      );
-      await pumpFrames(tester);
-
-      expect(tester.takeException(), isNull);
-      expect(
-        find.text('TEST_BACKUP_CODE_1234'),
-        findsNothing,
-        reason: 'Der Dialog muss sich schliessen lassen.',
-      );
-    });
-
-    testWidgets('das Wiederherstellen fragt erst nach', (tester) async {
-      await zeigeScreen(tester);
-
-      await scrolleZu(tester, L10n.tWithoutContext('settings.keyBackup'));
-      final knopf = find.byIcon(Icons.restore);
-      expect(
-        knopf,
-        findsOneWidget,
-        reason: 'Der Wiederherstellen-Knopf muss da sein.',
-      );
-      await tester.ensureVisible(knopf);
-      await tester.pump();
-      await tester.tap(knopf);
-      await pumpFrames(tester);
-
-      expect(
-        find.text(L10n.tWithoutContext('settings.restoreConfirmTitle')),
-        findsOneWidget,
-        reason:
-            'Das Wiederherstellen ueberschreibt die Identitaet - der Nutzer '
-            'muss vorher zustimmen.',
-      );
-
-      await tester.tap(
-        find.widgetWithText(
-          FilledButton,
-          L10n.tWithoutContext('common.continue'),
-        ),
-      );
-      await pumpFrames(tester);
-
-      expect(tester.takeException(), isNull);
-      expect(
-        find.text(L10n.tWithoutContext('settings.restoreEnterTitle')),
-        findsOneWidget,
-        reason:
-            'Nach der Zusage fragt der Dialog nach dem Code und dem '
-            'Passwort - sonst waere die Zusage sinnlos.',
       );
     });
   });
