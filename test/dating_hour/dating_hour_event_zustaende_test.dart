@@ -335,8 +335,12 @@ void main() {
         )..leaveFehler = DatingHourException('Der Server hat nein gesagt.'),
       );
 
-      await scrolleZu(tester, 'Raus');
-      await tester.tap(find.text('Raus'));
+      await scrolleZu(tester, 'Dating Hour verlassen');
+      await tester.tap(find.text('Dating Hour verlassen'));
+      await pumpFrames(tester);
+      // Erst die Rückfrage bestätigen - dann wird verlassen (und dann
+      // kann es schiefgehen).
+      await tester.tap(find.text('Ja, verlassen'));
       await pumpFrames(tester);
 
       expect(tester.takeException(), isNull);

@@ -28,6 +28,7 @@ part 'parts/noeventscreen.dart';
 part 'parts/eventstatuscard.dart';
 part 'parts/infochip.dart';
 part 'parts/primaryactionbutton.dart';
+part 'parts/leaveeventbutton.dart';
 part 'parts/eventinfocard.dart';
 part 'parts/inforow.dart';
 part 'parts/rulescard.dart';
@@ -212,13 +213,46 @@ class _DatingHourEventScreenState extends ConsumerState<DatingHourEventScreen>
     }
   }
 
+  /// Verlassen der Dating Hour - mit kurzer Rückfrage.
+  ///
+  /// NUTZERWUNSCH (19.12.2026): "Es gibt keinen Button die Dating Hour
+  /// wieder zu verlassen." Es gibt ihn jetzt - und weil ein Verlassen
+  /// leicht versehentlich passiert, fragt er vorher kurz nach ("Ja"
+  /// verlässt, "Nein" lässt drin).
   Future<void> _leaveEvent() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(L10n.t(ctx, 'dh.event.leaveConfirmTitle')),
+        content: Text(L10n.t(ctx, 'dh.event.leaveConfirmBody')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(L10n.t(ctx, 'dh.event.leaveConfirmNo')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(L10n.t(ctx, 'dh.event.leaveConfirmYes')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
     final service = ref.read(datingHourServiceProvider);
     try {
       final event = await service.getCurrentOrNextEvent();
       await service.leaveEvent(AppConstants.currentUserId);
       if (event != null) _cancelStartReminder(event);
+      // SAUBERER STAND (kein halber Zustand): Die Partnersuche hört
+      // auf - der Server weiß über `leave_dating_hour` Bescheid und
+      // paart nicht mehr. Die Session-Anzeige wird verworfen (kein
+      // "Suche läuft" mehr), die Erinnerung ist bereits storniert und
+      // der Auto-Beitritt holt den Nutzer nicht sofort zurück (er hat
+      // sich gerade bewusst gegen die Teilnahme entschieden).
+      _autoJoinAttempted = true;
       ref.invalidate(currentDatingHourEventProvider);
+      ref.invalidate(myActiveDatingHourSessionProvider);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(L10n.t(context, 'dh.event.left'))),
@@ -474,6 +508,36 @@ class _DatingHourEventScreenState extends ConsumerState<DatingHourEventScreen>
     bool isParticipating,
     bool canJoin,
   ) {
+    final primary = _buildPrimaryAction(
+      event,
+      isRunning,
+      isEnded,
+      isParticipating,
+      canJoin,
+    );
+    // NUTZERWUNSCH (19.12.2026): "Es gibt keinen Button die Dating Hour
+    // wieder zu verlassen." Solange der Nutzer teilnimmt und das Event
+    // läuft oder noch kommt, gibt es jetzt IMMER den Verlassen-Knopf -
+    // auch während des laufenden Events (vorher fehlte er dort ganz).
+    if (!isParticipating || isEnded) return primary;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        primary,
+        const SizedBox(height: 12),
+        _LeaveEventButton(onPressed: _leaveEvent),
+      ],
+    );
+  }
+
+  /// Der Haupt-Knopf des Bereichs (ohne den Verlassen-Knopf).
+  Widget _buildPrimaryAction(
+    DatingHourEvent event,
+    bool isRunning,
+    bool isEnded,
+    bool isParticipating,
+    bool canJoin,
+  ) {
     if (isEnded) {
       return _PrimaryActionButton(
         icon: Icons.event_busy,
@@ -497,11 +561,14 @@ class _DatingHourEventScreenState extends ConsumerState<DatingHourEventScreen>
     }
 
     if (!isRunning && isParticipating) {
+      // Vorher stand hier der einzige Verlassen-Knopf ("Raus"). Jetzt
+      // sagt dieser Knopf den Teilnahme-Stand - der Verlassen-Knopf
+      // steht wie überall sonst darunter.
       return _PrimaryActionButton(
-        icon: Icons.event_busy,
-        label: L10n.t(context, 'dh.event.leave'),
-        onPressed: _leaveEvent,
-        color: Colors.red,
+        icon: Icons.event_available,
+        label: L10n.t(context, 'dh.event.participatingWaiting'),
+        onPressed: null,
+        color: Theme.of(context).colorScheme.primary,
       );
     }
 

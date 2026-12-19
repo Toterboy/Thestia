@@ -79,9 +79,8 @@ const Map<String, Map<String, String>> stringsDating = {
     'dh.event.chipParticipating': 'Du nimmst teil',
     'dh.event.ended': 'Dating Hour beendet',
     'dh.event.genderMixHint':
-        'Gesucht wird jemand des anderen Geschlechts - das Event ist für '
-        'alle Heterosexuellen. Hast du im Profil ausdrücklich nur dein '
-        'eigenes Geschlecht gewählt, suchen wir in dieser Gruppe.',
+        'Das Event ist für alle. Gesucht wird nach deinen eigenen '
+        'Einstellungen - du bestimmst, wen du kennenlernen möchtest.',
     'dh.event.join': 'Ich bin dabei',
     'dh.event.joinConfirmBody':
         'Du wirst nur dann mit jemandem verbunden, wenn du jetzt '
@@ -89,7 +88,15 @@ const Map<String, Map<String, String>> stringsDating = {
     'dh.event.joinConfirmTitle': 'Am Event teilnehmen?',
     'dh.event.joinNow': 'Jetzt beitreten & chatten',
     'dh.event.joined': 'Du nimmst am Dating Hour Event teil!',
-    'dh.event.leave': 'Raus',
+    'dh.event.leaveConfirmBody':
+        'Möchtest du die Dating Hour wirklich verlassen?',
+    'dh.event.leaveConfirmNo': 'Nein, ich bleibe',
+    'dh.event.leaveConfirmTitle': 'Dating Hour verlassen?',
+    'dh.event.leaveConfirmYes': 'Ja, verlassen',
+    'dh.event.leaveEvent': 'Dating Hour verlassen',
+    'dh.event.leaveTooltip':
+        'Verlässt die Dating Hour. Es wird nicht mehr nach einem '
+        'Gegenüber gesucht.',
     'dh.event.left': 'Du hast das Event verlassen.',
     'dh.event.liveNow': 'LIVE: Dating Hour läuft!',
     'dh.event.loadError': 'Fehler beim Laden',
@@ -250,12 +257,10 @@ const Map<String, Map<String, String>> stringsDating = {
         'Nutzer werden automatisch ausgeschlossen.',
     'dh.rules.6.title': 'Minderjährigenschutz',
     'dh.rules.7.body':
-        'Im Event kommen Menschen des jeweils anderen Geschlechts '
-        'zusammen: Das Event ist für alle Heterosexuellen. Hast du im '
-        'Profil ausdrücklich nur dein eigenes Geschlecht gewählt, '
-        'kommst du mit Menschen dieses Geschlechts zusammen. Findet sich '
-        'niemand Passendes, wartest du - lieber warten als jemanden '
-        'gegen deinen Wunsch.',
+        'Das Event ist für alle. Gesucht wird nach deinen eigenen '
+        'Einstellungen: Du bestimmst, wen du kennenlernen möchtest. '
+        'Findet sich niemand Passendes, wartest du - lieber warten als '
+        'jemanden gegen deinen Wunsch.',
     'dh.rules.7.title': 'Wer mit wem zusammenkommt',
     'dh.rules.acceptedTitle': 'Regeln akzeptiert',
     'dh.rules.bodyFun': 'Viel Spaß bei der Dating Hour!',
@@ -332,9 +337,8 @@ const Map<String, Map<String, String>> stringsDating = {
     'dh.event.chipParticipating': "You're participating",
     'dh.event.ended': 'Dating hour ended',
     'dh.event.genderMixHint':
-        'We are looking for someone of the other gender - the event is '
-        'for heterosexual people. If you have explicitly chosen only your '
-        'own gender in the profile, we look in that group.',
+        'The event is for everyone. We search according to your own '
+        'settings - you decide who you would like to meet.',
     'dh.event.join': 'I am in',
     'dh.event.joinConfirmBody':
         'You will only be matched with someone if you confirm now. '
@@ -342,7 +346,13 @@ const Map<String, Map<String, String>> stringsDating = {
     'dh.event.joinConfirmTitle': 'Join the event?',
     'dh.event.joinNow': 'Join now & chat',
     'dh.event.joined': "You're in for the Dating Hour event!",
-    'dh.event.leave': 'Leave',
+    'dh.event.leaveConfirmBody': 'Do you really want to leave the Dating Hour?',
+    'dh.event.leaveConfirmNo': 'No, I will stay',
+    'dh.event.leaveConfirmTitle': 'Leave Dating Hour?',
+    'dh.event.leaveConfirmYes': 'Yes, leave',
+    'dh.event.leaveEvent': 'Leave Dating Hour',
+    'dh.event.leaveTooltip':
+        'Leaves the Dating Hour. We will stop looking for a counterpart.',
     'dh.event.left': 'You left the event.',
     'dh.event.liveNow': 'LIVE: Dating Hour is running!',
     'dh.event.loadError': 'Loading error',
@@ -499,12 +509,10 @@ const Map<String, Map<String, String>> stringsDating = {
         'are automatically excluded.',
     'dh.rules.6.title': 'Minor protection',
     'dh.rules.7.body':
-        'In the event, people of the respective other gender are brought '
-        'together: the event is for heterosexual people. If you have '
-        'explicitly chosen only your own gender in the profile, you are '
-        'brought together with people of that gender. If there is nobody '
-        'matching, you wait - rather than sitting opposite someone you '
-        'did not choose.',
+        'The event is for everyone. We search according to your own '
+        'settings: you decide who you would like to meet. If there is '
+        'nobody matching, you wait - rather than sitting opposite someone '
+        'you did not choose.',
     'dh.rules.7.title': 'Who gets paired with whom',
     'dh.rules.acceptedTitle': 'Rules accepted',
     'dh.rules.bodyFun': 'Have fun at the Dating Hour!',

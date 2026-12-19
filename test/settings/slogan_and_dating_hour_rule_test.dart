@@ -5,11 +5,17 @@
 //   * "Bei Dating Hour irgendweise umsetzen, dass von beiden
 //      Geschlechtern welche in dem Event sind, wenn alle Hetero."
 //
+// RICHTIGGESTELLT (19.12.2026, Nutzer): "Das Event ist für alle, aber
+// es wird halt nach den eigenen Einstellungen gesucht." Die Texte
+// sagen jetzt genau das - "für alle Heterosexuellen" kommt nirgends
+// mehr vor.
+//
 // WAS HIER GEPRÜFT WIRD:
 //   * der Slogan steht als Überschrift des Willkommens-Screens (der
 //     erste Bildschirm, den ein Nutzer sieht) - in beiden Sprachen,
 //   * die Regeln der Dating Hour erklären, wie gepaart wird,
-//   * der Wartezustand sagt, worauf man wartet.
+//   * der Wartezustand sagt: für alle - gesucht wird nach den eigenen
+//     Einstellungen.
 //
 // DIE REGEL SELBST (Server) wird von
 // tool/checks/check_dating_hour_gender_mix.py am lebenden Server geprüft -
@@ -117,15 +123,27 @@ void main() {
       );
     });
 
-    test('der Wartezustand sagt, worauf man wartet', () {
-      expect(
-        L10n.tWithoutContext('dh.event.genderMixHint'),
-        contains('anderen Geschlechts'),
-      );
-      expect(
-        L10n.tWithoutContext('dh.rules.7.body'),
-        contains('anderen Geschlechts'),
-      );
+    test('der Wartezustand sagt, dass das Event für alle ist', () {
+      // NUTZERBEFUND (19.12.2026): "Dort steht für alle Heterosexuellen
+      // ... Das Event ist für alle, aber es wird halt nach den eigenen
+      // Einstellungen gesucht." Die Texte sagen jetzt genau das.
+      for (final key in ['dh.event.genderMixHint', 'dh.rules.7.body']) {
+        final text = L10n.tWithoutContext(key);
+        expect(
+          text,
+          contains('für alle'),
+          reason:
+              'Der Text zu $key muss sagen, dass das Event für alle ist - '
+              'nicht nur für Heterosexuelle.',
+        );
+        expect(
+          text.toLowerCase(),
+          matches(RegExp(r'eigen\w* einstellungen')),
+          reason:
+              'Der Text zu $key muss sagen, dass nach den eigenen '
+              'Einstellungen gesucht wird.',
+        );
+      }
     });
   });
 }

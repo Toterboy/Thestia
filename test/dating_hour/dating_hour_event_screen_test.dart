@@ -344,10 +344,15 @@ void main() {
         ),
       );
 
-      // Das kommende Event zeigt den Raus-Knopf (der Nutzer nimmt ja
-      // schon teil). Der Knopf kann unterhalb der Falz liegen.
-      await scrolleZu(tester, 'Raus');
-      await tester.tap(find.text('Raus'));
+      // Das kommende Event zeigt den Verlassen-Knopf (der Nutzer nimmt
+      // ja schon teil). Der Knopf kann unterhalb der Falz liegen.
+      await scrolleZu(tester, 'Dating Hour verlassen');
+      await tester.tap(find.text('Dating Hour verlassen'));
+      await pumpFrames(tester);
+
+      // Die Rückfrage schützt vor versehentlichem Rausfliegen -
+      // erst "Ja, verlassen" verlässt wirklich.
+      await tester.tap(find.text('Ja, verlassen'));
       await pumpFrames(tester);
 
       expect(tester.takeException(), isNull);

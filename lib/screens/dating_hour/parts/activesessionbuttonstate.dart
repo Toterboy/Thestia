@@ -69,11 +69,13 @@ class _ActiveSessionButtonState extends ConsumerState<_ActiveSessionButton> {
               // irgendwie umsetzen, dass von beiden Geschlechtern
               // welche in dem Event sind, wenn alle Hetero."
               //
-              // Der Server paart jetzt nur noch über die Geschlechter
-              // hinweg (Migration 216 + 217). Wer nicht gepaart wird,
-              // wartet auf Menschen des anderen Geschlechts - das steht
-              // hier, damit das Warten einen Grund hat und nicht wie
-              // ein Fehler wirkt.
+              // NUTZERWUNSCH (19.12.2026): "Der Dating Hour Text ist
+              // falsch. ... Das Event ist für alle, aber es wird halt
+              // nach den eigenen Einstellungen gesucht." Der Hinweis
+              // sagt jetzt genau das - und nicht mehr "für alle
+              // Heterosexuellen". Wer nicht gepaart wird, wartet -
+              // das Warten hat so einen Grund und wirkt nicht wie ein
+              // Fehler.
               Text(
                 L10n.t(context, 'dh.event.genderMixHint'),
                 textAlign: TextAlign.center,
