@@ -134,6 +134,14 @@ void main() {
       ),
     );
     await pumpFrames(tester);
+    // NUTZERWUNSCH 19.12.2026: der Admin-Bereich startet in einer
+    // Übersicht (alle Bereiche als Karten). Diese Tests prüfen den
+    // Moderations-Bereich - deshalb zuerst eintreten, wie es der Nutzer
+    // über die Übersicht täte. Danach ist die Reiter-Leiste da.
+    final eintrag = find.text(L10n.tWithoutContext('admin.tabReports'));
+    expect(eintrag, findsOneWidget, reason: 'Die Übersicht muss da sein.');
+    await tester.tap(eintrag);
+    await pumpFrames(tester);
   }
 
   /// Die Queue: eine Meldung MIT hinterlegtem Bild (Migration 255).
@@ -220,6 +228,53 @@ void main() {
         find.byType(InteractiveViewer),
         findsOneWidget,
         reason: 'Der Betreiber soll das Bild genau ansehen können.',
+      );
+    });
+
+    testWidgets('Eintrag ohne Kennung stürzt nicht ab und meldet es', (
+      tester,
+    ) async {
+      // BEFUND 19.12.2026: 'data[id] as int' stürzte ab, wenn die
+      // Server-Antwort keine Kennung (id) enthält. Jetzt bleibt die
+      // Zeile sichtbar, Aktionen und Bild-Laden entfallen, der Hinweis
+      // steht.
+      server.zeilen['photo_moderation'] = <String, dynamic>{
+        'user_id': 'user-9',
+        'status': 'pending_review',
+        'photo_hash': 'abcdef0123456789',
+        'created_at': '2026-12-17T09:00:00Z',
+        'reported_image_path': 'user-9/abcdef0123456789.png',
+        'user': <String, dynamic>{'name': 'Jonas'},
+      };
+      // Reihenfolgeunabhängig messen: frühere Tests haben den Bild-Abruf
+      // bereits ausgelöst - gezählt wird nur die Differenz.
+      final abrufeVorher = server.funktionsAufrufe
+          .where((c) => c['funktion'] == 'admin-reported-image')
+          .length;
+      await zeigeScreen(tester);
+      await oeffneReiter(tester);
+
+      expect(tester.takeException(), isNull);
+      expect(
+        find.text(L10n.tWithoutContext('admin.moderationOhneId')),
+        findsOneWidget,
+        reason: 'Ohne Kennung muss die Zeile das offen sagen.',
+      );
+      expect(
+        find.byTooltip(L10n.tWithoutContext('admin.approveTooltip')),
+        findsNothing,
+        reason: 'Ohne id kann nichts genehmigt werden.',
+      );
+      expect(
+        find.byTooltip(L10n.tWithoutContext('admin.rejectTooltip')),
+        findsNothing,
+      );
+      expect(
+        server.funktionsAufrufe
+            .where((c) => c['funktion'] == 'admin-reported-image')
+            .length,
+        abrufeVorher,
+        reason: 'Ohne id wird kein Bild angefordert (das bräche sonst).',
       );
     });
 

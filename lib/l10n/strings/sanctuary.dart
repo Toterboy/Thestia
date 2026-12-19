@@ -25,11 +25,16 @@ const Map<String, Map<String, String>> stringsSanctuary = {
     'sanctuary.gespraechBehaltenTitel':
         'Dieses Gespräch auf dem Gerät behalten',
     'sanctuary.gespraechLoeschen': 'Gespräch löschen',
+    'sanctuary.gespraechOhneTitel': 'Gespräch ohne Titel',
     'sanctuary.gespraechStarten': 'Gespräch starten',
     'sanctuary.gespraecheAlleFrage':
         'Wirklich alle gespeicherten Gespräche löschen?',
     'sanctuary.gespraecheAlleJa': 'Alle löschen',
     'sanctuary.gespraecheAlleLoeschen': 'Alle Gespräche löschen',
+    'sanctuary.gespraecheDatum': 'Zuletzt geschrieben: {date}',
+    'sanctuary.gespraecheHinweis':
+        'Tippe auf ein Gespräch, um es weiterzuschreiben. Es bleibt auf '
+        'diesem Gerät, bis du es löschst.',
     'sanctuary.gespraecheLeer': 'Noch keine gespeicherten Gespräche.',
     'sanctuary.gespraecheTitel': 'Deine Gespräche',
     'sanctuary.groesse': 'Größe',
@@ -71,7 +76,9 @@ const Map<String, Map<String, String>> stringsSanctuary = {
     'sanctuary.kriseHochZusatz':
         'Geh jetzt zu einem Menschen und bleib nicht allein. Der Notruf 112 '
         'ist rund um die Uhr erreichbar.',
-    'sanctuary.kriseHilfeKnopf': 'Hilfe anzeigen',
+    // NUTZERWUNSCH (19.12.2026): "Oben rechts 'Hilfe anzeigen' kann
+    // einfach nur 'Hilfe' heißen, dann sieht es cleaner aus."
+    'sanctuary.kriseHilfeKnopf': 'Hilfe',
     'sanctuary.kriseKontakte': 'Notfallkontakte',
     'sanctuary.kriseNiedrig':
         'Wenn es dir gerade schwerfällt: Hier sind Menschen, die zuhören '
@@ -127,8 +134,13 @@ const Map<String, Map<String, String>> stringsSanctuary = {
     'sanctuary.notruf': 'Notruf',
     'sanctuary.notrufHinweis': 'Wenn es dir akut schlecht geht, ruf die 112.',
     'sanctuary.reflexionFeld': 'Schreib, was dir durch den Kopf geht ...',
-    'sanctuary.reflexionHinweis':
-        'Dein Text bleibt auf diesem Gerät. Niemand liest mit.',
+    // AUFGERÄUMT (NUTZERWUNSCH 19.12.2026): "Dieses On-Device KI
+    // Badging. Das muss nicht unbedingt auf dem Screen sein." Und:
+    // "außerdem haben wir jetzt Wiederholungen auf der Seite." Der
+    // Hinweis "Dein Text bleibt auf diesem Gerät" stand im Chat
+    // DREIFACH da (Badge, Hinweiszeile, Pflichtbanner) - die Hinweiszeile
+    // ist deshalb samt ihrem Text verschwunden. Übrig bleibt das
+    // Pflichtbanner, und die KI-Kennzeichnung steht auf der Vorbereitung.
     'sanctuary.rolleAktiv': 'Rolle: {rolle}',
     'sanctuary.rolleHinweis': 'Die Rolle bestimmt, wie die KI antwortet.',
     'sanctuary.rolleNachdenken': 'Nachdenken',
@@ -166,10 +178,15 @@ const Map<String, Map<String, String>> stringsSanctuary = {
         'this device until you delete it.',
     'sanctuary.gespraechBehaltenTitel': 'Keep this conversation on this device',
     'sanctuary.gespraechLoeschen': 'Delete conversation',
+    'sanctuary.gespraechOhneTitel': 'Conversation without a title',
     'sanctuary.gespraechStarten': 'Start the conversation',
     'sanctuary.gespraecheAlleFrage': 'Really delete all saved conversations?',
     'sanctuary.gespraecheAlleJa': 'Delete all',
     'sanctuary.gespraecheAlleLoeschen': 'Delete all conversations',
+    'sanctuary.gespraecheDatum': 'Last written: {date}',
+    'sanctuary.gespraecheHinweis':
+        'Tap a conversation to continue it. It stays on this device until '
+        'you delete it.',
     'sanctuary.gespraecheLeer': 'No saved conversations yet.',
     'sanctuary.gespraecheTitel': 'Your conversations',
     'sanctuary.groesse': 'Size',
@@ -208,7 +225,7 @@ const Map<String, Map<String, String>> stringsSanctuary = {
     'sanctuary.kriseHochZusatz':
         'Go to a person now and do not stay alone. The emergency number '
         '112 is reachable around the clock.',
-    'sanctuary.kriseHilfeKnopf': 'Show emergency contacts',
+    'sanctuary.kriseHilfeKnopf': 'Help',
     'sanctuary.kriseKontakte': 'Emergency contacts',
     'sanctuary.kriseNiedrig':
         'If things feel heavy right now: here are people who listen. They '
@@ -263,8 +280,6 @@ const Map<String, Map<String, String>> stringsSanctuary = {
     'sanctuary.notruf': 'Emergency number',
     'sanctuary.notrufHinweis': 'If you are in acute distress, call 112.',
     'sanctuary.reflexionFeld': 'Write what is on your mind ...',
-    'sanctuary.reflexionHinweis':
-        'Your text stays on this device. Nobody reads along.',
     'sanctuary.rolleAktiv': 'Role: {rolle}',
     'sanctuary.rolleHinweis': 'The role shapes how the AI answers.',
     'sanctuary.rolleNachdenken': 'Reflect',

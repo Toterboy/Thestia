@@ -61,10 +61,11 @@ class NotificationService {
       tz.setLocalLocation(tz.getLocation(tzInfo.identifier));
     });
 
-    // Small Icon: rundes notification_icon (drawable) statt ic_launcher -
-    // das Launcher-Icon ist ein voll opakes Adaptive-Icon und erscheint
-    // in der Statusleiste als VIERECK. Die rund maskierte Silhouette
-    // (tool/images/generate_branding.dart) bleibt in der Statusleiste ein Kreis.
+    // Small Icon: die weiße Herz-Silhouette als Vector Drawable
+    // (tool/images/generate_notification_icon.dart). Android behandelt
+    // sie als reine Alpha-Maske und färbt sie mit der Akzentfarbe ein -
+    // deshalb monochrom. Das Launcher-Icon ist ein voll opakes
+    // Adaptive-Icon und erscheint in der Statusleiste als VIERECK.
     const androidSettings = AndroidInitializationSettings('notification_icon');
     const iosSettings = DarwinInitializationSettings(
       requestSoundPermission: true,
@@ -105,82 +106,192 @@ class NotificationService {
       }
     }
 
-    // Berechtigung für Android 13+ (POST_NOTIFICATIONS).
+    // Berechtigung für Android 13+ (POST_NOTIFICATIONS) und die
+    // Benachrichtigungs-Kanäle: Wichtigkeit hoch, Ton, Vibration -
+    // und die veralteten Kanäle alter Installationen werden entfernt
+    // (NUTZERWUNSCH 19.12.2026: "nicht nur still", siehe
+    // [registriereAndroidKanaele]).
     if (Platform.isAndroid) {
-      await _plugin
+      final androidPlugin = _plugin
           .resolvePlatformSpecificImplementation<
             AndroidFlutterLocalNotificationsPlugin
-          >()
-          ?.requestNotificationsPermission();
-      await _plugin
-          .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin
-          >()
-          ?.createNotificationChannel(
-            const AndroidNotificationChannel(
-              'messages',
-              'Nachrichten',
-              description: 'Neue Chat Nachrichten',
-              importance: Importance.high,
-            ),
-          );
-      await _plugin
-          .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin
-          >()
-          ?.createNotificationChannel(
-            const AndroidNotificationChannel(
-              'likes',
-              'Likes',
-              description: 'Jemand hat dein Profil geliked',
-              importance: Importance.defaultImportance,
-            ),
-          );
-      await _plugin
-          .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin
-          >()
-          ?.createNotificationChannel(
-            const AndroidNotificationChannel(
-              'matches',
-              'Matches',
-              description: 'Neue Matches',
-              importance: Importance.high,
-            ),
-          );
-      await _plugin
-          .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin
-          >()
-          ?.createNotificationChannel(
-            const AndroidNotificationChannel(
-              'events',
-              'Event Erinnerungen',
-              description: 'Erinnerung an Events oder Start bald',
-              importance: Importance.defaultImportance,
-            ),
-          );
-      // Der Kanal für die Freigabe der Altersprüfung. Wichtig, damit
-      // die Meldung nicht stumm bleibt (Importance.defaultImportance
-      // reicht, aber sie soll als eigener Kanal einstellbar sein).
-      await _plugin
-          .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin
-          >()
-          ?.createNotificationChannel(
-            const AndroidNotificationChannel(
-              'verification',
-              'Verifizierung',
-              description: 'Freigabe deiner Alterspruefung',
-              importance: Importance.high,
-            ),
-          );
+          >();
+      await androidPlugin?.requestNotificationsPermission();
+      if (androidPlugin != null) {
+        await registriereAndroidKanaele(androidPlugin);
+      }
     }
 
     _initialized = true;
   }
 
-  /// Prüft Master-Schalter + Einzel-Schalter für [type].
+  /// Kanal-Version (BEFUND 19.12.2026).
+  ///
+  /// DER GRUND: Android-Notifications-Kanäle sind NACH DER ANLAGE fest
+  /// - spätere Änderungen an Ton, Vibration oder Wichtigkeit greifen bei
+  /// Geräten, die den Kanal schon kennen, NICHT mehr. Wer also einmal
+  /// einen stillen oder zu wenig wichtigen Kanal angelegt hat, behält
+  /// ihn für immer. Die Heilung ist ein NEUER Kanal mit neuem Namen
+  /// (Versionssuffix): er wird mit den richtigen Einstellungen
+  /// angelegt, und die alten Kanäle werden beim Start entfernt.
+  ///
+  /// Diese Kanäle waren betroffen (gemessen an der Git-Historie):
+  /// 'likes' und 'events' liefen mit IMPORTANCE_DEFAULT (kein Popup,
+  /// kein Heads-up), und der Kanal 'system' wurde von [showSystemNotice]
+  /// benutzt, aber nie angelegt - auf Android 8+ landeten solche
+  /// Meldungen IM MÜLL ("No Channel found"), sie wurden nie angezeigt.
+  static const String kanalVersion = 'v2';
+
+  /// Die Kanal-ID zu einem logischen Namen ('messages', 'likes', ...).
+  /// Alle Aufrufer nennen weiter den logischen Namen; hier hängt die
+  /// Version dran.
+  static String kanalId(String logisch) => '${logisch}_$kanalVersion';
+
+  /// Kanäle, die es in alten Installationen noch geben kann - sie
+  /// werden beim Start entfernt, damit niemand zwei Kanäle namens
+  /// "Nachrichten" in den Systemeinstellungen sieht.
+  static const List<String> _veralteteKanaele = <String>[
+    'messages',
+    'likes',
+    'matches',
+    'events',
+    'verification',
+    'system',
+    'fcm_fallback_notification_channel',
+  ];
+
+  /// Die Kanal-Definitionen.
+  ///
+  /// ALLE Kanäle: höchste Wichtigkeit, Ton, Vibration (NUTZERWUNSCH
+  /// 19.12.2026: "diese Benachrichtigung [soll man] erhalten und sie
+  /// nicht nur still [bekommen]"). Der Standard-Ton des Systems ist
+  /// gewollt - was der Nutzer stumm schalten möchte, schaltet er über
+  /// die Einzel-Schalter in den Einstellungen oder über die
+  /// Systemeinstellungen am Kanal selbst.
+  static final List<AndroidNotificationChannel> kanale =
+      <AndroidNotificationChannel>[
+        const AndroidNotificationChannel(
+          'messages_v2',
+          'Nachrichten',
+          description: 'Neue Chatnachrichten',
+          importance: Importance.high,
+          playSound: true,
+          enableVibration: true,
+        ),
+        const AndroidNotificationChannel(
+          'likes_v2',
+          'Likes',
+          description: 'Jemand hat dein Profil geliked',
+          importance: Importance.high,
+          playSound: true,
+          enableVibration: true,
+        ),
+        const AndroidNotificationChannel(
+          'matches_v2',
+          'Matches',
+          description: 'Neue Matches',
+          importance: Importance.high,
+          playSound: true,
+          enableVibration: true,
+        ),
+        const AndroidNotificationChannel(
+          'events_v2',
+          'Event Erinnerungen',
+          description: 'Erinnerung an Events oder Start bald',
+          importance: Importance.high,
+          playSound: true,
+          enableVibration: true,
+        ),
+        const AndroidNotificationChannel(
+          'verification_v2',
+          'Verifizierung',
+          description: 'Freigabe deiner Altersprüfung',
+          importance: Importance.high,
+          playSound: true,
+          enableVibration: true,
+        ),
+        const AndroidNotificationChannel(
+          'system_v2',
+          'Systemmeldungen',
+          description: 'Meldungen über dein eigenes Konto',
+          importance: Importance.high,
+          playSound: true,
+          enableVibration: true,
+        ),
+      ];
+
+  /// Legt die Android-Kanäle an und entfernt die veralteten.
+  ///
+  /// WARUM GETRENNT VON [initialize]: die Kanal-Anlage lief bisher
+  /// hinter `Platform.isAndroid` - im Test auf dem PC ist das immer
+  /// falsch, die Kanal-Einstellungen waren damit nicht prüfbar. Diese
+  /// Methode kann ein Test direkt mit einem Fake aufrufen.
+  Future<void> registriereAndroidKanaele(
+    AndroidFlutterLocalNotificationsPlugin plugin,
+  ) async {
+    for (final alt in _veralteteKanaele) {
+      await bestEffort(
+        'deleteNotificationChannel',
+        () => plugin.deleteNotificationChannel(channelId: alt),
+      );
+    }
+    for (final kanal in kanale) {
+      await plugin.createNotificationChannel(kanal);
+    }
+  }
+
+  /// Namen und Beschreibungen der Kanäle (logischer Name -> Texte).
+  static const Map<String, (String, String)> _kanalTexte =
+      <String, (String, String)>{
+        'messages': ('Nachrichten', 'Neue Chatnachrichten'),
+        'likes': ('Likes', 'Jemand hat dein Profil geliked'),
+        'matches': ('Matches', 'Neue Matches'),
+        'events': (
+          'Event Erinnerungen',
+          'Erinnerung an Events oder Start bald',
+        ),
+        'verification': ('Verifizierung', 'Freigabe deiner Altersprüfung'),
+        'system': ('Systemmeldungen', 'Meldungen über dein eigenes Konto'),
+      };
+
+  /// Die gemeinsamen Android-Einstellungen für jede Anzeige.
+  ///
+  /// Small-Icon = die weiße Herz-Silhouette (Vector Drawable, reine
+  /// Alpha-Maske, siehe tool/images/generate_notification_icon.dart).
+  /// Large-Icon = das farbige, runde Thestia-Logo rechts neben dem Text
+  /// (tool/images/generate_launcher_icon.py). Groß-Stil: der Text ist
+  /// bei langen Meldungen aufklappbar.
+  static AndroidNotificationDetails androidDetails({
+    required String channelId,
+    required String body,
+    NotificationVisibility? visibility,
+  }) {
+    final texte = _kanalTexte[channelId] ?? _kanalTexte['messages']!;
+    return AndroidNotificationDetails(
+      kanalId(channelId),
+      texte.$1,
+      channelDescription: texte.$2,
+      icon: 'notification_icon',
+      largeIcon: const DrawableResourceAndroidBitmap('notification_large_icon'),
+      color: const Color(0xFFFF6B9D),
+      importance: Importance.high,
+      priority: Priority.high,
+      playSound: true,
+      enableVibration: true,
+      // Aufklappbar: bei langen Texten zeigt die große Ansicht den
+      // vollständigen Text statt einer abgeschnittenen Zeile.
+      styleInformation: BigTextStyleInformation(
+        body,
+        contentTitle: null,
+        summaryText: null,
+      ),
+      // Audit N-16: Nachrichteninhalte nicht auf dem Sperrbildschirm
+      // zeigen (privat = nur entsperrent sichtbar). Andere Kategorien
+      // enthalten ohnehin nur Metadaten.
+      visibility: visibility,
+    );
+  }
+
   /// Wird aufgerufen, wenn der Nutzer auf eine lokale Benachrichtigung
   /// tippt.
   ///
@@ -205,6 +316,7 @@ class NotificationService {
     );
   }
 
+  /// Prüft Master-Schalter + Einzel-Schalter für [type].
   bool _isEnabledFor(WidgetRef ref, NotificationType type) {
     final settings = ref.read(settingsProvider);
     if (!settings.notificationsEnabled) return false;
@@ -255,16 +367,7 @@ class NotificationService {
       body: body,
       scheduledDate: scheduled,
       notificationDetails: NotificationDetails(
-        android: AndroidNotificationDetails(
-          channelId,
-          channelId,
-          // Thestia-Silhouette statt weissem Punkt (siehe
-          // tool/images/generate_notification_icon.dart).
-          icon: 'notification_icon',
-          color: const Color(0xFFFF6B9D),
-          importance: Importance.high,
-          priority: Priority.high,
-        ),
+        android: androidDetails(channelId: channelId, body: body),
         iOS: const DarwinNotificationDetails(
           presentSound: true,
           presentBadge: true,
@@ -294,39 +397,6 @@ class NotificationService {
     if (!_isEnabledFor(ref, type)) return;
     if (!_initialized) await initialize();
 
-    final androidDetails = AndroidNotificationDetails(
-      channelId ?? 'messages',
-      channelId ?? 'messages',
-      channelDescription: channelId == 'messages'
-          ? 'Neue Chat Nachrichten'
-          : channelId == 'likes'
-          ? 'Jemand hat dein Profil geliked'
-          : channelId == 'matches'
-          ? 'Neue Matches'
-          : channelId == 'verification'
-          ? 'Freigabe deiner Alterspruefung'
-          : 'Event Erinnerungen',
-      icon: 'notification_icon',
-      color: const Color(0xFFFF6B9D),
-      importance: Importance.high,
-      priority: Priority.high,
-      // Audit N-16: Nachrichteninhalte nicht auf dem Sperrbildschirm
-      // zeigen (privat = nur entsperrent sichtbar). Andere Kategorien
-      // enthalten ohnehin nur Metadaten.
-      visibility: channelId == 'messages'
-          ? NotificationVisibility.private
-          : null,
-    );
-    const iosDetails = DarwinNotificationDetails(
-      presentSound: true,
-      presentBadge: true,
-      presentAlert: true,
-    );
-    final details = NotificationDetails(
-      android: androidDetails,
-      iOS: iosDetails,
-    );
-
     // DATENSCHUTZ (08.12.2026, Frontend-Audit): Auf iOS lässt sich die
     // Vorschau pro Benachrichtigung nicht verbergen - nur die
     // Systemeinstellung kann das. Android hat visibility: private, iOS
@@ -338,17 +408,37 @@ class NotificationService {
         !kIsWeb &&
         defaultTargetPlatform == TargetPlatform.iOS &&
         (channelId == 'messages' || channelId == 'matches');
+    final zeigeTitle = iosVorschau ? 'Thestia' : title;
+    final zeigeBody = iosVorschau
+        ? L10n.tWithoutContext(
+            channelId == 'matches'
+                ? 'notify.previewMatch'
+                : 'notify.previewMessage',
+          )
+        : body;
+
+    final details = NotificationDetails(
+      android: androidDetails(
+        channelId: channelId ?? 'messages',
+        body: zeigeBody,
+        // Audit N-16: Nachrichteninhalte nicht auf dem Sperrbildschirm
+        // zeigen (privat = nur entsperrent sichtbar). Andere Kategorien
+        // enthalten ohnehin nur Metadaten.
+        visibility: channelId == 'messages'
+            ? NotificationVisibility.private
+            : null,
+      ),
+      iOS: const DarwinNotificationDetails(
+        presentSound: true,
+        presentBadge: true,
+        presentAlert: true,
+      ),
+    );
 
     await _plugin.show(
       id: id,
-      title: iosVorschau ? 'Thestia' : title,
-      body: iosVorschau
-          ? L10n.tWithoutContext(
-              channelId == 'matches'
-                  ? 'notify.previewMatch'
-                  : 'notify.previewMessage',
-            )
-          : body,
+      title: zeigeTitle,
+      body: zeigeBody,
       notificationDetails: details,
       payload: payload,
     );
@@ -375,15 +465,7 @@ class NotificationService {
   }) async {
     if (!_initialized) await initialize();
     final details = NotificationDetails(
-      android: AndroidNotificationDetails(
-        channelId,
-        'Systemmeldungen',
-        channelDescription: 'Meldungen ueber dein eigenes Konto',
-        icon: 'notification_icon',
-        color: const Color(0xFFFF6B9D),
-        importance: Importance.high,
-        priority: Priority.high,
-      ),
+      android: androidDetails(channelId: channelId, body: body),
       iOS: const DarwinNotificationDetails(
         presentSound: true,
         presentBadge: true,

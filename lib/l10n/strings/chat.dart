@@ -91,6 +91,9 @@ const Map<String, Map<String, String>> stringsChat = {
     'chat.empty': 'Schreib die erste Nachricht! 😊',
     // Die eigene Tastatur (v0.10.1): die Systemtastatur sieht nichts.
     'keyboard.letters': 'Buchstaben',
+    'keyboard.abc': 'Zurück zu den Buchstaben (ABC)',
+    'keyboard.clipboard': 'Zwischenablage',
+    'keyboard.collapse': 'Tastatur einklappen',
     'chat.end': 'Funke beenden',
     'chat.endSilent': 'Ruhig enden lassen',
     'chat.endSilentSub': 'Ohne Nachricht',
@@ -420,6 +423,9 @@ const Map<String, Map<String, String>> stringsChat = {
     'chat.empty': 'Write the first message! 😊',
     // The app's own keyboard (v0.10.1): the system keyboard sees nothing.
     'keyboard.letters': 'Letters',
+    'keyboard.abc': 'Back to letters (ABC)',
+    'keyboard.clipboard': 'Clipboard',
+    'keyboard.collapse': 'Collapse keyboard',
     'chat.end': 'End spark',
     'chat.endSilent': 'Let it end quietly',
     'chat.endSilentSub': 'Without a message',

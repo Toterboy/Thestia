@@ -269,6 +269,7 @@ if (Soll 'static-checks') {
         (G 'Uebrige statische Pruefer (Passkey)' @($py, 'tool/checks/check_passkey_assetlinks.py'))
         (G 'Uebrige statische Pruefer (Gedankenstriche)' @($py, 'tool/checks/check_dashes.py'))
         (G 'Uebrige statische Pruefer (Texte)' @($py, 'tool/checks/check_texts.py'))
+        (G 'Uebrige statische Pruefer (Logo-Farben)' @($py, 'tool/checks/check_logo_konsistenz.py'))
         (G 'Uebrige statische Pruefer (Schluessel)' @($py, 'tool/checks/check_keys.py'))
         (G 'Uebrige statische Pruefer (CI-Spiegel)' @($py, 'tool/checks/check_local_ci_sync.py'))
         (G 'Uebrige statische Pruefer (Edge-Syntax)' @($py, 'tool/checks/check_edge_syntax.py'))

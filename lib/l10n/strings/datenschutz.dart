@@ -153,15 +153,20 @@ const Map<String, Map<String, String>> stringsDatenschutz = {
         'Legt dieselbe Datei direkt in deinen Dateien ab. Du wählst den '
         'Ort selbst, das Teilen-Menü kommt nicht.',
     'privacy.exportSaveUnsupported':
-        'Auf diesem Gerät geht das Speichern direkt nicht. Nutze bitte '
-        'Teilen und dort die Möglichkeit, die Datei in deinen Dateien '
-        'abzulegen.',
+        'Auf diesem Gerät geht das direkte Speichern nicht. Nutze bitte '
+        'Teilen und verschicke die Datei an einen Ort deiner Wahl, zum '
+        'Beispiel per E-Mail an dich selbst.',
     'privacy.exportSaved':
         'Datei gespeichert: {name}. Du findest sie an dem Ort, den du '
         'gewählt hast.',
+    // EHRHALTEN (NUTZERBEFUND 19.12.2026): "Der Text bei 'Meine Daten
+    // exportieren' stimmt nicht, da ich da nur teilen kann und nicht
+    // auf meinem Gerät ablegen kann." Das Teilen-Menü des Geräts bietet
+    // das Ablegen nicht (nur auf manchen Geräten) - der direkte Weg
+    // heißt "Daten in Dateien speichern" und steht direkt darunter.
     'privacy.exportSub':
-        'Öffnet das Teilen-Menü deines Geräts. Von dort kannst du die '
-        'Datei verschicken oder auf deinem Gerät ablegen.',
+        'Öffnet das Teilen-Menü deines Geräts. Zum Ablegen der Datei auf '
+        'deinem Gerät nutze bitte "Daten in Dateien speichern".',
     'privacy.import': 'Daten importieren',
     'privacy.importApply': 'Importieren',
     'privacy.importBody':
@@ -385,12 +390,13 @@ const Map<String, Map<String, String>> stringsDatenschutz = {
         'place yourself, without the share menu.',
     'privacy.exportSaveUnsupported':
         'On this device, saving directly is not possible. Please use '
-        'Share and there the option to put the file into your files.',
+        'Share and send the file to a place of your choice, for example '
+        'by email to yourself.',
     'privacy.exportSaved':
         'File saved: {name}. You will find it in the place you chose.',
     'privacy.exportSub':
-        'Opens the share menu of your device. From there you can send '
-        'the file or keep it on your device.',
+        'Opens the share menu of your device. To keep the file on your '
+        'device, please use "Save data to files".',
     'privacy.import': 'Import my data',
     'privacy.importApply': 'Import',
     'privacy.importBody':

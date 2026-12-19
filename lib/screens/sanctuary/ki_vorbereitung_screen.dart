@@ -30,6 +30,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:thestia/l10n/app_strings.dart';
+import 'package:thestia/providers/sanctuary/sanctuary_gespraeche_provider.dart';
 import 'package:thestia/providers/sanctuary/sanctuary_inferenz_provider.dart';
 import 'package:thestia/providers/sanctuary/sanctuary_provider.dart';
 import 'package:thestia/providers/settings/settings_provider.dart';
@@ -38,6 +39,7 @@ import 'package:thestia/services/sanctuary/sanctuary_modell_service.dart';
 import 'package:thestia/services/sanctuary/sanctuary_prompt.dart';
 import 'package:thestia/widgets/common/buttons.dart';
 import 'package:thestia/widgets/profile/ai_badge.dart';
+import 'package:thestia/widgets/sanctuary/sanctuary_behalten_wahl.dart';
 import 'package:thestia/widgets/sanctuary/sanctuary_hinweise.dart';
 import 'package:thestia/widgets/sanctuary/sanctuary_rollen.dart';
 
@@ -54,10 +56,24 @@ class _KiVorbereitungScreenState extends ConsumerState<KiVorbereitungScreen> {
   /// Der Inferenz-Notifier (für das Laden und das Aufräumen).
   late final SanctuaryInferenzNotifier _inferenz;
 
+  /// Die gespeicherten Gespräche (die Wahl "behalten" hängt daran).
+  late final SanctuaryGespraecheNotifier _gespraeche;
+
+  /// Wird das nächste Gespräch auf dem Gerät behalten?
+  ///
+  /// NUTZERWUNSCH (19.12.2026): "das mit dem, dass das Gespräch auf dem
+  /// Gerät bleibt, das soll bevor man auf 'Gespräch starten' drückt,
+  /// einstellbar sein und dann halt auch individuell für den Chat."
+  /// Die Wahl steht deshalb hier, VOR dem Start-Knopf, und wird beim
+  /// Start an das jeweils gestartete Gespräch übergeben (siehe
+  /// [_gespraechStarten]).
+  bool _behalten = false;
+
   @override
   void initState() {
     super.initState();
     _inferenz = ref.read(sanctuaryInferenzProvider.notifier);
+    _gespraeche = ref.read(sanctuaryGespraecheProvider.notifier);
     // DER ABGLEICH DES LADE-STATUSES: Das Modell kann schon aus einem
     // früheren Besuch im Speicher liegen (oder beim Verlassen
     // freigegeben worden sein) - die Anzeige folgt der Engine. ERST
@@ -105,6 +121,18 @@ class _KiVorbereitungScreenState extends ConsumerState<KiVorbereitungScreen> {
   /// Bricht eine noch laufende Reflexion ab (der Weg zum Entladen).
   void _abbrechen() {
     ref.read(sanctuaryInferenzProvider.notifier).abbrechen();
+  }
+
+  /// Startet das Gespräch: die Wahl "behalten" gilt für DIESES Gespräch.
+  ///
+  /// NUTZERWUNSCH (19.12.2026): "das soll bevor man auf 'Gespräch
+  /// starten' drückt, einstellbar sein und dann halt auch individuell
+  /// für den Chat." Der Stand wird deshalb hier übergeben - beim
+  /// Verlassen des Chats entscheidet er, ob das Gespräch geschrieben
+  /// wird (siehe SanctuaryGespraecheNotifier.gespraechBeenden).
+  void _gespraechStarten() {
+    _gespraeche.aufbewahrenWaehlen(_behalten);
+    context.push(AppRoutes.kiChat);
   }
 
   /// Das Modell, mit dem reflektiert wird (das gewählte, sonst das
@@ -280,13 +308,25 @@ class _KiVorbereitungScreenState extends ConsumerState<KiVorbereitungScreen> {
               ),
             ],
             const SizedBox(height: 24),
+            // DIE WAHL "BEHALTEN" (NUTZERWUNSCH 19.12.2026): "das mit
+            // dem, dass das Gespräch auf dem Gerät bleibt, das soll
+            // bevor man auf 'Gespräch starten' drückt, einstellbar sein
+            // und dann halt auch individuell für den Chat." Der
+            // Schalter steht deshalb hier, VOR dem Start-Knopf - die
+            // Wahl gilt für das Gespräch, das gleich beginnt. Vorher
+            // saß sie im leeren Gespräch über der Eingabe.
+            SanctuaryBehaltenWahl(
+              wert: _behalten,
+              onGeaendert: (an) => setState(() => _behalten = an),
+            ),
+            const SizedBox(height: 16),
             // DER WEG IN DAS GESPRÄCH (NUTZERWUNSCH 18.12.2026): hier
             // wird gewählt und geladen - geschrieben wird auf dem
             // eigenen Bildschirm.
             PrimaryButton(
               label: L10n.t(context, 'sanctuary.gespraechStarten'),
               icon: const Icon(Icons.chat_bubble_outline),
-              onPressed: () => context.push(AppRoutes.kiChat),
+              onPressed: _gespraechStarten,
             ),
             const SizedBox(height: 24),
           ],

@@ -44,6 +44,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:thestia/l10n/app_strings.dart';
+import 'package:thestia/models/profile/habitude_level.dart';
 import 'package:thestia/models/profile/user_profile.dart';
 import 'package:thestia/models/transit/transit_models.dart';
 import 'package:thestia/providers/sanctuary/sanctuary_inferenz_provider.dart';
@@ -545,15 +546,14 @@ void main() {
   });
 
   group('Der Profil-Hinweis blitzt nicht auf', () {
-    testWidgets('Lade-Zustand statt 0-%-Aufblitzen, und keine Verschiebung', (
+    testWidgets('beim Laden steht gar nichts - und danach bleibt es', (
       tester,
     ) async {
       final speicher = _TraegeSecureStore();
       // BREIT GENUG: die Schrift des Tests (Ahem) ist kastenbreit -
       // auf einer schmalen Fläche würden die Textzeilen umbrechen, und
       // ein Umbruch MEHR wäre ein Höhenunterschied. Hier bleibt jede
-      // Zeile einzeilig (Titel, Balken, "Es fehlt noch: ..."), und die
-      // Höhe der Karte darf sich beim Umschalten nicht ändern.
+      // Zeile einzeilig (Titel, Balken, "Es fehlt noch: ...").
       await tester.binding.setSurfaceSize(const Size(800, 900));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       await tester.pumpWidget(
@@ -579,27 +579,34 @@ void main() {
       // Speicher hält das Laden offen).
       await tester.pump();
 
-      // KEIN AUFBLITZEN (NUTZERBEFUND 18.12.2026): im ersten Frame
-      // darf NICHT mit dem leeren Platzhalter-Profil gerechnet werden
-      // ("Dein Profil ist zu 0 % vollständig", "Es fehlt noch: ...").
+      // KEIN AUFBLITZEN (NUTZERBEFUND 19.12.2026): "Das mit dem
+      // Vortschritt ... ploppt immer noch kurz auf und verschwindet
+      // dann." Im ersten Frame darf weder die fertige Karte noch ein
+      // Platzhalter stehen: die Karte DARF nach dem Laden fehlen (bei
+      // vollständigem Profil), und was fehlen darf, darf vorher
+      // überhaupt nichts zeigen - ein Lade-Platzhalter wäre selbst das
+      // Aufblitzen.
       expect(
         find.textContaining('Dein Profil ist zu'),
         findsNothing,
         reason:
             'Der Hinweis blitzte beim App-Start mit einer falschen '
-            'Zahl auf - jetzt zeigt er einen Lade-Zustand.',
+            'Zahl auf.',
       );
-      expect(find.text('Dein Profil wird geladen ...'), findsOneWidget);
+      expect(
+        find.textContaining('Dein Profil wird geladen'),
+        findsNothing,
+        reason:
+            'Auch ein Lade-Platzhalter poppt bei vollständigem Profil '
+            'auf und verschwindet wieder - deshalb steht beim Laden '
+            'gar nichts.',
+      );
 
-      final ziele = <String, Finder>{'Marke': find.text('MARKER')};
-      final vorher = missLage(tester, ziele);
-
-      // DAS LADEN FERTIG MACHEN: die Bremse lösen, dann umschalten.
+      // DAS LADEN FERTIG MACHEN: die Bremse lösen.
       //
       // Das gespeicherte Profil ist FAST vollständig - es fehlt nur
-      // die Musik. Dann bleibt die Zeile "Es fehlt noch: ..." ein
-      // einzeiliger Text (wie im Lade-Zustand), und die Höhe der
-      // Karte darf sich nicht ändern. GENAU DAS wird hier gemessen.
+      // die Musik. Die Zeile "Es fehlt noch: ..." bleibt damit
+      // einzeilig.
       const fastVoll = UserProfile(
         id: 'test',
         name: 'Mara',
@@ -610,23 +617,90 @@ void main() {
       );
       speicher.inhalt = jsonEncode(fastVoll.toJson());
       speicher.frei.complete();
-      final nachher = await missStabil(tester, ziele);
+      await tester.pumpAndSettle();
 
+      // DANACH: die Karte ist da (mit dem echten Stand) ...
       expect(
         find.textContaining('Dein Profil ist zu'),
         findsOneWidget,
         reason: 'Nach dem Laden zeigt die Karte den echten Stand.',
       );
+      // ... und sie BLEIBT liegen: ab ihrem Erscheinen bewegt sich
+      // nichts mehr (kein Nachschwingen, kein zweites Umschalten).
+      final ziele = <String, Finder>{'Marke': find.text('MARKER')};
+      final stand = await missStabil(tester, ziele);
+      await erwarteOhneNachschwingen(
+        tester,
+        stand,
+        ziele,
+        anlass: 'nach dem Erscheinen der Fortschritts-Karte',
+      );
+    });
+
+    testWidgets('vollständiges Profil: die Karte erscheint überhaupt nie', (
+      tester,
+    ) async {
+      // DAS IST DER BEFUND (NUTZERBEFUND 19.12.2026): "ploppt immer
+      // noch kurz auf und verschwindet dann." Für ein Profil, das
+      // vollständig ist, darf die Karte zu KEINEM Zeitpunkt da sein -
+      // nicht als fertige Rechnung und nicht als Platzhalter.
+      final speicher = _TraegeSecureStore();
+      await tester.binding.setSurfaceSize(const Size(800, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: <Override>[
+            localStorageProvider.overrideWithValue(_Speicher()),
+            secureProfileStoreProvider.overrideWithValue(speicher),
+          ],
+          child: const MaterialApp(
+            home: Scaffold(
+              body: Column(
+                children: [ProfilFortschrittKarte(), Text('MARKER')],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final ziele = <String, Finder>{'Marke': find.text('MARKER')};
+      final vorher = missLage(tester, ziele);
+
+      // ALLES AUSGEFÜLLT: Foto, Über mich, Interessen, Vorstellung,
+      // Musik und Gewohnheiten.
+      const vollstaendig = UserProfile(
+        id: 'test',
+        name: 'Mara',
+        bio: 'Hallo',
+        photos: <String>['bild.jpg'],
+        interests: <String>['musik'],
+        introText: 'Hallo zusammen',
+        musicLiked: <String>['Jazz'],
+        smoking: HabitudeLevel.never,
+      );
+      speicher.inhalt = jsonEncode(vollstaendig.toJson());
+      speicher.frei.complete();
+      final nachher = await missStabil(tester, ziele);
+
+      expect(
+        find.textContaining('Dein Profil'),
+        findsNothing,
+        reason:
+            'Für ein vollständiges Profil darf die Karte nie sichtbar '
+            'werden - auch nicht kurz.',
+      );
+      // Und weil nichts erscheint, rückt auch nichts darunter herum.
       erwarteGleicheLage(
         vorher,
         nachher,
-        anlass: 'beim Umschalten der Fortschritts-Karte',
+        anlass: 'beim Laden eines vollständigen Profils',
       );
       await erwarteOhneNachschwingen(
         tester,
         nachher,
         ziele,
-        anlass: 'beim Umschalten der Fortschritts-Karte',
+        anlass: 'beim Laden eines vollständigen Profils',
       );
     });
   });

@@ -360,7 +360,12 @@ class PrivacyScreen extends ConsumerWidget {
               // was NICHT mitkommt und dass die Chatschlüssel etwas
               // anderes sind (der eigene Bereich unter Account).
               _InfoText(text: L10n.t(context, 'privacy.dataWaysInfo')),
-              const Divider(),
+              // OHNE GERADE TRENNLINIE (NUTZERWUNSCH 19.12.2026): "Diese
+              // geraden Striche bei Datenschutz und Account sollen nicht
+              // mehr da sein. Die sehen nicht so gut aus." Zwischen
+              // Erklärung und Wegen trennt jetzt Abstand - die Wege
+              // selbst sind ruhige Einträge in derselben runden Karte.
+              const SizedBox(height: 12),
               ListTile(
                 leading: const Icon(Icons.download),
                 title: Text(L10n.t(context, 'privacy.export')),
@@ -389,12 +394,15 @@ class PrivacyScreen extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 24),
-          // DER ACCOUNT-ABSCHNITT (NUTZERWUNSCH 19.12.2026): "Die
-          // Gefahrenzone kommt unter Datenschutz -> Account." Die
-          // beiden Lösch-Wege stehen deshalb hier - und genau EINMAL in
-          // der App: die zweite Gefahrenzone in den Einstellungen ist
-          // raus ("'Abmelden' ist der letzte Button, darunter nur noch
-          // die Version").
+          // DER ACCOUNT-ABSCHNITT (NUTZERWUNSCH 19.12.2026): die
+          // beiden Lösch-Wege standen hier - sie sind mit der
+          // Gefahrenzone an das ENDE der Seite umgezogen ("Die
+          // Gefahrenzone soll auf der Seite ganz unten sein"). Geblieben
+          // sind die Konto-Wege (E-Mail, Passwort) und die
+          // E2E-Identität. Beide Lösch-Wege stehen genau EINMAL in der
+          // App: die zweite Gefahrenzone in den Einstellungen ist raus
+          // ("'Abmelden' ist der letzte Button, darunter nur noch die
+          // Version").
           _SectionTitle(L10n.t(context, 'privacy.accountSection')),
           // DIE E2E-IDENTITÄT (UMZUG 19.12.2026, NUTZERWUNSCH):
           // "Vielleicht sollte das mit E2E Identität auch zu Datenschutz
@@ -437,7 +445,11 @@ class PrivacyScreen extends ConsumerWidget {
           _AbschnittKarte(
             children: [
               _InfoText(text: L10n.t(context, 'privacy.accountInfo')),
-              const Divider(),
+              // OHNE GERADE TRENNLINIE (NUTZERWUNSCH 19.12.2026): "Diese
+              // geraden Striche bei Datenschutz und Account sollen nicht
+              // mehr da sein." - nur noch Abstand zwischen Erklärung und
+              // Wegen.
+              const SizedBox(height: 12),
               ListTile(
                 leading: const Icon(Icons.alternate_email),
                 title: Text(L10n.t(context, 'privacy.changeEmail')),
@@ -450,42 +462,10 @@ class PrivacyScreen extends ConsumerWidget {
                 contentPadding: EdgeInsets.zero,
                 onTap: () => _changePassword(context, ref),
               ),
-              const Divider(),
-              // DIE GEFARENZONE - hier und nirgendwo sonst.
-              Text(
-                L10n.t(context, 'privacy.dangerZone'),
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  color: Theme.of(context).colorScheme.error,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 4),
-              // BEIDE Lösch-Wege stehen hier zusammen (06.11.2026,
-              // Betreiber): "Daten löschen" (ohne das Konto aufzugeben)
-              // und "Konto löschen" (mit).
-              ListTile(
-                leading: const Icon(
-                  Icons.cleaning_services_outlined,
-                  color: Colors.red,
-                ),
-                title: Text(
-                  L10n.t(context, 'settings.deleteData'),
-                  style: const TextStyle(color: Colors.red),
-                ),
-                subtitle: Text(L10n.t(context, 'settings.deleteDataSub')),
-                contentPadding: EdgeInsets.zero,
-                onTap: () => context.push(AppRoutes.deleteData),
-              ),
-              ListTile(
-                leading: const Icon(Icons.delete_forever, color: Colors.red),
-                title: Text(
-                  L10n.t(context, 'privacy.deleteAccount'),
-                  style: const TextStyle(color: Colors.red),
-                ),
-                subtitle: Text(L10n.t(context, 'privacy.deleteAccountSub')),
-                contentPadding: EdgeInsets.zero,
-                onTap: () => _deleteAccount(context, ref),
-              ),
+              // DIE GEFAHRENZONE IST UMGEZOGEN (NUTZERWUNSCH
+              // 19.12.2026): "Die Gefahrenzone soll auf der Seite ganz
+              // unten sein." Sie steht deshalb als LETZTER Abschnitt
+              // ganz unten - nicht mehr hier im Account-Teil.
             ],
           ),
           const SizedBox(height: 24),
@@ -553,7 +533,11 @@ class PrivacyScreen extends ConsumerWidget {
           _AbschnittKarte(
             children: [
               _InfoText(text: L10n.t(context, 'privacy.processorsInfo')),
-              const Divider(),
+              // OHNE GERADE TRENNLINIE (NUTZERWUNSCH 19.12.2026): die
+              // Auftragsverarbeiter stehen als Einträge unter ihrer
+              // Erklärung - getrennt wird durch Abstand, nicht durch
+              // eine Linie.
+              const SizedBox(height: 12),
               ListTile(
                 leading: const Icon(Icons.cloud_outlined),
                 title: const Text('Supabase Inc.'),
@@ -640,6 +624,51 @@ class PrivacyScreen extends ConsumerWidget {
               ),
             ],
           ),
+          const SizedBox(height: 24),
+          // DIE GEFAHRENZONE - GANZ UNTEN (NUTZERWUNSCH 19.12.2026):
+          // "Die Gefahrenzone soll auf der Seite ganz unten sein."
+          //
+          // Vorher saß sie mitten im Account-Teil (bei E-Mail und
+          // Passwort) - jetzt ist sie der LETZTE Abschnitt der ganzen
+          // Seite, nach Rechtliches, Auftragsverarbeiter und
+          // Einwilligungen. Was hier steht, lässt sich nicht
+          // zurückholen: deshalb am Ende, wo niemand hinkommt, ohne es
+          // zu wollen, und in der Warnfarbe.
+          _SectionTitle(
+            L10n.t(context, 'privacy.dangerZone'),
+            farbe: Theme.of(context).colorScheme.error,
+          ),
+          _AbschnittKarte(
+            children: [
+              // BEIDE Lösch-Wege stehen hier zusammen (06.11.2026,
+              // Betreiber): "Daten löschen" (ohne das Konto aufzugeben)
+              // und "Konto löschen" (mit).
+              ListTile(
+                leading: const Icon(
+                  Icons.cleaning_services_outlined,
+                  color: Colors.red,
+                ),
+                title: Text(
+                  L10n.t(context, 'settings.deleteData'),
+                  style: const TextStyle(color: Colors.red),
+                ),
+                subtitle: Text(L10n.t(context, 'settings.deleteDataSub')),
+                contentPadding: EdgeInsets.zero,
+                onTap: () => context.push(AppRoutes.deleteData),
+              ),
+              ListTile(
+                leading: const Icon(Icons.delete_forever, color: Colors.red),
+                title: Text(
+                  L10n.t(context, 'privacy.deleteAccount'),
+                  style: const TextStyle(color: Colors.red),
+                ),
+                subtitle: Text(L10n.t(context, 'privacy.deleteAccountSub')),
+                contentPadding: EdgeInsets.zero,
+                onTap: () => _deleteAccount(context, ref),
+              ),
+            ],
+          ),
+          const SizedBox(height: 24),
         ],
       ),
     );
@@ -650,10 +679,14 @@ class PrivacyScreen extends ConsumerWidget {
 ///
 /// NUTZERWUNSCH (19.12.2026): "im Design anpassen ... wie die anderen
 /// Einstellungen auch" - deshalb dieselbe Überschrift wie in
-/// settings_screen.dart.
+/// settings_screen.dart. Die Gefahrenzone färbt ihre Überschrift in der
+/// Warnfarbe (Parameter [farbe]) - sie bleibt sichtbar anders.
 class _SectionTitle extends StatelessWidget {
   final String text;
-  const _SectionTitle(this.text);
+
+  /// Die Farbe der Überschrift (Standard: die Primärfarbe).
+  final Color? farbe;
+  const _SectionTitle(this.text, {this.farbe});
 
   @override
   Widget build(BuildContext context) {
@@ -663,7 +696,7 @@ class _SectionTitle extends StatelessWidget {
       child: Text(
         text,
         style: thema.textTheme.titleSmall?.copyWith(
-          color: thema.colorScheme.primary,
+          color: farbe ?? thema.colorScheme.primary,
           fontWeight: FontWeight.bold,
         ),
       ),

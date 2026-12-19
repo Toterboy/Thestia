@@ -17,17 +17,20 @@ part of '../admin_screen.dart';
 /// das gehört an die eine Stelle, an der die Zeile gezeichnet wird, sonst
 /// vergisst es einer der sechs Tabs.
 class _AdminMetricsBar extends ConsumerWidget {
-  const _AdminMetricsBar();
+  const _AdminMetricsBar({required this.onZuBereich});
+
+  /// Öffnet den Bereich zum Index (aus einer Kachel heraus).
+  ///
+  /// Die Zeile hält bewusst KEINEN TabController: sie wird neu gebaut,
+  /// wenn sich die Kennzahlen ändern, und würde sonst einen Controller
+  /// festhalten, den der Screenwechsel schon freigegeben hat. Wie ein
+  /// Bereich geöffnet wird, weiß der Aufrufer.
+  final void Function(int) onZuBereich;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(adminCountsProvider);
     final counts = async.valueOrNull;
-    // Der TabController kommt aus dem DefaultTabController über den
-    // Kontext, nicht über eine Property: die Zeile wird neu gebaut, wenn
-    // sich die Kennzahlen ändern, und hält sonst einen Controller fest,
-    // den der DefaultTabController beim Screenwechsel schon freigegeben hat.
-    final controller = DefaultTabController.of(context);
 
     // Ladezustand: keine Zeilen aus Platzhaltern bauen. "-1" wäre eine
     // gelogene Zahl; die Zeile erscheint, sobald echte Werte da sind.
@@ -46,12 +49,6 @@ class _AdminMetricsBar extends ConsumerWidget {
             );
     }
 
-    void goToTab(int index) {
-      // Leere Tabs sind keine Arbeit: nur springen, wenn dort etwas liegt.
-      if (index >= controller.length) return;
-      controller.animateTo(index);
-    }
-
     final openReports = counts.openReports;
     final newBugs = counts.bugsLast24h;
     final pendingChecks = counts.pendingVerifications + counts.pendingAppeals;
@@ -62,20 +59,20 @@ class _AdminMetricsBar extends ConsumerWidget {
           label: L10n.t(context, 'admin.metricOpenReports'),
           value: '$openReports',
           urgent: openReports > 0,
-          onTap: () => goToTab(0),
+          onTap: () => onZuBereich(0),
         ),
         AdminMetric(
           label: L10n.t(context, 'admin.metricNewBugs'),
           value: '$newBugs',
           subtitle: L10n.t(context, 'admin.metricNewBugsSub'),
           urgent: counts.bugsRising,
-          onTap: () => goToTab(1),
+          onTap: () => onZuBereich(1),
         ),
         AdminMetric(
           label: L10n.t(context, 'admin.metricPendingChecks'),
           value: '$pendingChecks',
           urgent: pendingChecks > 0,
-          onTap: () => goToTab(2),
+          onTap: () => onZuBereich(2),
         ),
         // NÄCHSTE PIN-ROTATION (NUTZERWUNSCH 17.12.2026): das Datum,
         // wann die Rotation ansteht. Es wird aus den GÜLTIGEN Pins

@@ -7,14 +7,20 @@
 // anpassen: runde Kästen statt gerader Trennlinien, wie die anderen
 // Einstellungen auch."
 //
+// ZWEITER WUNSCH (19.12.2026): "Die Gefahrenzone soll auf der Seite
+// ganz unten sein." Sie steht deshalb nicht mehr im Account-Teil,
+// sondern als LETZTER Abschnitt - die Reihenfolge prüft
+// delete_entries_order_test am Quelltext, hier steht sie als eigene
+// Karte mit beiden Lösch-Wegen.
+//
 // WAS HIER GEPRÜFT WIRD:
 //   * in den Einstellungen ist die Gefahrenzone WEG - "Abmelden" ist
 //     der letzte Knopf,
-//   * im Datenschutz-Bereich steht sie GENAU EINMAL, unter "Account",
-//     mit beiden Lösch-Wegen ("Daten löschen", "Account dauerhaft
-//     löschen"),
-//   * die Datenschutz-Seite hat runde Karten statt der geraden
-//     Trennlinien zwischen den Abschnitten,
+//   * im Datenschutz-Bereich steht sie GENAU EINMAL, in einer EIGENEN
+//     Karte mit beiden Lösch-Wegen ("Daten löschen", "Account
+//     dauerhaft löschen") - und nicht mehr im Account-Teil,
+//   * die Datenschutz-Seite hat überhaupt keine geraden Trennlinien
+//     mehr (runde Karten, Abschnitts-Köpfe),
 //   * "Daten löschen" führt von dort in den Lösch-Bildschirm.
 import 'dart:io';
 
@@ -227,26 +233,18 @@ void main() {
   });
 
   group('Der Datenschutz-Bereich', () {
-    testWidgets('hat die Gefahrenzone genau einmal unter Account', (
+    testWidgets('hat die Gefahrenzone genau einmal - in eigener Karte', (
       tester,
     ) async {
       await zeige(tester, start: '/datenschutz', screen: const PrivacyScreen());
+
+      // ZUERST DER ACCOUNT-TEIL: die Gefahrenzone ist HIER raus
+      // (NUTZERWUNSCH 19.12.2026: "Die Gefahrenzone soll auf der Seite
+      // ganz unten sein.").
       await scrolleZu(
         tester,
-        find.text(L10n.tWithoutContext('privacy.dangerZone')),
+        find.text(L10n.tWithoutContext('privacy.changeEmail')),
       );
-
-      // GENAU EINMAL.
-      expect(
-        find.text(L10n.tWithoutContext('privacy.dangerZone')),
-        findsOneWidget,
-        reason:
-            'Die zweite Gefahrenzone ist raus - die eine gehört unter '
-            'Datenschutz -> Account.',
-      );
-
-      // UNTER ACCOUNT: in derselben Karte wie die Konto-Einträge
-      // (E-Mail, Passwort).
       final kontoKarte = find.ancestor(
         of: find.text(L10n.tWithoutContext('privacy.changeEmail')),
         matching: find.byType(Card),
@@ -257,46 +255,81 @@ void main() {
           of: kontoKarte,
           matching: find.text(L10n.tWithoutContext('privacy.dangerZone')),
         ),
-        findsOneWidget,
-        reason: 'Die Gefahrenzone steht unter "Account".',
-      );
-
-      // BEIDE Lösch-WEGE stehen dort zusammen.
-      expect(
-        find.descendant(
-          of: kontoKarte,
-          matching: find.text(L10n.tWithoutContext('settings.deleteData')),
-        ),
-        findsOneWidget,
+        findsNothing,
+        reason: 'Die Gefahrenzone ist aus dem Account-Teil ausgezogen.',
       );
       expect(
         find.descendant(
           of: kontoKarte,
           matching: find.text(L10n.tWithoutContext('privacy.deleteAccount')),
         ),
+        findsNothing,
+        reason: 'Die Lösch-Wege sind mit der Gefahrenzone ausgezogen.',
+      );
+
+      // DANN GANZ UNTEN: die Gefahrenzone steht genau einmal, in
+      // ihrer eigenen Karte mit BEIDEN Lösch-Wegen.
+      await scrolleZu(
+        tester,
+        find.text(L10n.tWithoutContext('privacy.dangerZone')),
+      );
+      expect(
+        find.text(L10n.tWithoutContext('privacy.dangerZone')),
         findsOneWidget,
+        reason:
+            'Die zweite Gefahrenzone ist raus - die eine lebt unter '
+            'Datenschutz & Account.',
+      );
+
+      // Die Karte selbst steht unter dem Abschnitts-Kopf - bis zum
+      // Eintrag scrollen (die Liste baut nur, was im Bild ist).
+      await scrolleZu(
+        tester,
+        find.text(L10n.tWithoutContext('privacy.deleteAccount')),
+      );
+      final loeschenKarte = find.ancestor(
+        of: find.text(L10n.tWithoutContext('privacy.deleteAccount')),
+        matching: find.byType(Card),
+      );
+      expect(loeschenKarte, findsOneWidget);
+      expect(
+        find.descendant(
+          of: loeschenKarte,
+          matching: find.text(L10n.tWithoutContext('settings.deleteData')),
+        ),
+        findsOneWidget,
+        reason: '"Daten löschen" steht in der Gefahrenzone.',
+      );
+      expect(
+        find.descendant(
+          of: loeschenKarte,
+          matching: find.text(L10n.tWithoutContext('privacy.deleteAccount')),
+        ),
+        findsOneWidget,
+        reason: '"Konto löschen" steht in der Gefahrenzone.',
       );
     });
 
-    testWidgets('hat runde Karten statt gerader Trennlinien', (tester) async {
+    testWidgets('hat überhaupt keine geraden Trennlinien mehr', (tester) async {
       await zeige(tester, start: '/datenschutz', screen: const PrivacyScreen());
 
-      // NUTZERWUNSCH (19.12.2026): "runde Kästen statt gerader
-      // Trennlinien, wie die anderen Einstellungen auch." Die alten
-      // Abschnitts-Trenner (Divider mit viel Luft) sind weg - die
-      // Abschnitte stecken in Karten.
+      // NUTZERWUNSCH (19.12.2026): "Diese geraden Striche bei
+      // Datenschutz und Account sollen nicht mehr da sein. Die sehen
+      // nicht so gut aus." Überall runde Karten und Abschnitts-Köpfe -
+      // es bleibt kein Divider übrig.
       expect(
-        find.byWidgetPredicate(
-          (w) => w is Divider && w.height == 32,
-          description: 'Abschnitts-Trennlinie',
-        ),
+        find.byType(Divider),
         findsNothing,
+        reason:
+            'Die Überreste der Trennlinien sind weg - getrennt wird '
+            'durch Abschnitts-Köpfe und runde Karten.',
       );
       await scrolleZu(
         tester,
         find.text(L10n.tWithoutContext('privacy.legalSection')),
       );
       expect(find.byType(Card), findsWidgets);
+      expect(find.byType(Divider), findsNothing);
     });
 
     testWidgets('"Daten löschen" öffnet den Lösch-Bildschirm', (tester) async {

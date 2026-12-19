@@ -90,7 +90,12 @@ class _PhotoModerationListState extends ConsumerState<_PhotoModerationList> {
         // Alt-Einträge: seit dem 17.12.2026 gibt es keinen Cloud-Scan
         // mehr, die Prüfung läuft lokal im Admin-Screen.
         final hfLabel = data['hf_label'] as String?;
-        final moderationId = data['id'] as int;
+        // GUARD: bei unerwarteten Server-Antworten kann die Kennung
+        // fehlen (BEFUND 19.12.2026: Ersatz-Server ohne Queue ließ
+        // 'data[id] as int' abstürzen). Ohne id kein Bild-Laden und
+        // keine Aktion - der Eintrag bleibt sichtbar und meldet das.
+        final rohId = data['id'];
+        final moderationId = rohId is int ? rohId : int.tryParse('$rohId');
         // Migration 255: der Pfad des serverseitig abgelegten Bildes.
         // Ohne Pfad kein Bild und keine KI-Prüfung (Upload-Fehler oder
         // Alt-Eintrag) - die Freigabe-/Ablehnung bleibt möglich.
@@ -110,7 +115,7 @@ class _PhotoModerationListState extends ConsumerState<_PhotoModerationList> {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (hatBild) ...[
+                  if (hatBild && moderationId != null) ...[
                     ClipRRect(
                       borderRadius: BorderRadius.circular(12),
                       child: SizedBox(
@@ -128,6 +133,14 @@ class _PhotoModerationListState extends ConsumerState<_PhotoModerationList> {
                       children: [
                         Text('$userName ($hash...)'),
                         Text(created),
+                        // Ohne Kennung keine Aktion möglich - das wird
+                        // hier offen gesagt (der feste Knopf-Block rechts
+                        // darf keinen Text tragen, sonst läuft er über).
+                        if (moderationId == null)
+                          Text(
+                            L10n.t(context, 'admin.moderationOhneId'),
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
                         if (hfLabel != null &&
                             hfLabel.isNotEmpty &&
                             hfLabel != 'moderation_disabled') ...[
@@ -140,21 +153,23 @@ class _PhotoModerationListState extends ConsumerState<_PhotoModerationList> {
                   Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      IconButton(
-                        icon: const Icon(Icons.check, color: Colors.green),
-                        tooltip: L10n.t(context, 'admin.approveTooltip'),
-                        onPressed: () => _approve(data['id'] as int),
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.close, color: Colors.red),
-                        tooltip: L10n.t(context, 'admin.rejectTooltip'),
-                        onPressed: () => _reject(data['id'] as int),
-                      ),
+                      if (moderationId != null) ...[
+                        IconButton(
+                          icon: const Icon(Icons.check, color: Colors.green),
+                          tooltip: L10n.t(context, 'admin.approveTooltip'),
+                          onPressed: () => _approve(moderationId),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.close, color: Colors.red),
+                          tooltip: L10n.t(context, 'admin.rejectTooltip'),
+                          onPressed: () => _reject(moderationId),
+                        ),
+                      ],
                     ],
                   ),
                 ],
               ),
-              if (hatBild) ...[
+              if (hatBild && moderationId != null) ...[
                 const SizedBox(height: 10),
                 // Die lokale KI-Prüfung: der Betreiber prüft das Bild
                 // mit der On-Device-KI seines Geräts (Nutzerwunsch

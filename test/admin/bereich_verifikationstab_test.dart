@@ -164,6 +164,16 @@ void main() {
     for (var i = 0; i < 8; i++) {
       await tester.pump(const Duration(milliseconds: 150));
     }
+    // NUTZERWUNSCH 19.12.2026: der Admin-Bereich startet in einer
+    // Übersicht (alle Bereiche als Karten). Diese Tests prüfen den
+    // Verifizierungs-Bereich - deshalb zuerst eintreten, wie es der
+    // Nutzer über die Übersicht täte. Danach ist die Reiter-Leiste da.
+    final eintrag = find.text(L10n.tWithoutContext('admin.tabReports'));
+    expect(eintrag, findsOneWidget, reason: 'Die Übersicht muss da sein.');
+    await tester.tap(eintrag);
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 150));
+    }
     final pille = find.byKey(
       ValueKey('pill_tab_${L10n.tWithoutContext('admin.tabVerification')}'),
     );

@@ -347,7 +347,7 @@ void main() {
       expect(plugin.gezeigt, hasLength(1));
       expect(plugin.gezeigt.first['body'], contains('freigegeben'));
       // Der eigene Kanal - sonst landet sie bei den Ereignissen.
-      expect(plugin.gezeigt.first['channel'], 'verification');
+      expect(plugin.gezeigt.first['channel'], 'verification_v2');
     });
 
     testWidgets('der Master-Schalter unterdrueckt sie', (tester) async {

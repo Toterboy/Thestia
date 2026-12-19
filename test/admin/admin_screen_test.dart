@@ -112,6 +112,22 @@ void main() {
     }
   }
 
+  /// Wechselt von der Übersicht in einen Bereich.
+  ///
+  /// NUTZERWUNSCH 19.12.2026: der Admin-Bereich startet jetzt in einer
+  /// Übersicht, die alle Bereiche als Karten zeigt. Diese Tests prüfen
+  /// die BEREICHE - deshalb treten sie hier über die Übersicht ein,
+  /// wie es der Nutzer täte. Die Übersicht selbst hat eigene Tests
+  /// (test/admin/admin_uebersicht_test.dart).
+  Future<void> treteInArbeit(WidgetTester tester) async {
+    final eintrag = find.text(L10n.tWithoutContext('admin.tabReports'));
+    // Ohne Admin-Recht gibt es keine Übersicht (fail-closed) - dann
+    // gibt es hier auch nichts einzutreten.
+    if (eintrag.evaluate().isEmpty) return;
+    await tester.tap(eintrag.first);
+    await pumpFrames(tester);
+  }
+
   /// Baut den Admin-Screen.
   ///
   /// [admin] steuert, ob der Bereich überhaupt offen ist.
@@ -132,6 +148,7 @@ void main() {
       ),
     );
     await pumpFrames(tester);
+    await treteInArbeit(tester);
   }
 
   group('Der Admin-Bereich', () {

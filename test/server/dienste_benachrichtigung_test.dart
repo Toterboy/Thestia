@@ -363,7 +363,7 @@ void main() {
 
       expect(plugin.geplant, hasLength(1));
       expect(plugin.geplant.single['id'], 5);
-      expect(plugin.geplant.single['channel'], 'events');
+      expect(plugin.geplant.single['channel'], 'events_v2');
     });
 
     test('ein Termin in der Vergangenheit wird ignoriert', () async {
@@ -488,7 +488,7 @@ void main() {
 
       expect(
         plugin.gezeigt.single['channel'],
-        'verification',
+        'verification_v2',
         reason:
             'Die Freigabe betrifft den Vollzugang - sie darf nicht an '
             'einem Freizeit-Schalter hängen.',
@@ -529,7 +529,7 @@ void main() {
 
       expect(
         plugin.gezeigt.map((g) => g['channel']).toList(),
-        <String>['messages', 'likes', 'matches', 'events'],
+        <String>['messages_v2', 'likes_v2', 'matches_v2', 'events_v2'],
         reason:
             'Die Kanäle trennen die Kategorien - sonst kann der Nutzer '
             'sie nicht getrennt stumm schalten.',
@@ -552,7 +552,7 @@ void main() {
         );
       });
 
-      expect(plugin.gezeigt.single['channel'], 'system');
+      expect(plugin.gezeigt.single['channel'], 'system_v2');
     });
   });
 }

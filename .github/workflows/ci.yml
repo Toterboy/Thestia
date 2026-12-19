@@ -731,6 +731,13 @@ jobs:
             python3 tool/checks/check_dashes.py
             echo "PRUEFER: tool/checks/check_texts.py"
             python3 tool/checks/check_texts.py
+            # BEFUND (19.12.2026): die abgeleiteten Icon-Dateien waren
+            # farblich vom Original abgewichen (blasses "helles Lila",
+            # leere Motiv-Ebene, altes Vorlagen-Icon). Der Pruefer
+            # vergleicht Farben und Inhalt ALLER Icons gegen
+            # website/logo.png - damit bleibt das Logo ueberall gleich.
+            echo "PRUEFER: tool/checks/check_logo_konsistenz.py"
+            python3 tool/checks/check_logo_konsistenz.py
             echo "PRUEFER: tool/checks/check_keys.py"
             python3 tool/checks/check_keys.py
             echo "PRUEFER: tool/checks/check_local_ci_sync.py"

@@ -113,6 +113,13 @@ void main() {
         find.text(L10n.tWithoutContext('safety.sectionHelp')),
         findsOneWidget,
       );
+      // Der folgende Abschnitt steht weiter unten (die Hilfetelefone
+      // stehen zusammen in einer runden Karte, NUTZERWUNSCH
+      // 19.12.2026) - bis dorthin wird gescrollt.
+      await scrollZu(
+        tester,
+        find.text(L10n.tWithoutContext('safety.sectionProtect')),
+      );
       expect(
         find.text(L10n.tWithoutContext('safety.sectionProtect')),
         findsOneWidget,
@@ -145,6 +152,28 @@ void main() {
       expect(
         find.text(L10n.tWithoutContext('safety.myReportsSub')),
         findsOneWidget,
+      );
+    });
+
+    testWidgets('hat keine geraden Trennlinien mehr', (tester) async {
+      // NUTZERWUNSCH (19.12.2026): "Beim Safety Center sind auch noch
+      // diese Striche. Bitte da auch anpassen." Die Abschnitte sind
+      // Überschrift + runde Karte - kein Divider bleibt übrig.
+      await zeigeScreen(tester);
+      await warteAufServer(tester);
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(Divider), findsNothing);
+      await scrollZu(
+        tester,
+        find.text(L10n.tWithoutContext('safety.stalkingGuide')),
+      );
+      expect(
+        find.byType(Divider),
+        findsNothing,
+        reason:
+            'Auch am Seitenende gibt es keine geraden Trennlinien - '
+            'getrennt wird durch Abschnitts-Köpfe und runde Karten.',
       );
     });
 

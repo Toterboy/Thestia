@@ -250,6 +250,37 @@ function merkeSecurityEvent(kind: string, detail: string): void {
   );
 }
 
+/**
+ * Der Benachrichtigungs-Kanal pro kind (Android 8+).
+ *
+ * BEFUND (19.12.2026, NUTZERWUNSCH): "wenn man nicht in der App ist
+ * aber man z. B. eine Nachricht bekommt, [soll man] diese
+ * Benachrichtigung erhalten und sie nicht nur still [bekommen]".
+ *
+ * DER GRUND: die Nachrichten kamen bisher OHNE channel_id an - Android
+ * legte sie dann in den FCM-Ersatzkanal "Misc"
+ * (fcm_fallback_notification_channel, IMPORTANCE_DEFAULT): kein Popup,
+ * und auf manchen Geräten stumm. Die App legt ihre Kanäle jetzt mit
+ * Ton, Vibration und hoher Wichtigkeit an (Versionssuffix _v2, siehe
+ * NotificationService in der App) - und dieser Kanal wird hier
+ * mitgeschickt. Fällt ein Kanal aus (alte App-Version), nutzt FCM den
+ * default_notification_channel_id aus dem Manifest der App.
+ *
+ * Die Namen müssen zu den Kanälen in der App passen
+ * (lib/services/server/notification_service.dart).
+ */
+const channelByKind: Record<string, string> = {
+  messages: "messages_v2",
+  likes: "likes_v2",
+  matches: "matches_v2",
+  soft_ping: "matches_v2",
+  dating_hour: "events_v2",
+  verification: "verification_v2",
+  photo_appeal: "verification_v2",
+  photo_appeal_approved: "verification_v2",
+  photo_appeal_rejected: "verification_v2",
+};
+
 /** Serverseitig generierte Texte pro kind (kein client-kontrollierter Text). */
 const clientTextsByKind: Record<string, { title: string; body: string }> = {
   messages: { title: "Thestia", body: "Du hast eine neue Nachricht erhalten." },
@@ -744,10 +775,39 @@ Deno.serve(async (req) => {
               data: { kind: kind, from_hash: fromHash },
               android: {
                 priority: "high",
-                // WICHTIG: Ohne icon zeigt Android in der Statusleiste das
-                // App-Launcher-Icon (opakes Viereck). Das rund maskierte
-                // drawable der App sorgt für das Thestia-Zeichen.
-                notification: { icon: "notification_icon" },
+                notification: {
+                  // WICHTIG: Ohne icon zeigt Android in der Statusleiste
+                  // das App-Launcher-Icon (opakes Viereck). Die weiße
+                  // Herz-Silhouette der App ist als Alpha-Maske gebaut.
+                  icon: "notification_icon",
+                  // Der Kanal der App mit Ton und Vibration (siehe
+                  // channelByKind) - ohne ihn landet die Meldung im
+                  // stillen FCM-Ersatzkanal "Misc".
+                  channel_id: channelByKind[kind] ?? "messages_v2",
+                  sound: "default",
+                  default_vibrate_timings: true,
+                  notification_priority: "PRIORITY_HIGH",
+                  // Audit N-16 (wie in der App): nichts Klarmachen auf
+                  // dem Sperrbildschirm. Die Texte sind ohnehin generisch
+                  // (E2E - niemals Nachrichteninhalte).
+                  visibility: "PRIVATE",
+                  // Das farbige Logo rechts neben dem Text (große
+                  // Ansicht). Die Datei liegt auf der Website - das
+                  // Gerät lädt sie, Google sieht nur die URL eines
+                  // statischen Bildes, keine Nachrichteninhalte.
+                  image: "https://thestia.de/logo.png",
+                },
+              },
+              apns: {
+                payload: {
+                  aps: {
+                    alert: { title, body: text },
+                    // OHNE sound ist eine iOS-Benachrichtigung STILL -
+                    // der Systemton ist gewollt (NUTZERWUNSCH 19.12.2026).
+                    sound: "default",
+                    "interruption-level": "active",
+                  },
+                },
               },
             },
           }),

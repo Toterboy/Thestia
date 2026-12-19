@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Generiert von tool/generate_launcher_icon.py - nicht handaendig aendern.
-     Hintergrund = Markenverlauf (volflaechig), Vordergrund = Herz +
+<!-- Generiert von tool/images/generate_launcher_icon.py - nicht von Hand
+     ändern. Hintergrund = Markenverlauf (vollflächig), Vordergrund = Herz +
      Schriftzug in der Safe-Zone, damit eine KREIS-Maske des Launchers
      nichts abschneidet. monochrome = Android 13+ Themed Icons. -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">

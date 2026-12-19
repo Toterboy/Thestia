@@ -1,4 +1,9 @@
-"""Erzeugt die Bilder der Website (Favicons und Logo).
+"""Erzeugt die Bilder der Website (Favicons und Logo) und der Web-App.
+
+QUELLE ist immer `assets/images/thestia_icon_base.png` - das
+Komplett-Logo (identisch mit `website/logo.png`). Farben und Inhalt
+dürfen von keiner abgeleiteten Datei abweichen; gesichert wird das
+durch `python tool/checks/check_logo_konsistenz.py`.
 
 WARUM (06.11.2026, Betreiber): In der Google-Suche erschien neben
 "Thestia" ein allgemeiner Globus-Knopf statt des Logos - die Seite hat
@@ -168,3 +173,59 @@ logo_pfad = PUBLISH / "logo.png"
 logo.save(logo_pfad, "PNG", optimize=True)
 print("  logo.png       %dx%d  %d Bytes (abgerundetes ThestiaIcon)"
       % (LOGO_GROESSE, LOGO_GROESSE, logo_pfad.stat().st_size))
+
+# ---------------------------------------------------------------------
+# 4) Die Icons der Web-App (web/ - die Flutter-Web-Fassung)
+# ---------------------------------------------------------------------
+# BEFUND (19.12.2026): web/icons/ und web/favicon.png zeigten noch das
+# ALTEN Vorlagen-Icon der Umbenennung - ein weisses "W" (WispDating) auf
+# einem hellen, rosa-violetten Verlauf, dessen Farben zudem verdreht
+# waren (oben links violett statt rot-pink). Wer die Web-App
+# installiert, bekam genau dieses Icon - ein heller Verlaufs-Kreis ohne
+# das Thestia-Motiv.
+#
+# JETZT: dieselbe Quelle wie alles andere (QUELLE). Für die maskable
+# Varianten (die Launcher/Kacheln kreisförmig maskieren) liegt das Motiv
+# in der Safe-Zone auf einem vollflächigen Verlauf - so wird es von
+# keiner Maske angeschnitten.
+WEB_ICONS = WURZEL / "web" / "icons"
+WEB_ICONS.mkdir(parents=True, exist_ok=True)
+
+for groesse in (192, 512):
+    rund = Image.open(QUELLE).convert("RGBA").resize((groesse, groesse), Image.LANCZOS)
+    pfad = WEB_ICONS / f"Icon-{groesse}.png"
+    rund.save(pfad, "PNG", optimize=True)
+    print("  web/icons/Icon-%d.png  %d Bytes" % (groesse, pfad.stat().st_size))
+
+    # maskable: wie das adaptive App-Icon, aber als volles Quadrat -
+    # REINER Verlauf als Grund (die Vordergrund-Ebene ist transparent),
+    # darüber das Artwork in der Safe-Zone. Launcher und Kacheln
+    # maskieren maskable-Icons kreisförmig - in der Safe-Zone bleibt das
+    # Motiv unter jeder Maske vollständig sichtbar.
+    #
+    # Der Verlaufs-Grund kommt aus der runden Hintergrund-Ebene
+    # (tool/images/generate_launcher_icon.py): so weit vergrößert, dass
+    # der Kreis das ganze Quadrat füllt (Halbmesser >= halbe Diagonale).
+    verlauf_kreis = Image.open(
+        WURZEL / "assets" / "images" / "thestia_icon_background.png"
+    ).convert("RGBA")
+    seite = int(groesse * 1.45) + 2
+    verlauf = Image.new("RGBA", (groesse, groesse), (0, 0, 0, 255))
+    grosser_kreis = verlauf_kreis.resize((seite, seite), Image.LANCZOS)
+    versatz = (groesse - seite) // 2
+    verlauf.paste(grosser_kreis, (versatz, versatz), grosser_kreis)
+
+    art = Image.open(
+        WURZEL / "assets" / "images" / "thestia_icon_foreground.png"
+    ).convert("RGBA").resize((groesse, groesse), Image.LANCZOS)
+    verlauf.alpha_composite(art)
+    pfad = WEB_ICONS / f"Icon-maskable-{groesse}.png"
+    verlauf.save(pfad, "PNG", optimize=True)
+    print("  web/icons/Icon-maskable-%d.png  %d Bytes"
+          % (groesse, pfad.stat().st_size))
+
+web_favicon = Image.open(QUELLE).convert("RGBA").resize((192, 192), Image.LANCZOS)
+web_favicon_pfad = WURZEL / "web" / "favicon.png"
+web_favicon.save(web_favicon_pfad, "PNG", optimize=True)
+print("  web/favicon.png      192x192  %d Bytes"
+      % web_favicon_pfad.stat().st_size)

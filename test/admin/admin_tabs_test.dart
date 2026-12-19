@@ -106,6 +106,20 @@ void main() {
     }
   }
 
+  /// Wechselt von der Übersicht in den Bereich "Meldungen".
+  ///
+  /// NUTZERWUNSCH 19.12.2026: der Admin-Bereich startet jetzt in einer
+  /// Übersicht. Diese Tests prüfen die REITER-Inhalte - deshalb treten
+  /// sie hier über die Übersicht ein, wie es der Nutzer täte. Die
+  /// Übersicht selbst hat eigene Tests
+  /// (test/admin/admin_uebersicht_test.dart).
+  Future<void> treteInArbeit(WidgetTester tester) async {
+    final eintrag = find.text(L10n.tWithoutContext('admin.tabReports'));
+    if (eintrag.evaluate().isEmpty) return;
+    await tester.tap(eintrag.first);
+    await pumpFrames(tester);
+  }
+
   /// Baut den Admin-Bereich.
   Future<void> zeigeScreen(WidgetTester tester) async {
     await tester.binding.setSurfaceSize(const Size(390, 844));
@@ -124,6 +138,7 @@ void main() {
       ),
     );
     await pumpFrames(tester);
+    await treteInArbeit(tester);
   }
 
   /// Eine Meldung, wie sie der Server liefert.

@@ -311,12 +311,30 @@ dependency_overrides:
     path: third_party/video_thumbnail
 
 flutter_launcher_icons:
-  # Thestia-Branding (Quelle: assets/images/thestia_icon_base.png):
+  # Thestia-Branding (EINZIGE Logo-Quelle: assets/images/thestia_icon_base.png,
+  # identisch mit website/logo.png - Farben und Inhalt duerfen an keiner
+  # abgeleiteten Datei abweichen, geprueft von
+  # tool/checks/check_logo_konsistenz.py).
+  #
+  # WER ERZEUGT WAS (Stand 19.12.2026):
+  #  - Android (res/mipmap-*, res/drawable-*, notification_large_icon):
+  #    tool/images/generate_launcher_icon.py - NICHT flutter_launcher_icons.
+  #    Dort entstehen auch die monochrome-Ebene und das runde Legacy-Icon.
+  #    Deshalb steht `android: false`: ein Lauf von flutter_launcher_icons
+  #    wuerde die Android-Dateien ueberschreiben und die monochrome-Ebene
+  #    verschwinden lassen.
+  #  - iOS (Assets.xcassets/AppIcon.appiconset): dieses Werkzeug.
+  #  - Splash (res/drawable*/splash.png, android12splash.png):
+  #    tool/images/make_splash_icon.py.
+  #  - Website + Web-Icons: tool/web/make_favicon.py.
+  #  - Small-Icon der Benachrichtigung (Vector Drawable):
+  #    tool/images/generate_notification_icon.dart.
+  #
   #  - Legacy/iOS: volles Basis-PNG (Verlauf + Schriftzug).
   #  - iOS: opake 1024er-Variante (thestia_icon_ios.png, Apple maskt selbst).
   image_path: "assets/images/thestia_icon_base.png"
   image_path_ios: "assets/images/thestia_icon_ios.png"
-  android: true
+  android: false
   ios: true
   remove_alpha_ios: true
   # Adaptive Icon (Android 8+): Hintergrund = Markenverlauf (volflaechig),

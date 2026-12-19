@@ -27,6 +27,7 @@ library;
 import 'package:go_router/go_router.dart';
 
 import 'package:thestia/routing/app_router.dart';
+import 'package:thestia/screens/sanctuary/gespraeche_screen.dart';
 import 'package:thestia/screens/sanctuary/ki_chat_screen.dart';
 import 'package:thestia/screens/sanctuary/ki_vorbereitung_screen.dart';
 import 'package:thestia/screens/sanctuary/sanctuary_screen.dart';
@@ -45,6 +46,15 @@ List<RouteBase> sanctuaryRoutes() => <RouteBase>[
   GoRoute(
     path: AppRoutes.kiVorbereitung,
     builder: (context, state) => const KiVorbereitungScreen(),
+  ),
+  // "Deine Gespräche" (NUTZERWUNSCH 19.12.2026): "wenn ich jetzt
+  // mehrere hätte, dann würde damit ja der ganze Screen vollgemüllt
+  // werden ... das nochmal unter einem extra Menü/Schrägstrich Screen
+  // halt ist." Die Liste hat deshalb ihren eigenen Bildschirm - der
+  // Sanctuary trägt nur noch den Knopf dorthin.
+  GoRoute(
+    path: AppRoutes.sanctuaryGespraeche,
+    builder: (context, state) => const SanctuaryGespraecheScreen(),
   ),
   // Der KI-Reflexions-Chat (NUTZERWUNSCH 18.12.2026): eigener
   // Bildschirm, gestapelt über dem Sanctuary - der Zurück-Pfeil führt

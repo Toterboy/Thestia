@@ -43,6 +43,8 @@ import 'package:thestia/services/sanctuary/sanctuary_engine.dart';
 import 'package:thestia/services/sanctuary/sanctuary_modell_service.dart';
 import 'package:thestia/services/storage/local_storage.dart';
 import 'package:thestia/widgets/chat/secure_composer.dart';
+import 'package:thestia/widgets/chat/secure_keyboard.dart';
+import 'package:thestia/widgets/profile/ai_badge.dart';
 import 'package:thestia/widgets/sanctuary/sanctuary_hinweise.dart';
 
 /// Der schnelle Zwischenspeicher für die Einstellungen (der Screen
@@ -284,8 +286,35 @@ void main() {
     );
     // "Und dieses 'Was beschäftigt dich ...' kann theoretisch auch weg."
     expect(find.text('Was beschäftigt dich?'), findsNothing);
+    // KEINE WIEDERHOLUNGEN (NUTZERWUNSCH 19.12.2026): "Dieses
+    // On-Device KI Badging. Das muss nicht unbedingt auf dem Screen
+    // sein." Und: "außerdem haben wir jetzt Wiederholungen auf der
+    // Seite." Das Badge und die Hinweiszeile ("Dein Text bleibt auf
+    // diesem Gerät") sind weg - beides sagte dasselbe wie das
+    // Pflichtbanner. Die Zusage "bleibt auf diesem Gerät" steht nur
+    // noch EINMAL.
     expect(
-      find.textContaining('Dein Text bleibt auf diesem Gerät'),
+      find.byType(AiBadge),
+      findsNothing,
+      reason:
+          'Die KI-Kennzeichnung steht auf der Vorbereitung - im Chat '
+          'ist sie eine Wiederholung.',
+    );
+    expect(
+      find.textContaining('bleibt auf diesem Gerät'),
+      findsOneWidget,
+      reason: 'Die Zusage "bleibt auf diesem Gerät" steht genau einmal.',
+    );
+    // DER KNOPF HEISST "HILFE" (NUTZERWUNSCH 19.12.2026): "Oben rechts
+    // 'Hilfe anzeigen' kann einfach nur 'Hilfe' heißen, dann sieht es
+    // cleaner aus."
+    expect(
+      L10n.tWithoutContext('sanctuary.kriseHilfeKnopf'),
+      'Hilfe',
+      reason: 'Der Knopf oben rechts heißt kurz "Hilfe".',
+    );
+    expect(
+      find.text(L10n.tWithoutContext('sanctuary.kriseHilfeKnopf')),
       findsOneWidget,
     );
     // DIE EINGABE wie im Personen-Chat (NUTZERWUNSCH 19.12.2026):
@@ -299,6 +328,74 @@ void main() {
     await tester.tap(find.byType(TextField));
     await tester.pump(const Duration(milliseconds: 250));
     expect(find.byIcon(Icons.keyboard_hide_outlined), findsOneWidget);
+  });
+
+  testWidgets('die Fußzeile sitzt dicht an der Eingabe, nicht zu tief', (
+    tester,
+  ) async {
+    // DIE SYSTEM-LEISTE (wie auf dem Gerät): ohne sie wäre der Befund
+    // "zu niedrig, Luft dazwischen" im Test überhaupt nicht sichtbar -
+    // in flutter_test sind die View-Padding sonst null.
+    //
+    // WICHTIG: Die FakeViewPadding-Werte sind PHYSIKALISCHE Pixel -
+    // mit dem Test-DPR von 3 wären 24 also nur 8 logische Pixel. Deshalb
+    // hier DPR 1, damit "24" auch 24 logische Pixel sind (die Höhe der
+    // System-Leiste auf einem Gerät).
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.viewPadding = const FakeViewPadding(bottom: 24);
+    tester.view.padding = const FakeViewPadding(bottom: 24);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPadding);
+    addTearDown(tester.view.resetViewPadding);
+    await baueScreen(tester);
+
+    const systemLeiste = 24.0;
+    final feld = tester.getRect(find.byType(TextField));
+    final hinweis = tester.getRect(find.textContaining('KIs machen Fehler'));
+
+    // WENIGER LUFT ZWISCHEN (NUTZERBEFUND 19.12.2026): "Also zwischen
+    // der Sprechblase wo man reinschreiben kann und darunter ist noch
+    // ein bisschen Luft." Vorher trennten 12 px Abstand PLUS die
+    // System-Leiste die Eingabe von ihrem Hinweis.
+    expect(
+      hinweis.top - feld.bottom,
+      lessThanOrEqualTo(8),
+      reason:
+          'Die KI-Fehler-Fußzeile rückt näher an die Eingabezeile '
+          'heran (NUTZERBEFUND 19.12.2026).',
+    );
+
+    // UND NICHT ZU UNTEN (NUTZERBEFUND 19.12.2026): "ein kleines
+    // bisschen weiter nach oben, weil es ein bisschen zu niedrig ist."
+    // Der Hinweis bleibt KLAR über der System-Leiste.
+    final hoehe = tester.getSize(find.byType(Scaffold)).height;
+    expect(
+      hinweis.bottom,
+      lessThanOrEqualTo(hoehe - systemLeiste),
+      reason:
+          'Die Fußzeile liegt nicht mehr in der System-Leiste am '
+          'unteren Rand.',
+    );
+
+    // UND SICHTBAR ÜBER DER TASTATUR: die eigene Tastatur klappt
+    // unter der Fußzeile auf, der Hinweis bleibt lesbar. Die Tastatur
+    // fährt animiert ein - deshalb mehrfach pumpen (der erste Frame
+    // nach dem Tippen startet erst die Animation).
+    await tester.tap(find.byType(TextField));
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 250));
+    }
+    final tastatur = tester.getRect(find.byType(SecureKeyboard));
+    final hinweisOffen = tester.getRect(
+      find.textContaining('KIs machen Fehler'),
+    );
+    expect(
+      hinweisOffen.bottom,
+      lessThanOrEqualTo(tastatur.top),
+      reason:
+          'Der Hinweis bleibt sichtbar - er steht ÜBER der Tastatur, '
+          'nicht dahinter.',
+    );
   });
 
   testWidgets('das Schreiben blendet den Krisenhinweis ein', (tester) async {

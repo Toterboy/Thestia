@@ -170,6 +170,13 @@ const Map<String, Map<String, String>> stringsSchutz = {
         'Meldungen, die du geschrieben hast, und ihr Bearbeitungsstand.',
     'safety.noBlocked': 'Du hast niemanden blockiert.',
     'safety.noReports': 'Du hast bisher keine Meldungen geschrieben.',
+    // DER NOTFALL-HINWEIS am Kopf des Safety Center. Er stand bis
+    // 19.12.2026 als fest eingetippter Text im Bildschirm (und war
+    // damit nur auf Deutsch da).
+    'safety.notfallHinweis':
+        'Bei akuter Gefahr rufe sofort die Polizei: 110. Du bist nicht '
+        'allein. Die folgenden Stellen helfen kostenlos und '
+        'vertraulich.',
     'safety.protectOwnImages': 'Eigene Bilder schützen',
     'safety.protectOwnImagesBody':
         'Bilder eingehender Nachrichten sind standardmäßig verpixelt '
@@ -423,6 +430,10 @@ const Map<String, Map<String, String>> stringsSchutz = {
     'safety.myReportsSub': 'Reports you wrote and the status of their review.',
     'safety.noBlocked': 'You have not blocked anyone.',
     'safety.noReports': 'You have not written any reports yet.',
+    'safety.notfallHinweis':
+        'In acute danger, call the police immediately: 110. You are not '
+        'alone. The following places help free of charge and '
+        'confidentially.',
     'safety.protectOwnImages': 'Protect your own images',
     'safety.protectOwnImagesBody':
         'Images in incoming messages are blurred by default (settings - '

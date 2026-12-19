@@ -11,6 +11,12 @@ import 'package:thestia/routing/app_router.dart';
 ///
 /// Alle externen Links öffnen bewusst im Systembrowser/Telefon-App
 /// (url_launcher); die App selbst übermittelt dabei keine Nutzungsdaten.
+///
+/// RUNDE KARTEN STATT GERADER TRENNLINIEN (NUTZERWUNSCH 19.12.2026):
+/// "Beim Safety Center sind auch noch diese Striche. Bitte da auch
+/// anpassen." Jeder Abschnitt ist deshalb Überschrift + runde Karte
+/// (wie in privacy_screen.dart) - die alten Divider zwischen den
+/// Bereichen sind weg.
 class SafetyCenterScreen extends ConsumerStatefulWidget {
   const SafetyCenterScreen({super.key});
 
@@ -50,9 +56,7 @@ class _SafetyCenterScreenState extends ConsumerState<SafetyCenterScreen> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      'Bei akuter Gefahr rufe sofort die Polizei: 110. '
-                      'Du bist nicht allein. Die folgenden Stellen helfen '
-                      'kostenlos und vertraulich.',
+                      L10n.t(context, 'safety.notfallHinweis'),
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: Theme.of(context).colorScheme.onErrorContainer,
                       ),
@@ -63,46 +67,48 @@ class _SafetyCenterScreenState extends ConsumerState<SafetyCenterScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          Text(
-            L10n.t(context, 'safety.sectionHelp'),
-            style: Theme.of(context).textTheme.titleMedium,
+          _SectionTitle(L10n.t(context, 'safety.sectionHelp')),
+          _AbschnittKarte(
+            children: [
+              ListTile(
+                leading: const Icon(Icons.phone_in_talk),
+                title: Text(L10n.t(context, 'safety.hotline1')),
+                subtitle: Text(L10n.t(context, 'safety.hotline1Sub')),
+                trailing: const Icon(Icons.call),
+                contentPadding: EdgeInsets.zero,
+                onTap: () => _open(context, Uri(scheme: 'tel', path: '116016')),
+              ),
+              ListTile(
+                leading: const Icon(Icons.phone_in_talk),
+                title: Text(L10n.t(context, 'safety.hotline2')),
+                subtitle: Text(L10n.t(context, 'safety.hotline2Sub')),
+                trailing: const Icon(Icons.call),
+                contentPadding: EdgeInsets.zero,
+                onTap: () =>
+                    _open(context, Uri(scheme: 'tel', path: '08001110111')),
+              ),
+              ListTile(
+                leading: const Icon(Icons.language),
+                title: Text(L10n.t(context, 'safety.hotline3')),
+                subtitle: Text(L10n.t(context, 'safety.hotline3Sub')),
+                trailing: const Icon(Icons.open_in_new),
+                contentPadding: EdgeInsets.zero,
+                onTap: () =>
+                    _open(context, Uri.parse('https://www.klicksafe.de')),
+              ),
+              ListTile(
+                leading: const Icon(Icons.language),
+                title: Text(L10n.t(context, 'safety.hotline4')),
+                subtitle: Text(L10n.t(context, 'safety.hotline4Sub')),
+                trailing: const Icon(Icons.open_in_new),
+                contentPadding: EdgeInsets.zero,
+                onTap: () =>
+                    _open(context, Uri.parse('https://weisser-ring.de')),
+              ),
+            ],
           ),
-          const SizedBox(height: 8),
-          ListTile(
-            leading: const Icon(Icons.phone_in_talk),
-            title: Text(L10n.t(context, 'safety.hotline1')),
-            subtitle: Text(L10n.t(context, 'safety.hotline1Sub')),
-            trailing: const Icon(Icons.call),
-            onTap: () => _open(context, Uri(scheme: 'tel', path: '116016')),
-          ),
-          ListTile(
-            leading: const Icon(Icons.phone_in_talk),
-            title: Text(L10n.t(context, 'safety.hotline2')),
-            subtitle: Text(L10n.t(context, 'safety.hotline2Sub')),
-            trailing: const Icon(Icons.call),
-            onTap: () =>
-                _open(context, Uri(scheme: 'tel', path: '08001110111')),
-          ),
-          ListTile(
-            leading: const Icon(Icons.language),
-            title: Text(L10n.t(context, 'safety.hotline3')),
-            subtitle: Text(L10n.t(context, 'safety.hotline3Sub')),
-            trailing: const Icon(Icons.open_in_new),
-            onTap: () => _open(context, Uri.parse('https://www.klicksafe.de')),
-          ),
-          ListTile(
-            leading: const Icon(Icons.language),
-            title: Text(L10n.t(context, 'safety.hotline4')),
-            subtitle: Text(L10n.t(context, 'safety.hotline4Sub')),
-            trailing: const Icon(Icons.open_in_new),
-            onTap: () => _open(context, Uri.parse('https://weisser-ring.de')),
-          ),
-          const Divider(height: 32),
-          Text(
-            L10n.t(context, 'safety.sectionProtect'),
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 16),
+          _SectionTitle(L10n.t(context, 'safety.sectionProtect')),
           const _SchutzKachel(
             icon: Icons.flag_outlined,
             titelKey: 'safety.reportSomeone',
@@ -133,19 +139,25 @@ class _SafetyCenterScreenState extends ConsumerState<SafetyCenterScreen> {
           // Vorher standen beide Listen hier - eine Zeile je Eintrag.
           // Bei vielen Blockierungen oder Meldungen wurde der Screen
           // unbrauchbar. Jetzt führen zwei Kacheln zu je einem Screen.
-          ListTile(
-            leading: const Icon(Icons.block_outlined),
-            title: Text(L10n.t(context, 'safety.blockedUsers')),
-            subtitle: Text(L10n.t(context, 'safety.blockedUsersSub')),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => context.push(AppRoutes.blockedUsers),
-          ),
-          ListTile(
-            leading: const Icon(Icons.flag_outlined),
-            title: Text(L10n.t(context, 'safety.myReports')),
-            subtitle: Text(L10n.t(context, 'safety.myReportsSub')),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => context.push(AppRoutes.myReports),
+          _AbschnittKarte(
+            children: [
+              ListTile(
+                leading: const Icon(Icons.block_outlined),
+                title: Text(L10n.t(context, 'safety.blockedUsers')),
+                subtitle: Text(L10n.t(context, 'safety.blockedUsersSub')),
+                trailing: const Icon(Icons.chevron_right),
+                contentPadding: EdgeInsets.zero,
+                onTap: () => context.push(AppRoutes.blockedUsers),
+              ),
+              ListTile(
+                leading: const Icon(Icons.flag_outlined),
+                title: Text(L10n.t(context, 'safety.myReports')),
+                subtitle: Text(L10n.t(context, 'safety.myReportsSub')),
+                trailing: const Icon(Icons.chevron_right),
+                contentPadding: EdgeInsets.zero,
+                onTap: () => context.push(AppRoutes.myReports),
+              ),
+            ],
           ),
           // BEFUND (14.11.2026, Betreiber): "Meine Daten exportieren bei
           // Safety Center obwohl schon bei Datenschutz und Account."
@@ -156,18 +168,65 @@ class _SafetyCenterScreenState extends ConsumerState<SafetyCenterScreen> {
           // Safety Center ist die Seite für Sofortmassnahmen bei
           // Belästigung, nicht für Datenauskunft). Der Weg bleibt:
           // Datenschutz & Account.
-          const Divider(height: 32),
-          Text(
-            L10n.t(context, 'safety.stalkingGuide'),
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          const SizedBox(height: 4),
-          Text(
-            L10n.t(context, 'safety.stalkingBody'),
-            style: const TextStyle(height: 1.4),
+          const SizedBox(height: 16),
+          _SectionTitle(L10n.t(context, 'safety.stalkingGuide')),
+          _AbschnittKarte(
+            children: [
+              Text(
+                L10n.t(context, 'safety.stalkingBody'),
+                style: const TextStyle(height: 1.4),
+              ),
+            ],
           ),
           const SizedBox(height: 24),
         ],
+      ),
+    );
+  }
+}
+
+/// Die Überschrift eines Abschnitts (klein, fett, in der Primärfarbe).
+///
+/// NUTZERWUNSCH (19.12.2026): "Beim Safety Center sind auch noch diese
+/// Striche. Bitte da auch anpassen." - deshalb derselbe Aufbau wie in
+/// privacy_screen.dart: Überschrift über einer runden Karte, keine
+/// Trennlinie.
+class _SectionTitle extends StatelessWidget {
+  final String text;
+  const _SectionTitle(this.text);
+
+  @override
+  Widget build(BuildContext context) {
+    final thema = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(left: 4, bottom: 8),
+      child: Text(
+        text,
+        style: thema.textTheme.titleSmall?.copyWith(
+          color: thema.colorScheme.primary,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+    );
+  }
+}
+
+/// Die Karte eines Abschnitts (rund, wie in den Einstellungen).
+class _AbschnittKarte extends StatelessWidget {
+  const _AbschnittKarte({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: children,
+        ),
       ),
     );
   }

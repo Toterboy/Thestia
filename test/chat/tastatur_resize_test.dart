@@ -6,8 +6,11 @@
 //
 // WAS HIER GEPRÜFT WIRD:
 //   * die Höhe folgt den Einstellungen (kleiner = mehr Bildschirmplatz),
-//   * der Griff über der Tastatur zieht die Tasten größer und kleiner
-//     und meldet die neue Höhe zum Speichern,
+//   * der Griff in der Werkzeugleiste zieht die Tasten größer und
+//     kleiner und meldet die neue Höhe zum Speichern (seit dem
+//     Nutzerbefund 19.12.2026 gedämpft: 24 Pixel Fingerweg = 4 Pixel
+//     Höhe - den genauen Mess-Test trägt
+//     test/chat/tastatur_anordnung_test.dart),
 //   * doppelt tippen auf den Griff setzt zurück auf den Standard,
 //   * der Langdruck zeigt die Alternativ-Zeichen (ä, é, ß) und tippt sie,
 //   * Halten auf der Löschen-Taste löscht im Takt weiter,
@@ -127,8 +130,16 @@ void main() {
       await tester.pumpWidget(hause(hoehen: hoehen));
       await tester.pump();
 
+      // EMPFINDLICHKEIT (NUTZERBEFUND 19.12.2026): "Das ist zu
+      // sensitiv eingestellt" - der Fingerweg zählt jetzt in Stufen
+      // (24 Pixel Fingerweg = 4 Pixel Höhe, Faktor 6). Deshalb muss der
+      // Zug hier deutlich länger sein als früher: 96 Pixel Fingerweg
+      // sind vier Stufen = 16 Pixel, damit rutscht 46 auf die
+      // Untergrenze. Dass ein KURZER Zug nichts bewegt, misst
+      // test/chat/tastatur_anordnung_test.dart.
+
       // Runterziehen = kleiner (bis zur Untergrenze).
-      await tester.drag(griff(), const Offset(0, 20));
+      await tester.drag(griff(), const Offset(0, 96));
       await tester.pump();
       expect(
         tastenHoehe(tester),
@@ -144,7 +155,7 @@ void main() {
       );
 
       // Hochziehen = größer (bis zur Obergrenze).
-      await tester.drag(griff(), const Offset(0, -40));
+      await tester.drag(griff(), const Offset(0, -130));
       await tester.pump();
       expect(tastenHoehe(tester), SecureKeyboard.maxTasteHoehe);
       expect(hoehen, <double>[
@@ -162,8 +173,14 @@ void main() {
       final hoehen = <double>[];
       await tester.pumpWidget(hause(hoehen: hoehen));
       await tester.pump();
-      await tester.drag(griff(), const Offset(0, -20));
+      // Erst wirklich verstellen (24 Pixel Fingerweg = 4 Pixel Höhe).
+      await tester.drag(griff(), const Offset(0, -96));
       await tester.pump();
+      expect(
+        tastenHoehe(tester),
+        isNot(SecureKeyboard.standardTasteHoehe),
+        reason: 'Vor dem Zurücksetzen muss die Höhe erst einmal abweichen.',
+      );
 
       await tester.tap(griff());
       await tester.pump(const Duration(milliseconds: 100));

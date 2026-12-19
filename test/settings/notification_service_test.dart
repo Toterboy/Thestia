@@ -117,8 +117,29 @@ class _FakeNotificationsPlugin extends AndroidFlutterLocalNotificationsPlugin {
   /// meldet (null = normaler Appstart).
   NotificationAppLaunchDetails? launchDetails;
 
+  /// Die Kanäle, die das Plugin angelegt hat.
+  final List<AndroidNotificationChannel> kanaele = [];
+
+  /// Die Kanal-IDs, die das Plugin entfernt hat.
+  final List<String> geloeschteKanaele = [];
+
   /// Wenn gesetzt, wirft `show()` diesen Fehler.
   Object? fehlerBeimZeigen;
+
+  @override
+  Future<void> createNotificationChannel(
+    AndroidNotificationChannel channel,
+  ) async {
+    kanaele.add(channel);
+  }
+
+  @override
+  Future<void> deleteNotificationChannel({required String channelId}) async {
+    geloeschteKanaele.add(channelId);
+  }
+
+  @override
+  Future<bool?> requestNotificationsPermission() async => true;
 
   @override
   Future<bool> initialize({
@@ -392,8 +413,10 @@ void main() {
       expect(nachricht.body, 'Hallo');
       expect(
         nachricht.details?.channelId,
-        'messages',
-        reason: 'Nachrichten gehoeren in den Channel "messages"',
+        'messages_v2',
+        reason:
+            'Nachrichten gehoeren in den Channel "messages" '
+            '(Versionssuffix _v2 - siehe NotificationService.kanalId)',
       );
       expect(
         nachricht.payload,
@@ -438,11 +461,11 @@ void main() {
       );
 
       expect(plugin.gezeigt.length, 3);
-      expect(plugin.gezeigt[0].details?.channelId, 'likes');
+      expect(plugin.gezeigt[0].details?.channelId, 'likes_v2');
       expect(plugin.gezeigt[0].payload, '/interessen');
-      expect(plugin.gezeigt[1].details?.channelId, 'matches');
+      expect(plugin.gezeigt[1].details?.channelId, 'matches_v2');
       expect(plugin.gezeigt[1].payload, '/interessen');
-      expect(plugin.gezeigt[2].details?.channelId, 'events');
+      expect(plugin.gezeigt[2].details?.channelId, 'events_v2');
       expect(
         plugin.gezeigt[2].payload,
         '/dating-hour',
@@ -533,7 +556,7 @@ void main() {
             'Systemmeldungen ueber den eigenen Zustand (z. B. die '
             'Altersfreigabe) sind niemandem abgeschaltet.',
       );
-      expect(plugin.gezeigt.single.details?.channelId, 'system');
+      expect(plugin.gezeigt.single.details?.channelId, 'system_v2');
     });
   });
 
@@ -558,7 +581,7 @@ void main() {
       final geplant = plugin.geplant.single;
       expect(geplant.id, 42);
       expect(geplant.title, 'Dating Hour');
-      expect(geplant.details?.channelId, 'events');
+      expect(geplant.details?.channelId, 'events_v2');
       expect(
         geplant.termin.millisecondsSinceEpoch,
         tz.TZDateTime.from(wann, tz.local).millisecondsSinceEpoch,
@@ -668,6 +691,121 @@ void main() {
         isNull,
         reason: 'Ein fehlender Hook darf die App nicht zum Absturz bringen',
       );
+    });
+  });
+
+  // NUTZERWUNSCH 19.12.2026: "wenn man nicht in der App ist aber man
+  // z. B. eine Nachricht bekommt, [soll man] diese Benachrichtigung
+  // erhalten und sie nicht nur still [bekommen]". Die Kanäle sind der
+  // Ort, an dem Android das festlegt - und sie sind nach der Anlage
+  // unwiderruflich. Deshalb: neu angelegt mit Ton, Vibration und hoher
+  // Wichtigkeit, und die alten (teils stillen) Kanäle verschwinden.
+  testWidgets(
+    'registriereAndroidKanaele(): hoch wichtig, mit Ton und Vibration',
+    (tester) async {
+      await alsAndroid(() async {
+        await NotificationService.instance.registriereAndroidKanaele(plugin);
+
+        expect(
+          plugin.kanaele,
+          hasLength(6),
+          reason:
+              'Sechs Kanäle: Nachrichten, Likes, Matches, Events, '
+              'Verifizierung und Systemmeldungen.',
+        );
+        for (final kanal in plugin.kanaele) {
+          expect(
+            kanal.importance,
+            Importance.high,
+            reason:
+                'Nur mit IMPORTANCE_HIGH gibt es ein Popup (Heads-up) '
+                'statt einer stillen Ablage im Hintergrund.',
+          );
+          expect(
+            kanal.playSound,
+            isTrue,
+            reason: 'Die Meldung muss HOERBAR sein (Systemton).',
+          );
+          expect(
+            kanal.enableVibration,
+            isTrue,
+            reason: 'Die Meldung muss vibrieren.',
+          );
+          expect(
+            kanal.id,
+            endsWith('_v2'),
+            reason:
+                'Kanal-Versionssuffix: alte Installationen behalten '
+                'einmal angelegte (stille) Kanal-Einstellungen - nur ein '
+                'NEUER Kanal bekommt die richtigen wieder.',
+          );
+        }
+        expect(
+          plugin.kanaele.map((k) => k.id),
+          contains('system_v2'),
+          reason:
+              'BEFUND: showSystemNotice postete in den Kanal "system", '
+              'der nie angelegt wurde - Android verworfen die Meldung '
+              'lautlos ("No Channel found").',
+        );
+        expect(
+          plugin.geloeschteKanaele,
+          containsAll(<String>[
+            'messages',
+            'likes',
+            'matches',
+            'events',
+            'verification',
+            'system',
+            'fcm_fallback_notification_channel',
+          ]),
+          reason:
+              'Die alten Kanäle werden entfernt - sonst stehen in den '
+              'Systemeinstellungen zwei "Nachrichten" nebeneinander.',
+        );
+      });
+    },
+  );
+
+  testWidgets('show(): Small-Icon, Large-Icon und aufklappbarer Text', (
+    tester,
+  ) async {
+    await alsAndroid(() async {
+      final ref = await mitEinstellungen(tester);
+
+      await NotificationService.instance.showMessageNotification(
+        id: 5,
+        title: 'Neue Nachricht',
+        body:
+            'Ein etwas laengerer Text, der in der grossen Ansicht '
+            'vollstaendig stehen soll.',
+        ref: ref,
+      );
+
+      final details = plugin.gezeigt.single.details;
+      expect(
+        details?.icon,
+        'notification_icon',
+        reason:
+            'Das Small-Icon ist die weisse Herz-Silhouette als Vector '
+            'Drawable - eine reine Alpha-Maske.',
+      );
+      expect(
+        details?.largeIcon,
+        isA<DrawableResourceAndroidBitmap>(),
+        reason:
+            'Rechts neben dem Text steht das farbige Thestia-Logo '
+            '(notification_large_icon) - es DARF dort farbig sein.',
+      );
+      expect(
+        details?.styleInformation,
+        isA<BigTextStyleInformation>(),
+        reason:
+            'Der Text ist in der grossen Ansicht vollstaendig '
+            'lesbar statt abgeschnitten.',
+      );
+      expect(details?.playSound, isTrue);
+      expect(details?.enableVibration, isTrue);
     });
   });
 }

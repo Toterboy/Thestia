@@ -17,12 +17,14 @@ import 'package:thestia/services/server/supabase_storage_service.dart';
 import 'package:thestia/utils/common/constants.dart';
 import 'package:thestia/utils/security/cert_pinning.dart';
 import 'package:thestia/widgets/common/admin_metric_row.dart';
+import 'package:thestia/widgets/common/llama_update_karte.dart';
 import 'package:thestia/widgets/profile/ai_badge.dart';
 import 'package:thestia/widgets/chat/pill_tab_bar.dart';
 import 'package:thestia/widgets/common/pinned_network_image.dart';
 import 'package:thestia/widgets/common/states.dart';
 
 part 'parts/adminmetricsbar.dart';
+part 'parts/adminuebersicht.dart';
 part 'parts/asynclist.dart';
 part 'parts/userreportstab.dart';
 part 'parts/userreportstabstate.dart';
@@ -95,6 +97,18 @@ class AdminScreen extends ConsumerStatefulWidget {
 
 class _AdminScreenState extends ConsumerState<AdminScreen> {
   bool _serverAdminChecked = false;
+
+  /// Der geöffnete Bereich (Index des Reiters).
+  ///
+  /// NUTZERWUNSCH (19.12.2026): "Mache bitte den Admin Screen noch
+  /// etwas übersichtlicher, da man durch das Swipen oben in den
+  /// Kategorien nicht mehr so schnell erkennt, was es alles gibt. Also
+  /// am besten eine Übersichtsseite, von der man dann zu den anderen
+  /// Punkten kommt." - Der Bereich startet deshalb in einer ÜBERSICHT,
+  /// die alle Bereiche als Karten mit Beschreibung zeigt. null heißt:
+  /// die Übersicht steht. Erst ein Eintrag (oder eine Pille) öffnet
+  /// einen Bereich; ein Knopf führt jederzeit zurück.
+  int? _bereich;
 
   @override
   void initState() {
@@ -192,6 +206,23 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
           final openReports = counts?.openReports ?? 0;
           final newBugs = counts?.bugsLast24h ?? 0;
 
+          // Einen Bereich öffnen - von der Übersicht (Karte) oder von
+          // der Kennzahlen-Zeile. Dabei wird die Reiter-Leiste wieder
+          // eingeblendet (schneller Wechsel zwischen den Bereichen).
+          void oeffneBereich(int index) {
+            if (index < 0 || index >= controller.length) return;
+            if (_bereich == null) {
+              // Von der Übersicht her gibt es keinen sichtbaren
+              // Reiter-Inhalt zum Weggleiten - es wird umgeschaltet,
+              // und der Inhalt steht sofort am rechten Ort.
+              controller.index = index;
+              setState(() => _bereich = index);
+            } else {
+              // Zwischen Bereichen: sanft wechseln wie bisher.
+              controller.animateTo(index);
+            }
+          }
+
           return Scaffold(
             appBar: AppBar(
               title: Text(L10n.t(context, 'admin.title')),
@@ -204,62 +235,78 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
               //
               // PillTabBar baut seinen AnimatedBuilder selbst: die
               // Auswahl ist Teilzustand des Widgets, nicht des Aufrufers.
-              bottom: PreferredSize(
-                preferredSize: const Size.fromHeight(52),
-                child: PillTabBar(
-                  controller: controller,
-                  tabs: [
-                    PillTab(
-                      label: L10n.t(context, 'admin.tabReports'),
-                      icon: Icons.flag,
-                      count: openReports > 0 ? openReports : null,
+              // Die Reiter-Leiste: nur im Bereich sichtbar. Auf der
+              // Übersicht gibt es nichts umzuschalten - dort stehen die
+              // Bereiche als Karten (NUTZERWUNSCH 19.12.2026: "man
+              // erkennt durch das Swipen nicht mehr, was es alles gibt").
+              bottom: _bereich == null
+                  ? null
+                  : PreferredSize(
+                      preferredSize: const Size.fromHeight(52),
+                      child: PillTabBar(
+                        controller: controller,
+                        tabs: [
+                          PillTab(
+                            label: L10n.t(context, 'admin.tabReports'),
+                            icon: Icons.flag,
+                            count: openReports > 0 ? openReports : null,
+                          ),
+                          PillTab(
+                            label: L10n.t(context, 'admin.tabBugs'),
+                            icon: Icons.bug_report,
+                            count: newBugs > 0 ? newBugs : null,
+                          ),
+                          PillTab(
+                            label: L10n.t(context, 'admin.tabVerification'),
+                            icon: Icons.verified,
+                            count: (counts?.pendingVerifications ?? 0) > 0
+                                ? counts!.pendingVerifications
+                                : null,
+                          ),
+                          PillTab(
+                            label: L10n.t(context, 'admin.tabModeration'),
+                            icon: Icons.photo_library,
+                          ),
+                          PillTab(
+                            label: L10n.t(context, 'admin.tabAppeals'),
+                            icon: Icons.image_search,
+                            count: (counts?.pendingAppeals ?? 0) > 0
+                                ? counts!.pendingAppeals
+                                : null,
+                          ),
+                          PillTab(
+                            label: L10n.t(context, 'admin.tabBans'),
+                            icon: Icons.block,
+                            count: (counts?.bans ?? 0) > 0
+                                ? counts!.bans
+                                : null,
+                          ),
+                          // Die Standort-Prüfungen: Profile, bei denen der
+                          // Standort-Check aufgefallen ist. Reiner Hinweis -
+                          // die App verhält sich dadurch nicht anders.
+                          PillTab(
+                            label: L10n.t(context, 'admin.tabLocations'),
+                            icon: Icons.location_on_outlined,
+                          ),
+                          // Der Posteingang: eingehende Mails an die Adresse
+                          // des Betreibers, nach Rubrik gefiltert. Nur lesen -
+                          // antworten geht weiterhin über das Mail-Programm.
+                          PillTab(
+                            label: L10n.t(context, 'admin.tabMail'),
+                            icon: Icons.inbox_outlined,
+                          ),
+                        ],
+                      ),
                     ),
-                    PillTab(
-                      label: L10n.t(context, 'admin.tabBugs'),
-                      icon: Icons.bug_report,
-                      count: newBugs > 0 ? newBugs : null,
-                    ),
-                    PillTab(
-                      label: L10n.t(context, 'admin.tabVerification'),
-                      icon: Icons.verified,
-                      count: (counts?.pendingVerifications ?? 0) > 0
-                          ? counts!.pendingVerifications
-                          : null,
-                    ),
-                    PillTab(
-                      label: L10n.t(context, 'admin.tabModeration'),
-                      icon: Icons.photo_library,
-                    ),
-                    PillTab(
-                      label: L10n.t(context, 'admin.tabAppeals'),
-                      icon: Icons.image_search,
-                      count: (counts?.pendingAppeals ?? 0) > 0
-                          ? counts!.pendingAppeals
-                          : null,
-                    ),
-                    PillTab(
-                      label: L10n.t(context, 'admin.tabBans'),
-                      icon: Icons.block,
-                      count: (counts?.bans ?? 0) > 0 ? counts!.bans : null,
-                    ),
-                    // Die Standort-Prüfungen: Profile, bei denen der
-                    // Standort-Check aufgefallen ist. Reiner Hinweis -
-                    // die App verhält sich dadurch nicht anders.
-                    PillTab(
-                      label: L10n.t(context, 'admin.tabLocations'),
-                      icon: Icons.location_on_outlined,
-                    ),
-                    // Der Posteingang: eingehende Mails an die Adresse
-                    // des Betreibers, nach Rubrik gefiltert. Nur lesen -
-                    // antworten geht weiterhin über das Mail-Programm.
-                    PillTab(
-                      label: L10n.t(context, 'admin.tabMail'),
-                      icon: Icons.inbox_outlined,
-                    ),
-                  ],
-                ),
-              ),
               actions: [
+                // Zurück zur Übersicht - der feste Weg dorthin, egal in
+                // welchem Bereich der Admin gerade arbeitet.
+                if (_bereich != null)
+                  IconButton(
+                    icon: const Icon(Icons.dashboard_outlined),
+                    tooltip: L10n.t(context, 'admin.uebersichtZurueck'),
+                    onPressed: () => setState(() => _bereich = null),
+                  ),
                 IconButton(
                   icon: const Icon(Icons.logout),
                   tooltip: L10n.t(context, 'admin.close'),
@@ -271,26 +318,32 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
                 ),
               ],
             ),
-            body: const Column(
+            body: Column(
               children: [
                 // Kennzahlen-Zeile: beantwortet "wo liegt Arbeit" ohne
                 // Durchklicken. Die Tabs melden dem Provider nach einer
                 // Aktion über `refreshAdminCounts(ref)`, damit die Zeile
                 // nicht bis zum nächsten Öffnen falsch bleibt.
-                _AdminMetricsBar(),
+                _AdminMetricsBar(onZuBereich: oeffneBereich),
+                // NUTZERWUNSCH (19.12.2026): die Übersicht zeigt alle
+                // Bereiche als Karten (mit Beschreibung) und führt in
+                // jeden davon. Ohne offenen Bereich steht sie hier,
+                // sonst der Reiter-Inhalt.
                 Expanded(
-                  child: TabBarView(
-                    children: [
-                      _UserReportsTab(),
-                      _BugReportsTab(),
-                      _VerificationTab(),
-                      _PhotoModerationList(),
-                      _PhotoAppealsTab(),
-                      _BansTab(),
-                      _LocationChecksTab(),
-                      AdminMailInboxTab(),
-                    ],
-                  ),
+                  child: _bereich == null
+                      ? _AdminUebersicht(onOeffne: oeffneBereich)
+                      : const TabBarView(
+                          children: [
+                            _UserReportsTab(),
+                            _BugReportsTab(),
+                            _VerificationTab(),
+                            _PhotoModerationList(),
+                            _PhotoAppealsTab(),
+                            _BansTab(),
+                            _LocationChecksTab(),
+                            AdminMailInboxTab(),
+                          ],
+                        ),
                 ),
               ],
             ),

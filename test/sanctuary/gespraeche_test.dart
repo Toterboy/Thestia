@@ -7,12 +7,16 @@
 // kann."
 //
 // WAS HIER GEPRÜFT WIRD:
-//   * die Wahl am Anfang ("Dieses Gespräch auf dem Gerät behalten")
-//     steht über der Eingabe und verschwindet mit der ersten Nachricht,
+//   * die Wahl "Dieses Gespräch auf dem Gerät behalten" steht auf der
+//     VORBEREITUNG, vor dem Knopf "Gespräch starten" (NUTZERWUNSCH
+//     19.12.2026: "...das soll bevor man auf 'Gespräch starten' drückt,
+//     einstellbar sein und dann halt auch individuell für den Chat"),
 //   * MIT der Wahl überlebt das Gespräch das Verlassen (es landet auf
 //     dem Gerät), OHNE sie wird nichts geschrieben,
-//   * die Liste "Deine Gespräche" zeigt die Gespräche, öffnet sie mit
-//     ihrem Verlauf und löscht sie einzeln oder alle auf einmal.
+//   * die Liste "Deine Gespräche" hat ihren EIGENEN Bildschirm
+//     (NUTZERWUNSCH 19.12.2026: "...das nochmal unter einem extra
+//     Menü/Schrägstrich Screen halt ist."), zeigt Titel und DATUM,
+//     öffnet den Verlauf und löscht einzeln oder alle auf einmal.
 //
 // DER WEG: Der Speicher ist nachgebaut (im App-Betrieb liegt alles
 // AES-verschlüsselt in SecureHive) - so ist der Ablauf ohne echte
@@ -28,7 +32,9 @@ import 'package:thestia/providers/sanctuary/sanctuary_inferenz_provider.dart';
 import 'package:thestia/providers/sanctuary/sanctuary_provider.dart';
 import 'package:thestia/routing/app_router.dart';
 import 'package:thestia/routing/sanctuary_routes.dart';
+import 'package:thestia/screens/sanctuary/gespraeche_screen.dart';
 import 'package:thestia/screens/sanctuary/ki_chat_screen.dart';
+import 'package:thestia/screens/sanctuary/ki_vorbereitung_screen.dart';
 import 'package:thestia/services/sanctuary/sanctuary_engine.dart';
 import 'package:thestia/services/sanctuary/sanctuary_modell_service.dart';
 import 'package:thestia/services/sanctuary/sanctuary_prompt.dart';
@@ -289,95 +295,39 @@ void main() {
     });
   });
 
-  group('Die Wahl im Gespräch', () {
-    testWidgets('steht am Anfang über der Eingabe', (tester) async {
-      await tester.binding.setSurfaceSize(const Size(400, 1600));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: erzeugen(),
-          child: const MaterialApp(home: KiChatScreen()),
-        ),
-      );
-      await tester.pump();
-
-      // NUTZERWUNSCH (19.12.2026): "oder das kann man am Anfang
-      // auswählen" - die Frage steht da, wo das Gespräch beginnt.
-      expect(
-        find.text(L10n.tWithoutContext('sanctuary.gespraechBehaltenTitel')),
-        findsOneWidget,
-      );
-      // Die VORGABE ist "nur diese Sitzung" (aus = gelöscht nach dem
-      // Verlassen).
-      final schalter = tester.widget<SwitchListTile>(
-        find.byType(SwitchListTile),
-      );
-      expect(schalter.value, isFalse);
-
-      await tester.tap(find.byType(SwitchListTile));
-      await tester.pump();
-      expect(
-        tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
-        isTrue,
-      );
-    });
-
-    testWidgets('verschwindet mit der ersten Nachricht', (tester) async {
-      await tester.binding.setSurfaceSize(const Size(400, 1600));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: erzeugen(),
-          child: const MaterialApp(home: KiChatScreen()),
-        ),
-      );
-      await tester.pump();
-
-      expect(find.byType(SwitchListTile), findsOneWidget);
-
-      // EINE NACHRICHT - die Richtung ist gewählt, die Frage ist
-      // beantwortet.
-      await tester.tap(find.byIcon(Icons.keyboard_outlined));
-      await tester.pump(const Duration(milliseconds: 200));
-      await tester.enterText(find.byType(TextField), 'Mir geht es schlecht.');
-      await tester.pump();
-      await tester.tap(find.byIcon(Icons.send));
-      await tester.pump();
-      for (var i = 0; i < 4; i++) {
-        await tester.runAsync(() async {
-          await Future<void>.delayed(const Duration(milliseconds: 50));
-        });
-        await tester.pump(const Duration(milliseconds: 120));
-      }
-
-      // Die Nachricht ist als Blase im Gespräch - das Eingabefeld
-      // trägt den Text noch.
-      expect(find.text('Mir geht es schlecht.'), findsWidgets);
-      expect(
-        find.byType(SwitchListTile),
-        findsNothing,
-        reason: 'Nach dem Start gibt es nichts mehr zu wählen.',
-      );
-    });
-
-    testWidgets('mit "behalten" überlebt das Gespräch das Verlassen', (
-      tester,
-    ) async {
-      await tester.binding.setSurfaceSize(const Size(400, 1600));
+  group('Die Wahl "behalten" vor dem Start', () {
+    /// Baut die Vorbereitung (dort steht die Wahl, NUTZERWUNSCH
+    /// 19.12.2026: "...bevor man auf 'Gespräch starten' drückt") mit
+    /// dem Weg in den Chat.
+    Future<ProviderContainer> zeigeVorbereitung(WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(const Size(400, 1800));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       final container = ProviderContainer(overrides: erzeugen());
       addTearDown(container.dispose);
+      final router = GoRouter(
+        initialLocation: AppRoutes.kiVorbereitung,
+        routes: sanctuaryRoutes(),
+      );
+      addTearDown(router.dispose);
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
-          child: const MaterialApp(home: KiChatScreen()),
+          child: MaterialApp.router(routerConfig: router),
         ),
       );
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(
+        find.byType(KiVorbereitungScreen),
+        findsOneWidget,
+        reason: 'Die Wahl lebt auf der Vorbereitung.',
+      );
+      return container;
+    }
 
-      // WAHL "BEHALTEN" und ein kurzes Gespräch.
-      await tester.tap(find.byType(SwitchListTile));
-      await tester.pump();
+    /// Ein kurzes Gespräch (die Eingabe nutzt die eigene Tastatur -
+    /// der Umschalter macht das Feld für den Test beschreibbar).
+    Future<void> kurzesGespraech(WidgetTester tester) async {
       await tester.tap(find.byIcon(Icons.keyboard_outlined));
       await tester.pump(const Duration(milliseconds: 200));
       await tester.enterText(find.byType(TextField), 'Mir geht es schlecht.');
@@ -390,6 +340,67 @@ void main() {
         });
         await tester.pump(const Duration(milliseconds: 120));
       }
+    }
+
+    testWidgets('steht VOR dem Knopf "Gespräch starten"', (tester) async {
+      await zeigeVorbereitung(tester);
+
+      // NUTZERWUNSCH (19.12.2026): "das mit dem, dass das Gespräch auf
+      // dem Gerät bleibt, das soll bevor man auf 'Gespräch starten'
+      // drückt, einstellbar sein und dann halt auch individuell für den
+      // Chat." Die Frage steht auf der VORBEREITUNG, und zwar vor dem
+      // Start-Knopf.
+      final schalter = find.byType(SwitchListTile);
+      expect(
+        schalter,
+        findsOneWidget,
+        reason:
+            'Die Wahl "auf dem Gerät behalten" gehört auf die '
+            'Vorbereitung - vor dem Start.',
+      );
+      final schalterOben = tester.getTopLeft(schalter).dy;
+      final startenOben = tester
+          .getTopLeft(
+            find.text(L10n.tWithoutContext('sanctuary.gespraechStarten')),
+          )
+          .dy;
+      expect(
+        schalterOben,
+        lessThan(startenOben),
+        reason: 'Die Wahl steht VOR dem Knopf "Gespräch starten".',
+      );
+      // Die VORGABE ist "nur diese Sitzung" (aus = nach dem Verlassen
+      // gelöscht).
+      expect(tester.widget<SwitchListTile>(schalter).value, isFalse);
+    });
+
+    testWidgets('mit der Wahl überlebt das Gespräch das Verlassen', (
+      tester,
+    ) async {
+      final container = await zeigeVorbereitung(tester);
+
+      // WAHL "BEHALTEN" - sie gilt für das Gespräch, das gleich
+      // gestartet wird.
+      await tester.tap(find.byType(SwitchListTile));
+      await tester.pump();
+      await tester.tap(
+        find.text(L10n.tWithoutContext('sanctuary.gespraechStarten')),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byType(KiChatScreen), findsOneWidget);
+      // Die Frage gehört NICHT ins Gespräch (sie ist beantwortet) -
+      // geprüft im Bildschirm selbst, die Vorbereitung bleibt im
+      // Stapel darunter stehen.
+      expect(
+        find.descendant(
+          of: find.byType(KiChatScreen),
+          matching: find.byType(SwitchListTile),
+        ),
+        findsNothing,
+      );
+
+      await kurzesGespraech(tester);
 
       // VERLASSEN: der Bildschirm wird abgebaut - und das Gespräch
       // bleibt (NUTZERWUNSCH 19.12.2026).
@@ -415,11 +426,39 @@ void main() {
         reason: 'Das laufende Gespräch ist zu Ende - neu heißt neu.',
       );
     });
+
+    testWidgets('ohne die Wahl wird nichts geschrieben', (tester) async {
+      await zeigeVorbereitung(tester);
+
+      // Die Wahl bleibt AUS - und damit ist auch das gestartete
+      // Gespräch eines nur für diese Sitzung.
+      await tester.tap(
+        find.text(L10n.tWithoutContext('sanctuary.gespraechStarten')),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      await kurzesGespraech(tester);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      await tester.pump();
+
+      expect(
+        speicher.gespeichert,
+        isEmpty,
+        reason:
+            'Die Wahl gilt pro Gespräch: ohne sie endet das Gespräch '
+            'mit dem Verlassen und wird nie geschrieben.',
+      );
+    });
   });
 
   group('Die Liste "Deine Gespräche"', () {
-    /// Baut den Sanctuary (die Liste "Deine Gespräche" wohnt dort).
-    Future<void> zeigeSanctuary(WidgetTester tester) async {
+    /// Baut den eigenen Bildschirm der Gespräche - auf dem WEG dorthin
+    /// (NUTZERWUNSCH 19.12.2026): vom Sanctuary über den Knopf "Deine
+    /// Gespräche" auf den extra Screen ("...das nochmal unter einem
+    /// extra Menü/Schrägstrich Screen halt ist.").
+    Future<void> zeigeGespraeche(WidgetTester tester) async {
       // OHNE MODELLE: sonst hätte auch die Modell-Karte einen
       // Löschen-Knopf - geprüft wird hier die Gesprächs-Liste.
       dienst.modelle.clear();
@@ -438,6 +477,22 @@ void main() {
       );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 200));
+
+      // DER KNOPF auf dem Sanctuary führt auf den eigenen Screen -
+      // die Liste selbst wohnt nicht mehr im Sanctuary.
+      expect(find.byType(SanctuaryGespraecheScreen), findsNothing);
+      await tester.tap(
+        find.text(L10n.tWithoutContext('sanctuary.gespraecheTitel')),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(
+        find.byType(SanctuaryGespraecheScreen),
+        findsOneWidget,
+        reason:
+            'NUTZERWUNSCH 19.12.2026: "das nochmal unter einem extra '
+            'Menü/Schrägstrich Screen halt ist."',
+      );
     }
 
     /// Ein gespeichertes Gespräch (für die Liste).
@@ -450,15 +505,24 @@ void main() {
       );
     }
 
-    testWidgets('zeigt die Gespräche und löscht sie einzeln', (tester) async {
+    testWidgets('zeigt Titel und DATUM und löscht einzeln', (tester) async {
       await speicher.schreiben(gespeichertesGespraech('Über die Arbeit.'));
-      await zeigeSanctuary(tester);
+      await zeigeGespraeche(tester);
 
-      expect(
-        find.text(L10n.tWithoutContext('sanctuary.gespraecheTitel')),
-        findsOneWidget,
-      );
       expect(find.text('Über die Arbeit.'), findsOneWidget);
+      // NUTZERWUNSCH (19.12.2026): "Es wäre gut, wenn da immer ein
+      // Datum dann dran steht." - jede Karte trägt DATUM, mit
+      // sprechender Benennung (für Screenreader).
+      expect(
+        find.textContaining('19.12.2026'),
+        findsOneWidget,
+        reason: 'Jeder Eintrag zeigt sein Datum deutlich.',
+      );
+      expect(
+        find.textContaining('Zuletzt geschrieben'),
+        findsOneWidget,
+        reason: 'Das Datum ist benannt, keine nackte Zahl.',
+      );
 
       await tester.tap(find.byIcon(Icons.delete_outline));
       await tester.pump();
@@ -480,7 +544,7 @@ void main() {
       speicher
         ..schreiben(gespeichertesGespraech('Über die Arbeit.'))
         ..schreiben(gespeichertesGespraech('Über den Urlaub.'));
-      await zeigeSanctuary(tester);
+      await zeigeGespraeche(tester);
 
       await tester.tap(
         find.text(L10n.tWithoutContext('sanctuary.gespraecheAlleLoeschen')),
@@ -504,7 +568,7 @@ void main() {
 
     testWidgets('ein Tipp öffnet den Chat mit dem Verlauf', (tester) async {
       await speicher.schreiben(gespeichertesGespraech('Über die Arbeit.'));
-      await zeigeSanctuary(tester);
+      await zeigeGespraeche(tester);
 
       await tester.tap(find.text('Über die Arbeit.'));
       await tester.pump();

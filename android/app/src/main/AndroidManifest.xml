@@ -196,14 +196,22 @@
             android:name="io.flutter.embedding.android.EnableImpeller"
             android:value="false" />
 
-        <!-- Thestia-Logo (weisse Silhouette) als Small-Icon fuer FCM-Push -
-             ohne diesen Eintrag zeigt Android nur einen weissen Punkt. -->
+        <!-- Thestia-Logo (weiße Silhouette) als Small-Icon fuer FCM-Push -
+             ohne diesen Eintrag zeigt Android nur einen weißen Punkt.
+             WICHTIG (19.12.2026): der default_notification_channel_id.
+             Ohne ihn landet jede Hintergrund-Meldung im FCM-Ersatzkanal
+             "Misc" (IMPORTANCE_DEFAULT - kein Popup, auf manchen
+             Geräten still). Mit ihm gehen auch Meldungen älterer
+             Server-Stände in den eigenen Kanal mit Ton und Vibration. -->
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_icon"
             android:resource="@drawable/notification_icon" />
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_color"
             android:resource="@color/notification_accent" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="messages_v2" />
 
         <!-- Passkey-/Credential-Manager-Verknüpfung mit der RP-Domain
              (auth.thestia.de). Die Datei liegt unter

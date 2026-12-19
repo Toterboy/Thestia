@@ -46,6 +46,7 @@ NICHT größer oder kleiner - nur der schwarze Kasten verschwindet.
 
     python tool/images/make_splash_icon.py
 """
+import sys
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter
@@ -268,5 +269,4 @@ def main() -> None:
 
 
 if __name__ == '__main__':
-    import sys
     main()

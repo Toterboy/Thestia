@@ -1,10 +1,10 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart' show Color;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:unifiedpush/unifiedpush.dart';
 
+import 'package:thestia/services/server/notification_service.dart';
 import 'package:thestia/services/server/supabase_database_service.dart';
 import 'package:thestia/services/auth/supabase_service.dart';
 import 'package:thestia/utils/common/best_effort.dart';
@@ -246,15 +246,14 @@ class UnifiedPushService {
       id: DateTime.now().millisecondsSinceEpoch % 0x7fffffff,
       title: title,
       body: message,
-      notificationDetails: const NotificationDetails(
-        android: AndroidNotificationDetails(
-          _channelId,
-          _channelId,
-          channelDescription: 'Neue Chat Nachrichten',
-          icon: 'notification_icon',
-          color: Color(0xFFFF6B9D),
-          importance: Importance.high,
-          priority: Priority.high,
+      notificationDetails: NotificationDetails(
+        // Dieselben Kanal-/Icon-Einstellungen wie der FCM-Pfad: die
+        // Versionierung des Kanals steckt in
+        // NotificationService.androidDetails (siehe dort).
+        android: NotificationService.androidDetails(
+          channelId: _channelId,
+          body: message,
+          visibility: NotificationVisibility.private,
         ),
       ),
     );

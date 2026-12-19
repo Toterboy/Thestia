@@ -49,9 +49,16 @@ Future<void> main() async {
       interpolation: img.Interpolation.cubic,
     );
 
-    // Transparente Leinwand (Image-4.x-Konstruktor initialisiert alle
-    // Pixel mit 0 = voll transparent), Logo exakt zentriert.
-    final img.Image canvas = img.Image(width: canvasSize, height: canvasSize);
+    // Transparente Leinwand: der Konstruktor braucht AUSDRÜCKLICH vier
+    // Kanäle (RGBA). Mit dem Standard (drei Kanäle) gibt es keinen
+    // Alpha-Kanal - alles, was das Logo nicht deckt, wurde SCHWARZ
+    // geschrieben. Gemessen lagen die Splash-Bilder als schwarzer
+    // Kasten mit Logo im Repo (19.12.2026: 83 % reines Schwarz).
+    final img.Image canvas = img.Image(
+      width: canvasSize,
+      height: canvasSize,
+      numChannels: 4,
+    );
 
     final int offsetX = (canvasSize - logoSize) ~/ 2;
     final int offsetY = (canvasSize - logoSize) ~/ 2;

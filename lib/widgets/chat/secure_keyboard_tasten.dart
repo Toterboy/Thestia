@@ -181,7 +181,13 @@ class _KeyCapState extends State<_KeyCap> {
           // aneinander und die Tastatur sieht aus wie eine Tabelle.
           // Vertikal gibt der Abstand jetzt die Zeilenluft (die Höhe
           // der Taste selbst steht als Parameter daneben).
-          padding: const EdgeInsets.symmetric(horizontal: 3),
+          padding: const EdgeInsets.symmetric(
+            // BREITER (NUTZERBEFUND 19.12.2026): "sie können noch ein
+            // bisschen breiter sein" - die Luft zwischen den Tasten
+            // geht von 3 auf 2 Pixel (zusammen mit dem Rand um die
+            // Tastatur gewinnt jede Taste sichtbar Breite).
+            horizontal: 2,
+          ),
           child: Listener(
             // Halten (0.11.0): die Löschen-Taste löscht im Takt weiter,
             // solange der Finger liegt - wie beim System. Der [Listener]

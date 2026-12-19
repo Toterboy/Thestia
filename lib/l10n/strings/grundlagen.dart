@@ -19,6 +19,10 @@ const Map<String, Map<String, String>> stringsGrundlagen = {
     'common.cancel': 'Abbrechen',
     'common.check': 'Prüfen',
     'common.close': 'Schließen',
+    // Die eingebaute llama.cpp-Version (Sanctuary-Fußzeile, Wunsch
+    // 19.12.2026: "unauffällig die aktuelle Versionsnummer einbauen").
+    'engine.versionSemantics': 'Verwendete Engine: llama.cpp {tag}',
+    'engine.versionZeile': 'llama.cpp {tag}',
     // Hörprobe-Selbsttest (Betreiber-Werkzeug, Langdruck auf die
     // Versions-Fußzeile)
     'hoerprobe.selbsttest': 'Hörprobe-Selbsttest',
@@ -251,6 +255,10 @@ const Map<String, Map<String, String>> stringsGrundlagen = {
     'common.cancel': 'Cancel',
     'common.check': 'Check',
     'common.close': 'Close',
+    // The built-in llama.cpp version (sanctuary footer, request
+    // 19.12.2026: "unobtrusively add the current version number").
+    'engine.versionSemantics': 'Engine in use: llama.cpp {tag}',
+    'engine.versionZeile': 'llama.cpp {tag}',
     // Hörprobe-Selbsttest (Betreiber-Werkzeug, Langdruck auf die
     // Versions-Fußzeile)
     'hoerprobe.selbsttest': 'Audio check-up',

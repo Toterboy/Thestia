@@ -29,25 +29,27 @@
 // Herkunft, Größe MIT Quantisierung und die Lizenz.
 //
 // NUTZERWUNSCH (19.12.2026, Gespräche): "Wo man dann unter 'Chats' die
-// Chats sehen kann." Weil es keinen eigenen Chats-Bereich für die
-// KI-Gespräche gibt (die Chat-Übersichten gehören zu den Personen),
-// steht "Deine Gespräche" hier - unter dem Knopf zum Gespräch.
+// Chats sehen kann." Und (19.12.2026, zweiter Wunsch): "wenn ich jetzt
+// mehrere hätte, dann würde damit ja der ganze Screen vollgemüllt
+// werden. Es wäre gut, wenn da immer ein Datum dann dran steht und das
+// nochmal unter einem extra Menü/Schrägstrich Screen halt ist." Die
+// Liste "Deine Gespräche" hat deshalb ihren EIGENEN Bildschirm
+// (gespraeche_screen.dart) - hier steht nur noch der Knopf dorthin.
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
 import 'package:thestia/l10n/app_strings.dart';
 import 'package:thestia/models/sanctuary/sanctuary_empfehlung.dart';
-import 'package:thestia/providers/sanctuary/sanctuary_gespraeche_provider.dart';
 import 'package:thestia/providers/sanctuary/sanctuary_provider.dart';
 import 'package:thestia/providers/settings/settings_provider.dart';
 import 'package:thestia/routing/app_router.dart';
 import 'package:thestia/services/sanctuary/sanctuary_modell_service.dart';
 import 'package:thestia/widgets/common/buttons.dart';
 import 'package:thestia/widgets/profile/ai_badge.dart';
+import 'package:thestia/widgets/sanctuary/llama_version_fusszeile.dart';
 import 'package:thestia/widgets/sanctuary/sanctuary_hinweise.dart';
 
 /// Die Dateiauswahl für den Import.
@@ -237,10 +239,15 @@ class _SanctuaryScreenState extends ConsumerState<SanctuaryScreen> {
                   icon: const Icon(Icons.chat_bubble_outline),
                   onPressed: () => context.push(AppRoutes.kiVorbereitung),
                 ),
-                const SizedBox(height: 16),
-                _GespraecheListe(
-                  oeffnen: (id) =>
-                      context.push('${AppRoutes.kiChat}?gespraech=$id'),
+                const SizedBox(height: 8),
+                // DEINE GESPRÄCHE (NUTZERWUNSCH 19.12.2026): "...das
+                // nochmal unter einem extra Menü/Schrägstrich Screen
+                // halt ist." Die Liste selbst wohnt auf ihrem eigenen
+                // Bildschirm (gespraeche_screen.dart) - sonst würde
+                // dieser Screen bei mehreren Gesprächen vollgemüllt.
+                SecondaryButton(
+                  label: L10n.t(context, 'sanctuary.gespraecheTitel'),
+                  onPressed: () => context.push(AppRoutes.sanctuaryGespraeche),
                 ),
               ],
             ),
@@ -274,9 +281,15 @@ class _SanctuaryScreenState extends ConsumerState<SanctuaryScreen> {
             ),
             const SizedBox(height: 24),
             // GRUPPE 3: VORGESCHLAGENE MODELLE.
+            //
+            // OHNE EIGENES BADGE (NUTZERWUNSCH 19.12.2026): "Dieses
+            // On-Device KI Badging ... außerdem haben wir jetzt
+            // Wiederholungen auf der Seite." Die Kennzeichnung steht
+            // hier schon über "Deine Modelle" - ein zweites Mal auf
+            // demselben Bildschirm ist eine Wiederholung, keine
+            // Information.
             _Gruppe(
               titel: L10n.t(context, 'sanctuary.katalogTitel'),
-              trailing: const AiBadge.localCompact(),
               children: [
                 Text(
                   L10n.t(context, 'sanctuary.katalogHinweis'),
@@ -306,6 +319,10 @@ class _SanctuaryScreenState extends ConsumerState<SanctuaryScreen> {
               ),
             const SizedBox(height: 24),
           ],
+          // NUTZERWUNSCH (19.12.2026): "unauffällig die aktuelle
+          // Versionsnummer einbauen" - die graue Fußzeile mit der
+          // eingebauten llama.cpp-Version, ganz unten unter den Karten.
+          const LlamaVersionFusszeile(),
         ],
       ),
     );
@@ -364,96 +381,6 @@ class _Gruppe extends StatelessWidget {
         ),
       ],
     );
-  }
-}
-
-/// "Deine Gespräche": die gespeicherten Gespräche zum Wiederöffnen.
-///
-/// NUTZERWUNSCH (19.12.2026): "Wo man dann unter 'Chats' die Chats
-/// sehen kann." - "im Sanctuary unter dem Chat-Knopf eine Liste 'Deine
-/// Gespräche' + Löschen-Knopf je Eintrag". Ein Tippen öffnet den Chat
-/// mit dem Verlauf, je Eintrag gibt es einen Löschen-Knopf und am Ende
-/// einen zum Löschen aller Gespräche.
-class _GespraecheListe extends ConsumerWidget {
-  const _GespraecheListe({required this.oeffnen});
-
-  /// Öffnet das Gespräch mit dieser Id.
-  final void Function(String id) oeffnen;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final gespraeche = ref.watch(sanctuaryGespraecheProvider);
-    final thema = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          L10n.t(context, 'sanctuary.gespraecheTitel'),
-          style: thema.textTheme.titleSmall,
-        ),
-        const SizedBox(height: 8),
-        if (gespraeche.isEmpty)
-          Text(
-            L10n.t(context, 'sanctuary.gespraecheLeer'),
-            style: thema.textTheme.bodySmall,
-          )
-        else ...[
-          for (final gespraech in gespraeche)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.forum_outlined),
-              title: Text(
-                gespraech.titel.isEmpty
-                    ? L10n.t(context, 'sanctuary.gespraecheTitel')
-                    : gespraech.titel,
-              ),
-              subtitle: Text(
-                DateFormat('dd.MM.yyyy')
-                    .format(gespraech.geaendertAm.toLocal()),
-              ),
-              onTap: () => oeffnen(gespraech.id),
-              trailing: IconButton(
-                icon: const Icon(Icons.delete_outline),
-                tooltip: L10n.t(context, 'sanctuary.gespraechLoeschen'),
-                onPressed: () => ref
-                    .read(sanctuaryGespraecheProvider.notifier)
-                    .loeschen(gespraech.id),
-              ),
-            ),
-          const SizedBox(height: 8),
-          // ALLE AUF EINMAL (NUTZERWUNSCH 19.12.2026): "Löschen:
-          // einzeln + 'alle löschen'". Weil das mehrere Gespräche auf
-          // einmal trifft, fragt dieser Weg NACH - der Einzelknopf
-          // löscht wie das Löschen beim Modell sofort.
-          SecondaryButton(
-            label: L10n.t(context, 'sanctuary.gespraecheAlleLoeschen'),
-            onPressed: () => _alleLoeschen(context, ref),
-          ),
-        ],
-      ],
-    );
-  }
-
-  /// Fragt nach und löscht dann alle Gespräche.
-  Future<void> _alleLoeschen(BuildContext context, WidgetRef ref) async {
-    final ja = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(L10n.t(context, 'sanctuary.gespraecheAlleFrage')),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(L10n.t(context, 'sanctuary.abbrechen')),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(L10n.t(context, 'sanctuary.gespraecheAlleJa')),
-          ),
-        ],
-      ),
-    );
-    if (ja != true) return;
-    await ref.read(sanctuaryGespraecheProvider.notifier).alleLoeschen();
   }
 }
 

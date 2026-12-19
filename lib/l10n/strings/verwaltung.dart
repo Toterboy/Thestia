@@ -20,6 +20,8 @@ const Map<String, Map<String, String>> stringsVerwaltung = {
     'admin.appealSubmitted': 'Eingereicht: {time}',
     'admin.approve': 'Freigeben',
     'admin.approveTooltip': 'Genehmigen',
+    'admin.moderationOhneId':
+        'Eintrag ohne Kennung - Freigabe/Ablehnung nicht möglich.',
     'admin.attachments': 'Anhänge: {count} · {time}',
     'admin.auditEmpty': 'Keine Auto-Freigaben zur Stichprobe.',
     'admin.auditTitle': 'Stichproben: Auto-Freigaben',
@@ -48,6 +50,17 @@ const Map<String, Map<String, String>> stringsVerwaltung = {
     'admin.emptyReportsTitle': 'Nichts zu bearbeiten',
     'admin.emptyVerificationsTitle': 'Keine offenen Verifizierungen',
     'admin.error': 'Fehler: {error}',
+    // llama.cpp-Update-Hinweis (NUTZERWUNSCH 19.12.2026): die drei
+    // Zustände des Checks auf Abruf im Admin-Screen.
+    'admin.llamaAktuell': 'llama.cpp {tag} (eingebaut) - aktuell.',
+    'admin.llamaEingebaut': 'llama.cpp {tag} (eingebaut)',
+    'admin.llamaKeineVerbindung':
+        'Keine Verbindung - bitte später erneut prüfen.',
+    'admin.llamaSucheKnopf': 'Nach llama.cpp-Updates suchen',
+    'admin.llamaSucheLaueft': 'Suche nach Updates …',
+    'admin.llamaTitle': 'llama.cpp',
+    'admin.llamaUpdateVerfuegbar':
+        'Update verfügbar: {neu} (llama.cpp {tag} ist eingebaut).',
     'admin.locationsCheckedAt': 'Letzte Prüfung: {date}',
     'admin.locationsEmpty': 'Kein Profil ist beim Standort-Check aufgefallen.',
     'admin.locationsHint':
@@ -129,6 +142,27 @@ const Map<String, Map<String, String>> stringsVerwaltung = {
     'admin.tabReports': 'Meldungen',
     'admin.tabVerification': 'Verifizierung',
     'admin.title': 'Admin-Bereich',
+    // Die Übersicht (NUTZERWUNSCH 19.12.2026): "eine Übersichtsseite,
+    // von der man dann zu den anderen Punkten kommt" - Einträge mit
+    // Name und Beschreibung, dazu der Weg zurück.
+    'admin.uebersichtBereiche': 'Bereiche',
+    'admin.uebersichtDescAppeals':
+        'Einsprüche gegen abgelehnte Profilbilder entscheiden.',
+    'admin.uebersichtDescBans': 'Gesperrte Adressen ansehen und entsperren.',
+    'admin.uebersichtDescBugs': 'Fehlerberichte aus der App lesen.',
+    'admin.uebersichtDescLocations':
+        'Profile ansehen, die beim Standort-Check aufgefallen sind.',
+    'admin.uebersichtDescMail':
+        'Eingehende Mails an die Adresse des Betreibers lesen.',
+    'admin.uebersichtDescModeration':
+        'Gemeldete Fotos mit dem Befund der lokalen KI moderieren.',
+    'admin.uebersichtDescReports':
+        'Gemeldete Nachrichten und Profile prüfen und abhaken.',
+    'admin.uebersichtDescVerification':
+        'Altersnachweise ansehen und freigeben.',
+    'admin.uebersichtOeffnen': '{bereich}, öffnen',
+    'admin.uebersichtWerkzeuge': 'Werkzeuge',
+    'admin.uebersichtZurueck': 'Zur Übersicht',
     'admin.unban': 'Entsperren',
     'admin.unbanBody':
         '{email} kann sich wieder registrieren und anmelden. Der '
@@ -255,7 +289,6 @@ const Map<String, Map<String, String>> stringsVerwaltung = {
     // Modus musst du ...") - auf dem Startbildschirm geht es nicht um
     // einen Modus, sondern um den Vollzugang.
     'home.verifyHintUnverifiedTitle': 'Dein Profil ist noch nicht verifiziert',
-    'home.progressLoading': 'Dein Profil wird geladen ...',
     'home.progressTitle': 'Dein Profil ist zu {p} % vollständig',
     'home.progressMissing': 'Es fehlt noch: {list}',
     'home.progressPhoto': 'Foto',
@@ -286,6 +319,7 @@ const Map<String, Map<String, String>> stringsVerwaltung = {
     'admin.appealSubmitted': 'Submitted: {time}',
     'admin.approve': 'Approve',
     'admin.approveTooltip': 'Approve',
+    'admin.moderationOhneId': 'Entry without id - approve/reject not possible.',
     'admin.attachments': 'Attachments: {count} · {time}',
     'admin.auditEmpty': 'No auto approvals to spot-check.',
     'admin.auditTitle': 'Spot checks: auto approvals',
@@ -314,6 +348,16 @@ const Map<String, Map<String, String>> stringsVerwaltung = {
     'admin.emptyReportsTitle': 'Nothing to handle',
     'admin.emptyVerificationsTitle': 'No open verifications',
     'admin.error': 'Error: {error}',
+    // llama.cpp update hint (NUTZERWUNSCH 19.12.2026): the three
+    // check states on demand in the admin screen.
+    'admin.llamaAktuell': 'llama.cpp {tag} (built in) - up to date.',
+    'admin.llamaEingebaut': 'llama.cpp {tag} (built in)',
+    'admin.llamaKeineVerbindung': 'No connection - please try again later.',
+    'admin.llamaSucheKnopf': 'Check for llama.cpp updates',
+    'admin.llamaSucheLaueft': 'Checking for updates …',
+    'admin.llamaTitle': 'llama.cpp',
+    'admin.llamaUpdateVerfuegbar':
+        'Update available: {neu} (llama.cpp {tag} is built in).',
     'admin.locationsCheckedAt': 'Last check: {date}',
     'admin.locationsEmpty': 'No profile stood out during the location check.',
     'admin.locationsHint':
@@ -393,6 +437,25 @@ const Map<String, Map<String, String>> stringsVerwaltung = {
     'admin.tabReports': 'Reports',
     'admin.tabVerification': 'Verification',
     'admin.title': 'Admin area',
+    // The overview (NUTZERWUNSCH 19.12.2026): an overview page leading
+    // to every section - entries with name and description, plus the
+    // way back.
+    'admin.uebersichtBereiche': 'Sections',
+    'admin.uebersichtDescAppeals':
+        'Decide appeals against rejected profile photos.',
+    'admin.uebersichtDescBans': 'View and unban blocked addresses.',
+    'admin.uebersichtDescBugs': 'Read bug reports from the app.',
+    'admin.uebersichtDescLocations':
+        'View profiles that stood out in the location check.',
+    'admin.uebersichtDescMail': 'Read incoming mail to the operator address.',
+    'admin.uebersichtDescModeration':
+        'Moderate reported photos with the verdict of the on-device AI.',
+    'admin.uebersichtDescReports':
+        'Review and close reported messages and profiles.',
+    'admin.uebersichtDescVerification': 'Review and approve age verifications.',
+    'admin.uebersichtOeffnen': '{bereich}, open',
+    'admin.uebersichtWerkzeuge': 'Tools',
+    'admin.uebersichtZurueck': 'Back to overview',
     'admin.unban': 'Unban',
     'admin.unbanBody':
         '{email} can register and sign in again. The unban request '
@@ -513,7 +576,6 @@ const Map<String, Map<String, String>> stringsVerwaltung = {
     // ones for the mode-lock dialog ("For this mode you have to ...") do
     // not fit here - this is about full access, not about one mode.
     'home.verifyHintUnverifiedTitle': 'Your profile is not verified yet',
-    'home.progressLoading': 'Your profile is loading ...',
     'home.progressTitle': 'Your profile is {p}% complete',
     'home.progressMissing': 'Still missing: {list}',
     'home.progressPhoto': 'Photo',

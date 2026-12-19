@@ -294,11 +294,17 @@ class _AppState extends ConsumerState<App> {
     final kindIndex = switch (kind) {
       'messages' => 0,
       'likes' => 1,
-      'matches' => 2,
+      // 'soft_ping' = der Gruß nach einer Begegnung (Transit Spark) -
+      // gleiche Gewichtung wie ein Funke.
+      'matches' || 'soft_ping' => 2,
       'dating_hour' => 3,
-      // Die Freigabe der Altersprüfung (Migration 218). Sie geht auf
-      // den Profil-Bildschirm - dort sieht der Nutzer das Abzeichen.
-      'verification' => 4,
+      // Die Freigabe der Altersprüfung (Migration 218) und die
+      // Entscheidung zum Profilbild-Einspruch. Sie gehen auf den
+      // Profil-Bildschirm - dort sieht der Nutzer das Abzeichen.
+      'verification' ||
+      'photo_appeal' ||
+      'photo_appeal_approved' ||
+      'photo_appeal_rejected' => 4,
       _ => 0,
     };
     const fallbacks = [

@@ -14,7 +14,8 @@ import 'package:image/image.dart' as img;
 ///  2. `thestia_logo_round_dark.png` – Hintergrund ~12 % abgedunkelt.
 ///
 /// Splash-/Foreground-/Notification-Assets werden aus derselben Quelle
-/// von `tool/images/generate_branding.dart` erzeugt.
+/// von `tool/images/generate_launcher_icon.py` und
+/// `tool/images/make_splash_icon.py` erzeugt.
 ///
 /// Aufruf: dart run tool/images/generate_round_logo.dart
 void main(List<String> args) {

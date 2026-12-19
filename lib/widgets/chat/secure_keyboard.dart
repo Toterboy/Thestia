@@ -11,6 +11,10 @@ import 'package:thestia/models/settings/tastatur_einstellungen.dart';
 // (test/code_datei_groessen_test.dart).
 part 'secure_keyboard_tasten.dart';
 
+// Die Leisten (Werkzeugleiste oben, Griff, Einklappen-Leiste unten)
+// liegen im eigenen Teil - aus demselben Grund.
+part 'secure_keyboard_leiste.dart';
+
 /// Die eigene Bildschirmtastatur der App (v0.10.1).
 ///
 /// **Der Wunsch des Betreibers (13.11.2026):** "dass die Handytastatur
@@ -228,6 +232,60 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
   static double _begrenze(double hoehe) => hoehe
       .clamp(SecureKeyboard.minTasteHoehe, SecureKeyboard.maxTasteHoehe)
       .toDouble();
+
+  /// Die Zieh-Empfindlichkeit des Griffs (NUTZERBEFUND 19.12.2026).
+  ///
+  /// BEFUND: "man kann die ja so ein bisschen nach oben und unten
+  /// ziehen. Das ist zu sensitiv eingestellt. Also ich muss nur so
+  /// leicht bewegen und dann bewegt sich das schon."
+  ///
+  /// DER WEG: Vorher änderte jeder Pixel Fingerweg die Höhe um einen
+  /// Pixel (1:1) - ein Zittern der Hand war sofort sichtbar. Jetzt
+  /// zählt der Fingerweg in Tranchen: erst alle [_ziehFingerweg] Pixel
+  /// Fingerweg bewegt sich die Höhe um [_ziehSchritt] Pixel (eine
+  /// Stufe mit Totweg dazwischen). Ein "leichtes Bewegen" ändert damit
+  /// GAR nichts, und für den ganzen Höhenbereich (44 bis 64) muss der
+  /// Finger eine spürbare Strecke zurücklegen.
+  static const double _ziehFingerweg = 24;
+  static const double _ziehSchritt = 4;
+
+  /// Der angesammelte Fingerweg des laufenden Zuges.
+  double _ziehRest = 0;
+
+  /// Ein Ziehen am Griff: nur alle 24 Pixel Fingerweg ändert sich die
+  /// Tastenhöhe um 4 Pixel - rund sechs Mal langsamer als früher.
+  void _zieheHoehe(double dy) {
+    // Nach oben ziehen = größer (wie beim System).
+    _ziehRest -= dy;
+    var schritte = 0;
+    while (_ziehRest >= _ziehFingerweg) {
+      _ziehRest -= _ziehFingerweg;
+      schritte++;
+    }
+    while (_ziehRest <= -_ziehFingerweg) {
+      _ziehRest += _ziehFingerweg;
+      schritte--;
+    }
+    if (schritte == 0) return;
+    setState(() {
+      _tastenHoehe = _begrenze(_tastenHoehe + schritte * _ziehSchritt);
+    });
+  }
+
+  /// Das Ziehen ist vorbei: der angesammelte Rest zählt nicht mehr,
+  /// die Höhe wird gemeldet - erst beim Loslassen, nicht bei jedem
+  /// Millimeter.
+  void _zieheEnde() {
+    _ziehRest = 0;
+    widget.onResize?.call(_tastenHoehe);
+  }
+
+  /// Doppelt tippen auf den Griff: zurück auf die Standard-Höhe.
+  void _hoeheZuruecksetzen() {
+    _ziehRest = 0;
+    setState(() => _tastenHoehe = SecureKeyboard.standardTasteHoehe);
+    widget.onResize?.call(_tastenHoehe);
+  }
 
   /// Die Alternativ-Zeichen für den Langdruck (0.11.0).
   ///
@@ -708,80 +766,44 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
     ),
   );
 
-  /// Der Griff über der Tastatur (0.11.0).
+  /// Die untere Tastenreihe: Komma, Leertaste, Punkt, Enter.
   ///
-  /// Der Wunsch des Betreibers: "ziehbar, mehr Bildschirmplatz". Hoch-
-  /// oder runterziehen ändert die Tastenhöhe (44 bis 64 Pixel - die
-  /// Untergrenze liegt bei [minTasteHoehe]), doppelt tippen setzt
-  /// zurück auf den Standard. Der Zug wird beim Loslassen gespeichert
-  /// - die Tastatur selbst bleibt privat, es verlässt nur die Zahl den
-  /// Bildschirm, kein Text.
+  /// NUTZERWUNSCH (19.12.2026): die Werkzeug-Tasten (Ziffern, Emoji,
+  /// Einfügen) sind in die Leiste ÜBER den Tasten gewandert - hier
+  /// bleiben die Schreibtasten. BETREIBERWUNSCH (07.12.2026): "die
+  /// Leertaste soll mittig sein" - gleich viel links und rechts. Der
+  /// leere Platz links gleicht Punkt + Enter rechts aus (sonst stünde
+  /// die Mitte der Leertaste schief).
   ///
-  /// 0.11.0 sitzt rechts daneben der Ausblenden-Knopf - in der
-  /// Fußzeile war kein Platz mehr, dort steht jetzt die mittige
-  /// Leertaste (Betreiberwunsch 07.12.2026).
-  Widget _griff(BuildContext context) {
-    final griffFarbe = _farben(context).text.withValues(alpha: 0.4);
-    return Semantics(
-      button: true,
-      label: L10n.t(context, 'keyboard.resize'),
-      child: SizedBox(
-        // TOUCH-ZIEL (Audit 4, #11): 48 Pixel wie empfohlen - vorher
-        // war der Griff nur 30 hoch (der Ausblenden-Knopf damit auch).
-        // Die Handhabung (ziehen) profitiert direkt davon.
-        height: 48,
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              // Der Zug soll SOFORT am Finger kleben: mit dem Standard
-              // ("start") würde der erste Zentimeter verschluckt, bis die
-              // Geste als Ziehen anerkannt ist.
-              dragStartBehavior: DragStartBehavior.down,
-              onVerticalDragUpdate: (details) {
-                // Nach oben ziehen = größer (wie beim System).
-                setState(() {
-                  _tastenHoehe = _begrenze(_tastenHoehe - details.delta.dy);
-                });
-              },
-              onVerticalDragEnd: (_) => widget.onResize?.call(_tastenHoehe),
-              onDoubleTap: () {
-                setState(() {
-                  _tastenHoehe = SecureKeyboard.standardTasteHoehe;
-                });
-                widget.onResize?.call(_tastenHoehe);
-              },
-              child: Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: griffFarbe,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-            ),
-            if (widget.onHide != null)
-              Positioned(
-                right: 0,
-                top: 0,
-                bottom: 0,
-                child: IconButton(
-                  // TOUCH-ZIEL (Audit 4, #11): ohne VisualDensity.compact
-                  // hat der Knopf seine 48x48 wie empfohlen (vorher
-                  // gedrängt auf 30 Pixel Höhe).
-                  icon: const Icon(Icons.keyboard_hide_outlined, size: 20),
-                  tooltip: L10n.t(context, 'keyboard.hide'),
-                  onPressed: widget.onHide,
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
+  /// Gilt für die Buchstaben- UND die Zeichenebene. Im Emoji-Modus
+  /// gibt es diese Reihe bewusst NICHT (NUTZERWUNSCH 19.12.2026:
+  /// "wenn man bei den Emojis ist, sind unten die Buttons ein Problem.
+  /// Die müssen da eigentlich nicht sein.").
+  Widget _untereReihe(BuildContext context) => _row(<Widget>[
+    _leer(1),
+    _charCap(','),
+    _KeyCap(
+      flex: 4,
+      label: L10n.t(context, 'keyboard.space'),
+      farben: _farben,
+      hoehe: _tastenHoehe,
+      onTap: () => _tippeZeichen(' '),
+      // SICHTBAR LEER wie beim System (02.12.2026): Auf der breitesten
+      // Taste stand das Wort "Leertaste" gedruckt - die Systemtastatur
+      // lässt sie blank. Der Name für den Screenreader bleibt
+      // (Semantics-Label über [_KeyCap]).
+      child: const SizedBox.shrink(),
+    ),
+    _charCap('.'),
+    _actionCap(
+      icon: Icons.keyboard_return,
+      label: L10n.t(context, 'keyboard.enter'),
+      onTap: widget.onEnter,
+      // DIE EINGABETASTE: Sie ist die Akzentfarbe - wie bei der
+      // Tastatur des Systems (27.11.2026).
+      enter: true,
+    ),
+  ]);
 
   @override
   Widget build(BuildContext context) {
@@ -794,181 +816,116 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
         : _qwerty;
 
     if (_emoji) {
-      // Die Emoji-Auswahl ersetzt die Buchstabenebenen - unten bleibt
-      // die gemeinsame Fußzeile.
+      // DIE EMOJI-AUSWAHL (NUTZERWUNSCH 19.12.2026): sie ersetzt die
+      // Tastenreihen UND die untere Reihe - "wenn man bei den Emojis
+      // ist, sind unten die Buttons ein Problem. Die müssen da
+      // eigentlich nicht sein." Zurück geht es über den Umschalter
+      // oben links ("dann wechselt das da einfach").
       rows.add(_emojiPanel(context));
-    } else if (_symbols) {
-      // Die Zahlen- und Zeichenebene. BEFUND (07.12.2026): vorher
-      // standen Buchstaben UND Zeichen untereinander (sechs Reihen) -
-      // das war der "nicht korrekte" Aufbau.
-      final zeilen = belegung.zeichen;
-      // AUSGLEICH (Audit 4, #12): jede Reihe bekommt dieselbe
-      // Breiteneinheit - vorher hatten die Reihen verschiedene
-      // Flex-Summen, die Zeichentasten der letzten Reihe waren breiter
-      // als oben und die Kanten fluchteten nicht.
-      final ziel = _zielBreite(<int>[
-        for (var i = 0; i < zeilen.length; i++)
-          zeilen[i].length + (i == zeilen.length - 1 ? 2 : 0),
-      ]);
-      for (var i = 0; i < zeilen.length; i++) {
-        final letzte = i == zeilen.length - 1;
-        final rest = ziel - (zeilen[i].length + (letzte ? 2 : 0));
-        rows.add(
-          _row(<Widget>[
-            _leer(rest ~/ 2),
-            for (final z in zeilen[i]) _charCap(z),
-            // Das Löschen sitzt am rechten Rand der letzten Reihe -
-            // wie bei der Systemtastatur. BREITER (08.12.2026,
-            // Betreiber: "Shift und Löschen größer").
-            if (letzte)
-              _actionCap(
-                icon: Icons.backspace_outlined,
-                label: L10n.t(context, 'keyboard.backspace'),
-                onTap: widget.onBackspace,
-                repeat: true,
-                flex: 2,
-              ),
-            _leer(rest - rest ~/ 2),
-          ]),
-        );
-      }
     } else {
-      // ISO-DE (Betreiberwunsch 07.12.2026): die Umlaute stehen am
-      // Reihenende (ü oben rechts, ö/ä in der Mitte), Umschalten links
-      // und Löschen rechts rahmen die dritte Reihe - genau wie bei der
-      // Systemtastatur. Beide sind BREITER als eine Buchstabentaste
-      // (08.12.2026, Betreiber: "Shift und Löschen größer").
+      final zeichen = belegung.zeichen;
       final buchstaben = _upperCase
           ? _grossZeilen(belegung.buchstaben)
           : belegung.buchstaben;
-      // AUSGLEICH (Audit 4, #12): wie oben - alle Reihen bekommen
-      // dieselbe Breiteneinheit, damit die Tasten überall gleich breit
-      // sind und die Kanten fluchten. Die letzte Reihe trägt Umschaltung
-      // (2) und Löschen (2).
+      // AUSGLEICH (Audit 4, #12): jede Reihe bekommt dieselbe
+      // Breiteneinheit - damit die Tasten überall gleich breit sind und
+      // die Kanten fluchten. GERECHNET ÜBER ALLE EBENEN (0.12.0): so
+      // behält die Zahlenreihe ihre Breite, wenn die Tastatur zwischen
+      // Buchstaben und Zeichen wechselt (kein Geruckel).
       final ziel = _zielBreite(<int>[
+        zeichen[0].length,
         for (var i = 0; i < buchstaben.length; i++)
           buchstaben[i].length + (i == buchstaben.length - 1 ? 4 : 0),
+        for (var i = 1; i < zeichen.length; i++)
+          zeichen[i].length + (i == zeichen.length - 1 ? 2 : 0),
       ]);
-      for (var i = 0; i < buchstaben.length; i++) {
-        final letzte = i == buchstaben.length - 1;
-        final rest = ziel - (buchstaben[i].length + (letzte ? 4 : 0));
-        if (letzte) {
+
+      // DIE ZAHLENREIHE (NUTZERBEFUND 19.12.2026): "die Zahlen von 1
+      // bis 0 ... oben über die Buchstabenzeile noch drüber" - sie
+      // steht in BEIDEN Ebenen an derselben Stelle.
+      final ziffern = zeichen[0];
+      final ziffernRest = ziel - ziffern.length;
+      rows.add(
+        _row(<Widget>[
+          _leer(ziffernRest ~/ 2),
+          for (final z in ziffern) _charCap(z),
+          _leer(ziffernRest - ziffernRest ~/ 2),
+        ]),
+      );
+
+      if (_symbols) {
+        // DIE ZEICHENEBENE darunter - die Zahlen stehen schon oben,
+        // deshalb fehlt hier ihre Reihe (BEFUND 07.12.2026: vorher
+        // standen Buchstaben UND Zeichen untereinander).
+        for (var i = 1; i < zeichen.length; i++) {
+          final letzte = i == zeichen.length - 1;
+          final rest = ziel - (zeichen[i].length + (letzte ? 2 : 0));
           rows.add(
             _row(<Widget>[
               _leer(rest ~/ 2),
-              _actionCap(
-                icon: Icons.arrow_upward,
-                label: L10n.t(context, 'keyboard.shift'),
-                active: _upperCase,
-                onTap: () => setState(() => _upperCase = !_upperCase),
-                flex: 2,
-              ),
-              for (final z in buchstaben[i]) _charCap(z),
-              _actionCap(
-                icon: Icons.backspace_outlined,
-                label: L10n.t(context, 'keyboard.backspace'),
-                onTap: widget.onBackspace,
-                repeat: true,
-                flex: 2,
-              ),
-              _leer(rest - rest ~/ 2),
-            ]),
-          );
-        } else {
-          rows.add(
-            _row(<Widget>[
-              _leer(rest ~/ 2),
-              for (final z in buchstaben[i]) _charCap(z),
+              for (final z in zeichen[i]) _charCap(z),
+              // Das Löschen sitzt am rechten Rand der letzten Reihe -
+              // wie bei der Systemtastatur. BREITER (08.12.2026,
+              // Betreiber: "Shift und Löschen größer").
+              if (letzte)
+                _actionCap(
+                  icon: Icons.backspace_outlined,
+                  label: L10n.t(context, 'keyboard.backspace'),
+                  onTap: widget.onBackspace,
+                  repeat: true,
+                  flex: 2,
+                ),
               _leer(rest - rest ~/ 2),
             ]),
           );
         }
+      } else {
+        // ISO-DE (Betreiberwunsch 07.12.2026): die Umlaute stehen am
+        // Reihenende (ü oben rechts, ö/ä in der Mitte), Umschalten links
+        // und Löschen rechts rahmen die dritte Reihe - genau wie bei der
+        // Systemtastatur. Beide sind BREITER als eine Buchstabentaste
+        // (08.12.2026, Betreiber: "Shift und Löschen größer").
+        for (var i = 0; i < buchstaben.length; i++) {
+          final letzte = i == buchstaben.length - 1;
+          final rest = ziel - (buchstaben[i].length + (letzte ? 4 : 0));
+          if (letzte) {
+            rows.add(
+              _row(<Widget>[
+                _leer(rest ~/ 2),
+                _actionCap(
+                  icon: Icons.arrow_upward,
+                  label: L10n.t(context, 'keyboard.shift'),
+                  active: _upperCase,
+                  onTap: () => setState(() => _upperCase = !_upperCase),
+                  flex: 2,
+                ),
+                for (final z in buchstaben[i]) _charCap(z),
+                _actionCap(
+                  icon: Icons.backspace_outlined,
+                  label: L10n.t(context, 'keyboard.backspace'),
+                  onTap: widget.onBackspace,
+                  repeat: true,
+                  flex: 2,
+                ),
+                _leer(rest - rest ~/ 2),
+              ]),
+            );
+          } else {
+            rows.add(
+              _row(<Widget>[
+                _leer(rest ~/ 2),
+                for (final z in buchstaben[i]) _charCap(z),
+                _leer(rest - rest ~/ 2),
+              ]),
+            );
+          }
+        }
       }
-    }
 
-    // DIE GEMEINSAME FUSSZEILE (alle Ansichten): links Modus, Emoji
-    // und Komma, in der Mitte die Leertaste, rechts Punkt, Einfügen
-    // und Enter. BETREIBERWUNSCH (07.12.2026): "die Leertaste soll
-    // mittig sein" - gleich viel links und rechts. BETREIBERWUNSCH
-    // (08.12.2026): "Komma und Punkt unten neben die Leertaste" - wie
-    // bei der Systemtastatur, in jeder Ansicht dieselbe Stelle.
-    rows.add(
-      _row(<Widget>[
-        _actionCap(
-          icon: _symbols ? Icons.abc : Icons.numbers,
-          label: L10n.t(
-            context,
-            _symbols ? 'keyboard.letters' : 'keyboard.symbols',
-          ),
-          onTap: () => setState(() {
-            _symbols = !_symbols;
-            _emoji = false;
-          }),
-        ),
-        _actionCap(
-          icon: _emoji ? Icons.abc : Icons.emoji_emotions_outlined,
-          label: L10n.t(
-            context,
-            _emoji ? 'keyboard.letters' : 'keyboard.emoji',
-          ),
-          active: _emoji,
-          // AUDIT 4 (#10): zurück geht es zu den BUCHSTABEN - das sagt
-          // die Taste ("Buchstaben") und so bleibt die Zifferntaste
-          // stimmig. Vorher landete, wer von der Zeichenebene in die
-          // Emoji-Auswahl ging, wieder auf der Zeichenebene.
-          onTap: () => setState(() {
-            _emoji = !_emoji;
-            if (!_emoji) _symbols = false;
-          }),
-          // AUDIT 4 (#5): auf der Emoji-Seite ist die Taste breiter -
-          // das hält die Leertaste mittig, wenn rechts die Löschtaste
-          // dazukommt.
-          flex: _emoji ? 2 : 1,
-        ),
-        // Komma und Punkt rahmen die Leertaste - mit Langdruck auf den
-        // Punkt kommen Auslassungspunkt und Aufzählungszeichen.
-        _charCap(','),
-        _KeyCap(
-          flex: 4,
-          label: L10n.t(context, 'keyboard.space'),
-          farben: _farben,
-          hoehe: _tastenHoehe,
-          onTap: () => _tippeZeichen(' '),
-          // SICHTBAR LEER wie beim System (02.12.2026): Auf der
-          // breitesten Taste stand das Wort "Leertaste" gedruckt - die
-          // Systemtastatur lässt sie blank. Der Name für den
-          // Screenreader bleibt (Semantics-Label über [_KeyCap]).
-          child: const SizedBox.shrink(),
-        ),
-        _charCap('.'),
-        // AUDIT 4 (#5): die Emoji-Seite hatte KEINE Löschtaste -
-        // falsch getippte Emoji ließen sich nur über den Seitenwechsel
-        // löschen. Die Systemtastatur zeigt die Löschtaste auch in der
-        // Emoji-Auswahl.
-        if (_emoji)
-          _actionCap(
-            icon: Icons.backspace_outlined,
-            label: L10n.t(context, 'keyboard.backspace'),
-            onTap: widget.onBackspace,
-            repeat: true,
-          ),
-        if (widget.onPaste != null)
-          _actionCap(
-            icon: Icons.content_paste_outlined,
-            label: L10n.t(context, 'keyboard.paste'),
-            onTap: widget.onPaste,
-          ),
-        _actionCap(
-          icon: Icons.keyboard_return,
-          label: L10n.t(context, 'keyboard.enter'),
-          onTap: widget.onEnter,
-          // DIE EINGABETASTE: Sie ist die Akzentfarbe - wie bei der
-          // Tastatur des Systems (27.11.2026).
-          enter: true,
-          flex: widget.onPaste != null ? 1 : 2,
-        ),
-      ]),
-    );
+      // DIE UNTERE REIHE (Komma, Leertaste, Punkt, Enter) - im
+      // Emoji-Modus gibt es sie bewusst nicht (NUTZERWUNSCH 19.12.2026).
+      rows.add(_untereReihe(context));
+    }
 
     // AUDIT 4 (#2): Große Systemschrift skalierte die Beschriftungen
     // der Tasten über ihre Fläche (fontSize 24 in 46 Pixel Höhe), die
@@ -982,10 +939,46 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
         child: SafeArea(
           top: false,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(4, 4, 4, 4),
+            // BREITER (NUTZERBEFUND 19.12.2026): "die links und rechts
+            // und nach unten noch ein bisschen Platz hat ... sie können
+            // noch ein bisschen breiter sein" - der Rand um die Tastatur
+            // geht von 4 auf 2 Pixel, dazu kommt die engere Luft
+            // zwischen den Tasten (3 auf 2, siehe
+            // secure_keyboard_tasten.dart).
+            padding: const EdgeInsets.fromLTRB(2, 2, 2, 2),
             child: Column(
               mainAxisSize: MainAxisSize.min,
-              children: [_griff(context), ...rows],
+              children: [
+                // VON OBEN NACH UNTEN (0.12.0, NUTZERBEFUND 19.12.2026):
+                // die Werkzeugleiste (Emoji/ABC, Symbole, Griff,
+                // Zwischenablage), darüber nichts - darunter die
+                // Zahlenreihe, die Tastenreihen, die untere Reihe und
+                // ganz unten links der Einklappen-Knopf (Android-Style).
+                _Werkzeugleiste(
+                  farben: _farben(context),
+                  emoji: _emoji,
+                  symbols: _symbols,
+                  onEmoji: () => setState(() {
+                    _emoji = !_emoji;
+                    // AUDIT 4 (#10): zurück geht es zu den BUCHSTABEN -
+                    // vorher landete, wer von der Zeichenebene in die
+                    // Emoji-Auswahl ging, wieder auf der Zeichenebene.
+                    // Deshalb zählt die Emoji-Auswahl immer als
+                    // "von und zu den Buchstaben".
+                    _symbols = false;
+                  }),
+                  onSymbole: () => setState(() {
+                    _symbols = !_symbols;
+                    _emoji = false;
+                  }),
+                  onPaste: widget.onPaste,
+                  onZiehe: _zieheHoehe,
+                  onZieheEnde: _zieheEnde,
+                  onZuruecksetzen: _hoeheZuruecksetzen,
+                ),
+                ...rows,
+                _EinklappLeiste(farben: _farben(context), onTap: widget.onHide),
+              ],
             ),
           ),
         ),

@@ -51,16 +51,34 @@ void main() {
       expect(settings.contains("'settings.logout'"), isTrue);
     });
 
-    test('im Datenschutz-Bereich steht die Gefahrenzone unter Account', () {
+    test('im Datenschutz-Bereich steht die Gefahrenzone ganz unten', () {
+      // NUTZERWUNSCH (19.12.2026): "Die Gefahrenzone soll auf der
+      // Seite ganz unten sein." Der Bildschirm baut die Abschnitte in
+      // dieser Reihenfolge - die Gefahrenzone kommt als LETZTER,
+      // nach Rechtliches, Auftragsverarbeiter und Einwilligungen.
       final konto = privacy.indexOf("'privacy.accountSection'");
+      final rechtliches = privacy.indexOf("'privacy.legalSection'");
+      final auftrag = privacy.indexOf("'privacy.processors'");
+      final einwilligung = privacy.indexOf("'privacy.consent'");
       final gefahr = privacy.indexOf("'privacy.dangerZone'");
       expect(gefahr, greaterThan(0));
       expect(
         gefahr,
         greaterThan(konto),
+        reason: 'Die Gefahrenzone kam aus dem Account-Teil heraus.',
+      );
+      expect(
+        gefahr,
+        greaterThan(rechtliches),
         reason:
-            'NUTZERWUNSCH 19.12.2026: "Die Gefahrenzone kommt unter '
-            'Datenschutz -> Account"',
+            'NUTZERWUNSCH 19.12.2026: "Die Gefahrenzone soll auf der '
+            'Seite ganz unten sein" - nach Rechtliches.',
+      );
+      expect(gefahr, greaterThan(auftrag), reason: 'nach Auftragsverarbeitern');
+      expect(
+        gefahr,
+        greaterThan(einwilligung),
+        reason: 'und nach Einwilligungen - als letzter Abschnitt.',
       );
     });
 

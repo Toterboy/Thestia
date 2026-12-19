@@ -69,6 +69,13 @@ class AppRoutes {
   /// sein wie die Einstellungen mit der Rolle." Rolle, Modell und das
   /// Laden/Entladen leben hier - das Gespräch allein in [kiChat].
   static const String kiVorbereitung = '/sanctuary/ki-vorbereitung';
+
+  /// "Deine Gespräche" - die gespeicherten KI-Gespräche auf einem
+  /// EIGENEN Bildschirm (NUTZERWUNSCH 19.12.2026): "wenn ich jetzt
+  /// mehrere hätte, dann würde damit ja der ganze Screen vollgemüllt
+  /// werden. Es wäre gut, wenn da immer ein Datum dann dran steht und
+  /// das nochmal unter einem extra Menü/Schrägstrich Screen halt ist."
+  static const String sanctuaryGespraeche = '/sanctuary/gespraeche';
   static const String personalityTest = '/personality-test';
   static const String settingsPrivacyOnce = '/settings-privacy-once';
   // Sicherheits-Aufklärung nach der E-Mail-Bestätigung, vor dem Setup.

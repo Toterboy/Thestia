@@ -28,6 +28,15 @@ bleibt immer lesbar. Zusätzlich:
   * `monochrome`-Layer für Android 13+ (themed icons)
   * Legacy-`ic_launcher.png` als echtes RUNDES Icon für ältere Launcher
     (vor Android 8 kennt das System keine adaptive Icons)
+  * `notification_large_icon.png` (alle Dichten) als rundes, farbiges
+    Logo für die Benachrichtigung rechts neben dem Text
+
+EINZIGE QUELLE ist `assets/images/thestia_icon_base.png` - das
+Komplett-Logo (identisch mit `website/logo.png`). Farben und Inhalt
+ALLER abgeleiteten Dateien müssen dem Original gleichen; gesichert wird
+das durch `python tool/checks/check_logo_konsistenz.py` (Vergleich
+gegen das Original). Wer das Logo ändert, ändert es hier an einer
+Stelle und lässt alle Skripte in tool/ neu laufen.
 
 Aufruf:
     python tool/images/generate_launcher_icon.py
@@ -110,7 +119,7 @@ RES = ROOT / 'android' / 'app' / 'src' / 'main' / 'res'
 ARTWORK_LO = 88.0
 ARTWORK_HI = 104.0
 
-GRID = 24  # Aufloesung der Hintergrund-Rekonstruktion
+GRID = 32  # Auflösung der Hintergrund-Rekonstruktion
 
 
 def split_logo(src: Image.Image) -> tuple[np.ndarray, np.ndarray]:
@@ -126,70 +135,103 @@ def split_logo(src: Image.Image) -> tuple[np.ndarray, np.ndarray]:
 
 def build_background(src: Image.Image, rgb: np.ndarray,
                      art_a: np.ndarray, size: int) -> Image.Image:
-    """Baut den Hintergrund des adaptiven Icons als smooth Gradient.
+    """Baut den Hintergrund des adaptiven Icons aus dem ORIGINAL-Verlauf.
 
-    Früher wurde der Verlauf aus dem Quellbild rekonstruiert: die
-    Nicht-Artwork-Pixel wurden auf ein 24x24-Gitter gemittelt und
-    hochskaliert. Das hatte einen Fehler, der auf dem Gerät als
-    SCHATTEN zu sehen war:
+    BEFUND (19.12.2026, NUTZERWUNSCH): "das Applogo ist eher so ein
+    helles Lila und nicht das gleiche wie das eigentliche". Gemessen an
+    sechs Verlaufsstellen war die Rekonstruktion durchweg zu hell und zu
+    blass - oben links liefert das Original ein kräftiges Rot-Pink
+    (250, 77, 83), die Rekonstruktion ein blasses Rosa (242, 154, 179):
+    der grüne Kanal war mehr als doppelt so hell. Über allem lag die
+    weisse Artwork-Ebene mit kaum Kontrast - auf dem Gerät wirkte das
+    Icon wie ein leerer, heller Verlaufs-Kreis ohne Inhalt.
 
-    Eine Gitterzelle, in der fast nur Artwork liegt (Herz, Köpfe,
-    Schriftzug), hat nur wenige Nicht-Artwork-Pixel - und ihr Mittelwert
-    ist dadurch deutlich dunkler als der Verlauf an der Stelle. Das
-    Ergebnis war ein Hintergrund mit dunklen Stellen GENAU DA, WO DAS
-    ARTWORK LIEGT. Da das Artwork halbtransparente Ränder hat, schimmerte
-    das durch - die "komischen Schatten".
+    DER GRUND: der Verlauf wurde als GERADE Ebene gefittet (kleinste
+    Quadrate über einen Aussenring). Der echte Verlauf ist aber nicht
+    linear: kräftiges Rot-Pink oben links, Magenta oben rechts, Blau-
+    Violett unten rechts. Eine Ebene kann das nicht abbilden - sie
+    mittelt alles auf das blasse Flieder dazwischen.
 
-    Gemessen: 7,8 % der Fläche unter Luma 40, und der Bereich deckte
-    sich mit dem Artwork.
+    JETZT: der Verlauf wird NICHT gefittet, sondern aus dem Original
+    REKONSTRUIERT. Alle Pixel, die kein Artwork sind, werden auf ein
+    Gitter gemittelt - dort sind die Farben originalgetreu, auch wenn
+    der Verlauf nicht linear läuft. Zellen ohne genug Stützpunkte
+    werden aus den Nachbarzellen gefüllt.
 
-    Jetzt wird der Verlauf nicht mehr gemittelt, sondern GEPASST: aus den
-    Pixeln des Aussenrings (dort gibt es kein Artwork, nur Verlauf) wird
-    je Farbkanal eine Ebene farbe = a*x + b*y + c per kleinster Quadrate
-    bestimmt. Ein smooth Gradient in einer Richtung ist damit exakt
-    beschrieben, und es gibt keine Zellen, die durch Artwork verfälscht
-    werden können.
-
-    Voraussetzung ist, dass der Verlauf in der Tat smooth ist - das ist er
-    (pink -> magenta -> violett, diagonal).
+    DIE SCHATTEN VON EINST: eine frühere Gitter-Fassung hatte dunkle
+    Stellen genau dort, wo das Artwork liegt - eine Zelle mit nur
+    wenigen Nicht-Artwork-Pixeln bekam einen verfälschten Mittelwert.
+    Deshalb zählt eine Zelle jetzt nur, wenn sie von genug echten
+    Verlaufspixeln getragen wird; alles andere wird gefüllt.
     """
     h, w = art_a.shape
     src_alpha = np.asarray(src.convert('RGBA'))[:, :, 3]
 
-    ys, xs = np.mgrid[0:h, 0:w]
-    mitte_y, mitte_x = (h - 1) / 2.0, (w - 1) / 2.0
-    abstand = np.hypot(xs - mitte_x, ys - mitte_y) / (min(w, h) / 2.0)
+    # Echte Verlaufspixel: voll deckend und ohne Artwork-Anteil.
+    verlauf = (src_alpha >= 250) & (art_a < 8)
+    if verlauf.sum() < 100:
+        raise SystemExit('Zu wenige Verlaufspixel - Schwellen prüfen.')
 
-    # Aussenring: 42 % bis 50 % vom Zentrum. Dort ist kein Artwork, nur
-    # Verlauf - und der Ring deckt alle Richtungen ab, also auch die
-    # komplette Bandbreite des Verlaufs.
-    ring = (abstand > 0.42) & (abstand < 0.50) & (src_alpha >= 250)
-    if ring.sum() < 100:
-        raise SystemExit('Aussenring zu duenn - Schwellen pruefen.')
+    # --- Gitter: je Zelle der Mittelwert der Verlaufspixel -------------
+    zell_h = max(1, h // GRID)
+    zell_flaeche = max(1, (h // GRID) * (w // GRID))
+    min_stuetz = max(16, int(0.15 * zell_flaeche))
+    gitter = np.full((GRID, GRID, 3), np.nan)
+    for zy in range(GRID):
+        for zx in range(GRID):
+            zeilen = slice(zy * h // GRID, (zy + 1) * h // GRID)
+            spalten = slice(zx * w // GRID, (zx + 1) * w // GRID)
+            maske = verlauf[zeilen, spalten]
+            anzahl = int(maske.sum())
+            if anzahl >= min_stuetz:
+                gitter[zy, zx] = rgb[zeilen, spalten][maske].mean(axis=0)
 
-    # Kleinste Quadrate für farbe = a*x + b*y + c, je Kanal.
-    x = xs[ring].astype(np.float64)
-    y = ys[ring].astype(np.float64)
-    ones = np.ones_like(x)
-    design = np.stack([x, y, ones], axis=1)
-    farben = rgb[ring]                      # (n, 3)
+    # --- Fehlende Zellen aus den Nachbarn füllen (iterativ) ------------
+    # Das ist der Bereich unter dem Artwork. Er liegt ohnehin hinter der
+    # Vordergrund-Ebene - wichtig ist nur, dass die Farbe dort nahtlos
+    # in den sichtbaren Verlauf übergeht und keine Kante entsteht.
+    for _ in range(2 * GRID):
+        fehlt = np.isnan(gitter[:, :, 0])
+        if not fehlt.any():
+            break
+        for zy in range(GRID):
+            for zx in range(GRID):
+                if not fehlt[zy, zx]:
+                    continue
+                nachbarn = [
+                    gitter[ny, nx]
+                    for ny in range(max(0, zy - 1), min(GRID, zy + 2))
+                    for nx in range(max(0, zx - 1), min(GRID, zx + 2))
+                    if not np.isnan(gitter[ny, nx, 0])
+                ]
+                if nachbarn:
+                    gitter[zy, zx] = np.mean(nachbarn, axis=0)
+    if np.isnan(gitter[:, :, 0]).any():
+        raise SystemExit('Verlaufs-Gitter nicht füllbar - Quelle prüfen.')
 
-    # Normalgleichungen: (D^T D) p = D^T f. 3x3, numerisch stabil.
-    ata = design.T @ design
-    if abs(np.linalg.det(ata)) < 1e-6:
-        raise SystemExit('Aussenring ist entartet - Verlauf nicht fassbar.')
-    koeff = np.linalg.solve(ata, design.T @ farben)   # (3, 3)
+    # Glättung über ALLE Zellen: eine Zelle, die nur teilweise vom
+    # Artwork verdeckt ist, mittelt ihre übrigen Pixel - deren Schwer-
+    # punkt liegt aber neben der Zellmitte. Dadurch weichen Nachbarzellen
+    # leicht voneinander ab, und das sieht man nach dem Hochskalieren
+    # als weiche Flecken. Der Verlauf selbst läuft langsam gegenüber
+    # einer Zelle - ein paar Glättungsrunden entfernen das Rauschen,
+    # ohne die Form des Verlaufs anzutasten.
+    for _ in range(6):
+        alt = gitter.copy()
+        for zy in range(GRID):
+            for zx in range(GRID):
+                nachbarn = [
+                    alt[ny, nx]
+                    for ny in range(max(0, zy - 1), min(GRID, zy + 2))
+                    for nx in range(max(0, zx - 1), min(GRID, zx + 2))
+                ]
+                gitter[zy, zx] = 0.5 * alt[zy, zx] + 0.5 * np.mean(
+                    nachbarn, axis=0)
 
-    def ebene(groesse: int) -> np.ndarray:
-        gy, gx = np.mgrid[0:groesse, 0:groesse]
-        gx = gx.astype(np.float64) * (w - 1) / (groesse - 1)
-        gy = gy.astype(np.float64) * (h - 1) / (groesse - 1)
-        out = (koeff[0][None, None, :] * gx[:, :, None]
-               + koeff[1][None, None, :] * gy[:, :, None]
-               + koeff[2][None, None, :])
-        return np.clip(out, 0, 255)
-
-    bild = Image.fromarray(ebene(size).astype(np.uint8), 'RGB')
+    # --- Hochskalieren und die Zellgrenzen glätten ---------------------
+    klein = Image.fromarray(np.clip(gitter, 0, 255).astype(np.uint8), 'RGB')
+    bild = klein.resize((size, size), Image.BICUBIC)
+    bild = bild.filter(ImageFilter.GaussianBlur(radius=max(1.0, size / 128.0)))
     return _rund(bild.convert('RGBA'), size)
 
 
@@ -308,9 +350,16 @@ def write_png(img: Image.Image, path: pathlib.Path) -> None:
     print(f'  {path.relative_to(ROOT)}  {img.size[0]}x{img.size[1]}')
 
 
+# Größen des Benachrichtigungs-Large-Icons (rechts in der Benachrichtigung).
+# Android zeichnet es mit rund 48 dp - die höheren Dichten sorgen dafür,
+# dass die Kante des runden Logos auf scharfen Displays sauber bleibt.
+LARGE_ICON_SIZES = {'mdpi': 64, 'hdpi': 96, 'xhdpi': 128,
+                    'xxhdpi': 192, 'xxxhdpi': 256}
+
+
 ADAPTIVE_XML = '''<?xml version="1.0" encoding="utf-8"?>
-<!-- Generiert von tool/images/generate_launcher_icon.py - nicht handaendig aendern.
-     Hintergrund = Markenverlauf (volflaechig), Vordergrund = Herz +
+<!-- Generiert von tool/images/generate_launcher_icon.py - nicht von Hand
+     ändern. Hintergrund = Markenverlauf (vollflächig), Vordergrund = Herz +
      Schriftzug in der Safe-Zone, damit eine KREIS-Maske des Launchers
      nichts abschneidet. monochrome = Android 13+ Themed Icons. -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
@@ -350,6 +399,13 @@ def main() -> None:
     for dpi, px in LEGACY_SIZES.items():
         write_png(build_legacy(fg, bg, px),
                   RES / f'mipmap-{dpi}' / 'ic_launcher.png')
+
+    # Das Large-Icon der Benachrichtigung: das RUNDE Logo in voller
+    # Farbe (siehe tool/images/logo_round.py). Es sitzt rechts neben dem
+    # Text und darf - anders als das Small-Icon - farbig sein.
+    for dpi, px in LARGE_ICON_SIZES.items():
+        write_png(build_legacy(fg, bg, px),
+                  RES / f'drawable-{dpi}' / 'notification_large_icon.png')
 
     xml = RES / 'mipmap-anydpi-v26' / 'ic_launcher.xml'
     xml.parent.mkdir(parents=True, exist_ok=True)

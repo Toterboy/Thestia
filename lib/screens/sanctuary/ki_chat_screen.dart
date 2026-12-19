@@ -55,10 +55,21 @@
 //
 // NUTZERWUNSCH (19.12.2026, Gespräche): "Wenn ich ein Gespräch starte,
 // soll es entweder nach dem Rausgehen gelöscht werden ... oder es bleibt
-// auf dem Gerät, bis man es selbst löscht." Am Anfang steht deshalb die
-// kleine Wahl über der Eingabe (siehe [_BehaltenWahl]) - und wer ein
+// auf dem Gerät, bis man es selbst löscht." Die Wahl dazu ("Dieses
+// Gespräch auf dem Gerät behalten") steht seit dem Wunsch "...das soll
+// bevor man auf 'Gespräch starten' drückt, einstellbar sein und dann
+// halt auch individuell für den Chat" auf der VORBEREITUNG
+// (ki_vorbereitung_screen.dart) und wird beim Start übergeben. Wer ein
 // gespeichertes Gespräch tippt, kommt hier mit seinem Verlauf zurück
 // (Parameter [gespraechId]).
+//
+// NUTZERWUNSCH (19.12.2026, Kennzeichnung): "Dieses On-Device KI
+// Badging. Das muss nicht unbedingt auf dem Screen sein." Und:
+// "außerdem haben wir jetzt Wiederholungen auf der Seite." Das Badge
+// und die Hinweiszeile "Dein Text bleibt auf diesem Gerät" sind deshalb
+// weg - beides sagte dasselbe wie das Pflichtbanner unten und wie die
+// Kennzeichnung auf der Vorbereitung. Übrig bleibt pro Bildschirm JEDE
+// Information EINMAL.
 //
 // DIE LADEN-/ENTLAGEN-KONTROLLE (NUTZERWUNSCH 18.12.2026) lebt seit
 // dem Wunsch nach getrennten Bildschirmen in der Vorbereitung
@@ -77,7 +88,6 @@ import 'package:thestia/providers/settings/settings_provider.dart';
 import 'package:thestia/services/sanctuary/sanctuary_krise.dart';
 import 'package:thestia/services/sanctuary/sanctuary_modell_service.dart';
 import 'package:thestia/widgets/chat/secure_composer.dart';
-import 'package:thestia/widgets/profile/ai_badge.dart';
 import 'package:thestia/widgets/sanctuary/sanctuary_chat_blase.dart';
 import 'package:thestia/widgets/sanctuary/sanctuary_hinweise.dart';
 import 'package:thestia/widgets/sanctuary/sanctuary_krise_banner.dart';
@@ -109,16 +119,9 @@ class _KiChatScreenState extends ConsumerState<KiChatScreen> {
   /// oben stehen, wo die Bedienung sitzt.
   final ScrollController _liste = ScrollController();
 
-  /// Die gespeicherten Gespräche (die Wahl "behalten" und der Abschluss
-  /// beim Verlassen hängen daran, NUTZERWUNSCH 19.12.2026).
+  /// Die gespeicherten Gespräche (der Abschluss beim Verlassen hängt
+  /// daran, NUTZERWUNSCH 19.12.2026).
   late final SanctuaryGespraecheNotifier _gespraeche;
-
-  /// Wird dieses Gespräch auf dem Gerät behalten?
-  ///
-  /// DER WEG: Die Wahl steht am Anfang über der Eingabe (erst solange
-  /// das Gespräch leer ist) - VORGABE ist "nein": was nicht ausdrücklich
-  /// behalten werden soll, wird nach dem Verlassen gelöscht.
-  bool _behalten = false;
 
   /// Das Modell, mit dem reflektiert wird (das gewählte, sonst das
   /// erste der Liste).
@@ -176,7 +179,9 @@ class _KiChatScreenState extends ConsumerState<KiChatScreen> {
     // DAS GESPRÄCH ENDET MIT DEM BILDSCHIRM (NUTZERWUNSCH 19.12.2026):
     // "Wenn ich ein Gespräch starte, soll es entweder nach dem Rausgehen
     // gelöscht werden ... oder es bleibt auf dem Gerät, bis man es selbst
-    // löscht." Die Wahl dazu steht am Anfang über der Eingabe.
+    // löscht." Die Wahl dazu kam beim Start mit (sie steht auf der
+    // Vorbereitung, NUTZERWUNSCH 19.12.2026: "...bevor man auf
+    // 'Gespräch starten' drückt, einstellbar sein").
     //
     // DER WEG: Der Stand wird vorher gemerkt (Lesen schadet nicht) und
     // erst NACH dem Ablösen des Elements abgeschlossen - ein
@@ -209,7 +214,10 @@ class _KiChatScreenState extends ConsumerState<KiChatScreen> {
       // Gespräch, still und ohne Meldung.
       return;
     }
-    setState(() => _behalten = true);
+    // EIN GESPEICHERTES GESPRÄCH BLEIBT GESPEICHERT: die Wahl
+    // "behalten" hat der Notifier beim Öffnen selbst gesetzt
+    // (`SanctuaryGespraecheNotifier.oeffnen`) - sie gilt für dieses
+    // Gespräch, nicht als Vorgabe für künftige.
     _inferenz.gespraechLaden(gespraech.nachrichten, rolle: gespraech.rolle);
     _nachUnten();
   }
@@ -370,28 +378,17 @@ class _KiChatScreenState extends ConsumerState<KiChatScreen> {
               controller: _liste,
               padding: const EdgeInsets.all(16),
               children: [
-                // NUTZERWUNSCH (19.12.2026): "Dieser Hinweis mit 'KI kann
-                // Fehler machen', wenn man im Reflexionschat selbst ist,
-                // kleiner irgendwo anzeigen." Das Pflichtbanner ist
-                // deshalb hier keine große Karte mehr - es steht klein
-                // unter der Eingabe (siehe [SanctuaryPflichtbannerKompakt])
-                // und bleibt damit trotzdem bei jedem Blick sichtbar.
-                Row(
-                  children: [
-                    // KENNZEICHNUNG (0.11.0): die Reflexion läuft über
-                    // ein lokales Modell - das steht sichtbar am
-                    // Gesprächsbeginn.
-                    const AiBadge.localCompact(),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        L10n.t(context, 'sanctuary.reflexionHinweis'),
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
+                // NUTZERWUNSCH (19.12.2026): "Dieses On-Device KI
+                // Badging. Das muss nicht unbedingt auf dem Screen
+                // sein." Und: "außerdem haben wir jetzt Wiederholungen
+                // auf der Seite." Früher stand hier die Kennzeichnung
+                // (AiBadge) NEBST der Zeile "Dein Text bleibt auf
+                // diesem Gerät" - beides sagte dasselbe wie das
+                // Pflichtbanner unter der Eingabe. Die Zeile ist samt
+                // Badge raus: die KI-Kennzeichnung steht auf der
+                // Vorbereitung (ki_vorbereitung_screen.dart), und die
+                // Zusage "bleibt auf diesem Gerät" steht EINMAL im
+                // Pflichtbanner.
                 if (!kiExtras) ...[
                   // Der Regler in den Einstellungen ist zu: nur die
                   // Extras sind weg, das Pflichtbanner bleibt.
@@ -566,7 +563,7 @@ class _KiChatScreenState extends ConsumerState<KiChatScreen> {
           // Reflexion - und bringt die EIGENE Tastatur der App mit.
           if (kiExtras)
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -581,24 +578,12 @@ class _KiChatScreenState extends ConsumerState<KiChatScreen> {
                     ),
                     const SizedBox(height: 8),
                   ],
-                  // DIE WAHL AM ANFANG (NUTZERWUNSCH 19.12.2026):
-                  // "Wenn ich ein Gespräch starte, soll es entweder nach
-                  // dem Rausgehen gelöscht werden (oder das kann man am
-                  // Anfang auswählen) oder es bleibt auf dem Gerät, bis
-                  // man es selbst löscht." Die Wahl steht deshalb da,
-                  // wo das Gespräch beginnt - und verschwindet mit der
-                  // ersten Nachricht (das Gespräch hat dann eine
-                  // Richtung).
-                  if (inferenz.verlauf.isEmpty && inferenz.antwort.isEmpty) ...[
-                    _BehaltenWahl(
-                      wert: _behalten,
-                      onGeaendert: (an) {
-                        setState(() => _behalten = an);
-                        _gespraeche.aufbewahrenWaehlen(an);
-                      },
-                    ),
-                    const SizedBox(height: 8),
-                  ],
+                  // DIE WAHL "BEHALTEN" IST UMGEZOGEN (NUTZERWUNSCH
+                  // 19.12.2026): "das soll bevor man auf 'Gespräch
+                  // starten' drückt, einstellbar sein und dann halt
+                  // auch individuell für den Chat." Der Schalter steht
+                  // deshalb auf der Vorbereitung, nicht mehr hier über
+                  // der Eingabe.
                   // Ein gescheiterter Lauf wird hier gemeldet - knapp
                   // über der Eingabe, nicht im Verlauf.
                   if (inferenz.fehler != null) ...[
@@ -610,81 +595,67 @@ class _KiChatScreenState extends ConsumerState<KiChatScreen> {
                     ),
                     const SizedBox(height: 8),
                   ],
-                  SecureComposer(
-                    controller: _feld,
-                    hintText: L10n.t(context, 'sanctuary.reflexionFeld'),
-                    // KLEINER ANFANG (NUTZERWUNSCH 19.12.2026): "dieser
-                    // Bereich ein bisschen kleiner" - das Feld beginnt
-                    // einzeilig und wächst nur mit dem Text.
-                    minLines: 1,
-                    maxLines: 4,
-                    // Die Senden-Taste rechts im Feld ersetzt den Knopf
-                    // "Reflexion starten" - während etwas läuft, wird
-                    // sie zum Abbruch-Knopf.
-                    onSend: inferenz.laeuft
-                        ? _abbrechen
-                        : () => unawaited(_starten()),
-                    sendIcon: inferenz.laeuft ? Icons.stop : Icons.send,
-                    sendEnabled: kannStarten || inferenz.laeuft,
-                    sendTooltip: L10n.t(
-                      context,
-                      inferenz.laeuft
-                          ? 'sanctuary.abbrechen'
-                          : 'sanctuary.starten',
+                  // DIE FUSSZEILE DIREKT AN DER EINGABE (NUTZERBEFUND
+                  // 19.12.2026): "Ganz unten der Hinweis, dass KI Fehler
+                  // machen kann ... ein kleines bisschen weiter nach
+                  // oben, weil es ein bisschen zu niedrig ist. Also
+                  // zwischen der Sprechblase wo man reinschreiben kann
+                  // und darunter ist noch ein bisschen Luft."
+                  //
+                  // DER GRUND DER LUFT: Die Eingabeleiste des
+                  // SecureComposer hebt die System-Leiste am unteren
+                  // Rand (SafeArea) zwischen Eingabezeile und Fußzeile
+                  // ab - auf dem Gerät war das die sichtbare Lücke, und
+                  // die Fußzeile selbst lag IN der System-Leiste (zu
+                  // unten). Der Abstand wird deshalb hier weggenommen
+                  // (removePadding) und stattdessen UNTER der Leiste
+                  // wieder angehängt: die Fußzeile rückt dicht an die
+                  // Eingabe heran und bleibt klar über der
+                  // System-Leiste.
+                  MediaQuery.removePadding(
+                    context: context,
+                    removeBottom: true,
+                    child: SecureComposer(
+                      controller: _feld,
+                      hintText: L10n.t(context, 'sanctuary.reflexionFeld'),
+                      // KLEINER ANFANG (NUTZERWUNSCH 19.12.2026): "dieser
+                      // Bereich ein bisschen kleiner" - das Feld beginnt
+                      // einzeilig und wächst nur mit dem Text.
+                      minLines: 1,
+                      maxLines: 4,
+                      // ENGER AN DER FUSSZEILE (NUTZERBEFUND 19.12.2026):
+                      // statt des allseitigen Standard-Abstands bleibt
+                      // unter der Eingabezeile nur noch ein Rest.
+                      padding: const EdgeInsets.fromLTRB(12, 8, 12, 2),
+                      // Die Senden-Taste rechts im Feld ersetzt den Knopf
+                      // "Reflexion starten" - während etwas läuft, wird
+                      // sie zum Abbruch-Knopf.
+                      onSend: inferenz.laeuft
+                          ? _abbrechen
+                          : () => unawaited(_starten()),
+                      sendIcon: inferenz.laeuft ? Icons.stop : Icons.send,
+                      sendEnabled: kannStarten || inferenz.laeuft,
+                      sendTooltip: L10n.t(
+                        context,
+                        inferenz.laeuft
+                            ? 'sanctuary.abbrechen'
+                            : 'sanctuary.starten',
+                      ),
+                      // DER KLEINE HINWEIS (NUTZERWUNSCH 19.12.2026):
+                      // "Dieser Hinweis mit 'KI kann Fehler machen' ...
+                      // kleiner irgendwo anzeigen." Als Fußzeile bleibt er
+                      // sichtbar - auch über der eigenen Tastatur.
+                      footer: const SanctuaryPflichtbannerKompakt(),
                     ),
-                    // DER KLEINE HINWEIS (NUTZERWUNSCH 19.12.2026):
-                    // "Dieser Hinweis mit 'KI kann Fehler machen' ...
-                    // kleiner irgendwo anzeigen." Als Fußzeile bleibt er
-                    // sichtbar - auch über der eigenen Tastatur.
-                    footer: const SanctuaryPflichtbannerKompakt(),
                   ),
+                  // DER RAUM FÜR DIE SYSTEM-LEISTE: er gehört UNTER die
+                  // Eingabeleiste (siehe oben) - die Fußzeile bleibt
+                  // darüber.
+                  SizedBox(height: MediaQuery.paddingOf(context).bottom),
                 ],
               ),
             ),
         ],
-      ),
-    );
-  }
-}
-
-/// Die Wahl am Anfang des Gesprächs: behalten oder löschen.
-///
-/// NUTZERWUNSCH (19.12.2026): "Wenn ich ein Gespräch starte, soll es
-/// entweder nach dem Rausgehen gelöscht werden ... oder es bleibt auf
-/// dem Gerät, bis man es selbst löscht."
-///
-/// WARUM EIN SCHALTER: Die zwei Möglichkeiten hängen als JA/NEIN an
-/// EINER Frage ("auf dem Gerät behalten") - ein Schalter zeigt diesen
-/// Zustand immer sichtbar an (und sagt ihn Screenreadern als
-/// "ein/aus"), zwei gleiche Knöpfe nebeneinander könnten dagegen wie
-/// zwei Aktionen gelesen werden. Die Erläuterung darunter nennt beide
-/// Folgen in ganzen Sätzen - nichts bleibt im Dunkeln.
-class _BehaltenWahl extends StatelessWidget {
-  const _BehaltenWahl({required this.wert, required this.onGeaendert});
-
-  /// Ist "behalten" gewählt?
-  final bool wert;
-
-  /// Die neue Wahl.
-  final ValueChanged<bool> onGeaendert;
-
-  @override
-  Widget build(BuildContext context) {
-    final thema = Theme.of(context);
-    return Card(
-      margin: EdgeInsets.zero,
-      child: SwitchListTile.adaptive(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-        title: Text(
-          L10n.t(context, 'sanctuary.gespraechBehaltenTitel'),
-          style: thema.textTheme.bodyMedium,
-        ),
-        subtitle: Text(
-          L10n.t(context, 'sanctuary.gespraechBehaltenSub'),
-          style: thema.textTheme.bodySmall,
-        ),
-        value: wert,
-        onChanged: onGeaendert,
       ),
     );
   }
