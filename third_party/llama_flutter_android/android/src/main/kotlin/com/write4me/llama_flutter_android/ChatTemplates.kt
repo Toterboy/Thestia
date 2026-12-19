@@ -544,6 +544,92 @@ class DeepSeekR1Template : ChatTemplate {
 }
 
 /**
+ * Liquid AI LFM2 / LFM2.5 format (ChatML-like with BOS token)
+ * Format:
+ * <|startoftext|><|im_start|>system
+ * {content}<|im_end|>
+ * <|im_start|>user
+ * {content}<|im_end|>
+ * <|im_start|>assistant
+ *
+ * Reference: https://docs.liquid.ai/lfm/key-concepts/chat-template
+ */
+class LFM2Template : ChatTemplate {
+    override val name = "lfm2"
+
+    override fun format(messages: List<TemplateChatMessage>): String {
+        val builder = StringBuilder()
+        builder.append("<|startoftext|>")
+
+        for (message in messages) {
+            builder.append("<|im_start|>${message.role}\n")
+            builder.append("${message.content}<|im_end|>\n")
+        }
+
+        // Add the final assistant turn start for generation prompt
+        builder.append("<|im_start|>assistant\n")
+
+        return builder.toString()
+    }
+}
+
+/**
+ * Liquid AI LFM3 format (ChatML-like with BOS token + reasoning)
+ *
+ * LFM3 opens assistant turns with a <think> block (the official
+ * template). Two decisions for this app:
+ *  1. The generation prompt opens the thinking block EMPTY
+ *     (<|im_start|>assistant\n<think></think>) - the model answers directly and
+ *     the chat stays clean (no raw reasoning markup on screen). The
+ *     official template produces exactly this string with
+ *     enable_thinking=false.
+ *  2. Reasoning blocks in assistant turns of the history are stripped
+ *     (the official template does the same with preserve_thinking=false).
+ *
+ * Format:
+ * <|startoftext|><|im_start|>system
+ * {content}<|im_end|>
+ * <|im_start|>user
+ * {content}<|im_end|>
+ * <|im_start|>assistant
+ * <think>
+ *
+ * Reference: https://docs.liquid.ai/lfm/key-concepts/chat-template
+ */
+class LFM3Template : ChatTemplate {
+    override val name = "lfm3"
+
+    override fun format(messages: List<TemplateChatMessage>): String {
+        val builder = StringBuilder()
+        builder.append("<|startoftext|>")
+
+        for (message in messages) {
+            val content = if (message.role == "assistant") {
+                stripReasoningBlocks(message.content)
+            } else {
+                message.content
+            }
+            builder.append("<|im_start|>${message.role}\n")
+            builder.append("${content}<|im_end|>\n")
+        }
+
+        // Generation prompt: empty thinking block, then the answer.
+        builder.append("<|im_start|>assistant\n<think></think>")
+
+        return builder.toString()
+    }
+
+    private fun stripReasoningBlocks(content: String): String {
+        return content
+            .replace(
+                Regex("<think>.*?</think>", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.MULTILINE)),
+                ""
+            )
+            .trim()
+    }
+}
+
+/**
  * Raw template that uses user-provided string content with placeholders
  * Supports basic placeholder substitution: {system}, {user}, {assistant}
  */
@@ -619,7 +705,17 @@ object ChatTemplateManager {
         "gemma2" to Gemma2Template(),
         "gemma-2" to Gemma2Template(),
         "gemma3" to Gemma3Template(),
-        "gemma-3" to Gemma3Template()
+        "gemma-3" to Gemma3Template(),
+        
+        // Liquid AI LFM family (LFM3 has its own reasoning format)
+        "lfm2" to LFM2Template(),
+        "lfm-2" to LFM2Template(),
+        "lfm2.5" to LFM2Template(),
+        "lfm-2.5" to LFM2Template(),
+        "lfm3" to LFM3Template(),
+        "lfm-3" to LFM3Template(),
+        "lfm3-vl" to LFM3Template(),
+        "lfm3-vl-2b" to LFM3Template()
     )
     
     // Custom templates (mutable) - registered dynamically at runtime
@@ -747,6 +843,15 @@ object ChatTemplateManager {
             
             // Command-R (uses ChatML)
             lowerPath.contains("command-r") || lowerPath.contains("command_r") -> builtInTemplates["command-r"]!!
+            
+            // Liquid AI LFM family (LFM3 before LFM2 - more specific first)
+            lowerPath.contains("lfm3") || lowerPath.contains("lfm-3") -> {
+                android.util.Log.i("ChatTemplateManager", "Detected Liquid AI LFM3 model - using lfm3 template")
+                builtInTemplates["lfm3"]!!
+            }
+            lowerPath.contains("lfm2.5") || lowerPath.contains("lfm2_5") ||
+            lowerPath.contains("lfm-2.5") -> builtInTemplates["lfm2.5"]!!
+            lowerPath.contains("lfm2") || lowerPath.contains("lfm-2") -> builtInTemplates["lfm2"]!!
             
             // Other models
             lowerPath.contains("phi-3") || lowerPath.contains("phi3") -> builtInTemplates["phi-3"]!!

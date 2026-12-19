@@ -9,7 +9,7 @@
 #      (android/src/main/cpp/llama.cpp) - ein Update waere ein
 #      Riesendiff im Repository. Der Fork laedt llama.cpp beim Bauen
 #      aus dem Netz und laesst nur die Versionsangabe hier stehen:
-#          set(LLAMA_CPP_TAG b10068)
+#          set(LLAMA_CPP_TAG b13501)
 #      Ein neues llama.cpp = eine andere Zahl an dieser Stelle (der
 #      Release-Tag von llama.cpp). Das ist der Punkt, den der
 #      Betreiber genannt hat: "llama.cpp soll in der App aktualisiert
@@ -60,16 +60,26 @@ set(LLAMA_BUILD_TESTS OFF CACHE BOOL "Disable tests")
 set(LLAMA_BUILD_EXAMPLES OFF CACHE BOOL "Disable examples")
 set(LLAMA_BUILD_SERVER OFF CACHE BOOL "Disable server")
 
-# DIE LLAMA.CPP-VERSION (28.11.2026): Das ist die einzige Stelle, an
-# der die Version steht. b10068 ist der Release, gegen den die
-# JNI-Bridge geschrieben ist (CHANGELOG des Pakets: "Vendored llama.cpp
-# updated to b10068"). Ein Update = eine andere Zahl hier - der
+# DIE LLAMA.CPP-VERSION (19.12.2026): Das ist die einzige Stelle, an
+# der die Version steht. Ein Update = eine andere Zahl hier - der
 # Release-Tag von llama.cpp (https://github.com/ggml-org/llama.cpp/releases).
+#
+# WARUM b13501 (19.12.2026, NUTZERBEFUND "Das KI Modell laesst sich
+# jetzt zwar importieren aber nicht laden"): Der Nutzer importierte
+# LFM3-VL-2B (Q4_K_M) - und das Laden scheiterte still. Die Ursache:
+# die LFM3-Architektur kam erst am 27.10.2026 in llama.cpp
+# (Pull Request 31252, Release b11920 und neuer), die App baute aber
+# b10068 (18.07.2026). Diese Version meldet "unknown model
+# architecture: 'lfm3'" und laedt das Modell nicht. b13501 enthaelt
+# die LFM3-Unterstuetzung und die spaeteren LFM3-Nachbesserungen
+# (gefaltete Gewichte, Pull Request 33387) sowie NVFP4 (b12088).
+# Die JNI-Bridge benutzt nur den stabilen C-Teil von llama.cpp
+# (llama_model_load_from_file, llama_init_from_model, llama_sampler_*).
 #
 # DER DOWNLOAD: flach (GIT_SHALLOW) - ein vollstaendiger Klon von
 # llama.cpp ist rund ein Gigabyte, der flache Klon des Tags ein paar
 # Megabyte.
-set(LLAMA_CPP_TAG b10068)
+set(LLAMA_CPP_TAG b13501)
 
 include(FetchContent)
 FetchContent_Declare(llama_cpp

@@ -65,6 +65,20 @@ class SanctuaryLlamaEngine implements SanctuaryEngine {
   /// 'Already loading' - die Aufrufe werden deshalb serialisiert.
   Future<void>? _laedtgerade;
 
+  /// Wie viele Lade-Läufe offen sind (auch die noch wartenden).
+  ///
+  /// DER WEG (19.12.2026): Mitten im Aufbau darf nicht freigegeben
+  /// werden - das würde dem nativen Teil den Speicher unter dem Modell
+  /// wegziehen (use-after-free). Der Zähler wird beim Start DES
+  /// Lade-Aufrufs hochgezählt (nicht erst beim Laden selbst): ein
+  /// Entladen gleich nach dem Laden-Knopf trifft den Lauf sonst nicht.
+  /// Ein Freigabe-Wunsch wird dann erledigt, sobald kein Lauf mehr
+  /// offen ist.
+  int _ladende = 0;
+
+  /// Das Freigeben wurde WÄHREND eines Ladevorgangs gewünscht.
+  bool _freigabeGewuenscht = false;
+
   @override
   bool get verfuegbar {
     // DER WEG: Der Fork baut nur für arm64. Auf allen anderen
@@ -93,6 +107,11 @@ class SanctuaryLlamaEngine implements SanctuaryEngine {
     // dieser Fehler landete als "Speicher voll" beim Nutzer (falsch
     // und irreführend).
     final vorher = _laedtgerade;
+    _ladende++;
+    // Ein neuer Lade-Wunsch ist die SPÄTERE Entscheidung des Nutzers -
+    // er hebt einen noch offenen Freigabe-Wunsch auf (sonst würde der
+    // alte Wunsch das gerade geladene Modell gleich wieder freigeben).
+    _freigabeGewuenscht = false;
     final lauf = Future<void>(() async {
       if (vorher != null) {
         try {
@@ -104,12 +123,24 @@ class SanctuaryLlamaEngine implements SanctuaryEngine {
           debugPrint('[LlamaEngine] voriger Ladevorgang: $fehler');
         }
       }
-      await _laden(
-        pfad,
-        threads: threads,
-        kontext: kontext,
-        groesseBytes: groesseBytes,
-      );
+      try {
+        await _laden(
+          pfad,
+          threads: threads,
+          kontext: kontext,
+          groesseBytes: groesseBytes,
+        );
+      } finally {
+        _ladende--;
+        // Der Wunsch "freigeben" aus einem Entladen oder
+        // Bildschirm-Verlassen WÄHREND des Ladens: erledigt wird er
+        // hier, gleich nach dem Laden - nicht mitten im Aufbau, wo er
+        // dem nativen Teil den Speicher wegziehen würde.
+        if (_freigabeGewuenscht && _ladende == 0) {
+          _freigabeGewuenscht = false;
+          await _freigeben();
+        }
+      }
     });
     _laedtgerade = lauf;
     return lauf;
@@ -127,8 +158,10 @@ class SanctuaryLlamaEngine implements SanctuaryEngine {
     // K1: ein ANDERES Modell? Erst das alte freigeben - sonst wäre der
     // Wechsel ein stiller No-Op, und die Antwort käme weiter vom alten
     // Modell, obwohl der Nutzer ein anderes gewählt hat.
+    // (Nicht über das Aufräumen: das würde den Wunsch hier nur merken,
+    // weil dieser Lauf selbst gerade lädt - freigegeben wird direkt.)
     if (_laeuft) {
-      await aufraeumen();
+      await _freigeben();
     }
     // DER ARBEITSSPEICHER (28.11.2026): Bevor das Modell geladen wird,
     // prüft die Engine den freien RAM. Ein Modell passt nicht in einen
@@ -166,10 +199,12 @@ class SanctuaryLlamaEngine implements SanctuaryEngine {
       if (fehler is MissingPluginException) {
         throw SanctuaryEngineFehler.keineBibliothek;
       }
-      // AUDIT 4 (M4): die URSACHE war bisher weg - kaputte Datei,
-      // falsches Format und "Already loading" hießen alle "Vielleicht
-      // ist der Speicher zu voll". Der Nutzer sieht weiter die ruhige
-      // Meldung, aber die echte Ursache landet im CrashJournal.
+      // AUDIT 4 (M4) und NUTZERBEFUND 19.12.2026: die URSACHE war
+      // bisher weg - kaputte Datei, falsches Format, "unknown model
+      // architecture" und "Already loading" hießen alle "Vielleicht
+      // ist der Speicher zu voll". GEMELDET wird die Ursache ins
+      // CrashJournal, GEZEIGT wird sie ab jetzt auch dem Nutzer
+      // (M4: nie still verschlucken).
       try {
         unawaited(
           CrashJournal.capture(
@@ -182,8 +217,41 @@ class SanctuaryLlamaEngine implements SanctuaryEngine {
         // best_effort.dart) - gestört wird er trotzdem gemeldet.
         debugPrint('[LlamaEngine] Fehlerkanal gestört: $stoerung');
       }
-      throw SanctuaryEngineFehler.ladenFehlgeschlagen;
+      throw _ladeFehler(fehler);
     }
+  }
+
+  /// Der Fehler des Ladevorgangs - MIT dem echten Grund (M4).
+  ///
+  /// NUTZERBEFUND (19.12.2026): "Das KI Modell lässt sich jetzt zwar
+  /// importieren aber nicht laden." - mit einer Meldung, die nichts
+  /// mit dem Fehler zu tun hatte. Was die Brücke oder die Laufzeit
+  /// meldet ("Failed to load model: unknown model architecture:
+  /// 'lfm3'"), steht ab jetzt in der Meldung.
+  SanctuaryEngineFehler _ladeFehler(Object fehler) {
+    if (fehler is StateError && _istWartefehler(fehler.message)) {
+      // Der Controller denkt, es sei schon etwas geladen oder ein
+      // Ladevorgang liefe - ein reines Warte-/Freigabe-Problem, kein
+      // Modellfehler.
+      return const SanctuaryEngineFehler(
+        'laeuft_noeh',
+        'Ein Modell ist noch geladen oder wird gerade geladen - bitte '
+            'das Modell entladen und dann erneut versuchen.',
+      );
+    }
+    return SanctuaryEngineFehler.ladenMitGrund(
+      SanctuaryEngineFehler.ursache(fehler),
+    );
+  }
+
+  /// Ist das der bekannte Wartefehler des Controllers ("Already
+  /// loading" / "Model already loaded")?
+  ///
+  /// DER WEG: Nur diese beiden Meldungen bedeuten "zu früh" - alles
+  /// andere ist ein echter Fehler und bekommt seinen Grund genannt.
+  static bool _istWartefehler(Object nachricht) {
+    final text = nachricht.toString().toLowerCase();
+    return text.contains('already loading') || text.contains('already loaded');
   }
 
   /// Der freie Arbeitsspeicher in Bytes (0, wenn er sich nicht lesen
@@ -212,7 +280,7 @@ class SanctuaryLlamaEngine implements SanctuaryEngine {
     double temperatur = 0.7,
   }) {
     if (!_laeuft) {
-      throw SanctuaryEngineFehler.ladenFehlgeschlagen;
+      throw SanctuaryEngineFehler.keinModellGeladen;
     }
     // DER SYSTEM-PROMPT GEHT ALS ERSTE NACHRICHT (NUTZERWUNSCH
     // 18.12.2026): mit Rolle 'system' - das ist der Kanal, über den die
@@ -248,8 +316,29 @@ class SanctuaryLlamaEngine implements SanctuaryEngine {
 
   @override
   Future<void> aufraeumen() async {
+    // WÄHREND eines Ladevorgangs: nicht mitten im Aufbau freigeben
+    // (das würde dem nativen Teil den Speicher unter dem Modell
+    // wegziehen) - der Wunsch wird gemerkt und gleich nach dem Laden
+    // erledigt.
+    if (_ladende > 0) {
+      _freigabeGewuenscht = true;
+      return;
+    }
+    await _freigeben();
+  }
+
+  /// Gibt Modell und Controller frei - der eigentliche Weg.
+  ///
+  /// NUTZERBEFUND (19.12.2026): Der alte Weg kehrte ab, wenn die
+  /// Engine kein Modell "kannte" (`if (!_laeuft) return`). Ein Modell,
+  /// das der native Teil NACH einem Entladen noch fertig geladen hat,
+  /// blieb dann für immer geladen - jeder weitere Ladeversuch
+  /// scheiterte mit "Model already loaded" und einer Meldung ohne
+  /// Bezug. Jetzt wird der Controller IMMER freigegeben: er ist der
+  /// einzige Weg zum nativen Teil, und sein Dispose ist harmlos, wenn
+  /// dort nichts geladen ist.
+  Future<void> _freigeben() async {
     _geladenerPfad = null;
-    if (!_laeuft) return;
     _laeuft = false;
     final alt = _controller;
     // N4: dispose() schließt die Streams des Controllers dauerhaft -
@@ -260,9 +349,11 @@ class SanctuaryLlamaEngine implements SanctuaryEngine {
     }
     try {
       await alt.dispose();
-    } on Exception {
-      // DER WEG: Das Aufräumen darf nie einen Fehler werfen - der
+    } on Exception catch (fehler) {
+      // DER WEG: Das Freigeben darf nie einen Fehler werfen - der
       // Speicher wird beim Beenden des Bildschirms ohnehin freigegeben.
+      // GEMELDET wird ein Fehler trotzdem: kein stilles Verschlucken.
+      debugPrint('[LlamaEngine] Freigeben fehlgeschlagen: $fehler');
     }
   }
 

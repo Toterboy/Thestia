@@ -130,6 +130,22 @@ class SanctuaryInferenzNotifier extends StateNotifier<SanctuaryInferenz> {
 
   bool _gestoppt(int id) => _laufId != id;
 
+  /// Der Lauf, der gerade am Zug ist (null = keiner).
+  ///
+  /// DER WEG (19.12.2026, NUTZERBEFUND "das Modell lädt sich nicht"):
+  /// Ein Lauf, der beim Verlassen des Bildschirms stillgelegt wurde,
+  /// konnte den Zustand auf "lädt" stehen lassen - und weil die
+  /// Oberfläche den Knopf "Modell laden" während "läuft" sperrt, war
+  /// danach ALLES still tot: kein Laden, keine Meldung. Der Merker
+  /// unterscheidet einen LAUFENDEN Lauf von einem geisternden
+  /// Zustand - nur ein lebendiger Lauf sperrt noch.
+  int? _aktiverLauf;
+
+  /// Läuft wirklich etwas? Ein Lauf ist lebendig, solange seine
+  /// Nummer die aktuelle ist - abbrechen, entladen und das Verlassen
+  /// des Bildschirms zählen den Zähler hoch und legen ihn still.
+  bool get _laufLebt => _aktiverLauf != null && _aktiverLauf == _laufId;
+
   /// Baut einen Zustand, dessen Lade-Status IMMER frisch von der
   /// Engine kommt.
   ///
@@ -161,11 +177,14 @@ class SanctuaryInferenzNotifier extends StateNotifier<SanctuaryInferenz> {
   /// AUDIT 4 (M4): der Grund wird nicht mehr verschluckt. Ein
   /// StateError ("Already generating/loading") ist KEIN Speicherproblem
   /// - die alte pauschale Meldung "Vielleicht ist der Speicher zu
-  /// voll" war irreführend.
+  /// voll" war irreführend. Alles andere nennt ab jetzt seinen Grund
+  /// (NUTZERBEFUND 19.12.2026: "Das KI Modell lässt sich jetzt zwar
+  /// importieren aber nicht laden" - mit einer Meldung ohne Bezug).
   String _fehlerText(Object fehler) => fehler is StateError
       ? 'Das Modell wird gerade geladen oder läuft noch - bitte '
             'einen Moment warten und dann erneut versuchen.'
-      : SanctuaryEngineFehler.ladenFehlgeschlagen.text;
+      : 'Das hat nicht geklappt. Grund: '
+            '${SanctuaryEngineFehler.ursache(fehler)}';
 
   /// Startet die Reflexion (der Text kommt vom Nutzer).
   ///
@@ -185,9 +204,13 @@ class SanctuaryInferenzNotifier extends StateNotifier<SanctuaryInferenz> {
     required String modellPfad,
     int? modellGroesse,
   }) async {
-    if (state.laeuft) return;
+    // Ein LEIBHAFTER Lauf hat Vorrang - ein geisternder Zustand
+    // ("lädt" von einem stillgelegten Lauf) sperrt hier nicht mehr
+    // still (siehe [_laufLebt]).
+    if (_laufLebt) return;
     if (nutzertext.trim().isEmpty) return;
     final id = ++_laufId;
+    _aktiverLauf = id;
     final verlauf = <SanctuaryChatNachricht>[
       ...state.verlauf,
       // Die abgebrochene oder gelesene Antwort bleibt im Gespräch -
@@ -234,6 +257,10 @@ class SanctuaryInferenzNotifier extends StateNotifier<SanctuaryInferenz> {
         antwort: state.antwort,
         fehler: _fehlerText(fehler),
       );
+    } finally {
+      // Der Lauf ist vorbei (auch über einen Abbruch oder einen
+      // frühen Ausstieg) - der Sperr-Merker geht zurück.
+      if (_aktiverLauf == id) _aktiverLauf = null;
     }
   }
 
@@ -249,9 +276,13 @@ class SanctuaryInferenzNotifier extends StateNotifier<SanctuaryInferenz> {
   /// die Engine damit den freien Arbeitsspeicher).
   Future<void> modellLaden({required String pfad, int? modellGroesse}) async {
     // Eine laufende Reflexion hat Vorrang - mitten im Antworten wird
-    // nicht neu geladen.
-    if (state.laeuft) return;
+    // nicht neu geladen. Ein geisternder Zustand ("lädt" von einem
+    // stillgelegten Lauf) sperrt hier nicht mehr still - ohne diesen
+    // Unterschied blieb der Knopf "Modell laden" für immer gesperrt
+    // (NUTZERBEFUND 19.12.2026, siehe [_laufLebt]).
+    if (_laufLebt) return;
     final id = ++_laufId;
+    _aktiverLauf = id;
     state = _mitStatus(InferenzPhase.laedt, antwort: state.antwort);
     try {
       await _engine.laden(
@@ -279,6 +310,8 @@ class SanctuaryInferenzNotifier extends StateNotifier<SanctuaryInferenz> {
         antwort: state.antwort,
         fehler: _fehlerText(fehler),
       );
+    } finally {
+      if (_aktiverLauf == id) _aktiverLauf = null;
     }
   }
 
@@ -298,9 +331,12 @@ class SanctuaryInferenzNotifier extends StateNotifier<SanctuaryInferenz> {
     // ERST ABBRECHEN, DANN ENTLADEN: wie `abbrechen` wird der Lauf
     // über den Zähler stillgelegt - das Anhalten der nativen Erzeugung
     // (K2) wird hier aber ABGEWARTET, damit das Entladen nicht neben
-    // dem Anhalten auf demselben Controller landet.
-    final laeuftGerade = state.laeuft;
+    // dem Anhalten auf demselben Controller landet. Ob wirklich etwas
+    // läuft, sagt der Lauf-Merker (nicht der Zustand - der kann einen
+    // geisternden "lädt"-Stand haben).
+    final laeuftGerade = _laufLebt;
     _laufId++;
+    _aktiverLauf = null;
     if (laeuftGerade) await _engine.stopp();
     await _engine.entladen();
     // Die Antwort bleibt lesbar - verworfen wird sie über das
@@ -409,14 +445,21 @@ class SanctuaryInferenzNotifier extends StateNotifier<SanctuaryInferenz> {
   /// Bildschirm den echten Stand nach. Ohne diesen Abgleich stünde
   /// "Modell: geladen" da, wo die Engine längst freigegeben hat.
   void statusAbgleichen() {
+    // EIN GEISTERNDER "LÄDT"-STAND (19.12.2026): Wurde ein Lauf beim
+    // Verlassen des Bildschirms stillgelegt (modellFreigeben), blieb
+    // der Zustand auf "lädt" stehen - und die Oberfläche sperrt
+    // solange den Knopf "Modell laden". Ein solcher Stand wird hier
+    // auf "ruht" zurückgesetzt: nur ein LEIBHAFTER Lauf darf noch
+    // als "läuft" gelten. Andere Stände (fertig, fehler) bleiben.
+    final phase = state.laeuft && !_laufLebt ? InferenzPhase.ruht : state.phase;
     final status = _engine.istGeladen;
     final pfad = _engine.geladenerPfad;
-    if (state.modellGeladen == status && state.modellPfad == pfad) return;
-    state = _mitStatus(
-      state.phase,
-      antwort: state.antwort,
-      fehler: state.fehler,
-    );
+    if (phase == state.phase &&
+        state.modellGeladen == status &&
+        state.modellPfad == pfad) {
+      return;
+    }
+    state = _mitStatus(phase, antwort: state.antwort, fehler: state.fehler);
   }
 }
 

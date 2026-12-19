@@ -15,6 +15,8 @@
 // aushebeln.
 library;
 
+import 'package:flutter/services.dart' show PlatformException;
+
 /// Die Rolle einer Chat-Nachricht (so geht sie an das Modell).
 ///
 /// NUTZERWUNSCH (18.12.2026): "Der Chat soll mehr wie der Chat mit
@@ -163,12 +165,49 @@ class SanctuaryEngineFehler implements Exception {
   );
 
   /// Das Modell ließ sich nicht laden.
+  ///
+  /// DER WEG (19.12.2026): Diese pauschale Meldung ist der NOTFALL -
+  /// sobald der echte Grund bekannt ist, gilt [ladenMitGrund]. Der
+  /// NUTZERBEFUND war genau diese Meldung ohne Bezug: "Das KI Modell
+  /// lässt sich jetzt zwar importieren aber nicht laden" - dabei war
+  /// der wahre Grund längst bekannt (nur nicht sichtbar).
   static const SanctuaryEngineFehler ladenFehlgeschlagen =
       SanctuaryEngineFehler(
         'laden_fehlt',
         'Das Modell ließ sich nicht laden. Vielleicht ist der Speicher '
             'zu voll.',
       );
+
+  /// Das Modell ließ sich nicht laden - MIT dem echten Grund.
+  ///
+  /// M4 (nie still verschlucken): Der Grund eines gescheiterten
+  /// Ladens wird dem Nutzer genannt - so wie beim Import-Fix, wo die
+  /// Meldung "Die Datei wurde nicht gefunden" lange auch für "der
+  /// Speicher ist voll" stand. [grund] ist die echte Ursache (z. B.
+  /// die Meldung der Laufzeit: "unknown model architecture: 'lfm3'").
+  factory SanctuaryEngineFehler.ladenMitGrund(String grund) =>
+      SanctuaryEngineFehler(
+        'laden_fehlt',
+        'Das Modell ließ sich nicht laden. Grund: $grund',
+      );
+
+  /// Es ist gar kein Modell geladen (Erzeugung ohne Modell).
+  static const SanctuaryEngineFehler keinModellGeladen = SanctuaryEngineFehler(
+    'kein_modell',
+    'Es ist gerade kein Modell geladen. Bitte lade zuerst das Modell.',
+  );
+
+  /// Der Grund eines Fehlers in einem Satz (für die Meldung).
+  ///
+  /// DER WEG: Bei einer PlatformException ist die Meldung der Grund
+  /// (der Code ist nur ein Kürzel der Brücke) - alles andere wird
+  /// vollständig genannt. Nie wird der Grund verworfen (M4).
+  static String ursache(Object fehler) {
+    if (fehler is PlatformException) {
+      return fehler.message ?? fehler.code;
+    }
+    return fehler.toString();
+  }
 
   @override
   String toString() => 'SanctuaryEngineFehler($code): $text';

@@ -20,6 +20,65 @@ static llama_sampler* g_sampler = nullptr;
 static std::atomic<bool> g_stop_flag{false};
 static int g_n_past = 0;  // Track the number of tokens already in KV cache
 
+// DER FEHLERGRUND (19.12.2026, NUTZERBEFUND "Das KI Modell laesst
+// sich jetzt zwar importieren aber nicht laden"): llama.cpp meldet
+// den echten Grund eines gescheiterten Ladens nur ueber seinen
+// Logger - z. B. "unknown model architecture: 'lfm3'", wenn die
+// eingebaute llama.cpp-Version das Modell noch nicht kennt. Ohne
+// diesen Puffer stand in der Ausnahme nur "Failed to load model",
+// und die Ursache war allein im logcat zu sehen. M4: nie still
+// verschlucken - die letzte Log-Zeile gehoert in die Meldung.
+static std::string g_log_puffer;
+static bool g_log_fangen = false;
+
+static void logiere(enum ggml_log_level stufe, const char* text,
+                    void* /*user_data*/) {
+    __android_log_print(stufe >= GGML_LOG_LEVEL_ERROR ? ANDROID_LOG_ERROR
+                                                      : ANDROID_LOG_INFO,
+                        LOG_TAG, "%s", text);
+    if (g_log_fangen && g_log_puffer.size() < 8192) {
+        g_log_puffer += text;
+    }
+}
+
+// Die letzte inhaltliche Zeile des Logs - das ist die eigentliche
+// Fehlermeldung (leere Zeilen zaehlen nicht).
+static std::string letzteLogZeile(const std::string& puffer) {
+    std::string letzte;
+    size_t start = 0;
+    while (start < puffer.size()) {
+        size_t ende = puffer.find('\n', start);
+        std::string zeile = puffer.substr(
+            start,
+            (ende == std::string::npos) ? std::string::npos : ende - start);
+        while (!zeile.empty() &&
+               (zeile.back() == '\r' || zeile.back() == ' ')) {
+            zeile.pop_back();
+        }
+        if (!zeile.empty()) {
+            letzte = zeile;
+        }
+        if (ende == std::string::npos) break;
+        start = ende + 1;
+    }
+    // Begrenzen: die Meldung geht in einen Dialog, nicht in einen Log.
+    if (letzte.size() > 400) {
+        letzte = letzte.substr(0, 400);
+    }
+    return letzte;
+}
+
+// Schaltet das Fangen der Log-Zeilen fuer die Dauer des Ladens ein.
+struct LogFang {
+    LogFang() {
+        g_log_puffer.clear();
+        g_log_fangen = true;
+        llama_log_set(logiere, nullptr);
+    }
+    ~LogFang() { g_log_fangen = false; }
+    std::string grund() const { return letzteLogZeile(g_log_puffer); }
+};
+
 // Helper function to validate UTF-8 strings
 static bool isValidUTF8(const char* str, size_t len) {
     if (!str) return false;
@@ -263,14 +322,20 @@ Java_com_write4me_llama_1flutter_1android_LlamaFlutterAndroidPlugin_nativeLoadMo
     llama_model_params model_params = llama_model_default_params();
     model_params.n_gpu_layers = n_gpu_layers;
     
-    // Load model
+    // Load model - der Log-Puffer faengt den echten Grund eines
+    // gescheiterten Ladens mit (siehe LogFang).
+    LogFang fang;
     g_model = llama_model_load_from_file(model_path, model_params);
     env->ReleaseStringUTFChars(path, model_path);
     
     if (!g_model) {
         LOGE("Failed to load model");
+        std::string grund = fang.grund();
+        std::string meldung = grund.empty()
+            ? std::string("Failed to load model")
+            : std::string("Failed to load model: ") + grund;
         jclass exception = env->FindClass("java/lang/RuntimeException");
-        env->ThrowNew(exception, "Failed to load model");
+        env->ThrowNew(exception, meldung.c_str());
         return;
     }
 
@@ -288,8 +353,12 @@ Java_com_write4me_llama_1flutter_1android_LlamaFlutterAndroidPlugin_nativeLoadMo
     if (!g_ctx) {
         llama_model_free(g_model);
         g_model = nullptr;
+        std::string grund = fang.grund();
+        std::string meldung = grund.empty()
+            ? std::string("Failed to create context")
+            : std::string("Failed to create context: ") + grund;
         jclass exception = env->FindClass("java/lang/RuntimeException");
-        env->ThrowNew(exception, "Failed to create context");
+        env->ThrowNew(exception, meldung.c_str());
         return;
     }
 
@@ -302,8 +371,12 @@ Java_com_write4me_llama_1flutter_1android_LlamaFlutterAndroidPlugin_nativeLoadMo
         llama_model_free(g_model);
         g_ctx = nullptr;
         g_model = nullptr;
+        std::string grund = fang.grund();
+        std::string meldung = grund.empty()
+            ? std::string("Failed to get vocab from model")
+            : std::string("Failed to get vocab from model: ") + grund;
         jclass exception = env->FindClass("java/lang/RuntimeException");
-        env->ThrowNew(exception, "Failed to get vocab from model");
+        env->ThrowNew(exception, meldung.c_str());
         return;
     }
     
@@ -458,7 +531,10 @@ Java_com_write4me_llama_1flutter_1android_LlamaFlutterAndroidPlugin_nativeGenera
     
     // Add penalties first (applied to logits before sampling)
     if (repeat_penalty != 1.0f || frequency_penalty != 0.0f || presence_penalty != 0.0f) {
+        // AENDERUNG llama.cpp (19.12.2026, b13501): der erste Parameter
+        // ist seit neuerem die Vokab-Größe (n_vocab).
         llama_sampler_chain_add(g_sampler, llama_sampler_init_penalties(
+            llama_vocab_n_tokens(g_vocab),  // n_vocab
             repeat_last_n,              // penalty_last_n
             repeat_penalty,             // penalty_repeat
             frequency_penalty,          // penalty_freq
