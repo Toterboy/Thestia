@@ -32,3 +32,10 @@ pglast==8.4
 # verlaesst (LANCZOS ist seit 9.1 Standard).
 Pillow==12.3.0
 
+# numpy fuer check_logo_konsistenz.py (Farbmittelwerte/Saettigung der
+# Icon-Dateien gegen das Original). ACHTUNG, dieselbe Fehlerklasse wie
+# oben bei Pillow: lokal war numpy zufaellig installiert, im CI fehlte
+# es - der Lauf brach mit ImportError ab und machte static-checks rot
+# (BEFUND 19.12.2026, CI-Lauf 781). Deshalb auch das hier gepinnt.
+numpy==2.5.3
+
