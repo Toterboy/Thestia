@@ -476,7 +476,7 @@ void main() {
       await dienst.trySendText('Hallo');
       await dienst.sendCallControl(<String, dynamic>{'type': 'invite'});
 
-      dienst.clearOutbox();
+      await dienst.clearOutbox();
 
       expect(
         dienst.pendingCount,

@@ -162,6 +162,39 @@ void main() {
       expect(newKey.length, equals(32));
     },
   );
+
+  group('Gleichzeitiges Öffnen (Single-Flight)', () {
+    // BEFUND 19.12.2026: Zwei gleichzeitige openBox-Aufrufe liefen durch
+    // den Migrationspfad und kollidierten (die zweite löschte die Box,
+    // während die erste noch las - PathNotFoundException in der CI).
+    test('zwei gleichzeitige openBox-Aufrufe liefern dieselbe Box', () async {
+      final hive = newHive();
+      final beide = await Future.wait([
+        hive.openBox<String>('sf_gleichzeitig'),
+        hive.openBox<String>('sf_gleichzeitig'),
+      ]);
+      expect(
+        identical(beide[0], beide[1]),
+        isTrue,
+        reason: 'Gleichzeitige Öffnungen müssen sich eine Box teilen.',
+      );
+      await beide[0].put('k', 'v');
+      expect(beide[1].get('k'), equals('v'));
+    });
+
+    test('nach dem gemeinsamen Öffnen lässt sich erneut öffnen', () async {
+      final hive = newHive();
+      await Future.wait([
+        hive.openBox<String>('sf_erneut'),
+        hive.openBox<String>('sf_erneut'),
+      ]);
+      // Der Single-Flight räumt sich auf: der nächste Aufruf öffnet
+      // normal (die bereits offene Box kommt aus Hive zurück).
+      final box = await hive.openBox<String>('sf_erneut');
+      await box.put('x', 'y');
+      expect(box.get('x'), equals('y'));
+    });
+  });
 }
 
 String latin1Decode(List<int> bytes) => String.fromCharCodes(bytes);

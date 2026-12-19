@@ -126,7 +126,7 @@ void main() {
       await dienst.trySendText('Hallo');
       expect(dienst.pendingCount, 1);
 
-      dienst.clearOutbox();
+      await dienst.clearOutbox();
 
       expect(
         dienst.pendingCount,

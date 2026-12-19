@@ -78,6 +78,13 @@ class SecureHive {
   /// Hinweis, ob eine Datei schon verschlüsselt ist.
   static const String _metaBoxName = 'secure_hive_meta';
 
+  /// Laufende Box-Öffnungen je Name - Single-Flight gegen das
+  /// Doppel-Öffnen (siehe [openBox]). Bewusst die ORIGINAL-Future:
+  /// eine abgeleitete Kopie ohne Abwarten würde jeden Fehler als
+  /// unbehandelt melden (BEFUND 19.12.2026, von dienste_p2p_test
+  /// aufgedeckt).
+  final Map<String, Future<Object?>> _oeffnungen = {};
+
   // Eigener Namespace (secure_storage_namespaces.dart): die E2EE-Keys
   // dürfen nicht im selben Keystore-Alias liegen wie Auth-Tokens - sonst
   // löscht ein Dekrypt-Fehler hier beides.
@@ -275,6 +282,29 @@ class SecureHive {
       return Hive.box<T>(name);
     }
 
+    // SINGLE-FLIGHT: Gleichzeitige Öffnungen DIESER Box teilen sich eine
+    // Future. OHNE das ist der Migrationspfad unten ein Rennlauf: zwei
+    // nebeneinander laufende Öffnungen sehen unterschiedliche Meta-
+    // Stände, die zweite löscht und legt die Box neu an, während die
+    // erste noch liest (BEFUND 19.12.2026: PathNotFoundException beim
+    // Box-Öffnen, in der CI unter Coverage-Verlangsamung aufgetreten).
+    final laufend = _oeffnungen[name];
+    if (laufend != null) {
+      final box = await laufend;
+      return box as Box<T>;
+    }
+    final future = _oeffneBox<T>(name);
+    _oeffnungen[name] = future;
+    try {
+      return await future;
+    } finally {
+      _oeffnungen.remove(name);
+    }
+  }
+
+  /// Die eigentliche Öffnung (nur über [openBox] aufrufen - dort sitzt
+  /// der Single-Flight gegen das Doppel-Öffnen).
+  Future<Box<T>> _oeffneBox<T>(String name) async {
     final cipher = await _cipher();
     if (cipher == null) {
       // Web/Fallback: unverschlüsselt (kein Keystore verfügbar).

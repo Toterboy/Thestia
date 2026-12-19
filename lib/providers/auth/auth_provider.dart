@@ -365,8 +365,11 @@ class AuthNotifier extends StateNotifier<AsyncValue<bool>> {
     });
     // P2P-Outbox verwerfen + WebRTC-Verbindung schließen (keine
     // Vorgänger-Chiffre unter neuem Konto, kein offener Kanal).
-    bestEffortSync('p2pChatServiceProvider.clearOutbox', () {
-      _ref.read(p2pChatServiceProvider).clearOutbox();
+    // AWAITEN statt bestEffortSync (BEFUND 19.12.2026): clearOutbox
+    // arbeitet asynchron - ein verworfener Fehler-Future entkam sonst
+    // unbehandelt (in Tests als Fehler, im Ernstfall als Absturz).
+    await bestEffort('p2pChatServiceProvider.clearOutbox', () {
+      return _ref.read(p2pChatServiceProvider).clearOutbox();
     });
     await bestEffort('webRTCServiceProvider.close', () async {
       await _ref.read(webRTCServiceProvider).close();
@@ -459,12 +462,11 @@ class AuthNotifier extends StateNotifier<AsyncValue<bool>> {
       debugPrint('[AuthNotifier] PreKey-Cleanup fehlgeschlagen: $e');
     }
     // P2P-Outbox + WebRTC wie beim Logout (Re-Registrierung im selben
-    // Prozess darf keine Vorgänger-Chiffre/Kanäle erben).
-    try {
-      _ref.read(p2pChatServiceProvider).clearOutbox();
-    } catch (e) {
-      debugPrint('[AuthNotifier] P2P-Cleanup fehlgeschlagen: $e');
-    }
+    // Prozess darf keine Vorgänger-Chiffre/Kanäle erben). AWAITEN statt
+    // synchronem try/catch (BEFUND 19.12.2026, siehe Logout-Weg).
+    await bestEffort('p2pChatServiceProvider.clearOutbox', () {
+      return _ref.read(p2pChatServiceProvider).clearOutbox();
+    });
     try {
       await _ref.read(webRTCServiceProvider).close();
     } catch (e) {

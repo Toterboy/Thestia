@@ -387,14 +387,16 @@ class P2PChatService {
   /// Kontowechsel, Audit): Ungesendete Chiffre des Vorgängers dürfen
   /// unter dem neuen Konto weder in einen falschen Chat laufen noch
   /// mit falscher Identität zugestellt werden.
-  void clearOutbox() {
+  Future<void> clearOutbox() async {
     _outbox.clear();
     _outboxPeerId = null;
     _controlQueue.clear();
     _flushFailures.clear();
     _ensureAttempts.clear();
     _ensureAttemptAt.clear();
-    unawaited(_persistOutbox());
+    // AWAITEN statt wegwerfen (BEFUND 19.12.2026): der verworfene
+    // Fehler-Future ließ Ausnahmen des Box-Öffnens unbehandelt entkommen.
+    await _persistOutbox();
   }
 
   /// Öffnet die verschlüsselte Box und stellt die Warteschlange wieder
