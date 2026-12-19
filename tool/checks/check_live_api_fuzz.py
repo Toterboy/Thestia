@@ -333,7 +333,16 @@ def main() -> int:
     # Fuzzer genau das, was die App sieht (und nichts fremdes).
     token = sitzung(env, None)
     if not token:
-        print("  ! Keine Sitzung fuer das Testkonto - es wurde nichts geprueft.")
+        if not KONTO:
+            # LIVE_KONTO_A ist nicht hinterlegt (die Konten-UUIDs sind
+            # Betriebsgeheimnis und stehen nur in der .env bzw. in den
+            # Repository-Secrets). Dann ist der Lauf ein bewusstes
+            # Überspringen, kein Fehler (19.12.2026, BEFUND: Live-Tests
+            # Run 38 schlug hier fehl, bevor die Secrets angelegt waren).
+            print("  ! LIVE_KONTO_A ist nicht hinterlegt - ohne Testkonto")
+            print("    wurde nichts geprüft (bewusst übersprungen).")
+            return 0
+        print("  ! Keine Sitzung für das Testkonto - es wurde nichts geprüft.")
         return 1
 
     kopf = {"apikey": public, "Authorization": "Bearer " + token}
