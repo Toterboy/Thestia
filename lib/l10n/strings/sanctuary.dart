@@ -91,6 +91,11 @@ const Map<String, Map<String, String>> stringsSanctuary = {
     'sanctuary.keinModell':
         'Für eine Reflexion brauchst du ein Modell - importiere eines '
         '(die App lädt keines herunter).',
+    'sanctuary.ladeUnfall':
+        'Der letzte Ladeversuch mit "{modell}" hat die App beendet. '
+        'Das Modell wird nicht noch einmal geladen. Bitte entferne es '
+        'über "Löschen" in der Modell-Liste - oder wähle ein anderes '
+        'Modell.',
     'sanctuary.lizenz': 'Lizenz',
     'sanctuary.lizenz.gemma4e2b': 'Apache-2.0 (vor dem Download prüfen)',
     'sanctuary.lizenz.gemma4e4b': 'Apache-2.0 (vor dem Download prüfen)',
@@ -238,6 +243,10 @@ const Map<String, Map<String, String>> stringsSanctuary = {
     'sanctuary.keinModell':
         'For a reflection you need a model - import one (the app does not '
         'download any).',
+    'sanctuary.ladeUnfall':
+        'The last attempt to load "{modell}" closed the app. The model '
+        'will not be loaded again. Please remove it via "Delete" in the '
+        'model list - or choose another model.',
     'sanctuary.lizenz': 'License',
     'sanctuary.lizenz.gemma4e2b': 'Apache-2.0 (check before downloading)',
     'sanctuary.lizenz.gemma4e4b': 'Apache-2.0 (check before downloading)',

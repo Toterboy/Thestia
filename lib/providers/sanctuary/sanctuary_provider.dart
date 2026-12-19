@@ -9,9 +9,12 @@
 // Provider, den die Oberfläche unabhängig vom Modell benutzt - weder
 // ein selbst geladenes GGUF noch ein manipuliertes Modell kann sie
 // aushebeln.
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:thestia/services/sanctuary/sanctuary_krise.dart';
+import 'package:thestia/services/sanctuary/sanctuary_lade_merker.dart';
 import 'package:thestia/services/sanctuary/sanctuary_modell_service.dart';
 import 'package:thestia/utils/common/best_effort.dart';
 
@@ -24,13 +27,27 @@ final sanctuaryModellServiceProvider = Provider<SanctuaryModellService>((ref) {
   return SanctuaryModellService();
 });
 
+/// Der Lade-Merker (Sicherheitsnetz gegen den stillen Absturz beim
+/// Laden, siehe SanctuaryLadeMerker).
+///
+/// DER WEG: Er liegt als eigener Provider vor, weil ZWEI Stellen ihn
+/// brauchen - die Engine (Merker setzen/lösen) und die Modell-Liste
+/// (beim Löschen des Modells auch seinen Unfall-Merker räumen).
+final sanctuaryLadeMerkerProvider = Provider<SanctuaryLadeMerker>((ref) {
+  return SanctuaryLadeMerker();
+});
+
 /// Die importierten Modelle (die Oberfläche zeigt sie als Liste).
 class SanctuaryModelleNotifier extends StateNotifier<List<SanctuaryModell>> {
-  SanctuaryModelleNotifier(this._service) : super(const <SanctuaryModell>[]) {
+  SanctuaryModelleNotifier(this._service, this._merker)
+    : super(const <SanctuaryModell>[]) {
     laden();
   }
 
   final SanctuaryModellService _service;
+
+  /// Der Lade-Merker (wird beim Löschen mitgeräumt).
+  final SanctuaryLadeMerker _merker;
 
   /// Lädt die Liste neu (nach dem Import oder dem Löschen).
   Future<void> laden() async {
@@ -55,8 +72,21 @@ class SanctuaryModelleNotifier extends StateNotifier<List<SanctuaryModell>> {
   }
 
   /// Löscht ein Modell.
+  ///
+  /// DER WEG (19.12.2026): Auch der Lade-Merker des Modells wird
+  /// geräumt - er erzählt von einem Absturz beim LADEN. Ohne dieses
+  /// Räumen würde die Meldung noch dastehen, wenn die Datei längst
+  /// weg ist (und ein neu importiertes Modell mit demselben Namen
+  /// wäre fälschlich gesperrt).
+  ///
+  /// UNABHÄNGIG DAVON (ebenfalls 19.12.2026): Das Räumen läuft neben
+  /// dem Löschen her und hält es NICHT auf. Der Merker spricht mit dem
+  /// Dateisystem - und ein Schritt, der auf der Plattform hängen
+  /// bleiben kann, darf den Knopf "Löschen" nicht mitnehmen (live in
+  /// den Bildschirm-Tests gesehen: das Löschen kam nicht zurück).
   Future<void> loeschen(String pfad) async {
     await _service.loeschen(pfad);
+    unawaited(_merker.loesenWenn(pfad));
     await laden();
   }
 }
@@ -68,6 +98,7 @@ final sanctuaryModelleProvider =
     ) {
       return SanctuaryModelleNotifier(
         ref.watch(sanctuaryModellServiceProvider),
+        ref.watch(sanctuaryLadeMerkerProvider),
       );
     });
 

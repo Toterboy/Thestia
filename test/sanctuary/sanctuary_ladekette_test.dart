@@ -98,6 +98,9 @@ class _FakeEngine implements SanctuaryEngine {
 
   @override
   Future<void> entladen() => aufraeumen();
+
+  @override
+  Future<String?> ladeUnfall() async => null;
 }
 
 /// Der nachgebaute Controller (für die Engine-Ebene, ohne llama.cpp).

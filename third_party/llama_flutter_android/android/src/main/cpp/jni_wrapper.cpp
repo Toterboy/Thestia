@@ -36,13 +36,27 @@ static void logiere(enum ggml_log_level stufe, const char* text,
     __android_log_print(stufe >= GGML_LOG_LEVEL_ERROR ? ANDROID_LOG_ERROR
                                                       : ANDROID_LOG_INFO,
                         LOG_TAG, "%s", text);
-    if (g_log_fangen && g_log_puffer.size() < 8192) {
-        g_log_puffer += text;
+    // DER PUFFER DARF NIE WERFEN (19.12.2026): dieser Aufruf lebt mitten
+    // im Stack von llama.cpp - eine Ausnahme hier (std::bad_alloc beim
+    // Vergrößern) würde quer durch die Bibliothek laufen und an der
+    // JNI-Grenze den Prozess töten (std::terminate). Deshalb: fangen,
+    // protokollieren, weitermachen.
+    try {
+        if (g_log_fangen && g_log_puffer.size() < 8192) {
+            g_log_puffer += text;
+        }
+    } catch (const std::exception& fehler) {
+        __android_log_print(ANDROID_LOG_ERROR, LOG_TAG,
+                            "Log-Puffer voll: %s", fehler.what());
+    } catch (...) {
+        __android_log_print(ANDROID_LOG_ERROR, LOG_TAG,
+                            "Log-Puffer: unbekannte Ausnahme");
     }
 }
 
 // Die letzte inhaltliche Zeile des Logs - das ist die eigentliche
-// Fehlermeldung (leere Zeilen zaehlen nicht).
+// Fehlermeldung (leere Zeilen zählen nicht, und die Fortschritts-Punkte
+// des Ladens ("...........") sind keine Meldung).
 static std::string letzteLogZeile(const std::string& puffer) {
     std::string letzte;
     size_t start = 0;
@@ -55,15 +69,27 @@ static std::string letzteLogZeile(const std::string& puffer) {
                (zeile.back() == '\r' || zeile.back() == ' ')) {
             zeile.pop_back();
         }
-        if (!zeile.empty()) {
+        // NUR PUNKTE (der Fortschritt des Ladens) sind keine Zeile -
+        // sonst stünde in der Meldung "..." statt des echten Grundes.
+        const bool nurPunkte =
+            !zeile.empty() &&
+            zeile.find_first_not_of('.') == std::string::npos;
+        if (!zeile.empty() && !nurPunkte) {
             letzte = zeile;
         }
         if (ende == std::string::npos) break;
         start = ende + 1;
     }
     // Begrenzen: die Meldung geht in einen Dialog, nicht in einen Log.
+    // UTF-8-SICHER: mitten in einem Mehrbyte-Zeichen darf nicht
+    // abgeschnitten werden - das ergäbe kaputte Zeichen im Dialog.
     if (letzte.size() > 400) {
-        letzte = letzte.substr(0, 400);
+        size_t grenze = 400;
+        while (grenze > 0 &&
+               (static_cast<unsigned char>(letzte[grenze]) & 0xC0) == 0x80) {
+            grenze--;
+        }
+        letzte = letzte.substr(0, grenze);
     }
     return letzte;
 }
@@ -309,18 +335,61 @@ Java_com_write4me_llama_1flutter_1android_LlamaFlutterAndroidPlugin_nativeDetect
     return env->NewStringUTF(props.deviceName);
 }
 
+// DER EIGENTLICHE LADEWEG - ohne JNI-Schutzschicht.
+static void ladeModellImpl(JNIEnv* env, jstring path, jlong n_threads,
+    jlong ctx_size, jlong n_gpu_layers, jobject progress_callback);
+
 extern "C" JNIEXPORT void JNICALL
 Java_com_write4me_llama_1flutter_1android_LlamaFlutterAndroidPlugin_nativeLoadModel(
     JNIEnv* env, jobject thiz,
     jstring path, jlong n_threads, jlong ctx_size, jlong n_gpu_layers,
     jobject progress_callback) {
+    // DER SCHUTZ (19.12.2026, NUTZERBEFUND "Wenn ich das KI Modell lade
+    // schließt sich die App"): eine C++-Ausnahme, die durch die JNI-
+    // Grenze entkommt, ruft std::terminate auf - der Prozess stirbt OHNE
+    // Meldung, die App verschwindet. Deshalb landet hier JEDER Fehler in
+    // einer Java-Ausnahme (die Kotlin-Seite meldet sie sichtbar, M4).
+    try {
+        ladeModellImpl(env, path, n_threads, ctx_size, n_gpu_layers,
+                       progress_callback);
+    } catch (const std::exception& fehler) {
+        LOGE("nativeLoadModel: C++-Ausnahme: %s", fehler.what());
+        jclass exception = env->FindClass("java/lang/RuntimeException");
+        if (exception != nullptr) {
+            std::string meldung =
+                std::string("Failed to load model: ") + fehler.what();
+            env->ThrowNew(exception, meldung.c_str());
+        }
+    } catch (...) {
+        LOGE("nativeLoadModel: unbekannte C++-Ausnahme");
+        jclass exception = env->FindClass("java/lang/RuntimeException");
+        if (exception != nullptr) {
+            env->ThrowNew(exception,
+                          "Failed to load model: unknown native error");
+        }
+    }
+}
+
+static void ladeModellImpl(JNIEnv* env, jstring path, jlong n_threads,
+    jlong ctx_size, jlong n_gpu_layers, jobject progress_callback) {
     
     const char* model_path = env->GetStringUTFChars(path, nullptr);
+    if (model_path == nullptr) {
+        jclass exception = env->FindClass("java/lang/RuntimeException");
+        env->ThrowNew(exception, "Failed to load model: no memory for the path");
+        return;
+    }
     LOGI("Loading model: %s", model_path);
 
     // Model parameters
     llama_model_params model_params = llama_model_default_params();
     model_params.n_gpu_layers = n_gpu_layers;
+    // SPEICHERWEG (19.12.2026 geprüft): load_mode bleibt LLAMA_LOAD_MODE_
+    // AUTO - das bedeutet in b13501 mmap, solange das Gerät es kann
+    // (llama-model-loader.cpp: use_mmap = ... || LOAD_MODE_AUTO). Die
+    // 1,1 GB liegen also als Datei-Abbildung im Speicher und werden
+    // nicht als Ganzes kopiert - kein mlock (das würde Androids
+    // Low-Memory-Killer reizen).
     
     // Load model - der Log-Puffer faengt den echten Grund eines
     // gescheiterten Ladens mit (siehe LogFang).
@@ -403,9 +472,51 @@ Java_com_write4me_llama_1flutter_1android_LlamaFlutterAndroidPlugin_nativeLoadMo
 
 static jobject g_token_callback = nullptr;
 
+// DER EIGENTLICHE ERZEUGUNGSWEG - ohne JNI-Schutzschicht.
+static void erzeugeImpl(JNIEnv* env,
+    jstring prompt, jlong max_tokens, 
+    jdouble temperature, jdouble top_p, jlong top_k, jdouble min_p, jdouble typical_p,
+    jdouble repeat_penalty, jdouble frequency_penalty, jdouble presence_penalty, jlong repeat_last_n,
+    jlong mirostat, jdouble mirostat_tau, jdouble mirostat_eta,
+    jlong seed, jboolean penalize_newline,
+    jobject token_callback);
+
 extern "C" JNIEXPORT void JNICALL
 Java_com_write4me_llama_1flutter_1android_LlamaFlutterAndroidPlugin_nativeGenerate(
     JNIEnv* env, jobject thiz,
+    jstring prompt, jlong max_tokens, 
+    jdouble temperature, jdouble top_p, jlong top_k, jdouble min_p, jdouble typical_p,
+    jdouble repeat_penalty, jdouble frequency_penalty, jdouble presence_penalty, jlong repeat_last_n,
+    jlong mirostat, jdouble mirostat_tau, jdouble mirostat_eta,
+    jlong seed, jboolean penalize_newline,
+    jobject token_callback) {
+    // SCHUTZ WIE BEIM LADEN (19.12.2026): keine C++-Ausnahme darf durch
+    // die JNI-Grenze - dort hieße das std::terminate und die App wäre
+    // still tot. Jeder Fehler wird zur Java-Ausnahme.
+    try {
+        erzeugeImpl(env, prompt, max_tokens, temperature, top_p, top_k,
+                    min_p, typical_p, repeat_penalty, frequency_penalty,
+                    presence_penalty, repeat_last_n, mirostat, mirostat_tau,
+                    mirostat_eta, seed, penalize_newline, token_callback);
+    } catch (const std::exception& fehler) {
+        LOGE("nativeGenerate: C++-Ausnahme: %s", fehler.what());
+        jclass exception = env->FindClass("java/lang/RuntimeException");
+        if (exception != nullptr) {
+            std::string meldung =
+                std::string("Generation failed: ") + fehler.what();
+            env->ThrowNew(exception, meldung.c_str());
+        }
+    } catch (...) {
+        LOGE("nativeGenerate: unbekannte C++-Ausnahme");
+        jclass exception = env->FindClass("java/lang/RuntimeException");
+        if (exception != nullptr) {
+            env->ThrowNew(exception,
+                          "Generation failed: unknown native error");
+        }
+    }
+}
+
+static void erzeugeImpl(JNIEnv* env,
     jstring prompt, jlong max_tokens, 
     jdouble temperature, jdouble top_p, jlong top_k, jdouble min_p, jdouble typical_p,
     jdouble repeat_penalty, jdouble frequency_penalty, jdouble presence_penalty, jlong repeat_last_n,
@@ -526,6 +637,18 @@ Java_com_write4me_llama_1flutter_1android_LlamaFlutterAndroidPlugin_nativeGenera
     // Use seed or current time
     uint32_t sampler_seed = (seed >= 0) ? static_cast<uint32_t>(seed) : static_cast<uint32_t>(time(nullptr));
     
+    // VOKAB-GRÖSSE ABSICHERN (19.12.2026): die Sampler brauchen die
+    // Zahl der Logits (n_vocab). llama.cpp selbst prüft sie nur per
+    // GGML_ASSERT (llama-sampler.cpp: GGML_ASSERT(n_vocab > 0)) - ein
+    // Assert ist abort() und würde die App still töten. Hier wird der
+    // Fehler zur Ausnahme (und damit zur sichtbaren Meldung).
+    const int32_t n_vocab = llama_vocab_n_tokens(g_vocab);
+    if (n_vocab <= 0) {
+        jclass exception = env->FindClass("java/lang/RuntimeException");
+        env->ThrowNew(exception, "Model vocabulary is empty");
+        return;
+    }
+
     llama_sampler_chain_params sparams = llama_sampler_chain_default_params();
     g_sampler = llama_sampler_chain_init(sparams);
     
@@ -534,7 +657,7 @@ Java_com_write4me_llama_1flutter_1android_LlamaFlutterAndroidPlugin_nativeGenera
         // AENDERUNG llama.cpp (19.12.2026, b13501): der erste Parameter
         // ist seit neuerem die Vokab-Größe (n_vocab).
         llama_sampler_chain_add(g_sampler, llama_sampler_init_penalties(
-            llama_vocab_n_tokens(g_vocab),  // n_vocab
+            n_vocab,                    // n_vocab
             repeat_last_n,              // penalty_last_n
             repeat_penalty,             // penalty_repeat
             frequency_penalty,          // penalty_freq
@@ -548,7 +671,7 @@ Java_com_write4me_llama_1flutter_1android_LlamaFlutterAndroidPlugin_nativeGenera
     // Add advanced samplers if enabled
     if (mirostat == 1) {
         llama_sampler_chain_add(g_sampler, llama_sampler_init_mirostat(
-            llama_vocab_n_tokens(g_vocab),  // Use the vocab to get n_vocab
+            n_vocab,                    // Use the vocab to get n_vocab
             sampler_seed,
             mirostat_tau,
             mirostat_eta,

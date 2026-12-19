@@ -268,12 +268,48 @@ class _KiVorbereitungScreenState extends ConsumerState<KiVorbereitungScreen> {
               ],
             ),
             const SizedBox(height: 8),
+            // DER LADE-UNFALL (19.12.2026, NUTZERBEFUND "Wenn ich das
+            // KI Modell lade schließt sich die App"): Starb die App
+            // beim letzten Ladeversuch, sagt das hier EINE Zeile -
+            // und der Knopf bleibt für dieses Modell gesperrt (sonst:
+            // starten, laden, sterben). Der Weg heraus ist "Löschen"
+            // in der Modell-Liste.
+            if (inferenz.ladeUnfallPfad != null) ...[
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.warning_amber_rounded,
+                    color: Theme.of(context).colorScheme.error,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      L10n.tf(context, 'sanctuary.ladeUnfall', {
+                        'modell': inferenz.ladeUnfallPfad!
+                            .split(RegExp(r'[/\\]'))
+                            .last,
+                      }),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+            ],
             if (!inferenz.modellGeladen)
               SecondaryButton(
                 label: L10n.t(context, 'sanctuary.modellLaden'),
                 // Ohne gewähltes Modell und während etwas läuft gibt
-                // es nichts zu laden.
-                onPressed: gewaehlt != null && !inferenz.laeuft
+                // es nichts zu laden. Und ein Modell, das die App
+                // beim Laden getötet hat, wird nicht noch einmal
+                // geladen (der Merker, siehe oben).
+                onPressed:
+                    gewaehlt != null &&
+                        !inferenz.laeuft &&
+                        !inferenz.ladeUnfallFuer(gewaehlt.pfad)
                     ? _modellLaden
                     : null,
               )

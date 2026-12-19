@@ -20,15 +20,28 @@ import 'package:flutter/services.dart' show MissingPluginException;
 import 'package:llama_flutter_android/llama_flutter_android.dart';
 
 import 'package:thestia/services/sanctuary/sanctuary_engine.dart';
+import 'package:thestia/services/sanctuary/sanctuary_lade_merker.dart';
 import 'package:thestia/services/server/crash_journal.dart';
 
 /// Die Engine auf llama.cpp.
 class SanctuaryLlamaEngine implements SanctuaryEngine {
-  SanctuaryLlamaEngine({LlamaController? controller, bool? verfuegbar})
-    : _controller = controller ?? LlamaController(),
-      _eigenerController = controller == null,
-      // ignore: prefer_initializing_formals
-      _verfuegbar = verfuegbar;
+  SanctuaryLlamaEngine({
+    LlamaController? controller,
+    bool? verfuegbar,
+    SanctuaryLadeMerker? merker,
+  }) : _controller = controller ?? LlamaController(),
+       _eigenerController = controller == null,
+       _merker = merker ?? SanctuaryLadeMerker(),
+       // ignore: prefer_initializing_formals
+       _verfuegbar = verfuegbar;
+
+  /// Der Lade-Merker (Sicherheitsnetz gegen den stillen Absturz).
+  ///
+  /// DER WEG (19.12.2026): Bevor das Laden startet, wird der Merker
+  /// geschrieben - erst das ZURÜCKKEHREN des Ladens löscht ihn. Stirbt
+  /// die App mitten im Laden (nativer Absturz, Low-Memory-Killer),
+  /// bleibt er liegen und die App meldet es beim nächsten Start.
+  final SanctuaryLadeMerker _merker;
 
   /// Die Brücke zum nativen Teil.
   ///
@@ -155,6 +168,15 @@ class SanctuaryLlamaEngine implements SanctuaryEngine {
     if (!verfuegbar) throw SanctuaryEngineFehler.keineBibliothek;
     // K1: dasselbe Modell bleibt geladen (schneller Weg).
     if (_laeuft && _geladenerPfad == pfad) return;
+    // DER LADE-MERKER (19.12.2026, NUTZERBEFUND "Wenn ich das KI Modell
+    // lade schließt sich die App"): Starb die App beim letzten Lade-
+    // versuch MIT diesem Modell, ist der Merker noch da. Dann wird
+    // NICHT noch einmal geladen (sonst: Endlosschleife starten, laden,
+    // sterben) - die Meldung nennt den Weg heraus (Modell entfernen).
+    final unfall = await _merker.auslesen();
+    if (unfall != null && SanctuaryLadeMerker.gleicherPfad(unfall, pfad)) {
+      throw SanctuaryEngineFehler.ladeUnfall(_dateiname(pfad));
+    }
     // K1: ein ANDERES Modell? Erst das alte freigeben - sonst wäre der
     // Wechsel ein stiller No-Op, und die Antwort käme weiter vom alten
     // Modell, obwohl der Nutzer ein anderes gewählt hat.
@@ -179,6 +201,10 @@ class SanctuaryLlamaEngine implements SanctuaryEngine {
             'noch einmal.',
       );
     }
+    // DER MERKER GEHT VOR DEM LADEN REIN (19.12.2026): erst das
+    // Zurückkehren des Aufrufs löscht ihn wieder. Stirbt die App
+    // mitten im Laden, war das der letzte Schrieb - der Merker bleibt.
+    await _merker.setzen(pfad);
     try {
       await _controller.loadModel(
         modelPath: pfad,
@@ -218,6 +244,11 @@ class SanctuaryLlamaEngine implements SanctuaryEngine {
         debugPrint('[LlamaEngine] Fehlerkanal gestört: $stoerung');
       }
       throw _ladeFehler(fehler);
+    } finally {
+      // DIE APP HAT DAS LADEN ÜBERLEBT (mit Erfolg oder mit sichtbarem
+      // Fehler): der Merker darf weg. Stirbt die App MITTEN im Laden,
+      // erreicht sie diesen Punkt nicht - genau dann bleibt er liegen.
+      await _merker.loesenWenn(pfad);
     }
   }
 
@@ -271,6 +302,18 @@ class SanctuaryLlamaEngine implements SanctuaryEngine {
 
   /// Die Bytes als MB (für die Meldung).
   static String _inMb(int bytes) => '${(bytes / (1024 * 1024)).round()}';
+
+  /// Der Dateiname eines Pfads (für die Meldung).
+  ///
+  /// DER WEG: Auf Windows trennt ein Backslash - deshalb wird auf
+  /// beide Trenner geachtet (wie bei SanctuaryModell.name).
+  static String _dateiname(String pfad) {
+    final datei = pfad.split(RegExp(r'[/\\]')).last;
+    return datei.isEmpty ? pfad : datei;
+  }
+
+  @override
+  Future<String?> ladeUnfall() => _merker.auslesen();
 
   @override
   Stream<String> erzeuge(

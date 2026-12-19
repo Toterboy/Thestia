@@ -109,6 +109,9 @@ class _FakeEngine implements SanctuaryEngine {
 
   @override
   Future<void> entladen() => aufraeumen();
+
+  @override
+  Future<String?> ladeUnfall() async => null;
 }
 
 void main() {

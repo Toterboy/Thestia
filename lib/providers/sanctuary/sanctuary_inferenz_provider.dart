@@ -20,8 +20,10 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:thestia/providers/sanctuary/sanctuary_provider.dart';
 import 'package:thestia/services/sanctuary/sanctuary_engine.dart';
 import 'package:thestia/services/sanctuary/sanctuary_krise.dart';
+import 'package:thestia/services/sanctuary/sanctuary_lade_merker.dart';
 import 'package:thestia/services/sanctuary/sanctuary_llama_engine.dart';
 import 'package:thestia/services/sanctuary/sanctuary_prompt.dart';
 
@@ -30,7 +32,7 @@ import 'package:thestia/services/sanctuary/sanctuary_prompt.dart';
 /// DER WEG: In der App ist es die llama.cpp-Engine. Der Test setzt
 /// eine nachgebaute ein - auf dem Testrechner läuft kein llama.cpp.
 final sanctuaryEngineProvider = Provider<SanctuaryEngine>((ref) {
-  return SanctuaryLlamaEngine();
+  return SanctuaryLlamaEngine(merker: ref.watch(sanctuaryLadeMerkerProvider));
 });
 
 /// Wie weit die Reflexion ist.
@@ -61,6 +63,7 @@ class SanctuaryInferenz {
     this.modellPfad,
     this.verlauf = const <SanctuaryChatNachricht>[],
     this.rolle = sanctuaryStandardRolle,
+    this.ladeUnfallPfad,
   });
 
   /// Wie weit es ist.
@@ -107,6 +110,25 @@ class SanctuaryInferenz {
   /// Bildschirm.
   final SanctuaryGespraechsrolle rolle;
 
+  /// Der Pfad des Modells, bei dem der letzte Ladeversuch die App
+  /// beendet hat (null = keiner bekannt).
+  ///
+  /// DER WEG (19.12.2026, NUTZERBEFUND "Wenn ich das KI Modell lade
+  /// schließt sich die App"): Der Lade-Merker macht diesen Fall
+  /// sichtbar - die Oberfläche zeigt eine Hinweiszeile, und dieses
+  /// Modell wird nicht noch einmal geladen (siehe
+  /// [SanctuaryInferenzNotifier.ladeUnfallPruefen]).
+  final String? ladeUnfallPfad;
+
+  /// Hat der letzte Ladeversuch MIT diesem Modell die App beendet?
+  ///
+  /// DER WEG: Die Oberfläche sperrt damit den Knopf "Modell laden" -
+  /// ein erneuter Versuch wäre der nächste Absturz. Der Vergleich
+  /// selbst liegt beim Merker (ein Pfad, eine Wahrheit).
+  bool ladeUnfallFuer(String pfad) =>
+      ladeUnfallPfad != null &&
+      SanctuaryLadeMerker.gleicherPfad(ladeUnfallPfad!, pfad);
+
   /// Läuft gerade etwas?
   bool get laeuft =>
       phase == InferenzPhase.laedt || phase == InferenzPhase.laeuft;
@@ -146,6 +168,14 @@ class SanctuaryInferenzNotifier extends StateNotifier<SanctuaryInferenz> {
   /// des Bildschirms zählen den Zähler hoch und legen ihn still.
   bool get _laufLebt => _aktiverLauf != null && _aktiverLauf == _laufId;
 
+  /// Der Merker "unverändert" für [_mitStatus].
+  ///
+  /// DER WEG: Ein `String?`-Parameter kann "nicht angegeben" nicht von
+  /// "ausdrücklich null" unterscheiden - der Lade-Unfall soll aber
+  /// beides können (unverändert lassen ODER gezielt wegnehmen). Ein
+  /// eigener Marker-Wert kann das unterscheiden.
+  static const Object _unveraendert = Object();
+
   /// Baut einen Zustand, dessen Lade-Status IMMER frisch von der
   /// Engine kommt.
   ///
@@ -160,6 +190,7 @@ class SanctuaryInferenzNotifier extends StateNotifier<SanctuaryInferenz> {
     String? fehler,
     List<SanctuaryChatNachricht>? verlauf,
     SanctuaryGespraechsrolle? rolle,
+    Object? ladeUnfallPfad = _unveraendert,
   }) {
     return SanctuaryInferenz(
       phase: phase,
@@ -169,6 +200,9 @@ class SanctuaryInferenzNotifier extends StateNotifier<SanctuaryInferenz> {
       modellPfad: _engine.geladenerPfad,
       verlauf: verlauf ?? state.verlauf,
       rolle: rolle ?? state.rolle,
+      ladeUnfallPfad: identical(ladeUnfallPfad, _unveraendert)
+          ? state.ladeUnfallPfad
+          : ladeUnfallPfad as String?,
     );
   }
 
@@ -261,6 +295,10 @@ class SanctuaryInferenzNotifier extends StateNotifier<SanctuaryInferenz> {
       // Der Lauf ist vorbei (auch über einen Abbruch oder einen
       // frühen Ausstieg) - der Sperr-Merker geht zurück.
       if (_aktiverLauf == id) _aktiverLauf = null;
+      // UND der Lade-Merker wird abgeglichen (19.12.2026): Hat der
+      // Versuch die App getötet (Merker noch da), erscheint die
+      // Hinweiszeile - und wurde sauber geladen, verschwindet sie.
+      unawaited(ladeUnfallPruefen());
     }
   }
 
@@ -445,6 +483,11 @@ class SanctuaryInferenzNotifier extends StateNotifier<SanctuaryInferenz> {
   /// Bildschirm den echten Stand nach. Ohne diesen Abgleich stünde
   /// "Modell: geladen" da, wo die Engine längst freigegeben hat.
   void statusAbgleichen() {
+    // DER LADE-UNFALL (19.12.2026): Beim Wiederkommen wird auch der
+    // Merker geprüft - ist einer da, hat der letzte Ladeversuch die
+    // App beendet. Die Hinweiszeile erscheint dann OHNE einen neuen
+    // Ladeversuch (der wäre der nächste Absturz).
+    unawaited(ladeUnfallPruefen());
     // EIN GEISTERNDER "LÄDT"-STAND (19.12.2026): Wurde ein Lauf beim
     // Verlassen des Bildschirms stillgelegt (modellFreigeben), blieb
     // der Zustand auf "lädt" stehen - und die Oberfläche sperrt
@@ -460,6 +503,26 @@ class SanctuaryInferenzNotifier extends StateNotifier<SanctuaryInferenz> {
       return;
     }
     state = _mitStatus(phase, antwort: state.antwort, fehler: state.fehler);
+  }
+
+  /// Bringt die Hinweiszeile zum Lade-Unfall auf den Stand des Merkers.
+  ///
+  /// DER WEG (19.12.2026, NUTZERBEFUND "Wenn ich das KI Modell lade
+  /// schließt sich die App"): Der Merker sagt, ob die App beim letzten
+  /// Ladeversuch gestorben ist. Hier wird daraus der sichtbare
+  /// Hinweis - gelesen wird beim Erscheinen des Bildschirms (siehe
+  /// [statusAbgleichen]) und nach jedem Ladeversuch. Der Nutzer sieht
+  /// die Ursache, OHNE dass die App es noch einmal versucht.
+  Future<void> ladeUnfallPruefen() async {
+    final pfad = await _engine.ladeUnfall();
+    if (!mounted) return;
+    if (pfad == state.ladeUnfallPfad) return;
+    state = _mitStatus(
+      state.phase,
+      antwort: state.antwort,
+      fehler: state.fehler,
+      ladeUnfallPfad: pfad,
+    );
   }
 }
 

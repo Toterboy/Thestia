@@ -11,7 +11,21 @@ import java.util.concurrent.atomic.AtomicBoolean
 class LlamaFlutterAndroidPlugin : FlutterPlugin, LlamaHostApi {
     private lateinit var context: Context
     private lateinit var flutterApi: LlamaFlutterApi
-    private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
+    // DER LETZTE NETZ (19.12.2026, NUTZERBEFUND "Wenn ich das KI Modell
+    // lade schließt sich die App"): eine unbehandelte Ausnahme auf
+    // DIESEM Thread tötet den ganzen Prozess - Android zeigt nichts,
+    // die App verschwindet (genau die Fehlerklasse des Datei-Imports).
+    // Deshalb fängt der CoroutineExceptionHandler alles ab, was trotz
+    // der try/catch-Blöcke unten entkommt. Er NUR protokolliert -
+    // Antworten laufen über die callbacks der einzelnen Aufrufe.
+    private val scope = CoroutineScope(
+        Dispatchers.Default + SupervisorJob() +
+        CoroutineExceptionHandler { _, fehler ->
+            android.util.Log.e(
+                "LlamaFlutterAndroid",
+                "Unbehandelter Fehler im Lade-/Erzeugungs-Thread", fehler)
+        }
+    )
     private var generationJob: Job? = null
     private val isModelLoaded = AtomicBoolean(false)
     private val isStopping = AtomicBoolean(false)
@@ -86,7 +100,7 @@ class LlamaFlutterAndroidPlugin : FlutterPlugin, LlamaHostApi {
                     config.nGpuLayers ?: 0L
                 ) { progress ->
                     mainHandler.post {
-                        flutterApi.onLoadProgress(progress) { }
+                        meldungSicher { flutterApi.onLoadProgress(progress) { } }
                     }
                 }
 
@@ -95,16 +109,54 @@ class LlamaFlutterAndroidPlugin : FlutterPlugin, LlamaHostApi {
                 withContext(Dispatchers.Main) {
                     callback(Result.success(Unit))
                 }
-            } catch (e: Exception) {
-                scope.launch {
-                    withContext(Dispatchers.Main) {
-                        flutterApi.onError(e.message ?: "Failed to load model") { result ->
-                            // Handle result if needed
-                        }
-                        callback(Result.failure(e))
-                    }
-                }
+            } catch (t: Throwable) {
+                // CATCH-ALL (19.12.2026): "catch (Exception)" fing weder
+                // Error (z. B. OutOfMemoryError) noch andere Throwables.
+                // Was hier entkommt, würde im Coroutine-Thread unbehandelt
+                // ankommen und den Prozess töten - die App schließt sich
+                // still. Jeder Fehler wird jetzt gemeldet (M4).
+                if (t is CancellationException) throw t
+                android.util.Log.e(
+                    "LlamaFlutterAndroid", "Laden fehlgeschlagen: ${config.modelPath}", t)
+                meldFehler(t) { callback(Result.failure(t)) }
             }
+        }
+    }
+
+    /**
+     * Meldet einen Fehler an Dart - UND darf dabei selbst nie werfen.
+     *
+     * DER WEG (19.12.2026): Früher lief die Fehlermeldung in einem
+     * eigenen `scope.launch` OHNE Absicherung - eine zweite Ausnahme
+     * (z. B. Senden auf einem bereits getrennten Kanal) entkam dadurch
+     * und tötete den Prozess GENAU im Fehlerfall des Ladens. Jetzt:
+     * erst die Meldung (onError), dann der Callback - jeder Schritt in
+     * eigenem try/catch mit Spur im Log.
+     */
+    private suspend fun meldFehler(fehler: Throwable, danach: () -> Unit) {
+        withContext(Dispatchers.Main) {
+            try {
+                flutterApi.onError(fehler.message ?: "Failed to load model") { }
+            } catch (stoerung: Throwable) {
+                android.util.Log.e(
+                    "LlamaFlutterAndroid", "Fehler-Meldung nicht zustellbar", stoerung)
+            }
+            try {
+                danach()
+            } catch (stoerung: Throwable) {
+                android.util.Log.e(
+                    "LlamaFlutterAndroid", "Fehler-Callback nicht zustellbar", stoerung)
+            }
+        }
+    }
+
+    /** Ruft eine Flutter-API ab und schluckt Ausnahmen mit Spur im Log. */
+    private fun meldungSicher(aufruf: () -> Unit) {
+        try {
+            aufruf()
+        } catch (stoerung: Throwable) {
+            android.util.Log.e(
+                "LlamaFlutterAndroid", "Fortschritts-Meldung nicht zustellbar", stoerung)
         }
     }
 
@@ -146,18 +198,23 @@ class LlamaFlutterAndroidPlugin : FlutterPlugin, LlamaHostApi {
                 // stop() left the Dart stream open forever and the controller
                 // stuck in "Already generating".
                 mainHandler.post {
-                    flutterApi.onDone { }
-                    callback(Result.success(Unit))
+                    meldungSicher { flutterApi.onDone { } }
+                    meldungSicher { callback(Result.success(Unit)) }
                 }
-            } catch (e: Exception) {
+            } catch (t: Throwable) {
+                // CATCH-ALL (19.12.2026): auch Error/Throwable fangen -
+                // eine unbehandelte Ausnahme hier tötet den Prozess (die
+                // App schließt sich still). Jeder Zweig meldet mit Spur.
+                if (t is CancellationException) throw t
+                android.util.Log.e("LlamaFlutterAndroid", "Erzeugung fehlgeschlagen", t)
                 mainHandler.post {
                     if (isStopping.get()) {
                         // Intentional cancellation — terminal done, not error.
-                        flutterApi.onDone { }
-                        callback(Result.success(Unit))
+                        meldungSicher { flutterApi.onDone { } }
+                        meldungSicher { callback(Result.success(Unit)) }
                     } else {
-                        flutterApi.onError(e.message ?: "Generation failed") { }
-                        callback(Result.failure(e))
+                        meldungSicher { flutterApi.onError(t.message ?: "Generation failed") { } }
+                        meldungSicher { callback(Result.failure(t)) }
                     }
                 }
             }
@@ -188,9 +245,13 @@ class LlamaFlutterAndroidPlugin : FlutterPlugin, LlamaHostApi {
                 withContext(Dispatchers.Main) {
                     callback(Result.success(Unit))
                 }
-            } catch (e: Exception) {
+            } catch (t: Throwable) {
+                // CATCH-ALL (19.12.2026): auch Error/Throwable fangen
+                // (siehe loadModel) - nie still sterben.
+                if (t is CancellationException) throw t
+                android.util.Log.e("LlamaFlutterAndroid", "Freigeben fehlgeschlagen", t)
                 withContext(Dispatchers.Main) {
-                    callback(Result.failure(e))
+                    meldungSicher { callback(Result.failure(t)) }
                 }
             }
         }
@@ -241,18 +302,23 @@ class LlamaFlutterAndroidPlugin : FlutterPlugin, LlamaHostApi {
                 // stop() left the Dart stream open forever and the controller
                 // stuck in "Already generating".
                 mainHandler.post {
-                    flutterApi.onDone { }
-                    callback(Result.success(Unit))
+                    meldungSicher { flutterApi.onDone { } }
+                    meldungSicher { callback(Result.success(Unit)) }
                 }
-            } catch (e: Exception) {
+            } catch (t: Throwable) {
+                // CATCH-ALL (19.12.2026): auch Error/Throwable fangen -
+                // eine unbehandelte Ausnahme hier tötet den Prozess (die
+                // App schließt sich still). Jeder Zweig meldet mit Spur.
+                if (t is CancellationException) throw t
+                android.util.Log.e("LlamaFlutterAndroid", "Erzeugung fehlgeschlagen", t)
                 mainHandler.post {
                     if (isStopping.get()) {
                         // Intentional cancellation — terminal done, not error.
-                        flutterApi.onDone { }
-                        callback(Result.success(Unit))
+                        meldungSicher { flutterApi.onDone { } }
+                        meldungSicher { callback(Result.success(Unit)) }
                     } else {
-                        flutterApi.onError(e.message ?: "Generation failed") { }
-                        callback(Result.failure(e))
+                        meldungSicher { flutterApi.onError(t.message ?: "Generation failed") { } }
+                        meldungSicher { callback(Result.failure(t)) }
                     }
                 }
             }
@@ -297,9 +363,13 @@ class LlamaFlutterAndroidPlugin : FlutterPlugin, LlamaHostApi {
                 withContext(Dispatchers.Main) {
                     callback(Result.success(Unit))
                 }
-            } catch (e: Exception) {
+            } catch (t: Throwable) {
+                // CATCH-ALL (19.12.2026): auch Error/Throwable fangen
+                // (siehe loadModel) - nie still sterben.
+                if (t is CancellationException) throw t
+                android.util.Log.e("LlamaFlutterAndroid", "Freigeben fehlgeschlagen", t)
                 withContext(Dispatchers.Main) {
-                    callback(Result.failure(e))
+                    meldungSicher { callback(Result.failure(t)) }
                 }
             }
         }
@@ -368,7 +438,11 @@ class LlamaFlutterAndroidPlugin : FlutterPlugin, LlamaHostApi {
                         recommendedGpuLayers = recommendedGpuLayers.toLong()
                     )))
                 }
-            } catch (e: Exception) {
+            } catch (t: Throwable) {
+                // CATCH-ALL (19.12.2026): auch Error/Throwable fangen -
+                // die GPU-Erkennung darf nie werfen (Rückfall: keine GPU).
+                if (t is CancellationException) throw t
+                android.util.Log.e("LlamaFlutterAndroid", "GPU-Erkennung fehlgeschlagen", t)
                 withContext(Dispatchers.Main) {
                     callback(Result.success(GpuInfo(
                         vulkanSupported = false,

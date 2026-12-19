@@ -145,6 +145,17 @@ abstract class SanctuaryEngine {
   /// es nie einen Fehler werfen: ein Modell, das sich nicht sauber
   /// freigeben lässt, darf den Bildschirm nicht zerlegen.
   Future<void> entladen();
+
+  /// Der Pfad des Modells, bei dem der letzte Ladeversuch die App
+  /// beendet hat (null = keiner bekannt).
+  ///
+  /// DER WEG (19.12.2026): Der Lade-Merker ist das Sicherheitsnetz für
+  /// den stillen Absturz beim Laden (siehe SanctuaryLadeMerker). Die
+  /// Oberfläche zeigt den Hinweis schon vor dem nächsten Ladeversuch -
+  /// deshalb gehört die Frage in die Schnittstelle. Der Standard sagt
+  /// "kein Unfall" - nachgebaute Engines im Test müssen sich nicht
+  /// kümmern.
+  Future<String?> ladeUnfall() async => null;
 }
 
 /// Warum die Engine nicht arbeiten konnte.
@@ -196,6 +207,25 @@ class SanctuaryEngineFehler implements Exception {
     'kein_modell',
     'Es ist gerade kein Modell geladen. Bitte lade zuerst das Modell.',
   );
+
+  /// Der letzte Ladeversuch mit diesem Modell hat die App beendet.
+  ///
+  /// DER WEG (19.12.2026, NUTZERBEFUND "Wenn ich das KI Modell lade
+  /// schließt sich die App"): Ein nativer Absturz oder ein Kill durch
+  /// Androids Low-Memory-Killer beendet den Prozess ohne Meldung. Der
+  /// Lade-Merker (siehe SanctuaryLadeMerker) macht diesen Fall beim
+  /// nächsten Start sichtbar - und dieses Modell wird nicht noch ein
+  /// Mal geladen (sonst: Endlosschleife App startet, lädt, stirbt).
+  /// Der Weg heraus ist das Löschen des Modells in der Modell-Liste.
+  factory SanctuaryEngineFehler.ladeUnfall(String modellName) =>
+      SanctuaryEngineFehler(
+        'lade_unfall',
+        'Der letzte Ladeversuch mit "$modellName" hat die App beendet. '
+            'Das Modell wird nicht noch einmal geladen - bitte entferne '
+            'es über "Löschen" in der Modell-Liste. (Ursache meist: das '
+            'Modell passt nicht zur Engine, oder der Speicher reichte '
+            'nicht.)',
+      );
 
   /// Der Grund eines Fehlers in einem Satz (für die Meldung).
   ///
