@@ -93,9 +93,14 @@ const Map<String, Map<String, String>> stringsSanctuary = {
         '(die App lädt keines herunter).',
     'sanctuary.ladeUnfall':
         'Der letzte Ladeversuch mit "{modell}" hat die App beendet. '
-        'Das Modell wird nicht noch einmal geladen. Bitte entferne es '
-        'über "Löschen" in der Modell-Liste - oder wähle ein anderes '
-        'Modell.',
+        'Das Modell wird nicht automatisch geladen. Mit "Trotzdem '
+        'versuchen" kannst du es einmalig doch versuchen - die App '
+        'stürzt dabei möglicherweise erneut ab. Oder entferne es über '
+        '"Löschen" in der Modell-Liste.',
+    'sanctuary.ladeUnfallHinweis':
+        'Hinweis: Beim letzten Laden von "{modell}" ist die App '
+        'abgestürzt - damals mit einem älteren Stand der App. Dieser '
+        'Stand ist neu, deshalb kannst du es noch einmal versuchen.',
     'sanctuary.lizenz': 'Lizenz',
     'sanctuary.lizenz.gemma4e2b': 'Apache-2.0 (vor dem Download prüfen)',
     'sanctuary.lizenz.gemma4e4b': 'Apache-2.0 (vor dem Download prüfen)',
@@ -165,6 +170,10 @@ const Map<String, Map<String, String>> stringsSanctuary = {
     'sanctuary.starten': 'Reflexion starten',
     'sanctuary.telefonseelsorge': 'Telefonseelsorge',
     'sanctuary.telefonseelsorgeOesterreich': 'Telefonseelsorge Österreich',
+    'sanctuary.trotzdemVersuchen': 'Trotzdem versuchen',
+    'sanctuary.trotzdemWarnung':
+        'Die App ist beim letzten Laden abgestürzt - nochmal versuchen?',
+    'sanctuary.trotzdemWarnungTitel': 'Nochmal versuchen?',
     'sanctuary.verwerfen': 'Antwort verwerfen',
     'sanctuary.vorbereitungTitel': 'Gespräch vorbereiten',
     'sanctuary.title': 'Sanctuary',
@@ -245,8 +254,13 @@ const Map<String, Map<String, String>> stringsSanctuary = {
         'download any).',
     'sanctuary.ladeUnfall':
         'The last attempt to load "{modell}" closed the app. The model '
-        'will not be loaded again. Please remove it via "Delete" in the '
-        'model list - or choose another model.',
+        'is not loaded automatically. With "Try anyway" you can force '
+        'one attempt - the app may crash again. Or remove it via '
+        '"Delete" in the model list.',
+    'sanctuary.ladeUnfallHinweis':
+        'Note: the last attempt to load "{modell}" closed the app - '
+        'that was with an older build of the app. This build is new, '
+        'so you can try again.',
     'sanctuary.lizenz': 'License',
     'sanctuary.lizenz.gemma4e2b': 'Apache-2.0 (check before downloading)',
     'sanctuary.lizenz.gemma4e4b': 'Apache-2.0 (check before downloading)',
@@ -308,6 +322,10 @@ const Map<String, Map<String, String>> stringsSanctuary = {
     'sanctuary.starten': 'Start the reflection',
     'sanctuary.telefonseelsorge': 'Telefonseelsorge',
     'sanctuary.telefonseelsorgeOesterreich': 'Telefonseelsorge Austria',
+    'sanctuary.trotzdemVersuchen': 'Try anyway',
+    'sanctuary.trotzdemWarnung':
+        'The app crashed the last time the model was loaded - try again?',
+    'sanctuary.trotzdemWarnungTitel': 'Try again?',
     'sanctuary.verwerfen': 'Discard the answer',
     'sanctuary.vorbereitungTitel': 'Prepare the conversation',
     'sanctuary.title': 'Sanctuary',

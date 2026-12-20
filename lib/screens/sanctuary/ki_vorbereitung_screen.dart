@@ -42,6 +42,7 @@ import 'package:thestia/widgets/profile/ai_badge.dart';
 import 'package:thestia/widgets/sanctuary/sanctuary_behalten_wahl.dart';
 import 'package:thestia/widgets/sanctuary/sanctuary_hinweise.dart';
 import 'package:thestia/widgets/sanctuary/sanctuary_rollen.dart';
+import 'package:thestia/widgets/sanctuary/sanctuary_trotzdem_dialog.dart';
 
 /// Der Vorbereitungs-Bildschirm des KI-Gesprächs.
 class KiVorbereitungScreen extends ConsumerStatefulWidget {
@@ -101,12 +102,38 @@ class _KiVorbereitungScreenState extends ConsumerState<KiVorbereitungScreen> {
   /// NUTZERWUNSCH (18.12.2026): "...damit man über Laden und Entladen
   /// Kontrolle hat." Das Laden dauert je nach Modell einige Sekunden -
   /// wer es vorab startet, wartet nicht mitten im Schreiben.
-  Future<void> _modellLaden() async {
+  ///
+  /// [trotzdem] hebt die Sperre des Lade-Merkers einmalig auf (der
+  /// Knopf "Trotzdem versuchen", siehe [_trotzdemVersuchen]).
+  Future<void> _modellLaden({bool trotzdem = false}) async {
     final modell = _gewaehltesModell();
     if (modell == null) return;
     await ref
         .read(sanctuaryInferenzProvider.notifier)
-        .modellLaden(pfad: modell.pfad, modellGroesse: modell.groesseBytes);
+        .modellLaden(
+          pfad: modell.pfad,
+          modellGroesse: modell.groesseBytes,
+          trotzdem: trotzdem,
+        );
+  }
+
+  /// Der Knopf "Trotzdem versuchen" - einmalig gegen die Sperre laden.
+  ///
+  /// DER WEG (20.12.2026, NUTZERBEFUND "wenn jetzt ein fix machst und
+  /// es dann trotzdem nicht starten können weil das Zeug verweigert
+  /// wurde"): Ohne diesen Knopf könnte der Nutzer einen GEFIXTEN
+  /// Build nie testen, weil die Sperre des letzten Absturzes alles
+  /// sperrt. Vorher fragt eine kurze Warnung nach - die App stürzt
+  /// beim nächsten Mal möglicherweise wieder ab.
+  Future<void> _trotzdemVersuchen() async {
+    final modell = _gewaehltesModell();
+    if (modell == null) return;
+    // DER DIALOG LIEGT GEMEINSAM mit dem Chat
+    // (widgets/sanctuary/sanctuary_trotzdem_dialog.dart) - beides
+    // klingt gleich, weil beides dasselbe riskiert.
+    if (!await zeigtTrotzdemBestaetigung(context)) return;
+    if (!mounted) return;
+    await _modellLaden(trotzdem: true);
   }
 
   /// Entlädt das Modell und gibt den Speicher frei.
@@ -270,10 +297,13 @@ class _KiVorbereitungScreenState extends ConsumerState<KiVorbereitungScreen> {
             const SizedBox(height: 8),
             // DER LADE-UNFALL (19.12.2026, NUTZERBEFUND "Wenn ich das
             // KI Modell lade schließt sich die App"): Starb die App
-            // beim letzten Ladeversuch, sagt das hier EINE Zeile -
-            // und der Knopf bleibt für dieses Modell gesperrt (sonst:
-            // starten, laden, sterben). Der Weg heraus ist "Löschen"
-            // in der Modell-Liste.
+            // beim letzten Ladeversuch, sagt das hier EINE Zeile.
+            // GESPERRT (derselbe Build) bleibt der Knopf "Modell
+            // laden" - der Weg heraus heißt "Trotzdem versuchen" (mit
+            // kurzer Warnung) oder "Löschen" in der Modell-Liste.
+            // NUR EIN HINWEIS (anderer Build, 20.12.2026): Nach einem
+            // Update kann der Absturz gefixt sein - die Zeile warnt
+            // dann einmalig, gesperrt wird aber nichts mehr.
             if (inferenz.ladeUnfallPfad != null) ...[
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -285,11 +315,17 @@ class _KiVorbereitungScreenState extends ConsumerState<KiVorbereitungScreen> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      L10n.tf(context, 'sanctuary.ladeUnfall', {
-                        'modell': inferenz.ladeUnfallPfad!
-                            .split(RegExp(r'[/\\]'))
-                            .last,
-                      }),
+                      L10n.tf(
+                        context,
+                        inferenz.ladeUnfallGesperrt
+                            ? 'sanctuary.ladeUnfall'
+                            : 'sanctuary.ladeUnfallHinweis',
+                        {
+                          'modell': inferenz.ladeUnfallPfad!
+                              .split(RegExp(r'[/\\]'))
+                              .last,
+                        },
+                      ),
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: Theme.of(context).colorScheme.error,
                       ),
@@ -299,21 +335,31 @@ class _KiVorbereitungScreenState extends ConsumerState<KiVorbereitungScreen> {
               ),
               const SizedBox(height: 8),
             ],
-            if (!inferenz.modellGeladen)
+            if (!inferenz.modellGeladen) ...[
               SecondaryButton(
                 label: L10n.t(context, 'sanctuary.modellLaden'),
                 // Ohne gewähltes Modell und während etwas läuft gibt
                 // es nichts zu laden. Und ein Modell, das die App
                 // beim Laden getötet hat, wird nicht noch einmal
-                // geladen (der Merker, siehe oben).
+                // geladen (der Merker, siehe oben) - dafür gibt es
+                // "Trotzdem versuchen".
                 onPressed:
                     gewaehlt != null &&
                         !inferenz.laeuft &&
                         !inferenz.ladeUnfallFuer(gewaehlt.pfad)
                     ? _modellLaden
                     : null,
-              )
-            else ...[
+              ),
+              if (gewaehlt != null &&
+                  inferenz.ladeUnfallFuer(gewaehlt.pfad) &&
+                  !inferenz.laeuft) ...[
+                const SizedBox(height: 4),
+                SecondaryButton(
+                  label: L10n.t(context, 'sanctuary.trotzdemVersuchen'),
+                  onPressed: _trotzdemVersuchen,
+                ),
+              ],
+            ] else ...[
               SecondaryButton(
                 label: L10n.t(context, 'sanctuary.modellEntladen'),
                 // DER WEG: Während eine Reflexion läuft, ist das

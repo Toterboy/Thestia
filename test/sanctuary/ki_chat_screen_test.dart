@@ -45,6 +45,7 @@ import 'package:thestia/services/storage/local_storage.dart';
 import 'package:thestia/widgets/chat/secure_composer.dart';
 import 'package:thestia/widgets/chat/secure_keyboard.dart';
 import 'package:thestia/widgets/profile/ai_badge.dart';
+import 'package:thestia/widgets/sanctuary/sanctuary_chat_blase.dart';
 import 'package:thestia/widgets/sanctuary/sanctuary_hinweise.dart';
 
 /// Der schnelle Zwischenspeicher für die Einstellungen (der Screen
@@ -85,6 +86,8 @@ class _FakeEngine implements SanctuaryEngine {
     this.stuecke = const <String>[],
     this.wirft = false,
     this.haeltOffen = true,
+    this.unfallPfad,
+    this.stirbtBeimLaden = false,
   });
 
   /// Die Token, die die Engine liefert.
@@ -115,6 +118,23 @@ class _FakeEngine implements SanctuaryEngine {
   /// Wurde das Modell wieder freigegeben? (Audit 4, H1)
   bool freigegeben = false;
 
+  /// Der gemeldete Lade-Unfall (null = keiner).
+  String? unfallPfad;
+
+  /// Gilt die Sperre für den Unfall noch (derselbe Build)?
+  bool unfallGesperrt = true;
+
+  /// Simuliert den ERNEUTEN Absturz beim Laden: die Engine wirft die
+  /// Verweigerung und legt den Merker wieder ab (wie nach einem
+  /// echten Absturz, der den Merker zurücklässt).
+  bool stirbtBeimLaden;
+
+  /// Wie oft [laden] gerufen wurde (der Endlos-Loop-Prüfer).
+  int ladeVersuche = 0;
+
+  /// Die Pfade, die über "Trotzdem versuchen" freigegeben wurden.
+  final List<String> sperreFreigegeben = <String>[];
+
   @override
   bool istGeladen = false;
 
@@ -131,6 +151,23 @@ class _FakeEngine implements SanctuaryEngine {
     required int kontext,
     int? groesseBytes,
   }) async {
+    ladeVersuche++;
+    if (stirbtBeimLaden) {
+      // DER ERNEUTE ABSTURZ: wie im echten Leben bleibt der Merker
+      // liegen - und die Sperre gilt wieder.
+      unfallPfad = pfad;
+      throw const SanctuaryEngineFehler(
+        'lade_unfall',
+        'Der letzte Ladeversuch hat die App beendet.',
+      );
+    }
+    if (unfallGesperrt && unfallPfad != null) {
+      // DIE VERWEIGERUNG: die echte Engine wirft, bevor sie lädt.
+      throw const SanctuaryEngineFehler(
+        'lade_unfall',
+        'Der letzte Ladeversuch hat die App beendet.',
+      );
+    }
     geladen = true;
     geladenePfade.add(pfad);
     istGeladen = true;
@@ -176,7 +213,16 @@ class _FakeEngine implements SanctuaryEngine {
   Future<void> entladen() => aufraeumen();
 
   @override
-  Future<String?> ladeUnfall() async => null;
+  Future<String?> ladeUnfall() async => unfallPfad;
+
+  @override
+  Future<bool> ladeUnfallGesperrt(String pfad) async => unfallGesperrt;
+
+  @override
+  Future<void> ladeUnfallLoesen(String pfad) async {
+    sperreFreigegeben.add(pfad);
+    unfallPfad = null;
+  }
 }
 
 /// Der Dienst-Ersatz (ohne echte Dateiarbeit).
@@ -629,6 +675,130 @@ void main() {
       await container.read(settingsProvider.notifier).setKiExtrasEnabled(true);
       await tester.pump();
       expect(find.byType(SecureComposer), findsOneWidget);
+    });
+  });
+
+  group('Die Lade-Kontrolle im Chat', () {
+    testWidgets('die Statuszeile zeigt den Ladezustand, und Entladen wirkt', (
+      tester,
+    ) async {
+      // NUTZERBEFUND (20.12.2026): "Ich habe btw den Entladen Button
+      // nicht gesehen." - er steht jetzt IM CHAT, in der Statuszeile.
+      final engine = _FakeEngine(
+        stuecke: <String>['Antwort'],
+        haeltOffen: false,
+      );
+      dienst.modelle.add(modell('a.gguf'));
+      await baueScreen(tester, engine: engine);
+
+      expect(find.text('Modell: entladen'), findsOneWidget);
+      expect(
+        find.text('Modell entladen'),
+        findsNothing,
+        reason: 'Ohne geladenes Modell gibt es nichts zu entladen.',
+      );
+
+      // NACH DEM SENDEN (so lädt der Nutzer das Modell) ist es da.
+      await reflexion(tester, 'Hallo');
+      expect(find.textContaining('Modell: geladen'), findsOneWidget);
+      expect(find.text('Modell entladen'), findsOneWidget);
+
+      // Der Knopf wirkt: das Modell geht wieder raus.
+      await tester.tap(find.text('Modell entladen'));
+      await tester.pumpAndSettle();
+      expect(engine.geladenerPfad, isNull);
+      expect(find.text('Modell: entladen'), findsOneWidget);
+    });
+
+    testWidgets('der Knopf "Trotzdem versuchen" wagt den Versuch neu', (
+      tester,
+    ) async {
+      // DER ABSTURZ BEIM SENDEN (NUTZERBEFUND 20.12.2026: "Beim
+      // Laden, also ich gebe eine Nachricht ein, dann lädt ja das
+      // Modell"): die Engine verweigert das Laden, bevor sie beginnt.
+      final engine = _FakeEngine(
+        stuecke: <String>['Antwort'],
+        haeltOffen: false,
+        unfallPfad: '/geraet/sanctuary/a.gguf',
+      );
+      dienst.modelle.add(modell('a.gguf'));
+      await baueScreen(tester, engine: engine);
+
+      await reflexion(tester, 'Hallo');
+      expect(engine.ladeVersuche, 1);
+      expect(
+        find.text('Trotzdem versuchen'),
+        findsOneWidget,
+        reason: 'Der Ausweg aus der Sperre gehört ins CHAT-Fenster.',
+      );
+      expect(find.textContaining('hat die App beendet'), findsOneWidget);
+
+      // DER DIALOG warnt (derselbe Wortlaut wie auf der Vorbereitung).
+      await tester.tap(find.text('Trotzdem versuchen'));
+      await tester.pumpAndSettle();
+      expect(find.text('Nochmal versuchen?'), findsOneWidget);
+      expect(
+        find.textContaining('beim letzten Laden abgestürzt'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Trotzdem versuchen'));
+      await tester.pumpAndSettle();
+
+      expect(engine.sperreFreigegeben, <String>['/geraet/sanctuary/a.gguf']);
+      expect(engine.geladenerPfad, '/geraet/sanctuary/a.gguf');
+      expect(
+        find.descendant(
+          of: find.byType(SanctuaryChatBlase),
+          matching: find.text('Hallo'),
+        ),
+        findsOneWidget,
+        reason:
+            'Die Nachricht steht schon im Gespräch - ein zweites '
+            'Senden käme als zweite Blase dazu.',
+      );
+    });
+
+    testWidgets('nach einem erneuten Absturz läuft nichts von selbst', (
+      tester,
+    ) async {
+      // DER ZWEITE ABSTURZ: der Versuch stirbt wieder - der Merker
+      // bleibt liegen (stirbtBeimLaden setzt ihn wieder).
+      final engine = _FakeEngine(
+        haeltOffen: false,
+        unfallPfad: '/geraet/sanctuary/a.gguf',
+        stirbtBeimLaden: true,
+      );
+      dienst.modelle.add(modell('a.gguf'));
+      await baueScreen(tester, engine: engine);
+
+      await reflexion(tester, 'Hallo');
+      expect(engine.ladeVersuche, 1);
+
+      await tester.tap(find.text('Trotzdem versuchen'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Trotzdem versuchen'));
+      await tester.pumpAndSettle();
+
+      expect(
+        engine.ladeVersuche,
+        2,
+        reason: 'Genau die zwei Versuche des Nutzers - nicht mehr.',
+      );
+      expect(
+        find.text('Trotzdem versuchen'),
+        findsOneWidget,
+        reason:
+            'Die Sperre ist wieder da - der Knopf wartet auf einen '
+            'NEUEN Tipp, er startet nichts selbst.',
+      );
+
+      // KEINE ENDLOSSCHLEIFE: auch nach weiterem Warten bleibt es
+      // bei den zwei Versuchen (starten, laden, sterben - x-beliebig
+      // oft geht nur MIT einem Tipp).
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+      expect(engine.ladeVersuche, 2);
     });
   });
 }

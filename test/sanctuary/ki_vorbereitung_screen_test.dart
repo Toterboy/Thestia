@@ -65,6 +65,17 @@ class _Speicher implements LocalStorage {
 
 /// Die nachgebaute Engine (ohne llama.cpp).
 class _FakeEngine implements SanctuaryEngine {
+  _FakeEngine({this.unfallPfad, this.unfallGesperrt = true});
+
+  /// Der gemeldete Lade-Unfall (null = keiner).
+  String? unfallPfad;
+
+  /// Gilt die Sperre für den Unfall noch (derselbe Build)?
+  bool unfallGesperrt;
+
+  /// Die Pfade, die über "Trotzdem versuchen" freigegeben wurden.
+  final List<String> freigegeben = <String>[];
+
   @override
   bool istGeladen = false;
 
@@ -106,7 +117,16 @@ class _FakeEngine implements SanctuaryEngine {
   Future<void> entladen() => aufraeumen();
 
   @override
-  Future<String?> ladeUnfall() async => null;
+  Future<String?> ladeUnfall() async => unfallPfad;
+
+  @override
+  Future<bool> ladeUnfallGesperrt(String pfad) async => unfallGesperrt;
+
+  @override
+  Future<void> ladeUnfallLoesen(String pfad) async {
+    freigegeben.add(pfad);
+    unfallPfad = null;
+  }
 }
 
 /// Der Dienst-Ersatz (ohne echte Dateiarbeit).
@@ -138,17 +158,23 @@ void main() {
   });
 
   /// Die Ersetzungen für jeden Aufbau.
-  List<Override> erzeugen() => <Override>[
+  ///
+  /// [engine] erlaubt einen Unfall-Merker (die Verweigerung nach
+  /// einem Absturz, siehe _FakeEngine).
+  List<Override> erzeugen({_FakeEngine? engine}) => <Override>[
     localStorageProvider.overrideWithValue(_Speicher()),
     sanctuaryModellServiceProvider.overrideWithValue(dienst),
-    sanctuaryEngineProvider.overrideWithValue(_FakeEngine()),
+    sanctuaryEngineProvider.overrideWithValue(engine ?? _FakeEngine()),
   ];
 
   /// Baut den Vorbereitungs-Bildschirm allein.
-  Future<ProviderContainer> baueVorbereitung(WidgetTester tester) async {
+  Future<ProviderContainer> baueVorbereitung(
+    WidgetTester tester, {
+    _FakeEngine? engine,
+  }) async {
     await tester.binding.setSurfaceSize(const Size(400, 1600));
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    final container = ProviderContainer(overrides: erzeugen());
+    final container = ProviderContainer(overrides: erzeugen(engine: engine));
     addTearDown(container.dispose);
     await tester.pumpWidget(
       UncontrolledProviderScope(
@@ -278,6 +304,92 @@ void main() {
             'Der Hinweis nennt die WIRKLICH gewählte Rolle - '
             'sonst weiß man im Gespräch nicht, wer spricht.',
       );
+    });
+  });
+
+  group('Die Verweigerung nach einem Absturz', () {
+    /// Ein Modell in der Liste (ohne Modell gibt es nichts zu wählen).
+    void modellEintragen() {
+      dienst.modelle.add(
+        SanctuaryModell(
+          pfad: '/modelle/a.gguf',
+          groesseBytes: 1024,
+          importiertAm: DateTime(2026, 12, 20),
+        ),
+      );
+    }
+
+    testWidgets('der Knopf "Trotzdem versuchen" hebt die Sperre einmal auf', (
+      tester,
+    ) async {
+      // DER ABSTURZ IN DIESEM BUILD: der Merker sperrt, die Warnzeile
+      // steht, und der Knopf "Modell laden" ist tot.
+      final engine = _FakeEngine(unfallPfad: '/modelle/a.gguf');
+      modellEintragen();
+      await baueVorbereitung(tester, engine: engine);
+
+      expect(find.textContaining('hat die App beendet'), findsOneWidget);
+      expect(find.text('Trotzdem versuchen'), findsOneWidget);
+
+      await tester.tap(find.text('Trotzdem versuchen'));
+      await tester.pumpAndSettle();
+
+      // DIE WARNUNG (NUTZERWUNSCH 20.12.2026): "Die App ist beim
+      // letzten Laden abgestürzt - nochmal versuchen?"
+      expect(find.text('Nochmal versuchen?'), findsOneWidget);
+      expect(
+        find.textContaining('beim letzten Laden abgestürzt'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Trotzdem versuchen'));
+      await tester.pumpAndSettle();
+
+      expect(engine.freigegeben, <String>['/modelle/a.gguf']);
+      expect(
+        engine.geladenerPfad,
+        '/modelle/a.gguf',
+        reason: 'Nach der Bestätigung wird der Versuch gewagt.',
+      );
+    });
+
+    testWidgets('Abbrechen im Dialog lässt die Sperre stehen', (tester) async {
+      final engine = _FakeEngine(unfallPfad: '/modelle/a.gguf');
+      modellEintragen();
+      await baueVorbereitung(tester, engine: engine);
+
+      await tester.tap(find.text('Trotzdem versuchen'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(TextButton, 'Abbrechen'));
+      await tester.pumpAndSettle();
+
+      expect(engine.freigegeben, isEmpty);
+      expect(engine.geladenerPfad, isNull);
+    });
+
+    testWidgets('nach einem Update warnt die Zeile, sperrt aber nicht', (
+      tester,
+    ) async {
+      // DER ANDERE BUILD: der Unfall passierte in einer älteren App -
+      // die Warnzeile erscheint, gesperrt wird aber nichts.
+      final engine = _FakeEngine(
+        unfallPfad: '/modelle/a.gguf',
+        unfallGesperrt: false,
+      );
+      modellEintragen();
+      await baueVorbereitung(tester, engine: engine);
+
+      expect(find.textContaining('älteren Stand'), findsOneWidget);
+      expect(
+        find.text('Trotzdem versuchen'),
+        findsNothing,
+        reason: 'Ohne Sperre gibt es nichts freizugeben.',
+      );
+
+      // Der Knopf "Modell laden" ist lebendig - getippt wird geladen.
+      await tester.tap(find.text('Modell laden'));
+      await tester.pumpAndSettle();
+      expect(engine.geladenerPfad, '/modelle/a.gguf');
     });
   });
 }

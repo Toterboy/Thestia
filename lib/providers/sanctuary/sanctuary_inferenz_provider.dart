@@ -64,6 +64,7 @@ class SanctuaryInferenz {
     this.verlauf = const <SanctuaryChatNachricht>[],
     this.rolle = sanctuaryStandardRolle,
     this.ladeUnfallPfad,
+    this.ladeUnfallGesperrt = true,
   });
 
   /// Wie weit es ist.
@@ -120,13 +121,25 @@ class SanctuaryInferenz {
   /// [SanctuaryInferenzNotifier.ladeUnfallPruefen]).
   final String? ladeUnfallPfad;
 
-  /// Hat der letzte Ladeversuch MIT diesem Modell die App beendet?
+  /// Gilt die Sperre für den Unfall noch (derselbe Build)?
+  ///
+  /// DER WEG (20.12.2026, NUTZERBEFUND "wenn jetzt ein fix machst und
+  /// es dann trotzdem nicht starten können weil das Zeug verweigert
+  /// wurde"): Der Merker ist build-bezogen. Nach einem Update (anderer
+  /// Build als beim Absturz) ist [ladeUnfallPfad] noch gesetzt - die
+  /// Hinweiszeile erscheint dann einmalig, gesperrt wird aber NICHT
+  /// mehr ([ladeUnfallFuer] bleibt falsch).
+  final bool ladeUnfallGesperrt;
+
+  /// Hat der letzte Ladeversuch MIT diesem Modell die App beendet -
+  /// und gilt die Sperre in diesem Build noch?
   ///
   /// DER WEG: Die Oberfläche sperrt damit den Knopf "Modell laden" -
   /// ein erneuter Versuch wäre der nächste Absturz. Der Vergleich
   /// selbst liegt beim Merker (ein Pfad, eine Wahrheit).
   bool ladeUnfallFuer(String pfad) =>
       ladeUnfallPfad != null &&
+      ladeUnfallGesperrt &&
       SanctuaryLadeMerker.gleicherPfad(ladeUnfallPfad!, pfad);
 
   /// Läuft gerade etwas?
@@ -191,6 +204,7 @@ class SanctuaryInferenzNotifier extends StateNotifier<SanctuaryInferenz> {
     List<SanctuaryChatNachricht>? verlauf,
     SanctuaryGespraechsrolle? rolle,
     Object? ladeUnfallPfad = _unveraendert,
+    bool? ladeUnfallGesperrt,
   }) {
     return SanctuaryInferenz(
       phase: phase,
@@ -203,6 +217,10 @@ class SanctuaryInferenzNotifier extends StateNotifier<SanctuaryInferenz> {
       ladeUnfallPfad: identical(ladeUnfallPfad, _unveraendert)
           ? state.ladeUnfallPfad
           : ladeUnfallPfad as String?,
+      // Der Sperre-Wert reist IMMER mit dem Pfad (beide zusammen sagen
+      // "Hinweis" oder "Hinweis und Sperre") - wer nur den Pfad setzt,
+      // lässt den Wert unverändert.
+      ladeUnfallGesperrt: ladeUnfallGesperrt ?? state.ladeUnfallGesperrt,
     );
   }
 
@@ -243,8 +261,6 @@ class SanctuaryInferenzNotifier extends StateNotifier<SanctuaryInferenz> {
     // still (siehe [_laufLebt]).
     if (_laufLebt) return;
     if (nutzertext.trim().isEmpty) return;
-    final id = ++_laufId;
-    _aktiverLauf = id;
     final verlauf = <SanctuaryChatNachricht>[
       ...state.verlauf,
       // Die abgebrochene oder gelesene Antwort bleibt im Gespräch -
@@ -253,7 +269,86 @@ class SanctuaryInferenzNotifier extends StateNotifier<SanctuaryInferenz> {
         SanctuaryChatNachricht.ki(state.antwort),
       SanctuaryChatNachricht.nutzer(nutzertext),
     ];
-    state = _mitStatus(InferenzPhase.laedt, verlauf: verlauf);
+    await _ablauf(
+      verlauf,
+      modellPfad: modellPfad,
+      modellGroesse: modellGroesse,
+    );
+  }
+
+  /// Startet den Versuch erneut - die Nachricht steht schon im Gespräch.
+  ///
+  /// DER WEG (20.12.2026, NUTZERBEFUND "Beim Laden, also ich gebe eine
+  /// Nachricht ein, dann lädt ja das Modell"): Das Modell wird über das
+  /// SENDEN geladen. Trifft der Versuch auf die Sperre des Lade-Merkers
+  /// (die App starb beim letzten Laden), hebt dieser Weg sie einmalig
+  /// auf und wagt den Versuch SOFORT mit der Nachricht, die schon im
+  /// Gespräch steht. NOCH EINMAL SENDEN wäre falsch: die Nachricht des
+  /// ersten Versuchs liegt bereits im Verlauf - sie käme als zweite
+  /// Blase dazu.
+  ///
+  /// ENDLOSSCHLEIFE GEHT NICHT: Auch dieser Versuch hängt den Merker
+  /// vor dem Laden wieder ein - stirbt die App ein zweites Mal, sperrt
+  /// sie wieder, und jeder weitere Versuch braucht einen neuen Tipp.
+  Future<void> versuchWiederholen({
+    required String modellPfad,
+    int? modellGroesse,
+  }) async {
+    if (_laufLebt) return;
+    if (state.verlauf.isEmpty) {
+      // OHNE NACHRICHT gibt es nichts zu erzeugen - dann ist es ein
+      // reines Laden, wie der Knopf auf der Vorbereitung es tut.
+      await modellLaden(
+        pfad: modellPfad,
+        modellGroesse: modellGroesse,
+        trotzdem: true,
+      );
+      return;
+    }
+    final verlauf = <SanctuaryChatNachricht>[
+      ...state.verlauf,
+      // Die noch nicht übernommene Antwort bleibt als Blase - eine
+      // NEUE Nutzernachricht kommt nicht dazu.
+      if (state.antwort.trim().isNotEmpty)
+        SanctuaryChatNachricht.ki(state.antwort),
+    ];
+    await _ablauf(
+      verlauf,
+      modellPfad: modellPfad,
+      modellGroesse: modellGroesse,
+      trotzdem: true,
+    );
+  }
+
+  /// Der gemeinsame Lauf: Modell laden, dann erzeugen (siehe [starte]).
+  ///
+  /// [trotzdem] hebt die Sperre des Lade-Merkers einmalig auf (der
+  /// Knopf "Trotzdem versuchen", 20.12.2026, NUTZERBEFUND "wenn jetzt
+  /// ein fix machst und es dann trotzdem nicht starten können weil das
+  /// Zeug verweigert wurde").
+  Future<void> _ablauf(
+    List<SanctuaryChatNachricht> verlauf, {
+    required String modellPfad,
+    int? modellGroesse,
+    bool trotzdem = false,
+  }) async {
+    final id = ++_laufId;
+    _aktiverLauf = id;
+    if (trotzdem) {
+      // EINMALIG FREIGEGEBEN: der Eintrag des Merkers geht weg - die
+      // Engine legt ihn vor dem Laden ohnehin wieder an. Stirbt die
+      // App ein zweites Mal, gilt die Sperre wieder.
+      await _engine.ladeUnfallLoesen(modellPfad);
+      if (!mounted) return;
+    }
+    state = _mitStatus(
+      InferenzPhase.laedt,
+      verlauf: verlauf,
+      // Mit dem Knopf ist die Warnzeile abgeräumt: sie gehört zum
+      // Merker, und der ist für diesen Versuch gegangen.
+      ladeUnfallPfad: trotzdem ? null : _unveraendert,
+      ladeUnfallGesperrt: trotzdem ? false : null,
+    );
     try {
       await _engine.laden(
         modellPfad,
@@ -312,13 +407,37 @@ class SanctuaryInferenzNotifier extends StateNotifier<SanctuaryInferenz> {
   ///
   /// [modellGroesse] ist die Größe der Datei (wie bei [starte] prüft
   /// die Engine damit den freien Arbeitsspeicher).
-  Future<void> modellLaden({required String pfad, int? modellGroesse}) async {
+  ///
+  /// [trotzdem] hebt die Verweigerung des Lade-Merkers EINMALIG für
+  /// diesen Versuch auf (der Knopf "Trotzdem versuchen", 20.12.2026,
+  /// NUTZERBEFUND "wenn jetzt ein fix machst und es dann trotzdem
+  /// nicht starten können weil das Zeug verweigert wurde").
+  Future<void> modellLaden({
+    required String pfad,
+    int? modellGroesse,
+    bool trotzdem = false,
+  }) async {
     // Eine laufende Reflexion hat Vorrang - mitten im Antworten wird
     // nicht neu geladen. Ein geisternder Zustand ("lädt" von einem
     // stillgelegten Lauf) sperrt hier nicht mehr still - ohne diesen
     // Unterschied blieb der Knopf "Modell laden" für immer gesperrt
     // (NUTZERBEFUND 19.12.2026, siehe [_laufLebt]).
     if (_laufLebt) return;
+    if (trotzdem) {
+      // EINMALIG FREIGEGEBEN: der Eintrag des Merkers geht weg - die
+      // Engine legt ihn vor dem Laden ohnehin wieder an. Stirbt die
+      // App ein zweites Mal, gilt die Sperre wieder (genau ein
+      // Versuch, keine Dauerfreigabe).
+      await _engine.ladeUnfallLoesen(pfad);
+      if (!mounted) return;
+      state = _mitStatus(
+        state.phase,
+        antwort: state.antwort,
+        fehler: state.fehler,
+        ladeUnfallPfad: null,
+        ladeUnfallGesperrt: false,
+      );
+    }
     final id = ++_laufId;
     _aktiverLauf = id;
     state = _mitStatus(InferenzPhase.laedt, antwort: state.antwort);
@@ -516,13 +635,36 @@ class SanctuaryInferenzNotifier extends StateNotifier<SanctuaryInferenz> {
   Future<void> ladeUnfallPruefen() async {
     final pfad = await _engine.ladeUnfall();
     if (!mounted) return;
-    if (pfad == state.ladeUnfallPfad) return;
+    // DIE SPERRE IST BUILD-BEZUGEN (20.12.2026): Erst mit dem
+    // Sperre-Wert sagt die Engine, ob der Unfall in DIESEM Build
+    // passiert ist. Ein Eintrag aus einem anderen Build (nach einem
+    // Update) warnt nur noch.
+    var gesperrt = false;
+    if (pfad != null) {
+      gesperrt = await _engine.ladeUnfallGesperrt(pfad);
+      if (!mounted) return;
+    }
+    // OHNE EINTRAG ist der Sperre-Wert egal (gesperrt gibt es nur mit
+    // einem Unfall) - dann gilt wie bisher: nichts zu tun, kein
+    // Schreiben (H1: beim Verlassen wird nicht geschrieben).
+    if (pfad == state.ladeUnfallPfad &&
+        (pfad == null || gesperrt == state.ladeUnfallGesperrt)) {
+      return;
+    }
     state = _mitStatus(
       state.phase,
       antwort: state.antwort,
       fehler: state.fehler,
       ladeUnfallPfad: pfad,
+      ladeUnfallGesperrt: gesperrt,
     );
+    // EINMALIG (20.12.2026): Ein veralteter Eintrag (anderer Build)
+    // räumt sich hier selbst ab - die Warnzeile erscheint genau
+    // einmal, danach ist der Merker weg. Ein GÜLTIGER Eintrag
+    // (gesperrt) bleibt stehen: er ist das Sicherheitsnetz.
+    if (pfad != null && !gesperrt) {
+      unawaited(_engine.ladeUnfallLoesen(pfad));
+    }
   }
 }
 

@@ -271,6 +271,39 @@ void main() {
     }
   }
 
+  /// Wartet, bis [finder] erscheint (BEFUND 20.12.2026: feste Wartezeiten
+  /// sind unter Last zu kurz - der Test soll auf den WERT warten, nicht
+  /// auf eine Schleifenzahl). Kleine reale Schritte für die Datei-Arbeit
+  /// im Hintergrund, mit Obergrenze gegen das Endloswarten.
+  Future<void> warteAuf(
+    WidgetTester tester,
+    Finder finder, {
+    int versuche = 100,
+  }) async {
+    for (var i = 0; i < versuche; i++) {
+      if (finder.evaluate().isNotEmpty) return;
+      await tester.runAsync(() async {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      });
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  /// Wie [warteAuf], nur wartet dieser Helfer auf das VERSCHWINDEN.
+  Future<void> warteBisWeg(
+    WidgetTester tester,
+    Finder finder, {
+    int versuche = 100,
+  }) async {
+    for (var i = 0; i < versuche; i++) {
+      if (finder.evaluate().isEmpty) return;
+      await tester.runAsync(() async {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      });
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+
   group('Der Start der Aufnahme', () {
     testWidgets('ein Fehler landet wieder im Ruhezustand', (tester) async {
       mockAufnahmeSpezial(startWirft: true);
@@ -562,6 +595,12 @@ void main() {
 
       await aufnehmen(tester, sekunden: 2);
       await stoppen(tester);
+      // AUF DEN WERT WARTEN (nicht auf feste Wartezeiten): unter Last
+      // erscheint der Dialog später, der feste Warteschritt war zu kurz.
+      await warteAuf(
+        tester,
+        find.text(L10n.tWithoutContext('intro.silentTitle')),
+      );
 
       expect(
         find.text(L10n.tWithoutContext('intro.silentTitle')),
@@ -575,6 +614,10 @@ void main() {
         find.widgetWithText(TextButton, L10n.tWithoutContext('common.cancel')),
       );
       await tester.pumpAndSettle();
+      await warteBisWeg(
+        tester,
+        find.text(L10n.tWithoutContext('intro.silentTitle')),
+      );
 
       expect(
         find.text(L10n.tWithoutContext('intro.silentTitle')),
@@ -590,6 +633,10 @@ void main() {
 
       await aufnehmen(tester, sekunden: 2);
       await stoppen(tester);
+      await warteAuf(
+        tester,
+        find.text(L10n.tWithoutContext('intro.silentTitle')),
+      );
       expect(
         find.text(L10n.tWithoutContext('intro.silentTitle')),
         findsOneWidget,

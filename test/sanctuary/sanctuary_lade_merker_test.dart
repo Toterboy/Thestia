@@ -15,6 +15,18 @@
 //   * der Zustand zeigt den Hinweis OHNE erneuten Ladeversuch,
 //   * das Löschen des Modells räumt auch seinen Merker auf.
 //
+// DER BUILD-BEZUG (20.12.2026, NUTZERBEFUND "wenn jetzt ein fix
+// machst und es dann trotzdem nicht starten können weil das Zeug
+// verweigert wurde"):
+//   * die Build-Nummer liegt im Merker, und in DEMSELBEN Build sperrt
+//     der Unfall weiter,
+//   * nach einem Update (andere Build-Nummer) ist die Sperre weg -
+//     die Warnzeile erscheint, geladen werden darf sofort,
+//   * ein alter Eintrag ohne Build-Angabe sperrt nicht,
+//   * der Knopf "Trotzdem versuchen" hebt die Sperre einmalig auf,
+//     und stirbt die App ein zweites Mal, gilt sie wieder,
+//   * die Warnzeile nach einem Update erscheint nur einmalig.
+//
 // DER WEG: Controller und Engine sind nachgebaut - auf dem Testrechner
 // gibt es kein llama.cpp (die native Bibliothek gibt es nur im
 // Android-Build). Der Merker arbeitet mit einem echten Temp-Ordner.
@@ -69,9 +81,16 @@ class _FakeController implements LlamaController {
 
 /// Die nachgebaute Engine für den Zustand (sie meldet einen Unfall).
 class _UnfallEngine implements SanctuaryEngine {
-  _UnfallEngine(this.unfallPfad);
+  _UnfallEngine(this.unfallPfad, {this.unfallGesperrt = true});
 
-  final String? unfallPfad;
+  /// Der gemeldete Unfall (wird beim Aufheben zurückgesetzt).
+  String? unfallPfad;
+
+  /// Gilt die Sperre für den Unfall noch (derselbe Build)?
+  bool unfallGesperrt;
+
+  /// Wurde die Sperre über [ladeUnfallLoesen] aufgehoben?
+  bool sperreAufgehoben = false;
 
   bool geladen = false;
 
@@ -117,6 +136,15 @@ class _UnfallEngine implements SanctuaryEngine {
 
   @override
   Future<String?> ladeUnfall() async => unfallPfad;
+
+  @override
+  Future<bool> ladeUnfallGesperrt(String pfad) async => unfallGesperrt;
+
+  @override
+  Future<void> ladeUnfallLoesen(String pfad) async {
+    sperreAufgehoben = true;
+    unfallPfad = null;
+  }
 }
 
 void main() {
@@ -343,7 +371,14 @@ void main() {
       await notifier.loeschen('${temp.path}/a.gguf');
       // Das Räumen des Merkers läuft neben dem Löschen her (es darf
       // den Knopf nie aufhalten) - auf seinen Abschluss wird gewartet.
-      await pumpEventQueue();
+      // GEWARTET WIRD AUF DEN WERT, nicht auf eine feste Zahl von
+      // Schleifendurchläufen: die Datei-I/O braucht je nach Rechner
+      // mal länger, mal kürzer (20.12.2026 unter Last gesehen: die
+      // Schleife war schneller als die Platte).
+      for (var i = 0; i < 50; i++) {
+        if (await merker.auslesen() == null) break;
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
 
       expect(
         await merker.auslesen(),
@@ -352,6 +387,244 @@ void main() {
             'Ohne dieses Räumen stünde die Absturz-Meldung noch, wenn '
             'die Datei längst weg ist - und ein neu importiertes Modell '
             'mit demselben Namen wäre fälschlich gesperrt.',
+      );
+    });
+  });
+
+  group('Der Merker ist build-bezogen', () {
+    test('in diesem Build bleibt die Sperre stehen', () async {
+      final merker = SanctuaryLadeMerker(
+        basis: temp,
+        buildNummer: () async => 42,
+      );
+      await merker.setzen('/modelle/a.gguf');
+
+      expect(
+        await merker.istGesperrt('/modelle/a.gguf'),
+        isTrue,
+        reason:
+            'Der Absturz war in DIESEM Build - die Sperre schützt vor '
+            'der Endlosschleife starten, laden, sterben.',
+      );
+    });
+
+    test('die Build-Nummer liegt im Merker', () async {
+      final merker = SanctuaryLadeMerker(
+        basis: temp,
+        buildNummer: () async => 7,
+      );
+      await merker.setzen('/modelle/a.gguf');
+
+      final unfall = await merker.unfallAuslesen();
+      expect(unfall?.pfad, '/modelle/a.gguf');
+      expect(
+        unfall?.buildNummer,
+        7,
+        reason:
+            'Ohne Build-Nummer ließe sich später nicht sagen, in '
+            'welchem App-Stand die App gestorben ist.',
+      );
+    });
+
+    test(
+      'nach einem Update (andere Build-Nummer) ist die Sperre weg',
+      () async {
+        var bau = 42;
+        final merker = SanctuaryLadeMerker(
+          basis: temp,
+          buildNummer: () async => bau,
+        );
+        await merker.setzen('/modelle/a.gguf');
+        // DAS UPDATE: eine andere Build-Nummer ist installiert.
+        bau = 43;
+
+        expect(
+          await merker.istGesperrt('/modelle/a.gguf'),
+          isFalse,
+          reason:
+              'NUTZERBEFUND 20.12.2026: "wenn jetzt ein fix machst und es '
+              'dann trotzdem nicht starten können weil das Zeug verweigert '
+              'wurde" - nach dem Update muss geladen werden dürfen.',
+        );
+
+        // Und die Engine lädt tatsächlich wieder.
+        final controller = _FakeController();
+        final engine = SanctuaryLlamaEngine(
+          controller: controller,
+          verfuegbar: true,
+          merker: merker,
+        );
+        await engine.laden('/modelle/a.gguf', threads: 4, kontext: 2048);
+        expect(controller.geladenePfade, <String>['/modelle/a.gguf']);
+      },
+    );
+
+    test('ein alter Eintrag ohne Build-Angabe sperrt nicht', () async {
+      final merker = SanctuaryLadeMerker(
+        basis: temp,
+        buildNummer: () async => 42,
+      );
+      await File('${temp.path}/lade_unfall.txt')
+          .writeAsString('/modelle/a.gguf');
+
+      expect(
+        await merker.istGesperrt('/modelle/a.gguf'),
+        isFalse,
+        reason:
+            'Der Eintrag stammt aus einer früheren Fassung der Datei - '
+            'und damit aus einer anderen App. Gezeigt wird der Hinweis, '
+            'gesperrt wird nicht.',
+      );
+      expect(
+        await merker.auslesen(),
+        '/modelle/a.gguf',
+        reason: 'Der Hinweis selbst bleibt lesbar.',
+      );
+    });
+  });
+
+  group('Der Knopf "Trotzdem versuchen"', () {
+    test('hebt die Sperre für einen Versuch auf', () async {
+      final merker = SanctuaryLadeMerker(
+        basis: temp,
+        buildNummer: () async => 42,
+      );
+      await merker.setzen('/modelle/a.gguf');
+      final controller = _FakeController();
+      final engine = SanctuaryLlamaEngine(
+        controller: controller,
+        verfuegbar: true,
+        merker: merker,
+      );
+
+      // ZUERST steht die Sperre (der Absturz war in diesem Build).
+      await expectLater(
+        engine.laden('/modelle/a.gguf', threads: 4, kontext: 2048),
+        throwsA(
+          isA<SanctuaryEngineFehler>().having(
+            (f) => f.code,
+            'code',
+            'lade_unfall',
+          ),
+        ),
+      );
+
+      // DER KNOPF: einmalig freigeben - danach wird geladen.
+      await engine.ladeUnfallLoesen('/modelle/a.gguf');
+      await engine.laden('/modelle/a.gguf', threads: 4, kontext: 2048);
+
+      expect(
+        controller.geladenePfade,
+        <String>['/modelle/a.gguf'],
+        reason:
+            'Nach "Trotzdem versuchen" muss der Ladeversuch möglich '
+            'sein - sonst bleibt ein gefixter Build untestbar.',
+      );
+    });
+
+    test('stirbt die App ein zweites Mal, gilt die Sperre wieder', () async {
+      final merker = SanctuaryLadeMerker(
+        basis: temp,
+        buildNummer: () async => 42,
+      );
+      await merker.setzen('/modelle/a.gguf');
+
+      await merker.loesenWenn('/modelle/a.gguf'); // der Knopf
+      expect(await merker.istGesperrt('/modelle/a.gguf'), isFalse);
+
+      // Die Engine legt den Merker vor JEDEM Versuch wieder an -
+      // stirbt die App dabei, ist der Eintrag wieder da.
+      await merker.setzen('/modelle/a.gguf');
+      expect(
+        await merker.istGesperrt('/modelle/a.gguf'),
+        isTrue,
+        reason: 'Die Freigabe gilt genau einen Versuch - keine Dauerfreigabe.',
+      );
+    });
+
+    test('der Zustand räumt die Sperre ab und lädt', () async {
+      final engine = _UnfallEngine('/modelle/a.gguf');
+      final notifier = SanctuaryInferenzNotifier(engine);
+      await notifier.ladeUnfallPruefen();
+      expect(notifier.state.ladeUnfallFuer('/modelle/a.gguf'), isTrue);
+
+      await notifier.modellLaden(pfad: '/modelle/a.gguf', trotzdem: true);
+      await pumpEventQueue();
+
+      expect(engine.sperreAufgehoben, isTrue);
+      expect(engine.geladen, isTrue);
+      expect(
+        notifier.state.ladeUnfallPfad,
+        isNull,
+        reason: 'Die Warnzeile ist mit dem Knopf abgeräumt.',
+      );
+      expect(notifier.state.ladeUnfallFuer('/modelle/a.gguf'), isFalse);
+    });
+
+    test(
+      'versuchWiederholen hängt die Nachricht nicht ein zweites Mal',
+      () async {
+        // DER WEG (20.12.2026, NUTZERBEFUND "Beim Laden, also ich gebe
+        // eine Nachricht ein, dann lädt ja das Modell"): Der Chat lädt
+        // das Modell über das SENDEN - die Nachricht des gescheiterten
+        // Versuchs liegt schon im Gespräch.
+        final engine = _UnfallEngine('/modelle/a.gguf');
+        final notifier = SanctuaryInferenzNotifier(engine);
+        await notifier.ladeUnfallPruefen();
+        notifier.gespraechLaden([const SanctuaryChatNachricht.nutzer('Hallo')]);
+
+        await notifier.versuchWiederholen(modellPfad: '/modelle/a.gguf');
+        await pumpEventQueue();
+
+        expect(engine.sperreAufgehoben, isTrue);
+        expect(engine.geladen, isTrue);
+        expect(
+          notifier.state.verlauf.map((n) => n.text).toList(),
+          <String>['Hallo'],
+          reason:
+              'Die Nachricht steht schon im Gespräch - ein zweites '
+              'Senden käme als zweite Blase dazu.',
+        );
+      },
+    );
+  });
+
+  group('Nach einem Update', () {
+    test('die Warnzeile erscheint - ohne Sperre', () async {
+      final engine = _UnfallEngine('/modelle/a.gguf', unfallGesperrt: false);
+      final notifier = SanctuaryInferenzNotifier(engine);
+
+      await notifier.ladeUnfallPruefen();
+
+      expect(
+        notifier.state.ladeUnfallPfad,
+        '/modelle/a.gguf',
+        reason: 'Der Hinweis darf erscheinen (NUTZERWUNSCH 20.12.2026).',
+      );
+      expect(
+        notifier.state.ladeUnfallFuer('/modelle/a.gguf'),
+        isFalse,
+        reason: 'Gesperrt wird aber NICHT - der neue Build kann gefixt sein.',
+      );
+    });
+
+    test('die Warnzeile erscheint nur einmalig', () async {
+      final engine = _UnfallEngine('/modelle/a.gguf', unfallGesperrt: false);
+      final notifier = SanctuaryInferenzNotifier(engine);
+
+      await notifier.ladeUnfallPruefen();
+      await pumpEventQueue();
+      expect(
+        engine.sperreAufgehoben,
+        isTrue,
+        reason: 'Der veraltete Eintrag räumt sich selbst ab.',
+      );
+
+      await notifier.ladeUnfallPruefen();
+      expect(
+        notifier.state.ladeUnfallPfad,
+        isNull,
+        reason: 'Beim nächsten Mal ist die Warnzeile weg - sie warnt einmalig.',
       );
     });
   });

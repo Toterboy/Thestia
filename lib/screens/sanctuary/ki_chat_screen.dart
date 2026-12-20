@@ -88,10 +88,12 @@ import 'package:thestia/providers/settings/settings_provider.dart';
 import 'package:thestia/services/sanctuary/sanctuary_krise.dart';
 import 'package:thestia/services/sanctuary/sanctuary_modell_service.dart';
 import 'package:thestia/widgets/chat/secure_composer.dart';
+import 'package:thestia/widgets/common/buttons.dart';
 import 'package:thestia/widgets/sanctuary/sanctuary_chat_blase.dart';
 import 'package:thestia/widgets/sanctuary/sanctuary_hinweise.dart';
 import 'package:thestia/widgets/sanctuary/sanctuary_krise_banner.dart';
 import 'package:thestia/widgets/sanctuary/sanctuary_rollen.dart';
+import 'package:thestia/widgets/sanctuary/sanctuary_trotzdem_dialog.dart';
 
 /// Der KI-Reflexions-Chat.
 class KiChatScreen extends ConsumerStatefulWidget {
@@ -274,6 +276,38 @@ class _KiChatScreenState extends ConsumerState<KiChatScreen> {
     }
   }
 
+  /// Entlädt das Modell (die Lade-Kontrolle in der Statuszeile).
+  ///
+  /// NUTZERBEFUND (20.12.2026): "Ich habe btw den Entladen Button
+  /// nicht gesehen." - er stand nur auf der Vorbereitung. Die
+  /// Steuerung liegt jetzt dort, wo der Nutzer ist: im Chat.
+  Future<void> _entladen() async {
+    await ref.read(sanctuaryInferenzProvider.notifier).entladen();
+  }
+
+  /// Der Knopf "Trotzdem versuchen" im Chat - einmalig gegen die
+  /// Sperre des Lade-Merkers.
+  ///
+  /// DER WEG (20.12.2026, NUTZERBEFUND "Beim Laden, also ich gebe eine
+  /// Nachricht ein, dann lädt ja das Modell"): Das Modell wird über
+  /// das SENDEN geladen - der Ausweg aus der Sperre gehört deshalb
+  /// HIERHER und nicht nur auf die Vorbereitung. Der Versuch wird
+  /// nach der Bestätigung SOFORT erneut gestartet (siehe
+  /// [SanctuaryInferenzNotifier.versuchWiederholen]) - ein zweites
+  /// Senden würde die Nachricht ein zweites Mal ins Gespräch hängen.
+  Future<void> _trotzdemVersuchen() async {
+    final modell = _modellFuer(ref.read(sanctuaryModelleProvider));
+    if (modell == null) return;
+    if (!await zeigtTrotzdemBestaetigung(context)) return;
+    if (!mounted) return;
+    await ref
+        .read(sanctuaryInferenzProvider.notifier)
+        .versuchWiederholen(
+          modellPfad: modell.pfad,
+          modellGroesse: modell.groesseBytes,
+        );
+  }
+
   /// Zeigt die Notfallkontakte (der Knopf in der Kopfzeile).
   void _zeigeHilfe(BuildContext context) {
     showModalBottomSheet<void>(
@@ -373,6 +407,42 @@ class _KiChatScreenState extends ConsumerState<KiChatScreen> {
       ),
       body: Column(
         children: [
+          // DIE LADE-KONTROLLE IM CHAT (20.12.2026, NUTZERBEFUND "Ich
+          // habe btw den Entladen Button nicht gesehen."): Der Nutzer
+          // ist im CHAT - dort steht jetzt dezent, ob das Modell
+          // geladen ist, und "Modell entladen" liegt direkt daneben.
+          // KLEIN GEHALTEN: eine Zeile, ein Knopf - die Modell-AUSWAHL
+          // bleibt auf der Vorbereitung. Während etwas läuft, ist der
+          // Knopf weg (der Weg heißt "erst abbrechen", siehe die
+          // Stopp-Taste im Feld).
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 8, 0),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    inferenz.modellGeladen
+                        ? L10n.tf(context, 'sanctuary.modellGeladen', {
+                            'modell':
+                                inferenz.modellPfad
+                                    ?.split(RegExp(r'[/\\]'))
+                                    .last ??
+                                '',
+                          })
+                        : L10n.t(context, 'sanctuary.modellNichtGeladen'),
+                    style: Theme.of(context).textTheme.bodySmall,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                if (inferenz.modellGeladen && !inferenz.laeuft)
+                  TextButton(
+                    onPressed: _entladen,
+                    child: Text(L10n.t(context, 'sanctuary.modellEntladen')),
+                  ),
+              ],
+            ),
+          ),
           Expanded(
             child: ListView(
               controller: _liste,
@@ -592,6 +662,38 @@ class _KiChatScreenState extends ConsumerState<KiChatScreen> {
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: Theme.of(context).colorScheme.error,
                       ),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+                  // DER AUSWEG AUS DER SPERRE (20.12.2026, NUTZERBEFUND
+                  // "Beim Laden, also ich gebe eine Nachricht ein, dann
+                  // lädt ja das Modell"): Das Modell wird über das SENDEN
+                  // geladen - die Sperre nach einem Absturz braucht
+                  // deshalb auch hier einen Ausweg. Der Knopf steht, wenn
+                  // der Merker dieses Modell sperrt; die Zeile darüber
+                  // (oder die Fehlermeldung) sagt, warum. OHNE Fehler-
+                  // meldung steht die Warnzeile selbst hier.
+                  if (gewaehlt != null &&
+                      inferenz.ladeUnfallFuer(gewaehlt.pfad) &&
+                      !inferenz.laeuft) ...[
+                    if (inferenz.fehler == null)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Text(
+                          L10n.tf(context, 'sanctuary.ladeUnfall', {
+                            'modell': gewaehlt.pfad
+                                .split(RegExp(r'[/\\]'))
+                                .last,
+                          }),
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(
+                                color: Theme.of(context).colorScheme.error,
+                              ),
+                        ),
+                      ),
+                    SecondaryButton(
+                      label: L10n.t(context, 'sanctuary.trotzdemVersuchen'),
+                      onPressed: _trotzdemVersuchen,
                     ),
                     const SizedBox(height: 8),
                   ],

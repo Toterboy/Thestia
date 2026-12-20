@@ -156,6 +156,30 @@ abstract class SanctuaryEngine {
   /// "kein Unfall" - nachgebaute Engines im Test müssen sich nicht
   /// kümmern.
   Future<String?> ladeUnfall() async => null;
+
+  /// Gilt die Sperre für dieses Modell in DIESEM App-Stand noch?
+  ///
+  /// DER WEG (20.12.2026, NUTZERBEFUND "wenn jetzt ein fix machst und
+  /// es dann trotzdem nicht starten können weil das Zeug verweigert
+  /// wurde"): Der Lade-Merker ist BUILD-BEZUGEN. Hat der Absturz in
+  /// einem ANDEREN Build stattgefunden (also vor einem Update), sperrt
+  /// er nicht mehr - der neue Build kann gefixt sein. Dann gibt es nur
+  /// noch die Hinweiszeile, und geladen werden darf sofort.
+  ///
+  /// Der Standard "gesperrt" hält das alte Verhalten: eine
+  /// nachgebaute Engine im Test, die einen Unfall meldet, sperrt wie
+  /// bisher.
+  Future<bool> ladeUnfallGesperrt(String pfad) async => true;
+
+  /// Hebt die Sperre für einen Versuch auf (der Knopf "Trotzdem
+  /// versuchen").
+  ///
+  /// DER WEG (20.12.2026): Der Eintrag des Merkers geht weg - die
+  /// Engine legt ihn vor dem nächsten Laden ohnehin wieder an. Stirbt
+  /// die App ein zweites Mal, gilt die Sperre also wieder: aufgehoben
+  /// ist sie genau für den einen Versuch. Der Standard tut nichts -
+  /// nachgebaute Engines im Test haben keinen Merker.
+  Future<void> ladeUnfallLoesen(String pfad) async {}
 }
 
 /// Warum die Engine nicht arbeiten konnte.
@@ -216,15 +240,18 @@ class SanctuaryEngineFehler implements Exception {
   /// Lade-Merker (siehe SanctuaryLadeMerker) macht diesen Fall beim
   /// nächsten Start sichtbar - und dieses Modell wird nicht noch ein
   /// Mal geladen (sonst: Endlosschleife App startet, lädt, stirbt).
-  /// Der Weg heraus ist das Löschen des Modells in der Modell-Liste.
+  /// Die Wege heraus sind der Knopf "Trotzdem versuchen" (einmalig)
+  /// und das Löschen des Modells in der Modell-Liste.
   factory SanctuaryEngineFehler.ladeUnfall(String modellName) =>
       SanctuaryEngineFehler(
         'lade_unfall',
         'Der letzte Ladeversuch mit "$modellName" hat die App beendet. '
-            'Das Modell wird nicht noch einmal geladen - bitte entferne '
-            'es über "Löschen" in der Modell-Liste. (Ursache meist: das '
-            'Modell passt nicht zur Engine, oder der Speicher reichte '
-            'nicht.)',
+            'Das Modell wird nicht automatisch noch einmal geladen - mit '
+            '"Trotzdem versuchen" kannst du es einmalig doch versuchen '
+            '(die App stürzt dabei möglicherweise erneut ab), oder '
+            'entferne es über "Löschen" in der Modell-Liste. (Ursache '
+            'meist: das Modell passt nicht zur Engine, oder der Speicher '
+            'reichte nicht.)',
       );
 
   /// Der Grund eines Fehlers in einem Satz (für die Meldung).

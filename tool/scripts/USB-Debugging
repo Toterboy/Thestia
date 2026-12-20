@@ -1,0 +1,104 @@
+USB-DEBUGGING EINSCHALTEN UND DEN ABSTURZ-LOG ABHOLEN
+Schritt für Schritt - auch gut mit Screenreader zu bedienen
+
+WOFÜR DAS GUT IST (20.12.2026): Die App stürzt beim Laden des
+KI-Modells ab. Am Computer lädt dasselbe Modell mit derselben Engine
+einwandfrei - der Beweis muss also vom Handy selbst kommen. Dieser
+Weg holt die Absturz-Spur vom Handy, OHNE dass man etwas in der App
+installieren oder ändern muss.
+
+
+VORBEREITUNG (einmalig)
+
+1. Ein USB-DATENKABEL nehmen.
+   WICHTIG: Es muss ein Datenkabel sein - viele billige Kabel laden
+   nur, übertragen aber keine Daten. Nimmt man so ein Kabel, meldet
+   der Computer später "kein Gerät gefunden".
+
+2. Das Handy am Computer anschließen.
+   Das Kabel steckt in der Handy-Ladebuchse und in einer USB-Buchse
+   des Computers.
+
+3. Das Handy entsperren.
+   Während der ganzen Arbeit eingeschaltet und entsperrt lassen -
+   sonst schweigt es dem Computer gegenüber.
+
+
+ENTWICKLEROPTIONEN EINSCHALTEN (nur beim ersten Mal)
+
+4. Auf dem Handy die "Einstellungen" öffnen.
+   (TalkBack: Icon "Einstellungen" - meist ein Zahnrad.)
+
+5. Ganz unten "Über das Telefon" (oder "Über das Tablet",
+   "Telefon-Informationen") öffnen.
+
+6. Innen "Softwareinformationen" öffnen (bei manchen Herstellern
+   heißt das auch nur "Software").
+
+7. Den Eintrag "Build-Nummer" suchen und SIEBEN MAL hintereinander
+   schnell antippen.
+   Nach einigen Tipp kommt die Meldung "Sie sind jetzt Entwickler"
+   (oder es wird die PIN abgefragt - dann die PIN eingeben und
+   bestätigen). Es muss nichts kaputt gehen: Das schaltet nur
+   zusätzliche Einstellungen frei.
+
+
+USB-DEBUGGING EINSCHALTEN
+
+8. Zurück in die "Einstellungen", dort jetzt "System" öffnen
+   (bei manchen Herstellern steht "Entwickleroptionen" schon
+   direkt in den Einstellungen).
+
+9. "Entwickleroptionen" öffnen.
+
+10. Den Eintrag "USB-Debugging" suchen und den Schalter auf "EIN"
+    stellen. Events kommt eine Sicherheitsabfrage - "OK" wählen.
+
+11. AM COMPUTER weitermachen: In den Ordner "tool\scripts" des
+    Projekts gehen und diesen Befehl eingeben:
+
+        powershell -ExecutionPolicy Bypass -File .\abhol_logcat.ps1
+
+    Das Skript meldet sich mit Textmeldungen Schritt für Schritt
+    (alles vorlesbar). Es findet adb (das Werkzeug zum Auslesen)
+    von selbst.
+
+
+DER ABLAUF
+
+12. Beim ersten Anschluss erscheint am Handy ein Dialog:
+    "USB-Debugging zulassen von diesem Computer?"
+    Dort "Erlauben" antippen. Mit der Auswahl "Immer zulassen von
+    diesem Computer" muss man das nicht noch einmal bestätigen.
+
+13. Das Skript meldet "Handy gefunden" und dann "JETZT SIND SIE
+    DRAN". AB DIESEM MOMENT auf dem Handy in der App das KI-Modell
+    laden, bis die App abstürzt.
+
+14. Das Skript erkennt den Absturz von selbst ("ABSTURZ ERKANNT")
+    und sichert alles. Es genügt auch, im Skript-Fenster am Computer
+    irgendeine Taste zu drücken, sobald die App abgestürzt ist.
+
+15. FERTIG: Auf dem Desktop des Computers liegt der Ordner
+    "thecia_absturz_log" mit den Dateien. Die wichtigste Datei heißt
+    "logcat_crash_..." - bitte diese Datei zurückgeben.
+    (Die Datei "logcat_roh_..." ist der ganze Log für Fachleute.)
+
+
+WENN ETWAS NICHT GEHT
+
+* "Kein freigegebenes Handy gefunden":
+  - Kabel ist vielleicht nur ein Ladekabel (anderes Kabel nehmen),
+  - Handy ist gesperrt (entsperren),
+  - USB-Debugging ist noch aus (Schritt 8 bis 10),
+  - der Dialog "Erlauben" wurde noch nicht bestätigt (Schritt 12),
+  - oder das Handy hängt im Modus "Nur laden": Beim Verbinden
+    die USB-Benachrichtigung am Handy öffnen und "Dateien
+    übertragen" (MTP) wählen.
+
+* Es passiert scheinbar nichts: Das Skript wartet bis zu 10 Minuten
+  auf den Absturz. Es meldet sich, sobald es etwas sieht.
+
+* Das Handy fällt während der Arbeit aus: Kein Problem - der Log bis
+  zum Trennen ist bereits in der Datei gesichert. Skript-Neustart
+  ist nur nötig, wenn es noch gar nichts gespeichert hat.

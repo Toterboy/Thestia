@@ -112,6 +112,12 @@ class _FakeEngine implements SanctuaryEngine {
 
   @override
   Future<String?> ladeUnfall() async => null;
+
+  @override
+  Future<bool> ladeUnfallGesperrt(String pfad) async => true;
+
+  @override
+  Future<void> ladeUnfallLoesen(String pfad) async {}
 }
 
 void main() {

@@ -170,11 +170,15 @@ class SanctuaryLlamaEngine implements SanctuaryEngine {
     if (_laeuft && _geladenerPfad == pfad) return;
     // DER LADE-MERKER (19.12.2026, NUTZERBEFUND "Wenn ich das KI Modell
     // lade schließt sich die App"): Starb die App beim letzten Lade-
-    // versuch MIT diesem Modell, ist der Merker noch da. Dann wird
-    // NICHT noch einmal geladen (sonst: Endlosschleife starten, laden,
-    // sterben) - die Meldung nennt den Weg heraus (Modell entfernen).
-    final unfall = await _merker.auslesen();
-    if (unfall != null && SanctuaryLadeMerker.gleicherPfad(unfall, pfad)) {
+    // versuch MIT diesem Modell in DIESEM Build, ist der Merker noch
+    // da. Dann wird NICHT noch einmal geladen (sonst: Endlosschleife
+    // starten, laden, sterben) - die Meldung nennt den Weg heraus
+    // (Knopf "Trotzdem versuchen", Modell entfernen).
+    // BUILD-BEZUG (20.12.2026, NUTZERBEFUND "wenn jetzt ein fix machst
+    // und es dann trotzdem nicht starten können weil das Zeug verweigert
+    // wurde"): Der Merker aus einem ANDEREN Build sperrt nicht - der
+    // neue Build kann gefixt sein (siehe SanctuaryLadeMerker.istGesperrt).
+    if (await _merker.istGesperrt(pfad)) {
       throw SanctuaryEngineFehler.ladeUnfall(_dateiname(pfad));
     }
     // K1: ein ANDERES Modell? Erst das alte freigeben - sonst wäre der
@@ -314,6 +318,16 @@ class SanctuaryLlamaEngine implements SanctuaryEngine {
 
   @override
   Future<String?> ladeUnfall() => _merker.auslesen();
+
+  /// Gilt die Sperre noch? Der Vergleich liegt beim Merker (ein Pfad,
+  /// eine Wahrheit) - und er ist build-bezogen (20.12.2026).
+  @override
+  Future<bool> ladeUnfallGesperrt(String pfad) => _merker.istGesperrt(pfad);
+
+  /// Einmalig freigeben (der Knopf "Trotzdem versuchen"): der Eintrag
+  /// geht weg, vor dem nächsten Laden legt die Engine ihn wieder an.
+  @override
+  Future<void> ladeUnfallLoesen(String pfad) => _merker.loesenWenn(pfad);
 
   @override
   Stream<String> erzeuge(
