@@ -34,6 +34,10 @@ Future<String> _exportJson(WidgetRef ref) async {
   final profile = ref.read(profileProvider);
   final settings = ref.read(settingsProvider);
   final prefs = ref.read(userPreferencesProvider);
+  // Die Stimmung: bewusst NICHT nur `ref.read(moodProvider)` - der
+  // Provider ist autoDispose und lädt asynchron, ein bloßes Lesen
+  // liefert fast immer noch null (siehe MoodNotifier.laden).
+  final stimmung = await ref.read(moodProvider.notifier).laden();
   final historyEnabled = await ref.read(chatHistoryLocalEnabledProvider.future);
   final chatExport = historyEnabled
       ? await ref.read(chatServiceProvider).exportHistory()
@@ -49,7 +53,7 @@ Future<String> _exportJson(WidgetRef ref) async {
     'profile': profile.toJson(),
     'settings': settings.toJson(),
     'preferences': prefs.toJson(),
-    'mood': ref.read(moodProvider)?.value,
+    'mood': stimmung?.value,
     // Chat-Verläufe (v0.8.0): entschlüsselte Nachrichten AUS DEM lokalen
     // Speicher - NUR wenn der Nutzer den verschlüsselten Verlauf aktiv
     // hat. Beim Import werden sie wiederhergestellt (Gerätewechsel).
@@ -57,8 +61,11 @@ Future<String> _exportJson(WidgetRef ref) async {
     if (qrContacts.isNotEmpty) 'qrContacts': qrContacts,
     'note':
         'Chat-Verläufe sind Ende-zu-Ende verschlüsselt und verbleiben '
-        'auf deinen Geräten. Sie werden von keinem Server verarbeitet '
-        'und können daher nicht exportiert werden.',
+        'auf deinen Geräten. Sie werden von keinem Server verarbeitet. '
+        'Lokal gespeicherte Verläufe stehen - nur wenn der '
+        'verschlüsselte lokale Verlauf eingeschaltet ist - zusätzlich im '
+        'Feld "chats" dieser Datei und werden beim Import '
+        'wiederhergestellt.',
     'processors': [
       {'name': 'Supabase Inc.', 'purpose': 'Hosting, Datenbank, Auth'},
       {'name': 'Google LLC (Firebase)', 'purpose': 'Push-Benachrichtigungen'},
@@ -210,11 +217,32 @@ Future<void> _datenInDateienSichern(BuildContext context, WidgetRef ref) async {
   }
 }
 
-/// Datenimport (v0.8.0): JSON aus dem Export einlesen und Profil,
-/// Einstellungen und Präferenzen wiederhergestellt. Die Daten landen
-/// in dem Konto, mit dem der Nutzer gerade angemeldet ist (der
-/// Server-Schreibweg hängt am Login). Chat-Inhalte sind bewusst nicht
-/// Teil des Imports (E2E).
+/// Datenimport (v0.8.0, erweitert 20.12.2026): JSON aus dem Export
+/// einlesen und Profil, Einstellungen, Such-Präferenzen, Stimmung und -
+/// bei lokalem Verlauf - Chat-Verläufe wiederherstellen. Die Daten
+/// landen in dem Konto, mit dem der Nutzer gerade angemeldet ist (der
+/// Server-Schreibweg hängt am Login).
+///
+/// BEFUND (20.12.2026, Funktionsprüfung des Rundlaufs): Der Import
+/// stellte bisher nur Profil, einen TEIL der Einstellungen und die
+/// Präferenzen wieder her. Obwohl der Export sie enthält und der
+/// Dateikopf es behauptete, gingen verloren:
+///   * die Stimmung ('mood'),
+///   * die Chat-Verläufe ('chats') - ChatService.importHistory existierte,
+///     wurde aber nie aufgerufen,
+///   * die QR-Kontakte ('qrContacts'),
+///   * die Hälfte der Einstellungen (nur der ui_prefs-Spiegel-Teil wurde
+///     übernommen: Theme, Sichtbarkeits-Schalter, Nachrichten-Prüfung,
+///     Ruhemodus & Co. fehlten).
+/// Dazu kam ein HALBER ZUSTAND: die Blöcke wurden nacheinander
+/// geschrieben - ein kaputter Block hinten ließ die Blöcke davor bereits
+/// überschrieben zurück und meldete dann "fehlgeschlagen".
+///
+/// JETZT in ZWEI Schritten: erst ALLES lesen und prüfen (Schritt 1),
+/// dann erst schreiben (Schritt 2). Ein abgewiesener Import ändert
+/// nichts. Innerhalb von Schritt 2 beginnt die Stimmung (Server-Aufruf,
+/// die einzige Schreibstelle, die das Netz braucht) - scheitert sie,
+/// wurde noch nichts lokal überschrieben.
 Future<void> _datenImportStarten(BuildContext context, WidgetRef ref) async {
   final ctrl = TextEditingController();
   final confirmed = await showDialog<bool>(
@@ -260,15 +288,15 @@ Future<void> _datenImportStarten(BuildContext context, WidgetRef ref) async {
   );
   if (confirmed != true || !context.mounted) return;
 
-  Map<String, dynamic>? map;
+  // SCHRITT 1: LESEN. Das JSON selbst ...
+  Object? roh;
   try {
-    map = Map<String, dynamic>.from(
-      jsonDecode(ctrl.text) as Map<String, dynamic>,
-    );
+    roh = jsonDecode(ctrl.text);
   } catch (_) {
-    map = null;
+    roh = null;
   }
-  if (map == null) {
+  if (roh is! Map) {
+    if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(L10n.t(context, 'privacy.importInvalid')),
@@ -277,28 +305,58 @@ Future<void> _datenImportStarten(BuildContext context, WidgetRef ref) async {
     );
     return;
   }
+  final map = Map<String, dynamic>.from(roh);
 
+  // ... und alle Blöcke vollständig prüfen, bevor geschrieben wird.
+  final _ImportDaten daten;
   try {
-    // Profil.
-    if (map['profile'] is Map) {
-      final profile = UserProfile.fromJson(
-        Map<String, dynamic>.from(map['profile'] as Map),
-      );
-      await ref.read(profileProvider.notifier).setProfile(profile);
+    daten = _ImportDaten.lesen(map);
+  } catch (e) {
+    // SECURITY-AUDIT 08.12.2026 (L-22): Rohfehler nicht in die
+    // Nutzeroberfläche - die Ursache bleibt im Log.
+    if (kDebugMode) debugPrint('[Privacy] Import fehlgeschlagen: $e');
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(L10n.t(context, 'privacy.importFailed')),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+    return;
+  }
+  if (daten.istLeer) {
+    // Gültiges JSON, aber KEINE Thestia-Daten (fremde Datei, leerer
+    // Auszug). "Erfolgreich importiert" wäre hier gelogen.
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(L10n.t(context, 'privacy.importNoData')),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+    return;
+  }
+
+  // SCHRITT 2: SCHREIBEN. Die Stimmung zuerst - sie ist die einzige
+  // Schreibstelle, die das Netz braucht. Scheitert sie, ist noch nichts
+  // lokal überschrieben.
+  try {
+    if (daten.stimmung != null) {
+      await ref.read(moodProvider.notifier).setMood(daten.stimmung!);
     }
-    // Einstellungen (blind mode, Sichtbarkeit, Dark Mode, ...).
-    if (map['settings'] is Map) {
+    // Profil (ersetzt das Profil GANZ - was in der Datei steht, gilt).
+    if (daten.profil != null) {
+      await ref.read(profileProvider.notifier).setProfile(daten.profil!);
+    }
+    // Einstellungen: die Datei gewinnt, was sie nicht nennt bleibt.
+    if (daten.einstellungen != null) {
       await ref
           .read(settingsProvider.notifier)
-          .applyServerUiPrefs(
-            Map<String, dynamic>.from(map['settings'] as Map),
-          );
+          .applyImportedSettings(daten.einstellungen!);
     }
     // Präferenzen (Entfernung, Altersspanne, Geschlechter-Filter, ...).
-    if (map['preferences'] is Map) {
-      final prefs = UserPreferences.fromJson(
-        Map<String, dynamic>.from(map['preferences'] as Map),
-      );
+    if (daten.praeferenzen != null) {
+      final prefs = daten.praeferenzen!;
       final notifier = ref.read(userPreferencesProvider.notifier);
       await notifier.setGenderPreferences(prefs.genderPreferences);
       await notifier.setDistanceFilterMode(prefs.distanceFilterMode);
@@ -307,6 +365,22 @@ Future<void> _datenImportStarten(BuildContext context, WidgetRef ref) async {
       // v0.10.0: prefs.location entfällt - der Import darf keinen
       // Ortsnamen aus einer alten Datensicherung zurückbringen.
       await notifier.setRelationshipType(prefs.relationshipType);
+    }
+    // Chat-Verläufe und QR-Kontakte (nur im Export, wenn der lokale
+    // Verlauf eingeschaltet war). Der Import schaltet den lokalen
+    // Verlauf mit ein - sonst wären die Nachrichten nach dem nächsten
+    // Start wieder unsichtbar.
+    if (daten.hatChats) {
+      await ref.read(localStorageProvider).saveBool('chat_history_local', true);
+      ref.read(chatProvider.notifier).setHistoryPersistence(true);
+      if (daten.qrKontakte.isNotEmpty) {
+        await ref
+            .read(chatProvider.notifier)
+            .importQrContacts(daten.qrKontakte);
+      }
+      if (daten.chats.isNotEmpty) {
+        await ref.read(chatProvider.notifier).importHistory(daten.chats);
+      }
     }
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -323,6 +397,140 @@ Future<void> _datenImportStarten(BuildContext context, WidgetRef ref) async {
         content: Text(L10n.t(context, 'privacy.importFailed')),
         behavior: SnackBarBehavior.floating,
       ),
+    );
+  }
+}
+
+/// Die geprüften Blöcke einer Datenexport-Datei (siehe
+/// [_datenImportStarten]).
+///
+/// [lesen] prüft ALLES, bevor irgendetwas geschrieben wird: ein
+/// kaputter Block wirft, und der Aufrufer lässt den gesamten Import
+/// fehlschlagen - kein halber Zustand (Muster aus
+/// lib/services/chat/encryption_backup.dart: "Erst vollständig prüfen,
+/// dann schreiben").
+class _ImportDaten {
+  const _ImportDaten({
+    this.profil,
+    this.einstellungen,
+    this.praeferenzen,
+    this.stimmung,
+    this.chats = const <String, List<Message>>{},
+    this.qrKontakte = const <Map<String, String>>[],
+  });
+
+  final UserProfile? profil;
+  final Map<String, dynamic>? einstellungen;
+  final UserPreferences? praeferenzen;
+  final Mood? stimmung;
+  final Map<String, List<Message>> chats;
+  final List<Map<String, String>> qrKontakte;
+
+  /// Gibt es Chat-Daten (Verläufe oder Kontakte) zurückzuspielen?
+  bool get hatChats => chats.isNotEmpty || qrKontakte.isNotEmpty;
+
+  /// Ist gar kein bekannter Block dabei (fremde/leere Datei)?
+  bool get istLeer =>
+      profil == null &&
+      einstellungen == null &&
+      praeferenzen == null &&
+      stimmung == null &&
+      !hatChats;
+
+  /// Liest und prüft alle Blöcke. Wirft [FormatException] bei kaputten
+  /// Angaben (auch bei falschen Typen der Blöcke selbst).
+  factory _ImportDaten.lesen(Map<String, dynamic> map) {
+    UserProfile? profil;
+    if (map.containsKey('profile') && map['profile'] != null) {
+      final roh = map['profile'];
+      if (roh is! Map) {
+        throw const FormatException('profile ist kein Objekt.');
+      }
+      profil = UserProfile.fromJson(Map<String, dynamic>.from(roh));
+    }
+
+    Map<String, dynamic>? einstellungen;
+    if (map.containsKey('settings') && map['settings'] != null) {
+      final roh = map['settings'];
+      if (roh is! Map) {
+        throw const FormatException('settings ist kein Objekt.');
+      }
+      einstellungen = Map<String, dynamic>.from(roh);
+    }
+
+    UserPreferences? praeferenzen;
+    if (map.containsKey('preferences') && map['preferences'] != null) {
+      final roh = map['preferences'];
+      if (roh is! Map) {
+        throw const FormatException('preferences ist kein Objekt.');
+      }
+      // Wirft bei fremden Werten (z. B. distanceFilterMode: "quatsch") -
+      // der Import soll kaputte Angaben nicht stillschweigend schlucken
+      // (Test rest_privacy_test: "eine kaputte Angabe wird gemeldet").
+      praeferenzen = UserPreferences.fromJson(Map<String, dynamic>.from(roh));
+    }
+
+    Mood? stimmung;
+    if (map.containsKey('mood') && map['mood'] != null) {
+      final roh = map['mood'];
+      if (roh is! String) {
+        throw const FormatException('mood ist kein Text.');
+      }
+      stimmung = Mood.fromValue(roh);
+      if (stimmung == null) {
+        throw FormatException('Unbekannte Stimmung: $roh');
+      }
+    }
+
+    final chats = <String, List<Message>>{};
+    if (map.containsKey('chats') && map['chats'] != null) {
+      final roh = map['chats'];
+      if (roh is! Map) {
+        throw const FormatException('chats ist kein Objekt.');
+      }
+      roh.forEach((matchId, liste) {
+        if (liste is! List) {
+          throw FormatException('Chat $matchId ist keine Liste.');
+        }
+        final nachrichten = <Message>[];
+        for (final nachricht in liste) {
+          if (nachricht is! Map) {
+            throw FormatException('Nachricht in $matchId ist kein Objekt.');
+          }
+          nachrichten.add(
+            Message.fromJson(Map<String, dynamic>.from(nachricht)),
+          );
+        }
+        chats[matchId.toString()] = nachrichten;
+      });
+    }
+
+    final qrKontakte = <Map<String, String>>[];
+    if (map.containsKey('qrContacts') && map['qrContacts'] != null) {
+      final roh = map['qrContacts'];
+      if (roh is! List) {
+        throw const FormatException('qrContacts ist keine Liste.');
+      }
+      for (final eintrag in roh) {
+        if (eintrag is! Map) {
+          throw const FormatException('QR-Kontakt ist kein Objekt.');
+        }
+        final kontakt = Map<String, dynamic>.from(eintrag);
+        qrKontakte.add(<String, String>{
+          'matchId': textOf(kontakt, const ['matchId']) ?? '',
+          'partnerId': textOf(kontakt, const ['partnerId']) ?? '',
+          'name': textOf(kontakt, const ['name']) ?? '',
+        });
+      }
+    }
+
+    return _ImportDaten(
+      profil: profil,
+      einstellungen: einstellungen,
+      praeferenzen: praeferenzen,
+      stimmung: stimmung,
+      chats: chats,
+      qrKontakte: qrKontakte,
     );
   }
 }

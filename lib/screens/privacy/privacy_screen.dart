@@ -12,6 +12,8 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:share_plus/share_plus.dart';
 
 import 'package:thestia/l10n/app_strings.dart';
+import 'package:thestia/models/chat/message.dart';
+import 'package:thestia/models/profile/user_mood.dart';
 import 'package:thestia/models/profile/user_profile.dart';
 import 'package:thestia/screens/privacy/delete_account_action.dart';
 import 'package:thestia/providers/chat/chat_provider.dart';
@@ -24,11 +26,13 @@ import 'package:thestia/services/chat/encryption_service.dart';
 import 'package:thestia/services/chat/prekey_service.dart';
 import 'package:thestia/services/server/device_session_service.dart';
 import 'package:thestia/services/storage/datei_speicher.dart';
+import 'package:thestia/services/storage/local_storage.dart';
 import 'package:thestia/widgets/settings/captcha_challenge.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show UserAttributes;
 import 'package:thestia/services/auth/supabase_service.dart';
 import 'package:thestia/utils/common/constants.dart';
 import 'package:thestia/utils/common/best_effort.dart';
+import 'package:thestia/utils/common/json_leser.dart';
 
 // Die Teile: Export/Speichern/Import und die E2E-Identität. Die
 // Hauptdatei war sonst zu lang (> 1000 Zeilen) - siehe

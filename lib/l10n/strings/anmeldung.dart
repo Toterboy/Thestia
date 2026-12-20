@@ -297,6 +297,8 @@ const Map<String, Map<String, String>> stringsAnmeldung = {
     'reset.heading': 'Neues Passwort festlegen',
     'reset.mismatch': 'Die Passwörter stimmen nicht überein.',
     'reset.newPassword': 'Neues Passwort',
+    'reset.noSession':
+        'Ohne Serververbindung kann das Passwort nicht geändert werden.',
     'reset.repeat': 'Passwort wiederholen',
     'reset.repeatMissing': 'Bitte wiederhole das Passwort',
     'reset.save': 'Passwort speichern',
@@ -620,6 +622,8 @@ const Map<String, Map<String, String>> stringsAnmeldung = {
     'reset.heading': 'Set new password',
     'reset.mismatch': 'Passwords do not match.',
     'reset.newPassword': 'New password',
+    'reset.noSession':
+        'Without a server connection the password cannot be changed.',
     'reset.repeat': 'Repeat password',
     'reset.repeatMissing': 'Please repeat the password',
     'reset.save': 'Save password',

@@ -65,11 +65,12 @@ class _QrScanScreenState extends ConsumerState<QrScanScreen> {
   }
 
   Future<void> _onUserFound(String peerId) async {
+    // DER EIGENE CODE: Die Profil-ID kann noch fehlen (das Profil lädt
+    // asynchron) - dann greift die Supabase-ID der laufenden Sitzung.
+    // BEFUND (20.12.2026): Hier stand ein leeres `if (myId.isEmpty) {}`
+    // mit genau diesem Kommentar - die Ersatzlogik war schon immer die
+    // Zeile darunter. Das tote if ist jetzt weg.
     final myId = ref.read(profileProvider).id;
-    if (myId.isEmpty) {
-      // Eigenes Profil noch nicht geladen: Supabase-ID verwenden.
-    }
-
     final ownId = SupabaseService.currentUser?.id ?? myId;
     if (peerId == ownId) {
       if (mounted) {

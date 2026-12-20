@@ -206,8 +206,10 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen>
   ///
   /// DER WEG: Die Blase hat einen GlobalKey (siehe chatdetailaufbau) -
   /// `Scrollable.ensureVisible` findet sie auch in der umgekehrt
-  /// laufenden Liste. Bei Sprache geht es danach an die zitierte
-  /// Stelle.
+  /// laufenden Liste. Bei Sprache wird der zitierte Bereich ab
+  /// [zielId] vorgespielt: Beginn des bespielten Bereichs bis
+  /// [bisSekunden] (BEFUND 20.12.2026: der Parameter wurde bisher
+  /// ignoriert).
   Future<void> _springeZurAntwort(String zielId, int bisSekunden) async {
     final schluessel = _bubbleKeys[zielId];
     final context = schluessel?.currentContext;
@@ -218,7 +220,7 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen>
         alignment: 0.3,
       );
     }
-    await AudioWiedergabe.springeZu(zielId, bisSekunden: 0);
+    await AudioWiedergabe.springeZu(zielId, bisSekunden: bisSekunden);
   }
 
   /// Die GlobalKeys der Blasen (für das Springen zu Zitaten).

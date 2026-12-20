@@ -41,7 +41,12 @@ class QrProfileScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(profileProvider);
-    final userCode = ref.watch(_qrCodeProvider).valueOrNull ?? '';
+    // BEFUND (20.12.2026): `valueOrNull ?? ''` ließ bei einem
+    // Serverfehler den Lade-Kreis für immer drehen - der Fehler war
+    // unsichtbar und es gab keinen Ausweg. Jetzt wird der Zustand
+    // selbst unterschieden (lädt / Fehler / fertig).
+    final qrCodeAsync = ref.watch(_qrCodeProvider);
+    final userCode = qrCodeAsync.valueOrNull ?? '';
     final photoRef = profile.photos.isNotEmpty ? profile.photos.first : null;
     final avatarBytes = photoRef == null
         ? null
@@ -87,12 +92,37 @@ class QrProfileScreen extends ConsumerWidget {
                 const SizedBox(height: 32),
 
                 // QR-Code (nur mit geladenem Kurzcode - Audit 4, L1).
-                if (userCode.isEmpty)
+                if (qrCodeAsync.isLoading)
                   const Padding(
                     padding: EdgeInsets.all(32),
                     child: CircularProgressIndicator(),
                   )
-                else
+                else if (qrCodeAsync.hasError)
+                  // DER FEHLERWEG (BEFUND 20.12.2026): kein Endlos-Spinner,
+                  // sondern ein Hinweis mit Neuladen.
+                  Padding(
+                    padding: const EdgeInsets.all(32),
+                    child: Column(
+                      children: [
+                        Icon(
+                          Icons.error_outline,
+                          size: 40,
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          L10n.t(context, 'qr.codeLoadFailed'),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 12),
+                        TextButton(
+                          onPressed: () => ref.invalidate(_qrCodeProvider),
+                          child: Text(L10n.t(context, 'common.retry')),
+                        ),
+                      ],
+                    ),
+                  )
+                else if (userCode.isNotEmpty)
                   QrProfileWidget(code: userCode),
 
                 const SizedBox(height: 24),
@@ -143,15 +173,22 @@ class QrProfileScreen extends ConsumerWidget {
                         IconButton(
                           icon: const Icon(Icons.copy),
                           tooltip: L10n.t(context, 'qr.copyTooltip'),
-                          onPressed: () {
-                            Clipboard.setData(ClipboardData(text: userCode));
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(L10n.t(context, 'qr.copied')),
-                                behavior: SnackBarBehavior.floating,
-                              ),
-                            );
-                          },
+                          // Ohne Code gibt es nichts zu kopieren.
+                          onPressed: userCode.isEmpty
+                              ? null
+                              : () {
+                                  Clipboard.setData(
+                                    ClipboardData(text: userCode),
+                                  );
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        L10n.t(context, 'qr.copied'),
+                                      ),
+                                      behavior: SnackBarBehavior.floating,
+                                    ),
+                                  );
+                                },
                         ),
                       ],
                     ),

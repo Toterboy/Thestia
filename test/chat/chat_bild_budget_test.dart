@@ -198,9 +198,16 @@ void main() {
       );
       // ERST prüfen, DANN senden (der erste Treffer für sendBinary
       // steht im Kommentar - deshalb der volle Aufruf).
+      //
+      // BEFUND 20.12.2026: Der Versand wirft ohne P2P-Dienst jetzt in
+      // den Fehler-Dialog (`p2p = _p2p`-Guard, "P2P-Dienst nicht
+      // bereit") statt die Nachricht still zu verlieren - der Anker
+      // heißt deshalb jetzt `await p2p.sendBinary(`. Der Prüfgehalt
+      // bleibt: die Grenze wird VOR dem Senden geprüft.
+      expect(quelle, contains('P2P-Dienst nicht bereit'));
       expect(
         quelle.indexOf('maxChatNachrichtBytes'),
-        lessThan(quelle.indexOf('await _p2p?.sendBinary(')),
+        lessThan(quelle.indexOf('await p2p.sendBinary(')),
       );
     });
 

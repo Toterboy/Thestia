@@ -36,9 +36,10 @@ class WiedergabeEintrag {
   /// er hält auch den Zustand richtig).
   final Future<void> Function() pausieren;
 
-  /// Springt zu einer Sekunde (der Besitzer lädt die Quelle, wenn sie
-  /// noch nicht geladen ist).
-  final Future<void> Function(int sekunden) springen;
+  /// Springt an den Anfang des bespielten Bereichs und hält bei der
+  /// übergebenen Sekunde an (0 = kein Anhalten; der Besitzer lädt die
+  /// Quelle, wenn sie noch nicht geladen ist).
+  final Future<void> Function(int bisSekunden) springen;
 }
 
 /// Die laufende Sprach-Wiedergabe der App (eine pro Chat-Bildschirm).
@@ -101,8 +102,10 @@ class AudioWiedergabe {
     return eintrag?.player.position;
   }
 
-  /// Springt in einer Nachricht zu einer Position (der Tap auf ein
-  /// Antwort-Zitat springt an den Anfang des bespielten Bereichs).
+  /// Springt zu einer Position (der Tap auf ein Antwort-Zitat springt
+  /// an den Anfang des bespielten Bereichs und hält bei [bisSekunden]
+  /// an - genau der zitierte Bereich wird vorgespielt; 0 = bis zum
+  /// Ende).
   static Future<bool> springeZu(String msgId, {int bisSekunden = 0}) async {
     final eintrag = _eintraege[msgId];
     if (eintrag == null) return false;

@@ -199,6 +199,19 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
+      // Erst das Menü (BEFUND 20.12.2026: seitdem mit "Antworten" und
+      // "Für alle löschen"), dann die Rückfrage.
+      expect(
+        find.text(L10n.tWithoutContext('chat.deleteForAllAction')),
+        findsOneWidget,
+        reason: 'Der Langdruck bietet "Für alle löschen" an.',
+      );
+      await tester.tap(
+        find.text(L10n.tWithoutContext('chat.deleteForAllAction')),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
       expect(find.byType(AlertDialog), findsOneWidget);
       expect(
         find.text(L10n.tWithoutContext('chat.deleteForAllTitle')),
@@ -211,6 +224,13 @@ void main() {
       await zeigeScreen(tester, c.notifier);
 
       await tester.longPress(find.text('Meine eigene Nachricht'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      // Erst das Menü, dann die Rückfrage (BEFUND 20.12.2026).
+      await tester.tap(
+        find.text(L10n.tWithoutContext('chat.deleteForAllAction')),
+      );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
@@ -236,6 +256,13 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
+      await tester.tap(
+        find.text(L10n.tWithoutContext('chat.deleteForAllAction')),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      // ZWEI Stufen (BEFUND 20.12.2026): erst das Menü, dann die
+      // Rückfrage - beide tragen denselben Knopf.
       await tester.tap(
         find.text(L10n.tWithoutContext('chat.deleteForAllAction')),
       );

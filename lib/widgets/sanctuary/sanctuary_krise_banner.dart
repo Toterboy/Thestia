@@ -45,10 +45,17 @@ class SanctuaryKriseBanner extends StatelessWidget {
     final bereinigt = nummer.replaceAll(RegExp(r'[^0-9+]'), '');
     if (bereinigt.isEmpty) return;
     final uri = Uri(scheme: 'tel', path: bereinigt);
-    final geoeffnet = await launchUrl(
-      uri,
-      mode: LaunchMode.externalApplication,
-    );
+    // FEHLERWEG (BEFUND 20.12.2026): Ohne Telefon-Wähler oder bei
+    // einem Plattform-Fehler warf launchUrl - der Fehler landete
+    // ungebunden im Widget-Bau. Genau dieser Notfall-Pfad darf aber
+    // nicht abstürzen: dann wird die Nummer angezeigt, damit man sie
+    // abtippen kann (dieselbe Reaktion wie bei "nicht eröffnet").
+    var geoeffnet = false;
+    try {
+      geoeffnet = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (e) {
+      debugPrint('[SanctuaryKrise] Telefon-Waehler nicht moeglich: $e');
+    }
     if (!geoeffnet && context.mounted) {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(nummer)));

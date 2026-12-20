@@ -292,6 +292,11 @@ class GlobalRelayInbox with WidgetsBindingObserver {
             : (r.kind == 'icebreaker'
                   ? MessageType.icebreaker
                   : MessageType.text),
+        // DAS ANTWORT-ZIEL (BEFUND 20.12.2026): derselbe Verlust wie im
+        // Chat-Relay-Pfad (chatrelay.dart) - die Antwort-Hülle (__T3__)
+        // wurde hier verworfen, obwohl parseEnvelope sie liefert.
+        replyToId: draht.replyId,
+        replyAudioBis: draht.replyBis,
       );
       // Ohne WidgetRef: addMessage ohne ref (kein _maybeNotifyMessage);
       // die Benachrichtigung läuft über den Hook unten.

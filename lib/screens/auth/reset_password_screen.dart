@@ -47,6 +47,22 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _saving = true);
     try {
+      // BEFUND (20.12.2026): Der Client-Zugriff war ungeschǬtzt. Ohne
+      // Supabase (Demo-/Limit-Modus) wirft `Supabase.instance` - und
+      // der Rohfehler landete in der Snackbar (dieselbe LǬcke wie
+      // 17.11.2026 im E-Mail-Bestätigungs-Screen). Ohne Server gibt es
+      // kein Passwort, das geändert werden könnte: klar melden.
+      if (!SupabaseService.isInitialized) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(L10n.t(context, 'reset.noSession')),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
+        return;
+      }
       await SupabaseService.client.auth.updateUser(
         UserAttributes(password: _passwordCtrl.text),
       );

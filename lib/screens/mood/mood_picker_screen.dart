@@ -24,10 +24,22 @@ class _MoodPickerScreenState extends ConsumerState<MoodPickerScreen> {
   Mood? _selected;
   bool _isSaving = false;
 
+  /// Hat der Nutzer selbst getippt? Dann überschreibt ein später
+  /// eintreffendes Lade-Ergebnis die Auswahl nicht mehr.
+  bool _selbstGewaehlt = false;
+
   @override
   void initState() {
     super.initState();
+    // SCHON GELADEN: dann sofort vorauswählen.
     _selected = ref.read(moodProvider);
+    // BEFUND (20.12.2026): Früher stand HIER die einzige Übernahme -
+    // der Provider lädt aber asynchron. War der Server noch nicht
+    // fertig (z. B. Direktstart des Screens), blieb `_selected` null:
+    // die Doku verspricht "Bereits gespeicherte Moods werden
+    // vorausgewählt", im Grid war aber nichts vorgewählt. Die
+    // Vorauswahl folgt deshalb jetzt auch dem SPÄTEREN Lade-Ergebnis
+    // (siehe ref.listen im build).
   }
 
   Future<void> _save() async {
@@ -61,6 +73,16 @@ class _MoodPickerScreenState extends ConsumerState<MoodPickerScreen> {
   @override
   Widget build(BuildContext context) {
     final currentMood = ref.watch(moodProvider);
+    // DIE VORAUSWAHL FOLGT DEM LADE-ERGEBNIS (BEFUND 20.12.2026, wie
+    // bei den Aufblitz-Fixen: erst zeigen, wenn der Zustand steht).
+    // Solange der Nutzer noch nicht selbst gewählt hat, wird der
+    // geladene Stand übernommen - auch wenn er erst nach dem Aufbau
+    // eintrifft.
+    ref.listen<Mood?>(moodProvider, (previous, next) {
+      if (!_selbstGewaehlt && _selected == null && next != null) {
+        setState(() => _selected = next);
+      }
+    });
     final theme = Theme.of(context);
 
     return Scaffold(
@@ -108,7 +130,10 @@ class _MoodPickerScreenState extends ConsumerState<MoodPickerScreen> {
                       _MoodChoiceTile(
                         mood: mood,
                         isSelected: _selected == mood,
-                        onTap: () => setState(() => _selected = mood),
+                        onTap: () => setState(() {
+                          _selbstGewaehlt = true;
+                          _selected = mood;
+                        }),
                       ),
                   ],
                 ),

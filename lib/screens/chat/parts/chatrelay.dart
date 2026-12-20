@@ -76,6 +76,12 @@ extension _ChatRelay on _ChatDetailScreenState {
               : (r.kind == 'icebreaker'
                     ? MessageType.icebreaker
                     : MessageType.text),
+          // DAS ANTWORT-ZIEL (BEFUND 20.12.2026): Der Relay-Pfad warf
+          // die Antwort-Hülle (__T3__) weg - eine Antwort, die als
+          // Fallback über den Server kam, zeigte kein Zitat mehr. Der
+          // P2P-Pfad (chatp2p.dart) setzt beide Felder längst.
+          replyToId: draht.replyId,
+          replyAudioBis: draht.replyBis,
         );
         ref
             .read(chatProvider.notifier)

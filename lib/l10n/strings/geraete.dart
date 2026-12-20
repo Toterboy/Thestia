@@ -97,6 +97,8 @@ const Map<String, Map<String, String>> stringsGeraete = {
     'devices.title': 'Angemeldete Geräte',
     'qr.choiceTitle': 'Was möchtest du tun?',
     'qr.codeHint': 'z. B. A1B2C3D4',
+    'qr.codeLoadFailed':
+        'Dein Code konnte nicht geladen werden. Bitte versuche es erneut.',
     'qr.copied': 'Code in die Zwischenablage kopiert',
     'qr.copyTooltip': 'Code kopieren',
     'qr.enterCode': 'Code eingeben',
@@ -314,6 +316,7 @@ const Map<String, Map<String, String>> stringsGeraete = {
     'devices.title': 'Signed-in devices',
     'qr.choiceTitle': 'What would you like to do?',
     'qr.codeHint': 'e.g. A1B2C3D4',
+    'qr.codeLoadFailed': 'Your code could not be loaded. Please try again.',
     'qr.copied': 'Code copied to clipboard',
     'qr.copyTooltip': 'Copy code',
     'qr.enterCode': 'Enter code',

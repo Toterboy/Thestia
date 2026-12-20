@@ -376,6 +376,17 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
+      // Erst das Menü, dann die Rückfrage (BEFUND 20.12.2026).
+      expect(
+        find.text(L10n.tWithoutContext('chat.deleteForAllAction')),
+        findsOneWidget,
+      );
+      await tester.tap(
+        find.text(L10n.tWithoutContext('chat.deleteForAllAction')),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
       expect(find.byType(AlertDialog), findsOneWidget);
       expect(
         find.text(L10n.tWithoutContext('chat.deleteForAllTitle')),

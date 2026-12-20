@@ -318,6 +318,20 @@ void main() {
         find.text(L10n.tWithoutContext('chat.deleteForAllAction')),
         was: 'Das Löschen-Menü',
       );
+      // Das Blatt blendet noch ein - erst fertig animieren, sonst sitzt
+      // der Eintrag noch unterhalb des Randes (BEFUND 20.12.2026).
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.text(L10n.tWithoutContext('chat.deleteForAllAction')),
+      );
+      // ZWEI Stufen (BEFUND 20.12.2026): Menü, dann Rückfrage - auf
+      // den Dialog warten (das Blatt läuft noch aus), dann bestätigen.
+      await chatTeileWarteAuf(
+        tester,
+        find.byType(AlertDialog),
+        was: 'Die Rückfrage',
+      );
+      await tester.pumpAndSettle();
       await tester.tap(
         find.text(L10n.tWithoutContext('chat.deleteForAllAction')),
       );
@@ -367,6 +381,20 @@ void main() {
         find.text(L10n.tWithoutContext('chat.deleteForAllAction')),
         was: 'Das Löschen-Menü',
       );
+      // Das Blatt blendet noch ein - erst fertig animieren, sonst sitzt
+      // der Eintrag noch unterhalb des Randes (BEFUND 20.12.2026).
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.text(L10n.tWithoutContext('chat.deleteForAllAction')),
+      );
+      // ZWEI Stufen (BEFUND 20.12.2026): Menü, dann Rückfrage - auf
+      // den Dialog warten (das Blatt läuft noch aus), dann bestätigen.
+      await chatTeileWarteAuf(
+        tester,
+        find.byType(AlertDialog),
+        was: 'Die Rückfrage',
+      );
+      await tester.pumpAndSettle();
       await tester.tap(
         find.text(L10n.tWithoutContext('chat.deleteForAllAction')),
       );

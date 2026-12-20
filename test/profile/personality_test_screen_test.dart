@@ -231,11 +231,13 @@ void main() {
       // Das Ergebnis steht im Dialog.
       expect(find.text(L10n.tWithoutContext('pt.doneTitle')), findsOneWidget);
       expect(
-        find.textContaining('ESTP'),
+        find.textContaining('ESFP'),
         findsWidgets,
         reason:
             'Der ermittelte Typ muss dem Nutzer gezeigt werden - er sieht '
-            'sonst nicht, was der Test ergab.',
+            'sonst nicht, was der Test ergab. Alle A-Antworten ergeben '
+            'ESFP (q3 "Bauchgefühl" = F - BEFUND 20.12.2026: die alte '
+            'Auswertung rechnete hier falsch und kam auf ESTP).',
       );
       // Und die Setup-Flags liegen beim Server (sonst erscheint der Test
       // nach der nächsten Neuinstallation wieder).

@@ -123,8 +123,19 @@ class TransitEncounterService {
 
   /// Alle frischen Tokens (für den Signal-Versand, max. 100).
   List<String> freshTokens() {
+    // BEFUND (20.12.2026): Diese Methode lieferte bisher ALLE noch
+    // sichtbaren Einträge - also das 2-Stunden-Sichtbarkeitsfenster
+    // statt der frischen 45 Minuten. Beim Funken gingen damit bis zu
+    // zwei Stunden alte Begegnungs-Tokens an den Server, während die
+    // Anzeige ("X Geräte in Reichweite", [freshCount]) nur die
+    // frischen zählte - Anzeige und gesendete Liste widersprachen
+    // sich. Dokumentation und softList() verweisen auf dieses Fenster.
     _purgeExpired();
-    return _cache.values.map((e) => e.token).take(100).toList();
+    return _cache.values
+        .where((e) => e.isFresh)
+        .map((e) => e.token)
+        .take(100)
+        .toList();
   }
 
   /// Alle bekannten Begegnungen (inklusive der abgelaufenen - die
@@ -163,11 +174,19 @@ class TransitEncounterService {
       if (raw == null || raw.isEmpty) return;
       final list = jsonDecode(raw) as List<dynamic>;
       for (final item in list) {
-        final map = item as Map<String, dynamic>;
-        final token = map['t'] as String?;
-        final at = DateTime.tryParse(map['at'] as String? ?? '');
-        if (token == null || at == null) continue;
-        _cache[token] = TransitEncounter(token: token, seenAt: at);
+        // ROBUST (BEFUND 20.12.2026): Ein kaputter Eintrag warf frǬher
+        // und der catch verwarf die GANZE Liste. Jetzt wird nur der
+        // betroffene Eintrag Ǭbersprungen - die Felder werden typgetreu
+        // gelesen (ein `as String?` auf einem Fremdwert wirft wieder)
+        // und nur echte Tokens kommen in den Cache.
+        if (item is! Map<String, dynamic>) continue;
+        final tokenRoh = item['t'];
+        final atRoh = item['at'];
+        if (tokenRoh is! String) continue;
+        final at = atRoh is String ? DateTime.tryParse(atRoh) : null;
+        if (at == null) continue;
+        if (!isValidToken(tokenRoh)) continue;
+        _cache[tokenRoh] = TransitEncounter(token: tokenRoh, seenAt: at);
       }
       _purgeExpired();
     } catch (e) {

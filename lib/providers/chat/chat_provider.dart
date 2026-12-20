@@ -182,6 +182,27 @@ class ChatNotifier extends StateNotifier<List<Match>> {
   /// sind.
   List<Map<String, String>> exportQrContacts() => _chat.exportQrContacts();
 
+  /// Spielt importierte Chat-Verläufe aus dem Datenexport zurück
+  /// (Datenschutz -> "Daten importieren").
+  ///
+  /// Liefert die Zahl der wiederhergestellten Nachrichten.
+  Future<int> importHistory(Map<String, List<Message>> data) async {
+    final count = await _chat.importHistory(data);
+    if (mounted) state = _chat.getMatches();
+    return count;
+  }
+
+  /// Spielt importierte QR-Kontakte aus dem Datenexport zurück
+  /// (Datenschutz -> "Daten importieren") - mit ihren Original-Match-IDs,
+  /// damit die importierten Verläufe wieder am richtigen Kontakt hängen.
+  ///
+  /// Liefert die Zahl der angelegten Kontakte.
+  Future<int> importQrContacts(List<Map<String, String>> kontakte) async {
+    final count = await _chat.importQrContacts(kontakte);
+    if (mounted) state = _chat.getMatches();
+    return count;
+  }
+
   /// Liefert Nachrichten eines Matches.
   List<Message> messagesFor(String matchId) => _chat.getMessages(matchId);
 
@@ -398,8 +419,14 @@ final chatHistoryLocalEnabledProvider = FutureProvider<bool>((ref) async {
     final v = await ref
         .watch(localStorageProvider)
         .getBool('chat_history_local');
-    return v ?? false;
+    // EIN DEFAULT FÜR ALLE (BEFUND 20.12.2026, Zettel-Punkt 11): Der
+    // Chat-Dienst (chat_provider.dart, "?? true") und die
+    // Einstellungs-Kachel (chathistorytilestate.dart, "?? true") sehen
+    // den lokalen Verlauf ohne Berühren als AN. Dieser Provider las
+    // "?? false" - der Datenexport ließ damit Chats weg, obwohl die UI
+    // "An" zeigte. Jetzt antworten alle Stellen gleich: Standard AN.
+    return v ?? true;
   } catch (_) {
-    return false;
+    return true;
   }
 });

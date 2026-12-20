@@ -102,8 +102,15 @@ class SettingsScreen extends ConsumerWidget {
     }
 
     // Falls die aktuellen Werte außerhalb des erlaubten Bereichs liegen, korrigieren
-    if (settings.ageRangeMin != allowedAgeMin ||
-        settings.ageRangeMax != allowedAgeMax) {
+    // NUR MIT BEKANNTEM ALTER (BEFUND 20.12.2026): Ohne Geburtsdatum
+    // (Profil noch nicht geladen) griff die Korrektur frǬher mit dem
+    // Ersatz-Alter 16 an und SCHRIEB sie persistent - der gespeicherte
+    // Filter eines Erwachsenen (z. B. 25-40) wurde dabei dauerhaft auf
+    // den Minderjährigen-Bereich geklemmt und war weg. Ohne Alter ist
+    // nichts zu korrigieren.
+    if (userAge != null &&
+        (settings.ageRangeMin != allowedAgeMin ||
+            settings.ageRangeMax != allowedAgeMax)) {
       // Async-Korrektur (nicht im build)
       WidgetsBinding.instance.addPostFrameCallback((_) {
         notifier.setAgeRange(allowedAgeMin, allowedAgeMax);

@@ -325,7 +325,20 @@ extension _ChatSprache on _ChatDetailScreenState {
         // diese Sprachnachricht ANTWORTEN kann (wie früher beim
         // Löschen brauchte das dieselbe ID auf beiden Seiten).
         final lokalId = Message.newId('local_voice');
-        await _p2p?.sendBinary(
+        // P2P-DIENST FEHLT (BEFUND 20.12.2026): `_p2p?.sendBinary`
+        // verschluckte diesen Fall - die Vorschau erschien, dazu der
+        // "zwischengespeichert"-Hinweis, aber es wurde NICHTS
+        // eingereiht: die Sprachnachricht war STILL verloren. Beim
+        // Bild wirft derselbe Fall seit 03.12.2026 in den Fehler-Dialog
+        // (chatbilder.dart) - hier ebenso, mit derselben sichtbaren
+        // Meldung wie bei einem Aufnahmefehler. Die Aufnahme wird vorher
+        // gelöscht (M-17: kein Klartext liegen lassen).
+        final p2p = _p2p;
+        if (p2p == null) {
+          await file.delete();
+          throw StateError('P2P-Dienst nicht bereit');
+        }
+        await p2p.sendBinary(
           Uint8List.fromList(bytes),
           contentType: 'audio/m4a',
           metadata: {

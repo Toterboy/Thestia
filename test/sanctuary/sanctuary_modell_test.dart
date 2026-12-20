@@ -69,7 +69,15 @@ void main() {
           greaterThan(500),
           reason: 'Ein Sprachmodell ist größer als das.',
         );
-        expect(empfehlung.ramMb, greaterThan(empfehlung.groesseMb ~/ 2));
+        // BEFUND 20.12.2026: stand hier nur "größer als die halbe
+        // Datei" - die Schätzungen waren deshalb zu optimistisch
+        // durchgerutscht. Jetzt: Datei plus Reserve (Details in
+        // test/sanctuary/sanctuary_ram_schaetzung_test.dart).
+        expect(
+          empfehlung.ramMb,
+          greaterThanOrEqualTo(empfehlung.groesseMb + 1000),
+          reason: 'RAM-Schätzung: Datei plus Reserve für KV, Puffer, Laden.',
+        );
         expect(empfehlung.lizenz, isNotEmpty);
         expect(empfehlung.quantisierungen, isNotEmpty);
         expect(empfehlung.textKey, startsWith('sanctuary.model.'));

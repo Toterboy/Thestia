@@ -477,9 +477,11 @@ extension _ProfilEditSpeichern on _ProfileEditScreenState {
             name: _nameCtrl.text.trim(),
             birthDate: _birthDate,
             bio: _bioCtrl.text.trim(),
-            stateStr: _stateCtrl.text.trim().isEmpty
-                ? null
-                : _stateCtrl.text.trim(),
+            // LEER HEISST LÖSCHEN (BEFUND 20.12.2026): Ein leeres Feld
+            // wird als leerer String übergeben - copyWith löscht es
+            // dann. Früher stand hier "leer -> null", und null bedeutet
+            // "unverändert": der Altwert überlebte jedes Löschen.
+            stateStr: _stateCtrl.text.trim(),
             country: _countryValue,
             gender: _gender.value,
             introText: introTextChanged ? _introTextValue.trim() : null,
@@ -490,12 +492,8 @@ extension _ProfilEditSpeichern on _ProfileEditScreenState {
             drugs: _drugs,
             musicLiked: _musicLiked,
             musicDisliked: _musicDisliked,
-            favoriteSong: _songCtrl.text.trim().isEmpty
-                ? null
-                : _songCtrl.text.trim(),
-            favoriteBand: _bandCtrl.text.trim().isEmpty
-                ? null
-                : _bandCtrl.text.trim(),
+            favoriteSong: _songCtrl.text.trim(),
+            favoriteBand: _bandCtrl.text.trim(),
             birthdayStyle: _birthdayStyle,
           );
       await ref

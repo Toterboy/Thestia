@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:thestia/l10n/app_strings.dart';
+import 'package:thestia/models/profile/personality_type.dart';
 import 'package:thestia/providers/profile/profile_provider.dart';
 import 'package:thestia/providers/settings/settings_provider.dart';
 import 'package:thestia/routing/app_router.dart';
@@ -36,26 +37,21 @@ class _PersonalityTestScreenState extends ConsumerState<PersonalityTestScreen> {
   ];
 
   /// Anzahl der Fragen (s. [_questions]).
-  static const int questionCount = 10;
+  static const int questionCount = MbtiAuswertung.fragenAnzahl;
 
   /// 0 = erstes Item (A), 1 = zweites Item (B).
   final List<int?> _answers = List.filled(questionCount, null);
 
   bool get _allAnswered => _answers.every((a) => a != null);
 
-  /// Ermittelt den MBTI-Typ aus den Antworten (A-Pole = erste Dimension,
-  /// B-Pole = zweite Dimension).
-  String _type() {
-    final ei = _answers[0] == 0 || _answers[3] == 0 || _answers[7] == 0
-        ? 'E'
-        : 'I';
-    final sn = _answers[2] == 1 || _answers[4] == 0 ? 'S' : 'N';
-    final tf = _answers[2] == 0 || _answers[6] == 0 ? 'T' : 'F';
-    final jp = _answers[1] == 1 || _answers[5] == 1 || _answers[9] == 1
-        ? 'J'
-        : 'P';
-    return ei + sn + tf + jp;
-  }
+  /// Ermittelt den MBTI-Typ aus den Antworten.
+  ///
+  /// Die Logik (Fragen-Index → Dimension, Polung je Frage) liegt in
+  /// [MbtiAuswertung.typAusAntworten] mit eigenen Tests - BEFUND
+  /// 20.12.2026: die alte hiesige Auswertung war falsch verdrahtet
+  /// (Frage 9 zählte nie mit, Frage 3 doppelt und falsch gepolt,
+  /// Frage 10 invertiert).
+  String _type() => MbtiAuswertung.typAusAntworten(_answers);
 
   /// Anzeigelabel zum Typ (pt.label.*, Fallback bei unbekanntem Typ).
   /// Wird auch gespeichert (Profil) und dort angezeigt.

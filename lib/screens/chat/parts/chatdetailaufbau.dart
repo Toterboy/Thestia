@@ -847,7 +847,22 @@ extension _ChatDetailScreenBuild on _ChatDetailScreenState {
                                 onDelete: _canDeleteMessage(msg)
                                     ? _deleteMessageForAll
                                     : null,
-                                onAntwort: msg.type == MessageType.voice
+                                // ANTWORTEN AUF ALLE NACHRICHTEN (BEFUND
+                                // 20.12.2026): Bisher bot nur eine
+                                // Sprachnachricht "Antworten" an -
+                                // Textnachrichten ließen sich nicht
+                                // zitieren, obwohl Hülle (__T3__), Modell
+                                // (replyToId) und Sende-Weg das
+                                // Antwort-Ziel vollständig tragen (der
+                                // Audio-Fokus kam vom Audit 15.12.2026,
+                                // das dort beschriebene Zitat gibt es aber
+                                // für jede Nachricht). Antwortbar sind
+                                // Text, Bild und Sprache - System-Hinweise
+                                // und die geteilten Eisbrecher nicht.
+                                onAntwort:
+                                    (msg.type == MessageType.text ||
+                                        msg.type == MessageType.image ||
+                                        msg.type == MessageType.voice)
                                     ? _setzeAntwort
                                     : null,
                                 onAntwortZiel: _springeZurAntwort,

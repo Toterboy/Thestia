@@ -31,6 +31,20 @@ class MoodNotifier extends StateNotifier<Mood?> {
     await _service.setMood(mood);
     if (mounted) state = mood;
   }
+
+  /// Lädt die heutige Stimmung und liefert sie.
+  ///
+  /// BEFUND (20.12.2026, Funktionsprüfung des Daten-Rundlaufs): Der
+  /// Export las `ref.read(moodProvider)?.value` - und der Provider ist
+  /// autoDispose mit asynchronem Laden. Ohne laufenden Zuhörer entsteht
+  /// beim Lesen eine FRISCHE Instanz, deren Zustand noch null ist: die
+  /// Stimmung landete IMMER als null in der Export-Datei, obwohl das
+  /// Feld im Dateikopf versprochen wird. Für den Export muss das Laden
+  /// abgewartet werden.
+  Future<Mood?> laden() async {
+    await _load();
+    return mounted ? state : null;
+  }
 }
 
 /// Provider für den Mood-of-the-Day-Service (Singleton).

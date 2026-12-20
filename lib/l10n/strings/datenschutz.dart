@@ -171,18 +171,27 @@ const Map<String, Map<String, String>> stringsDatenschutz = {
     'privacy.importApply': 'Importieren',
     'privacy.importBody':
         'Füge hier den Inhalt deiner Export-Datei (thestia_data_export.json) '
-        'ein. Profil, Einstellungen und Such-Präferenzen werden '
-        'wiederhergestellt. Die Daten landen in dem Konto, mit dem du '
-        'gerade angemeldet bist. Fotos, Likes und Funken sind nicht dabei.',
+        'ein. Profil, Einstellungen, Such-Präferenzen und Stimmung werden '
+        'wiederhergestellt und überschreiben dabei deine jetzigen Angaben. '
+        'Chat-Verläufe und gespeicherte Profile kommen mit, wenn sie im '
+        'Export dabei waren (lokaler Verlauf). Die Daten landen in dem '
+        'Konto, mit dem du gerade angemeldet bist. Die Bilddateien selbst '
+        'sind nicht dabei - Fotos erscheinen nur als Pfade. Likes und '
+        'Funken fehlen.',
     'privacy.importDone': 'Daten erfolgreich importiert.',
     'privacy.importFailed': 'Import fehlgeschlagen',
     'privacy.importHint': '{ ... JSON hier einfügen ... }',
     'privacy.importInvalid':
         'Das eingefügte JSON konnte nicht gelesen '
         'werden. Bitte prüfe den Inhalt.',
+    'privacy.importNoData':
+        'Die eingefügte Datei enthält keine Thestia-Daten (Profil, '
+        'Einstellungen, Präferenzen, Stimmung, Chats). Es wurde nichts '
+        'geändert.',
     'privacy.importSub':
-        'Stellt Profil, Einstellungen und Such-Präferenzen im Konto '
-        'wieder her, mit dem du gerade angemeldet bist.',
+        'Stellt Profil, Einstellungen, Such-Präferenzen, Stimmung und '
+        'lokale Chat-Verläufe im Konto wieder her, mit dem du gerade '
+        'angemeldet bist.',
     'privacy.importTitle': 'Daten importieren',
     'privacy.imprintSub':
         'Anbieterkennzeichnung nach § 5 DDG - Anschrift und Kontakt',
@@ -401,18 +410,24 @@ const Map<String, Map<String, String>> stringsDatenschutz = {
     'privacy.importApply': 'Import',
     'privacy.importBody':
         'Paste the contents of your export file '
-        '(thestia_data_export.json) here. Profile, settings and search '
-        'preferences will be restored. The data goes into the account '
-        'you are currently signed in to. Photos, likes and sparks are '
-        'not included.',
+        '(thestia_data_export.json) here. Profile, settings, search '
+        'preferences and mood will be restored and overwrite what you '
+        'have now. Chat histories and saved profiles are included if the '
+        'export contained them (local history). The data goes into the '
+        'account you are currently signed in to. The image files '
+        'themselves are not included - photos appear as paths only. '
+        'Likes and sparks are missing.',
     'privacy.importDone': 'Data imported successfully.',
     'privacy.importFailed': 'Import failed',
     'privacy.importHint': '{ ... paste JSON here ... }',
     'privacy.importInvalid':
         'The pasted JSON could not be read. Please check the content.',
+    'privacy.importNoData':
+        'The pasted file contains no Thestia data (profile, settings, '
+        'preferences, mood, chats). Nothing was changed.',
     'privacy.importSub':
-        'Restores profile, settings and search preferences in the '
-        'account you are currently signed in to.',
+        'Restores profile, settings, search preferences, mood and local '
+        'chat histories in the account you are currently signed in to.',
     'privacy.importTitle': 'Import data',
     'privacy.imprintSub':
         'Provider identification pursuant to Sec. 5 DDG - address and contact',

@@ -216,4 +216,39 @@ extension SettingsUiPrefsServer on SettingsNotifier {
       await _persist();
     }
   }
+
+  /// Übernimmt die Einstellungen aus einer Datenexport-Datei
+  /// (Datenschutz -> "Daten importieren", v0.10.0).
+  ///
+  /// WARUM EIGEN (20.12.2026): Der Import nutzte bisher
+  /// [applyServerUiPrefs] - das deckt aber nur die Felder der
+  /// Server-Spiegelung ab. Beim Rundlauf Export -> Import gingen damit
+  /// rund die Hälfte der exportierten Einstellungen verloren (Theme,
+  /// Sichtbarkeits-Schalter, Nachrichten-Prüfung, Ruhemodus, ...).
+  ///
+  /// DAS VERSPRECHEN ("was überschreibt was"): Die DATEI gewinnt.
+  /// Jedes Feld, das in der Export-Datei steht, ersetzt den aktuellen
+  /// Wert; Felder, die die Datei nicht nennt, bleiben unverändert.
+  /// Eine vollständige Export-Datei stellt damit den kompletten Stand
+  /// wieder her (Rundlauf ohne Verlust), ein Auszug ändert nur den
+  /// Auszug.
+  ///
+  /// AUSNAHMEN (fest gelegt, wie überall in der App):
+  /// - [AppSettings.blindModeEnabled] bleibt AN: der Blind Mode ist
+  ///   fest eingeschaltet (NUTZERWUNSCH 01.11.2026), auch ein alter
+  ///   Exportstand darf ihn nicht abschalten.
+  /// - Typfremde Werte fallen auf die Vorgabewerte der App zurück (die
+  ///   [AppSettings.fromJson] überall setzt, siehe Fuzzing-Befund
+  ///   01.12.2026) - die Datei kann aus einer fremden Quelle stammen.
+  Future<void> applyImportedSettings(Map<String, dynamic> json) async {
+    if (json.isEmpty) return;
+    // Der aktuelle Stand bildet die Grundlage: nur die Felder der Datei
+    // werden überschrieben, alles andere bleibt (siehe oben).
+    final merged = AppSettings.fromJson(<String, dynamic>{
+      ...stand.toJson(),
+      ...json,
+    });
+    setzeStand(merged);
+    await _persist();
+  }
 }

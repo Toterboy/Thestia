@@ -605,16 +605,80 @@ class ChatService {
   /// die verschlüsselte Box und in den Speicher. Aktiviert die Persistenz
   /// implizit - importierte Verläufe ohne Opt-in würden sonst beim
   /// nächsten Start wieder fehlen.
+  ///
+  /// BEFUND (20.12.2026): Ohne verschlüsselte Box (Web, Tests) wurde hier
+  /// WEGGEWORFEN, was reinkam (`if (box == null) return 0`) - der Rest
+  /// des Chats arbeitet in diesem Fall aber fail-open im Speicher (siehe
+  /// [exportHistory]). Jetzt bleiben die Nachrichten auch ohne Box im
+  /// Speicher erhalten.
   Future<int> importHistory(Map<String, List<Message>> data) async {
     _historyEnabled = true;
     var count = 0;
-    final box = await _historyBoxFuture();
-    if (box == null) return 0;
+    // Fail-open wie in [exportHistory]: ohne verschlüsselte Box (Web,
+    // Tests) bleiben die Nachrichten im Speicher erhalten.
+    Box<String>? box;
+    try {
+      box = await _historyBoxFuture();
+    } catch (e) {
+      debugPrint('[ChatService] Import: Verlauf-Box nicht lesbar: $e');
+    }
     data.forEach((matchId, msgs) {
-      box.put(matchId, jsonEncode(msgs.map((m) => m.toJson()).toList()));
+      box?.put(matchId, jsonEncode(msgs.map((m) => m.toJson()).toList()));
       _messages[matchId] = msgs;
       count += msgs.length;
     });
     return count;
+  }
+
+  /// Spielt importierte QR-Kontakte aus dem Datenexport zurück
+  /// (Datenimport, v0.10.0).
+  ///
+  /// DER GRUND (20.12.2026): Der Export schreibt zu jedem Kontakt die
+  /// ORIGINAL-Match-ID, die Partner-ID und den Namen in die Datei -
+  /// ausdrücklich "damit importierte Verläufe wieder zuordnenbar sind".
+  /// Der Import legte diese Kontakte aber nie an: die Match-IDs der
+  /// wiederhergestellten Verläufe zeigten ins Leere, und die
+  /// gespeicherten Profile waren nach dem Gerätewechsel weg.
+  ///
+  /// - Die Kontakte entstehen mit ihren ORIGINAL-Match-IDs: importierte
+  ///   Verläufe ([importHistory]) hängen wieder am richtigen Kontakt.
+  /// - Bestehende Kontakte (gleiche Match- ODER Partner-ID) werden
+  ///   übersprungen - ein zweiter Import darf nichts doppelt anlegen.
+  /// - Wie [createQrContact] gilt das Maximum [maxQrContacts]; was
+  ///   darüber hinausgeht, wird bewusst nicht angelegt (der Nutzer soll
+  ///   es merken, statt dass Kontakte still verdrängt werden).
+  /// - Das Partner-Profil ist auf die Angaben der Export-Datei beschränkt
+  ///   (Name) - mehr steckt dort nicht. Wie beim QR-Scan wird der Rest
+  ///   nachgeladen, sobald der Kontakt online ist.
+  ///
+  /// Liefert die Zahl der angelegten Kontakte.
+  Future<int> importQrContacts(List<Map<String, String>> kontakte) async {
+    var angelegt = 0;
+    for (final kontakt in kontakte) {
+      final matchId = (kontakt['matchId'] ?? '').trim();
+      final partnerId = (kontakt['partnerId'] ?? '').trim();
+      if (matchId.isEmpty || partnerId.isEmpty) continue;
+      if (getMatchById(matchId) != null) continue;
+      if (getMatchByPartnerId(partnerId) != null) continue;
+      final qrCount = _matches.where((m) => m.isQrContact).length;
+      if (qrCount >= maxQrContacts) break;
+      final name = (kontakt['name'] ?? '').trim();
+      final match = Match(
+        id: matchId,
+        partner: UserProfile(
+          id: partnerId,
+          name: name.isEmpty ? 'Unbekannt' : name,
+          bio: '',
+        ),
+        matchedAt: DateTime.now(),
+        photosUnlocked: true,
+        isQrContact: true,
+      );
+      _matches.add(match);
+      _messages[matchId] = _messages[matchId] ?? [];
+      await _persistQrContact(match);
+      angelegt++;
+    }
+    return angelegt;
   }
 }

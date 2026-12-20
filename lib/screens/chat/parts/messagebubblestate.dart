@@ -79,7 +79,8 @@ class _MessageBubbleState extends State<_MessageBubble> {
           // bietet "Für alle löschen" an (wie bei Whatsapp). Fremde
           // Nachrichten lassen sich nicht löschen - das wäre eine
           // Rechteausweitung. AUDIT 15.12.2026: bei Sprachnachrichten
-          // kommt das Antwort-Menü dazu.
+          // kommt das Antwort-Menü dazu. BEFUND 20.12.2026: das
+          // Antwort-Menü gibt es jetzt für Text, Bild und Sprache.
           onLongPress: (widget.onDelete == null && widget.onAntwort == null)
               ? null
               : () => _zeigeAktionen(context),
@@ -273,14 +274,15 @@ class _MessageBubbleState extends State<_MessageBubble> {
 
   /// Der Langdruck auf eine Nachricht (Audit 15.12.2026).
   ///
-  /// Sprachnachrichten bekommen ein kleines Menü: "Antworten" (für
+  /// Antwortbare Nachrichten (Text, Bild, Sprache - BEFUND 20.12.2026:
+  /// vorher nur Sprache) bekommen ein kleines Menü: "Antworten" (für
   /// alle) und - wo das Löschen erlaubt ist - "Für alle löschen".
   /// Alles andere bleibt wie gehabt (Löschen, wo erlaubt).
   void _zeigeAktionen(BuildContext context) {
     final msg = widget.msg;
     final kannAntworten = widget.onAntwort != null;
     final kannLoeschen = widget.onDelete != null;
-    if (msg.type == MessageType.voice && kannAntworten) {
+    if (kannAntworten) {
       showModalBottomSheet<void>(
         context: context,
         builder: (blatt) => SafeArea(
@@ -346,6 +348,17 @@ class _MessageBubbleState extends State<_MessageBubble> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            // ANTWORTEN AUF BILDER (BEFUND 20.12.2026): dasselbe Zitat
+            // wie bei Text und Sprache - vorher gab es hier nur Melden.
+            if (widget.onAntwort != null)
+              ListTile(
+                leading: const Icon(Icons.reply_outlined),
+                title: Text(L10n.t(context, 'chat.replyAntworten')),
+                onTap: () {
+                  Navigator.of(sheetCtx).pop();
+                  widget.onAntwort!(widget.msg);
+                },
+              ),
             ListTile(
               leading: const Icon(Icons.flag_outlined, color: Colors.red),
               title: Text(L10n.t(context, 'chat.reportImage')),

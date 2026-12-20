@@ -19,6 +19,10 @@ class _VoiceMessageState extends State<_VoiceMessage> {
   /// Ist der Player beim Koordinator bekannt (Audit 15.12.2026)?
   bool _registriert = false;
 
+  /// Hält die Wiedergabe hier an (Tap auf ein Antwort-Zitat: der
+  /// zitierte Bereich 0:00 bis [bis] wird vorgespielt, danach Pause).
+  Duration? _stoppBei;
+
   /// Die Länge der Aufnahme. Sie kommt aus den Metadaten der Nachricht
   /// - fehlen die, wird sie beim Laden aus der Datei gelesen (damit
   /// immer eine Dauer angezeigt wird).
@@ -99,6 +103,13 @@ class _VoiceMessageState extends State<_VoiceMessage> {
     }
     await _posSub?.cancel();
     _posSub = player.positionStream.listen((p) {
+      // DAS ANHALTEN AM ZITAT-ENDE (BEFUND 20.12.2026): der zitierte
+      // Bereich endet bei _stoppBei - dort wird angehalten.
+      final stopp = _stoppBei;
+      if (stopp != null && p >= stopp) {
+        _stoppBei = null;
+        unawaited(_pausiere());
+      }
       if (mounted) setState(() => _position = p);
     });
     await _stateSub?.cancel();
@@ -126,14 +137,18 @@ class _VoiceMessageState extends State<_VoiceMessage> {
     if (mounted) setState(() => _playing = false);
   }
 
-  /// Springt zu einer Stelle (Tap auf ein Antwort-Zitat).
-  Future<void> _springen(int sekunden) async {
+  /// Springt zum Anfang des bespielten Bereichs und hält bei der
+  /// Sekunde an (Tap auf ein Antwort-Zitat - der zitierte Bereich wird
+  /// genau einmal vorgespielt, BEFUND 20.12.2026: der Parameter wurde
+  /// bisher ignoriert, es gab immer die ganze Nachricht ab 0:00).
+  Future<void> _springen(int bisSekunden) async {
     if (_consumed) return;
     try {
       await _ladeQuelle();
-      await _player!.seek(Duration(seconds: sekunden));
+      _stoppBei = bisSekunden > 0 ? Duration(seconds: bisSekunden) : null;
+      await _player!.seek(Duration.zero);
       if (mounted) {
-        setState(() => _position = Duration(seconds: sekunden));
+        setState(() => _position = Duration.zero);
       }
     } catch (e) {
       debugPrint('[VoiceMessage] Springen fehlgeschlagen: $e');

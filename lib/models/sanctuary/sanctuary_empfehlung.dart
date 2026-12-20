@@ -27,6 +27,7 @@ class SanctuaryEmpfehlung {
     required this.herkunft,
     required this.groesseMb,
     required this.ramMb,
+    this.ramMbBis,
     required this.lizenz,
     required this.beschreibung,
     required this.quantisierungen,
@@ -44,8 +45,35 @@ class SanctuaryEmpfehlung {
   /// Die Größe der Datei in MB (die übliche Variante Q4_K_M).
   final int groesseMb;
 
-  /// Wie viel RAM das Modell braucht (Faustregel: noch ein GB obendrauf).
+  /// Wie viel RAM das Modell beim Laden UND Betrieb braucht (untere
+  /// Grenze des realistischen Peaks, in MB).
+  ///
+  /// BEFUND (20.12.2026, Zettel-Punkt "RAM-Schätzungen"): Die alten
+  /// Werte ("noch ein GB obendrauf") waren DEUTLICH zu optimistisch -
+  /// eine Nachmessung von Gemma 4 E2B (Datei 1,1 GB) zeigte 2,7-3,4 GB
+  /// Peak beim Laden mit -c 2048 -b 512 (PC-Messung b13501): Gewichte,
+  /// KV-Cache, Rechenpuffer UND der Lade-Überhang brauchen zusammen
+  /// ein Vielfaches der Datei. Die App darf Geräte nicht zu optimistisch
+  /// einschätzen - deshalb hier ehrliche Peaks, und wo nur geschätzt
+  /// ist, eine Spanne ([ramMbBis]) oder "ca." in [ramSpanne].
   final int ramMb;
+
+  /// Die obere Grenze des RAM-Bedarfs in MB (null = nur eine grobe
+  /// "ca."-Angabe ohne bekannte Spanne).
+  final int? ramMbBis;
+
+  /// Der RAM-Bedarf als ehrlicher Text: "2,7 bis 3,4 GB" bei bekannter
+  /// Spanne, sonst "ca. X GB".
+  String get ramSpanne {
+    String gb(int mb) {
+      final text = (mb / 1000).toStringAsFixed(1).replaceAll('.', ',');
+      return text.endsWith(',0') ? text.substring(0, text.length - 2) : text;
+    }
+
+    final bis = ramMbBis;
+    if (bis != null && bis > ramMb) return '${gb(ramMb)} bis ${gb(bis)} GB';
+    return 'ca. ${gb(ramMb)} GB';
+  }
 
   /// Die Lizenz (ein Hinweis - vor dem Download prüfen).
   final String lizenz;
@@ -106,7 +134,11 @@ class SanctuaryKatalog {
       name: 'Gemma 4 E2B',
       herkunft: 'Google (Hugging Face)',
       groesseMb: 1100,
-      ramMb: 1500,
+      // GEMESSEN (PC-Messung b13501): 2,7-3,4 GB Peak beim Laden mit
+      // -c 2048 -b 512. Die alten 1,5 GB waren die Datei plus ein GB -
+      // und damit zu knapp für KV-Cache, Rechenpuffer und Lade-Überhang.
+      ramMb: 2700,
+      ramMbBis: 3400,
       lizenz: 'Apache-2.0 (Prüfen vor dem Download)',
       beschreibung: 'Kompakt und schnell - das Modell für die meisten Geräte.',
       quantisierungen: <String>['Q4_K_M', 'Q5_K_M', 'Q3_K_S'],
@@ -116,7 +148,10 @@ class SanctuaryKatalog {
       name: 'Spark-X2.5 1.7B',
       herkunft: 'iFlytek (Hugging Face)',
       groesseMb: 1200,
-      ramMb: 1600,
+      // UNGEMESSEN: dieselbe Größenklasse wie Gemma 4 E2B, deshalb
+      // dieselbe Größenordnung plus Reserve ("ca. 3 bis 4 GB").
+      ramMb: 3000,
+      ramMbBis: 4000,
       lizenz: 'Lizenz des Repositorys prüfen',
       beschreibung:
           'Gut im Deutschen, kompakt - eine gute Wahl für lange Texte.',
@@ -131,7 +166,10 @@ class SanctuaryKatalog {
       name: 'Qwen 3.5 4B',
       herkunft: 'Alibaba (Hugging Face)',
       groesseMb: 2900,
-      ramMb: 3200,
+      // UNGEMESSEN: 4-B-Klasse mit fast 3 GB Gewicht - Gewichte plus
+      // KV-Cache, Rechenpuffer und Lade-Überhang ("ca. 5,5 bis 6,5 GB").
+      ramMb: 5500,
+      ramMbBis: 6500,
       lizenz: 'Apache-2.0 (Prüfen vor dem Download)',
       beschreibung:
           'Gründlicher und sprachstark - für lange, schwierige Texte.',
@@ -142,7 +180,10 @@ class SanctuaryKatalog {
       name: 'Gemma 4 E4B',
       herkunft: 'Google (Hugging Face)',
       groesseMb: 2500,
-      ramMb: 3000,
+      // UNGEMESSEN: aus der E2B-Messung hochgerechnet (2,5-fache
+      // Gewichte, größerer KV-Cache und Puffer) - "ca. 5 bis 6 GB".
+      ramMb: 5000,
+      ramMbBis: 6000,
       lizenz: 'Apache-2.0 (Prüfen vor dem Download)',
       beschreibung:
           'Ausgewogen und schnell - der beste Kompromiss aus Qualität und '
@@ -154,7 +195,9 @@ class SanctuaryKatalog {
       name: 'Spark-X2.5 4B',
       herkunft: 'iFlytek (Hugging Face)',
       groesseMb: 2900,
-      ramMb: 3200,
+      // UNGEMESSEN: wie Qwen 3.5 4B - "ca. 5,5 bis 6,5 GB".
+      ramMb: 5500,
+      ramMbBis: 6500,
       lizenz: 'Lizenz des Repositorys prüfen',
       beschreibung:
           'Gut im Deutschen, tiefer in der Reflexion - für lange Gespräche.',

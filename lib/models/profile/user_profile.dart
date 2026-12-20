@@ -663,6 +663,14 @@ class UserProfile {
     DateTime? createdAt,
     bool clearIntroAudio = false,
   }) {
+    // LEER HEISST LÖSCHEN (BEFUND 20.12.2026): Die Eingabefelder des
+    // Profil-Editors übersetzen eine leere Eingabe in einen leeren
+    // String. "null = unverändert" kann ein bewusstes Leeren nicht
+    // ausdrücken - früher überlebte der Altwert damit jedes Löschen
+    // (Bundesland, Lieblingssong, Lieblingsband, Vorstellung) und kam
+    // beim nächsten Öffnen wieder ins Feld.
+    String? leerbar(String? neu, String? alt) =>
+        neu == null ? alt : (neu.isEmpty ? null : neu);
     return UserProfile(
       id: id ?? this.id,
       name: name ?? this.name,
@@ -670,7 +678,7 @@ class UserProfile {
       bio: bio ?? this.bio,
       interests: interests ?? this.interests,
       photos: photos ?? this.photos,
-      state: state ?? this.state,
+      state: leerbar(state, this.state),
       country: country ?? this.country,
       distanceKm: distanceKm ?? this.distanceKm,
       gender: gender ?? this.gender,
@@ -679,15 +687,18 @@ class UserProfile {
       personalityType: personalityType ?? this.personalityType,
       videoUrl: videoUrl ?? this.videoUrl,
       audioUrl: audioUrl ?? this.audioUrl,
-      favoriteSong: favoriteSong ?? this.favoriteSong,
-      favoriteBand: favoriteBand ?? this.favoriteBand,
+      favoriteSong: leerbar(favoriteSong, this.favoriteSong),
+      favoriteBand: leerbar(favoriteBand, this.favoriteBand),
       locationLat: locationLat ?? this.locationLat,
       locationLng: locationLng ?? this.locationLng,
       isVerified: isVerified ?? this.isVerified,
       verificationState: verificationState ?? this.verificationState,
       isLocationSuspicious: isLocationSuspicious ?? this.isLocationSuspicious,
       mood: mood ?? this.mood,
-      introText: introText ?? this.introText,
+      introText:
+          // LEER HEISST LÖSCHEN (siehe [leerbar]): das Feld selbst ist
+          // nicht-nullable - "gelöscht" ist hier der leere String.
+          leerbar(introText, this.introText) ?? '',
       introAudioPath: clearIntroAudio
           ? null
           : (introAudioPath ?? this.introAudioPath),
