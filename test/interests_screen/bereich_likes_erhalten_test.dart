@@ -132,7 +132,7 @@ class _FakeFindYourMatchService extends FindYourMatchService {
   Future<void> hideMatch(int matchId) async {}
 
   @override
-  Future<void> coolMatch(int matchId) async {}
+  Future<void> coolMatch(int matchId, {String? partnerId}) async {}
 
   @override
   Future<void> endMatch(int matchId) async {}

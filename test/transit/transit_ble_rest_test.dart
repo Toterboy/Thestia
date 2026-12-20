@@ -358,6 +358,11 @@ void main() {
   });
 
   group('Die Token-Erkennung', () {
+    // Die Signal-Glättung (Punkt 3) braucht Verweildauer - die läuft
+    // in Fake-Zeit, damit der Test nicht 20 echte Sekunden wartet.
+    setUp(mockMessUhr);
+    tearDown(resetMessUhr);
+
     /// Startet das Radio und sammelt die gemeldeten Tokens.
     Future<List<({String token, int rssi})>> starteUndLausche() async {
       final sichtungen = <({String token, int rssi})>[];
@@ -397,12 +402,18 @@ void main() {
       funk.sendeSichtung(funkPayload('z' * 20), id: 'AA:..:05');
       // Ein echtes Paket - mit Vorlauf, wie ihn manche Android-Versionen
       // liefern (die Marker-Suche muss dann trotzdem finden).
-      funk.sendeSichtung(
-        funkPayload('f' * 20, vorlauf: 'XST1'),
+      //
+      // SIGNAL-GLÄTTUNG (Punkt 3): Aus EINEM Messpunkt wird keine
+      // Begegnung - die Signalfolge über die Verweildauer kommt von
+      // [sendeBegegnung]. Die Meldung trägt das GEGLÄTTETE Signal:
+      // drei Werte à -70 ergeben weiter -70 (rechnerisch prüfbar).
+      await sendeBegegnung(
+        funk,
+        'f' * 20,
         rssi: -70,
         id: 'AA:..:06',
+        vorlauf: 'XST1',
       );
-      await Future<void>.delayed(const Duration(milliseconds: 150));
 
       expect(
         sichtungen,
@@ -421,11 +432,7 @@ void main() {
     test('jedes Token wird nur einmal gemeldet', () async {
       final sichtungen = await starteUndLausche();
 
-      funk.sendeSichtung(funkPayload('1' * 20), id: 'AA:..:11');
-      await Future<void>.delayed(const Duration(milliseconds: 100));
-      funk.sendeSichtung(funkPayload('1' * 20), id: 'AA:..:11');
-      await Future<void>.delayed(const Duration(milliseconds: 100));
-
+      await sendeBegegnung(funk, '1' * 20, id: 'AA:..:11');
       expect(
         sichtungen,
         hasLength(1),
@@ -434,9 +441,12 @@ void main() {
             'einmal zu zählen reicht.',
       );
 
+      // Und dieselbe Signalfolge noch einmal: keine zweite Meldung.
+      await sendeBegegnung(funk, '1' * 20, id: 'AA:..:11');
+      expect(sichtungen, hasLength(1));
+
       // Das EIGENE Token ist keine Sichtung.
-      funk.sendeSichtung(funkPayload('e' * 20), id: 'AA:..:12');
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+      await sendeBegegnung(funk, 'e' * 20, id: 'AA:..:12');
       expect(sichtungen, hasLength(1));
 
       await dienst.stop();

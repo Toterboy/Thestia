@@ -54,6 +54,39 @@ extension _TransitRadarFunke on _TransitRadarScreenState {
       );
       return;
     }
+    if (result.gedaempft && result.partnerId != null) {
+      // PENDLER-DÄMPFUNG (Punkt 2): Diese Person gab es heute schon
+      // (Begegnung, Funke oder Kühlung). Das AUTOMATISCHE Wiederfinden
+      // endet bis Mitternacht - deshalb kein neuer Funke-Freude-Dialog,
+      // sondern der klare Hinweis. Bewusstes erneutes Liken bleibt
+      // möglich (Re-Funke-Tap, Zurück-Liken usw.).
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          icon: Icon(
+            Icons.schedule,
+            color: Theme.of(ctx).colorScheme.primary,
+            size: 40,
+          ),
+          title: Text(L10n.t(ctx, 'transit.dampedTitle')),
+          content: Text(L10n.t(ctx, 'transit.dampedBody')),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: Text(L10n.t(ctx, 'transit.later')),
+            ),
+            FilledButton(
+              onPressed: () {
+                Navigator.of(ctx).pop();
+                context.push(AppRoutes.interessen);
+              },
+              child: Text(L10n.t(ctx, 'transit.openSparks')),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
     if (result.matched && result.partnerId != null) {
       // BEFUND (09.11.2026, Betreiber): "Wenn man bei Transit Spark schon
       // die Person als Funken hat, soll darauf hingewiesen werden."

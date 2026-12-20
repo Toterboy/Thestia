@@ -11,6 +11,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:thestia/services/transit/transit_encounter_service.dart';
 import 'package:thestia/services/transit/transit_ble_privacy.dart';
+import 'package:thestia/services/transit/transit_signal_glaettung.dart';
 import 'package:thestia/utils/common/best_effort.dart';
 
 /// Die Plattform-Prüfungen hinter der Berechtigungslogik des Dienstes.
@@ -263,6 +264,8 @@ class TransitBleService {
     await stop();
     _currentToken = token;
     _onEncounter = onEncounter;
+    // Neue Sitzung, neue Messung: die Verweildauer zählt ab jetzt.
+    _glaettung.zuruecksetzen();
 
     // Laufzeit-Berechtigungen (Android 11 braucht STANDORT fürs Scanning,
     // Android 12+ braucht SCAN/CONNECT) - vorher kam der Start mit einer
@@ -323,14 +326,20 @@ class TransitBleService {
   }
 
   /// Rotiert das Token (beibehaltener Betrieb, z. B. alle 10 Minuten).
+  ///
+  /// [onEncounter] ist OPTIONAL: bleibt es weg, behält der Dienst den
+  /// zuletzt übergebenen Begegnungs-Lauscher. Das braucht der
+  /// Token-Abbruch beim Blockieren (Punkt 4) - er wechselt das Token,
+  /// ohne den Begegnungs-Lauscher zu kennen.
   Future<void> rotateToken({
     required String newToken,
-    required void Function(String token, int rssi) onEncounter,
+    void Function(String token, int rssi)? onEncounter,
   }) async {
     // Der neue Token wird IMMER gemerkt - auch wenn gerade kein Funk
     // läuft (App im Hintergrund). Sonst wäre nach dem Zurückkommen
     // ein älteres Token aktiv, obwohl die Rotation eigentlich lief.
     _currentToken = newToken;
+    if (onEncounter != null) _onEncounter = onEncounter;
     if (!_advertising) return;
     try {
       final ok = await _channel
@@ -351,6 +360,26 @@ class TransitBleService {
 
   /// Callback für Begegnungen; wird von den Impulsfenstern genutzt.
   void Function(String token, int rssi)? _onEncounter;
+
+  /// Die Signal-Glättung (bewegter Mittelwert + Verweildauer +
+  /// Ausreißer, Punkt 3 der Härtung "Transit-Schutz").
+  ///
+  /// Eine Begegnung entsteht NICHT aus einem einzigen Messpunkt: erst
+  /// eine Signalfolge über [TransitSignalGlaettung.minVerweildauer] mit
+  /// genug Messpunkten wird gewertet - und dann mit dem geglätteten
+  /// Signal gemeldet, nicht mit dem rohen Einzelwert.
+  final TransitSignalGlaettung _glaettung = TransitSignalGlaettung(
+    uhr: () => TransitBleService.instance.messUhr(),
+  );
+
+  /// Die Mess-Uhr der Signal-Glättung (im Test austauschbar).
+  ///
+  /// DER GRUND: Die Verweildauer misst echte Zeit. Ein Test, der
+  /// Signalverläufe spielt, darf die Zeit aber deterministisch
+  /// vorrücken - sonst müsste er 20 Sekunden lang warten. Im Betrieb
+  /// ist es immer [DateTime.now].
+  @visibleForTesting
+  DateTime Function() messUhr = DateTime.now;
 
   /// Timer für die Scan-Impulse (v0.9.2: gepulstes Scannen statt
   /// Dauerscan - siehe ROADMAP 0.9.0, dort war es behauptet, nicht gebaut).
@@ -410,8 +439,15 @@ class TransitBleService {
       // Bildschirm-Neuaufbau pro Signal. Das Token selbst ändert sich
       // nur alle 6-14 Minuten (Rotation), also reicht die Meldung beim
       // ersten Sichtkontakt.
-      if (!_gemeldeteTokens.add(token)) continue;
-      _onEncounter?.call(token, r.rssi);
+      if (_gemeldeteTokens.contains(token)) continue;
+      // SIGNAL-GLÄTTUNG (Punkt 3): Aus EINEM Messpunkt wird keine
+      // Nähe. Erst eine Signalfolge über die Mindest-Verweildauer wird
+      // gewertet - und dann mit dem geglätteten Signal gemeldet (der
+      // Ausreißer-Peak eines Vorbeilaufenden ist damit nie die Nähe).
+      final urteil = _glaettung.messen(token, r.rssi);
+      if (urteil == null) continue;
+      _gemeldeteTokens.add(token);
+      _onEncounter?.call(token, urteil.geglaettet);
     }
   }
 
@@ -513,6 +549,9 @@ class TransitBleService {
       // Die gemeldeten Tokens gehören zur Sitzung: ein neuer Radarlauf
       // darf die gleichen Geräte wieder zählen.
       _gemeldeteTokens.clear();
+      // Auch die Messverläufe gehören zur Sitzung (Verweildauer zählt
+      // erst wieder ab dem nächsten Start).
+      _glaettung.zuruecksetzen();
     }
   }
 

@@ -111,6 +111,8 @@ void main() {
     server.rpcAufrufe.clear();
     server.rpcFehler.clear();
     keystoreInhalt.remove('transit_encounters');
+    // Die Signal-Glättung (Punkt 3) braucht Verweildauer - Fake-Zeit.
+    mockMessUhr();
     notifier = TransitNotifier();
   });
 
@@ -119,6 +121,7 @@ void main() {
     await funk.scanEreignisse.close();
     notifier.dispose();
     unmockTransitKanal();
+    resetMessUhr();
   });
 
   group('Der Hintergrund', () {
@@ -148,9 +151,10 @@ void main() {
       // die ersten Sichtungen im Leeren los.
       await Future<void>.delayed(const Duration(milliseconds: 100));
 
-      // Zu schwach für den Messe-Modus (-75 dBm Schwelle).
-      funk.sendeSichtung(funkPayload('a' * 20), rssi: -80, id: 'AA:..:01');
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+      // Zu schwach für den Messe-Modus (-75 dBm Schwelle). Die
+      // Signalfolge ist eine ECHTE Begegnung (Punkt 3) - nur eben mit
+      // schwachem, geglättetem Signal.
+      await sendeBegegnung(funk, 'a' * 20, rssi: -80, id: 'AA:..:01');
       expect(
         notifier.state.encounterCount,
         0,
@@ -160,13 +164,11 @@ void main() {
       );
 
       // Nah dran: das zählt.
-      funk.sendeSichtung(funkPayload('b' * 20), rssi: -60, id: 'AA:..:02');
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+      await sendeBegegnung(funk, 'b' * 20, rssi: -60, id: 'AA:..:02');
       expect(notifier.state.encounterCount, 1);
 
       // Dasselbe Gerät wird nicht doppelt gezählt.
-      funk.sendeSichtung(funkPayload('b' * 20), rssi: -60, id: 'AA:..:02');
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+      await sendeBegegnung(funk, 'b' * 20, rssi: -60, id: 'AA:..:02');
       expect(
         notifier.state.encounterCount,
         1,
@@ -249,10 +251,10 @@ void main() {
       await notifier.activate();
       // Erst warten, bis das Scan-Fenster am Start hängt - sonst kennt
       // der Server-Versand keine Begegnungen und meldet eine ganz
-      // andere Lage ("kein Gerät").
+      // andere Lage ("kein Gerät"). Die Signalfolge zählt erst nach
+      // der Verweildauer als Begegnung (Punkt 3).
       await Future<void>.delayed(const Duration(milliseconds: 100));
-      funk.sendeSichtung(funkPayload('c' * 20), rssi: -60, id: 'AA:..:03');
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+      await sendeBegegnung(funk, 'c' * 20, rssi: -60, id: 'AA:..:03');
       server.rpcFehler.add('match_proximity_spark');
 
       final ergebnis = await notifier.sendSpark(<String>['hair_color']);

@@ -163,7 +163,7 @@ class FakeFindYourMatchService extends FindYourMatchService {
   }
 
   @override
-  Future<void> coolMatch(int matchId) async {
+  Future<void> coolMatch(int matchId, {String? partnerId}) async {
     final fehler = coolFehler;
     if (fehler != null) throw fehler;
     gekuehlt.add(matchId);

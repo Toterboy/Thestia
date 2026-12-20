@@ -132,7 +132,11 @@ class _MatchesTabState extends ConsumerState<_MatchesTab>
       // Bereits gekühlt (Gegenseite war schneller) oder Netzwerkfehler:
       // ignorieren, beim nächsten Laden wird erneut geprüft.
       await bestEffort('findYourMatchServiceProvider.coolMatch', () async {
-        await ref.read(findYourMatchServiceProvider).coolMatch(m.matchId);
+        // Die Partner-ID mitgeben: die Auto-Kühlung zählt für die
+        // Pendler-Dämpfung (Punkt 2) als Begegnung mit dieser Person.
+        await ref
+            .read(findYourMatchServiceProvider)
+            .coolMatch(m.matchId, partnerId: m.partner.id);
         cooledAny = true;
       });
     }
@@ -276,7 +280,11 @@ class _MatchesTabState extends ConsumerState<_MatchesTab>
           .toList();
     });
     try {
-      await ref.read(findYourMatchServiceProvider).coolMatch(match.matchId);
+      // Die Partner-ID mitgeben: eine Kühlung zählt für die
+      // Pendler-Dämpfung (Punkt 2) als Begegnung mit dieser Person.
+      await ref
+          .read(findYourMatchServiceProvider)
+          .coolMatch(match.matchId, partnerId: match.partner.id);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(

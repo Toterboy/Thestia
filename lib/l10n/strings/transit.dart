@@ -104,6 +104,14 @@ const Map<String, Map<String, String>> stringsTransit = {
     'transit.color.yellow': 'Gelb',
     'transit.colorNone': 'Keine gewählt',
     'transit.colorOptional': 'Farbe (optional)',
+    // PENDLER-DÄMPFUNG (Punkt 2): der Treffer mit einer Person, die es
+    // heute schon gab, ist kein neuer Funke.
+    'transit.dampedBody':
+        'Mit dieser Person hattest du heute schon eine Begegnung, '
+        'einen Funken oder eine Kühlung. Bis Mitternacht findet ihr '
+        'euch nicht mehr automatisch wieder - bewusstes erneutes '
+        'Liken bleibt möglich.',
+    'transit.dampedTitle': 'Heute schon gefunden',
     'transit.exchanged': 'Blicke getauscht',
     'transit.exitBody':
         'Das Radar läuft noch. Du kannst es beim Verlassen der Seite '
@@ -193,6 +201,13 @@ const Map<String, Map<String, String>> stringsTransit = {
         'Die App ist zu alt für den Server. Bitte aktualisiere sie.',
     'transit.noEncounters': 'Noch keine Geräte in Reichweite gewesen.',
     'transit.openSparks': 'Zu den Funken',
+    // PANIK-/PAUSE-KNOPF (Punkt 1): EIN Tipp, keine Rückfrage.
+    'transit.panicOff': 'Transit aus',
+    'transit.panicOffHint':
+        'Transit ist aus - du wirst nicht gesehen und siehst niemanden.',
+    'transit.panicOn': 'Transit an',
+    'transit.panicSemOff': 'Transit pausieren',
+    'transit.panicSemOn': 'Transit wieder einschalten',
     'transit.permissionBody':
         'Ohne diese Berechtigung kann das Radar nicht starten. Bitte erteile '
         'sie in den App-Einstellungen und versuche es erneut.',
@@ -414,6 +429,11 @@ const Map<String, Map<String, String>> stringsTransit = {
     'transit.color.yellow': 'Yellow',
     'transit.colorNone': 'None chosen',
     'transit.colorOptional': 'Color (optional)',
+    'transit.dampedBody':
+        'You already had an encounter, a spark or a cooling with this '
+        'person today. Until midnight you will not automatically find '
+        'each other again - a deliberate new like stays possible.',
+    'transit.dampedTitle': 'Already seen today',
     'transit.exchanged': 'Exchanged glances',
     'transit.exitBody':
         'The radar is still active. You can stop it when leaving this page '
@@ -501,6 +521,12 @@ const Map<String, Map<String, String>> stringsTransit = {
         'The app is too old for the server. Please update it.',
     'transit.noEncounters': 'No devices in range yet.',
     'transit.openSparks': 'To the sparks',
+    'transit.panicOff': 'Turn Transit off',
+    'transit.panicOffHint':
+        'Transit is off - you are not being seen and you do not see anyone.',
+    'transit.panicOn': 'Turn Transit on',
+    'transit.panicSemOff': 'Pause Transit',
+    'transit.panicSemOn': 'Turn Transit back on',
     'transit.permissionBody':
         'The radar cannot start without this permission. Please grant it '
         'in app settings and try again.',

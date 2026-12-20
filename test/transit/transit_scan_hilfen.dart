@@ -21,6 +21,7 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:flutter_blue_plus_platform_interface/flutter_blue_plus_platform_interface.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:thestia/services/transit/transit_ble_service.dart';
 
 export 'package:flutter_blue_plus_platform_interface/flutter_blue_plus_platform_interface.dart'
     show FlutterBluePlusPlatform;
@@ -36,6 +37,14 @@ bool kanalWirft = false;
 bool kanalStopWirft = false;
 int werbeStarts = 0;
 
+/// Die Tokens aller Werbe-Starts in Reihenfolge.
+///
+/// DER GRUND: Damit lässt sich die Token-Rotation BELEGEN - beim
+/// Blockieren (Punkt 4) muss der eigene Ephemeral-Token sofort ein
+/// anderer sein. Ein Zähler allein sagt "neu gestartet", nicht
+/// "anderes Token".
+final List<String> werbeTokens = <String>[];
+
 /// Beantwortet die Aufrufe des nativen Advertising-Kanals.
 ///
 /// [kanalErlaubt]=false meldet "Gerät lehnt ab" (statt eines Fehlers),
@@ -46,11 +55,16 @@ void mockTransitKanal() {
   kanalWirft = false;
   kanalStopWirft = false;
   werbeStarts = 0;
+  werbeTokens.clear();
   TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
       .setMockMethodCallHandler(transitBleKanal, (anfrage) async {
         switch (anfrage.method) {
           case 'startAdvertise':
             werbeStarts++;
+            final argumente = anfrage.arguments;
+            if (argumente is Map) {
+              werbeTokens.add('${argumente['token']}');
+            }
             if (kanalWirft) {
               throw PlatformException(code: 'ADVERTISE_FAILED', message: 'x');
             }
@@ -230,6 +244,62 @@ List<int> funkPayload(String token, {String vorlauf = ''}) => <int>[
   ...utf8.encode('WST1'),
   ...utf8.encode(token),
 ];
+
+// ===========================================================================
+// Die Signal-Glättung (Punkt 3): Fake-Zeit und Fake-Signalverläufe.
+// ===========================================================================
+//
+// DER GRUND: Eine Begegnung entsteht jetzt erst nach einer
+// Mindest-Verweildauer (20 s) mit mehreren Messpunkten - ein
+// Einzelwert ist keine Nähe mehr. Ein Test müsste sonst 20 echte
+// Sekunden warten. Stattdessen steckt er eine Fake-Uhr in die
+// Messung: die Sichtungen laufen in Millisekunden durch, die
+// VERWEILDAUER in deterministischer Fake-Zeit.
+
+/// Die Fake-Mess-Uhr (Start: ein fester Morgen).
+DateTime messJetzt = DateTime(2026, 5, 1, 8);
+
+/// Steckt die Fake-Uhr in die Signal-Glättung des BLE-Dienstes.
+void mockMessUhr() {
+  messJetzt = DateTime(2026, 5, 1, 8);
+  TransitBleService.instance.messUhr = () => messJetzt;
+}
+
+/// Nimmt die Fake-Uhr wieder heraus (echte Zeit).
+void resetMessUhr() {
+  TransitBleService.instance.messUhr = DateTime.now;
+}
+
+/// Rückt die Fake-Mess-Uhr vor.
+void messUhrVorruecken([Duration d = const Duration(seconds: 10)]) {
+  messJetzt = messJetzt.add(d);
+}
+
+/// Sendet eine Signalfolge, die als ECHTE Begegnung zählt: mehrere
+/// Messpunkte über die Mindest-Verweildauer hinaus (die Fake-Uhr rückt
+/// pro Messpunkt vor).
+///
+/// Erst so entsteht überhaupt eine Begegnung - genau das ist die
+/// Regel aus Punkt 3 (keine Begegnung aus einem Messpunkt).
+Future<void> sendeBegegnung(
+  FakeBlePlattform funk,
+  String token, {
+  int rssi = -60,
+  int messpunkte = 3,
+  String id = 'AA:..:90',
+  String vorlauf = '',
+}) async {
+  for (var i = 0; i < messpunkte; i++) {
+    funk.sendeSichtung(
+      funkPayload(token, vorlauf: vorlauf),
+      rssi: rssi,
+      id: id,
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    messUhrVorruecken();
+  }
+  await Future<void>.delayed(const Duration(milliseconds: 50));
+}
 
 /// Der Geräte-Info-Ersatz (device_info_plus).
 ///

@@ -102,6 +102,14 @@ class _SoftPingInboxState extends ConsumerState<_SoftPingInbox>
       final db = SupabaseDatabaseService(SupabaseService.client);
       final res = await db.acceptSoftPing(ping['id'] as String);
       if (!mounted) return;
+      // PENDLER-DÄMPFUNG (Punkt 2): Ein angenommener Gruß begründet
+      // einen Funken - mit dieser Person gibt es bis Mitternacht kein
+      // automatisches Wiederfinden mehr. Der Server nennt die Person
+      // in der Antwort ('partner', Migration 194/227).
+      final partner = res['partner'];
+      if (partner is String && partner.isNotEmpty) {
+        TransitPendlerDaempfung.instance.merkeHeute(partner);
+      }
       await _load();
       if (!mounted) return;
       if (res['matched'] == true) {

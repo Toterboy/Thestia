@@ -15,10 +15,10 @@ import 'package:thestia/providers/settings/settings_provider.dart';
 import 'package:thestia/routing/app_router.dart';
 import 'package:thestia/services/dating_hour/find_your_match_service.dart';
 import 'package:thestia/services/profile/report_service.dart';
+import 'package:thestia/services/security/block_service.dart';
 import 'package:thestia/services/chat/p2p_chat_service.dart';
 import 'package:thestia/services/chat/relay_service.dart';
 import 'package:thestia/services/chat/seen_service.dart';
-import 'package:thestia/services/server/supabase_database_service.dart';
 import 'package:thestia/services/auth/supabase_service.dart';
 import 'package:thestia/widgets/chat/end_spark_dialog.dart';
 import 'package:thestia/widgets/chat/funke_overlay.dart';
@@ -506,7 +506,11 @@ Future<void> bestaetigeBlockieren(
   );
   if (confirmed != true || !context.mounted) return;
   try {
-    await SupabaseDatabaseService(SupabaseService.client).blockUser(personId);
+    // BLOCKIER-LOGIK MIT TOKEN-ABBRUCH (Punkt 4): Der Block-Dienst
+    // löst zusätzlich die sofortige Ephemeral-Token-Rotation aus -
+    // der Blockierte erkennt den Blockierenden an seinem alten
+    // BLE-Signal nicht mehr wieder.
+    await ref.read(blockServiceProvider).blockUser(personId);
     if (!context.mounted) return;
     // SECURITY-AUDIT 08.12.2026 (F4): Die P2P-Verbindung zum
     // Blockierten trennen - sonst läuft der Kanal weiter.

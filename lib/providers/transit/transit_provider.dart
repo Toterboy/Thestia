@@ -8,9 +8,11 @@ import 'package:thestia/services/storage/app_config_service.dart';
 import 'package:thestia/services/storage/local_storage.dart';
 import 'package:thestia/services/server/supabase_database_service.dart';
 import 'package:thestia/services/auth/supabase_service.dart';
+import 'package:thestia/services/security/block_service.dart';
 import 'package:thestia/services/transit/transit_ble_service.dart';
 import 'package:thestia/services/transit/transit_ble_privacy.dart';
 import 'package:thestia/services/transit/transit_encounter_service.dart';
+import 'package:thestia/services/transit/transit_pendler_daempfung.dart';
 import 'package:thestia/utils/common/best_effort.dart';
 
 /// Transit-Aktivitätsdauer (Session-Fenster).
@@ -113,11 +115,27 @@ class TransitState {
 /// mit 1-3 Merkmal-Tags.
 class TransitNotifier extends StateNotifier<TransitState>
     with WidgetsBindingObserver {
-  TransitNotifier() : super(const TransitState()) {
+  TransitNotifier({TransitPendlerDaempfung? daempfung, BlockService? schutz})
+    : _daempfung = daempfung ?? TransitPendlerDaempfung.instance,
+      _blockSchutz = schutz,
+      super(const TransitState()) {
     WidgetsBinding.instance.addObserver(this);
     _encounters.load();
+    unawaited(_daempfung.laden());
     unawaited(_refreshFeatureFlag());
   }
+
+  /// Der Tages-Merker (Pendler-Dämpfung, Punkt 2).
+  final TransitPendlerDaempfung _daempfung;
+
+  /// Die Block-Liste für die Begegnungs-Logik (Punkt 4).
+  ///
+  /// FAUL GELADEN: Der Dienst greift erst beim ersten Gebrauch auf den
+  /// Supabase-Client zu. Ohne diese Auslagerung würde schon der Bau
+  /// des Notifiers einen laufenden Supabase-Client voraussetzen -
+  /// die Bildschirm-Tests bauen den Notifier aber ohne Server.
+  BlockService? _blockSchutz;
+  BlockService get blockSchutz => _blockSchutz ??= BlockService();
 
   /// AKKU + PRIVATSPHARE (03.11.2026): Das BLE-Funk-Radio wird
   /// abgeschaltet, wenn die App in den Hintergrund geht.
@@ -336,21 +354,15 @@ class TransitNotifier extends StateNotifier<TransitState>
     _countdownTimer?.cancel();
     _persistTimer?.cancel();
     await TransitBleService.instance.stop();
-    // Presence-Token entfernen (Privacy - Radar aus = nicht mehr
-    // adressierbar).
-    if (SupabaseService.isInitialized) {
-      try {
-        await SupabaseDatabaseService(SupabaseService.client)
-            .transitPresenceLeave();
-      } catch (e) {
-        debugPrint('[Transit] Presence-Leave fehlgeschlagen: ');
-      }
-    }
-    await _encounters.persist();
+    // SOFORT SICHTBAR (Punkt 1, Panik-Knopf): Der Zustand wird
+    // UMGEHEND auf "aus" gezogen - nicht erst nach den Server-
+    // Aufräum-Aufrufen. Ein Panik-Tipp muss die Anzeige sofort ändern;
+    // die Abwesenheits-Meldung am Server läuft danach im Hintergrund.
+    //
     // FIX "Button verschwindet / Ansicht wie davor": Ein blanker Reset
     // warf auch Selbstbeschreibung und Encounter-Stand weg - der
     // "Gesehene Geräte"-Button und die Ergänzungs-Karte verschwanden
-    // plötzlich. Jetzt: nur das AKTIVE Radar zurücksetzen, alles andere
+    // plötzlich. Nur das AKTIVE Radar wird zurückgesetzt, alles andere
     // (Selbst-Tags, Notiz, Encounter-Anzeige) bleibt bestehen.
     state = state.copyWith(
       active: false,
@@ -359,6 +371,18 @@ class TransitNotifier extends StateNotifier<TransitState>
       busy: false,
       clearResult: true,
     );
+    // Presence-Token entfernen (Privacy - Radar aus = nicht mehr
+    // adressierbar). Best-effort: ein hängender Server darf das
+    // Abschalten nicht verzögern.
+    if (SupabaseService.isInitialized) {
+      try {
+        await SupabaseDatabaseService(SupabaseService.client)
+            .transitPresenceLeave();
+      } catch (e) {
+        debugPrint('[Transit] Presence-Leave fehlgeschlagen: $e');
+      }
+    }
+    await _encounters.persist();
   }
 
   /// Liste der NOCH SICHTBAREN Encounters (2-Stunden-Fenster, v0.9.0)
@@ -399,6 +423,13 @@ class TransitNotifier extends StateNotifier<TransitState>
   }) async {
     try {
       if (!SupabaseService.isInitialized) return false;
+      // BLOCK-PRÜFUNG (Punkt 4): An eine blockierte Person wird nicht
+      // mehr gezwinkert - die Begegnungs-Logik hält die Block-Liste
+      // auch clientseitig dagegen (der Server prüft zusätzlich).
+      if (recipientId != null && await blockSchutz.istBlockiert(recipientId)) {
+        debugPrint('[Transit] Gruß an blockierte Person verhindert.');
+        return false;
+      }
       await SupabaseDatabaseService(SupabaseService.client).sendSoftPing(
         token: token,
         messageKey: messageKey,
@@ -409,6 +440,10 @@ class TransitNotifier extends StateNotifier<TransitState>
         tags: tags,
         selfTags: selfTags,
       );
+      // PENDLER-DÄMPFUNG (Punkt 2): Ein Gruß an eine benannte Person
+      // ist eine Begegnung mit ihr - bis Mitternacht wird sie nicht
+      // mehr automatisch wiedergefunden.
+      if (recipientId != null) _daempfung.merkeHeute(recipientId);
       return true;
     } catch (e) {
       debugPrint('[Transit] sendSoftPing fehlgeschlagen: $e');
@@ -429,11 +464,40 @@ class TransitNotifier extends StateNotifier<TransitState>
       if (!SupabaseService.isInitialized) return const [];
       final rows = await SupabaseDatabaseService(SupabaseService.client)
           .listTransitCandidates(tags: tags, selfTags: selfTags);
-      return rows.map(TransitCandidate.fromJson).toList();
+      final kandidaten = rows.map(TransitCandidate.fromJson).toList();
+      return await _ohneAusgeschlossene(kandidaten);
     } catch (e) {
       debugPrint('[Transit] Kandidaten nicht abrufbar: $e');
       return const [];
     }
+  }
+
+  /// Filtert die automatisch gefundenen Kandidaten.
+  ///
+  /// ZWEI Ausschlüsse, beide Punkt 2/4 der Härtung "Transit-Schutz":
+  ///
+  ///  * PENDLER-DÄMPFUNG: Mit wem man heute schon eine Begegnung, einen
+  ///    Funken oder eine Kühlung hatte, wird bis Mitternacht nicht
+  ///    erneut automatisch gefunden. Bewusstes erneutes Liken bleibt
+  ///    möglich - die Kandidatenliste ist aber der AUTOMATISCHE Weg.
+  ///  * BLOCK-LISTE: Blockierte Personen erscheinen gar nicht erst
+  ///    (zweite Verteidigungslinie neben den Server-Prüfungen).
+  Future<List<TransitCandidate>> _ohneAusgeschlossene(
+    List<TransitCandidate> kandidaten,
+  ) async {
+    final gedaempft = _daempfung.gedaempfteIds();
+    Set<String> blockiert;
+    try {
+      blockiert = await blockSchutz.blockierteIds();
+    } catch (e) {
+      // Fail-OPEN: die Liste zeigt dann auch den Gedämpften-Bereich
+      // nicht an, blockierte blockiert der Server ohnehin.
+      debugPrint('[Transit] Block-Liste nicht prüfbar: $e');
+      blockiert = const <String>{};
+    }
+    return kandidaten
+        .where((k) => !gedaempft.contains(k.id) && !blockiert.contains(k.id))
+        .toList();
   }
 
   /// "Blicke getauscht": frische Encounter-Tokens + 1-3 Merkmal-Tags
@@ -493,7 +557,29 @@ class TransitNotifier extends StateNotifier<TransitState>
             placeKind: state.placeKind.isEmpty ? null : state.placeKind,
             placeText: state.placeText.isEmpty ? null : state.placeText,
           );
-      final result = TransitSparkResult.fromJson(res);
+      final resultRoh = TransitSparkResult.fromJson(res);
+      // PENDLER-DÄMPFUNG (Punkt 2): Nach Begegnung/Funke/Kühlung mit X
+      // darf X bis Mitternacht nicht AUTOMATISCH erneut gematcht
+      // werden. Die Signalfolge wurde bewusst gesendet - was daraus
+      // automatisch wird, nicht: ein erneuter Treffer mit derselben
+      // Person wird deshalb als "heute schon gefunden" gemeldet und
+      // nicht als neuer Funke gefeiert. Bewusstes erneutes Liken
+      // (z. B. der Re-Funke-Tap) bleibt davon unberührt.
+      var result = resultRoh;
+      if (resultRoh.partnerId != null) {
+        final partner = resultRoh.partnerId!;
+        final warSchonHeute = _daempfung.istGedaempft(partner);
+        _daempfung.merkeHeute(partner);
+        if (warSchonHeute && resultRoh.matched && !resultRoh.alreadySpark) {
+          result = TransitSparkResult(
+            matched: true,
+            partnerId: partner,
+            partnerNote: resultRoh.partnerNote,
+            alreadySpark: false,
+            gedaempft: true,
+          );
+        }
+      }
       state = state.copyWith(busy: false, lastResult: result, lastError: null);
       return result;
     } catch (e) {

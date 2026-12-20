@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import 'package:thestia/l10n/app_strings.dart';
+import 'package:thestia/models/profile/profile_visibility.dart';
 import 'package:thestia/models/transit/transit_models.dart';
 import 'package:thestia/providers/transit/transit_provider.dart';
 import 'package:thestia/providers/profile/profile_provider.dart';
@@ -18,14 +19,18 @@ import 'package:thestia/services/storage/local_storage.dart';
 import 'package:thestia/services/server/supabase_database_service.dart';
 import 'package:thestia/services/auth/supabase_service.dart';
 import 'package:thestia/services/transit/transit_ble_service.dart';
+import 'package:thestia/services/transit/transit_pendler_daempfung.dart';
 import 'package:thestia/widgets/chat/funke_overlay.dart';
 import 'package:thestia/widgets/settings/location_disclosure.dart';
 import 'package:thestia/widgets/transit_mode_selector.dart';
+import 'package:thestia/widgets/transit_panic_button.dart';
 import 'package:thestia/utils/common/best_effort.dart';
 
 part 'parts/transitradarkandidaten.dart';
 
 part 'parts/transitradarfunke.dart';
+
+part 'parts/transitradarpanic.dart';
 
 part 'parts/transitradarvorbereitung.dart';
 
@@ -129,6 +134,10 @@ class _TransitRadarScreenState extends ConsumerState<TransitRadarScreen> {
   Widget build(BuildContext context) {
     final transit = ref.watch(transitProvider);
     final myAge = ref.watch(profileProvider).age;
+    // Der Panik-/Pause-Knopf (Punkt 1) schaltet die BESTEHENDE
+    // Pausen-Logik (paused == hidden) - dieselbe Steuerung wie in den
+    // Einstellungen/Privatsphäre. Ihr Stand bestimmt den Knopf.
+    final pauseAktiv = ref.watch(settingsProvider).paused;
 
     // NUTZERWUNSCH (Build 30): Transit Spark ausschließlich ab 18.
     // Das ist bewusst ein Fail-closed-Gate: kein Geburtsdatum bedeutet
@@ -259,6 +268,23 @@ class _TransitRadarScreenState extends ConsumerState<TransitRadarScreen> {
                     ),
                   ),
                 ),
+              ],
+              const SizedBox(height: 16),
+              // PANIK-/PAUSE-KNOPF (Punkt 1 der Härtung "Transit-
+              // Schutz"): EIN Tipp stoppt Radar/Scan/Beacon UND setzt
+              // die bestehende Pausen-Logik ("nicht gesehen werden").
+              // Bewusst groß und ohne Rückfrage - ein Panik-Knopf, der
+              // nachfragt, ist keiner. "Transit an" dreht es genauso
+              // einfach zurück.
+              TransitPanicButton(
+                aus: pauseAktiv,
+                onPressed: pauseAktiv ? _panicAn : _panicAus,
+              ),
+              if (pauseAktiv) ...[
+                const SizedBox(height: 8),
+                // Der Hinweis bleibt sichtbar, solange Transit aus ist:
+                // "du wirst nicht gesehen und siehst niemanden."
+                const TransitAusHinweis(),
               ],
               const SizedBox(height: 24),
               // Der ungefähre Ort (v0.10.1, Betreiber).
