@@ -335,6 +335,140 @@ Java_com_write4me_llama_1flutter_1android_LlamaFlutterAndroidPlugin_nativeDetect
     return env->NewStringUTF(props.deviceName);
 }
 
+// ---------------------------------------------------------------------------
+// DIE JNI-GRENZE HÄRTEN (20.12.2026, GERÄTE-LOG Nothing Phone (2)).
+//
+// DER BEFUND (tombstone des Handys): "Fatal signal 6 (SIGABRT) ... Abort
+// message: 'No pending exception expected: java.lang.NoSuchMethodError: no
+// non-static method "Lc12;.invoke(Ljava/lang/Object;)Ljava/lang/Object;"'".
+// Die Verkleinerung (R8) des Release-Builds hatte die Lambda-Klasse des
+// Fortschritts-Rückrufs umbenannt und dabei "invoke" verschüttet -
+// GetMethodID ließ NoSuchMethodError ANHÄNGEN, und der DANACH folgende
+// FindClass-Aufruf räumte ART uns ab (Prozess tot, ohne Meldung). Genau
+// das war der stille Absturz beim Laden - BEIDE Modelle, nur im Release.
+//
+// ZWEI LEHREN, beide hier umgesetzt:
+//   1. Nach JEDEM JNI-Aufruf, der eine Java-Ausnahme auslösen kann, wird
+//      geprüft und aufgeräumt (javaAusnahmeWegraeumen).
+//   2. Rückrufe laufen über das INTERFACE (kotlin/jvm/functions/Function1),
+//      nicht über die konkret übergebene Klasse - deren Namen darf der
+//      Verkleinerer ändern.
+// ---------------------------------------------------------------------------
+
+/// Räumt eine anhängende Java-Ausnahme weg und liefert ihre Meldung.
+///
+/// DER WEG: ExceptionCheck vor jedem weiteren JNI-Aufruf. Die Meldung
+/// (Throwable.toString()) kommt mit, weil sie der sichtbare "Grund"
+/// wird (M4: nie still verschlucken).
+static std::string javaAusnahmeWegraeumen(JNIEnv* env) {
+    if (!env->ExceptionCheck()) return std::string();
+    jthrowable ausnahme = env->ExceptionOccurred();
+    env->ExceptionClear();
+    std::string text = "Java-Ausnahme";
+    if (ausnahme != nullptr) {
+        jclass klasse = env->GetObjectClass(ausnahme);
+        if (klasse != nullptr) {
+            jmethodID toString =
+                env->GetMethodID(klasse, "toString", "()Ljava/lang/String;");
+            if (toString != nullptr && !env->ExceptionCheck()) {
+                jstring jtext =
+                    (jstring)env->CallObjectMethod(ausnahme, toString);
+                if (!env->ExceptionCheck() && jtext != nullptr) {
+                    const char* zeichen = env->GetStringUTFChars(jtext, nullptr);
+                    if (zeichen != nullptr) {
+                        text = zeichen;
+                        env->ReleaseStringUTFChars(jtext, zeichen);
+                    }
+                    env->DeleteLocalRef(jtext);
+                }
+            }
+            env->DeleteLocalRef(klasse);
+        }
+        env->DeleteLocalRef(ausnahme);
+    }
+    // Der Aufräum-Weg darf selbst keine Ausnahme zurücklassen.
+    if (env->ExceptionCheck()) env->ExceptionClear();
+    return text;
+}
+
+/// Wirft eine sichtbare Java-Ausnahme - auch wenn schon eine anhängt.
+///
+/// DER WEG (20.12.2026): Erst aufräumen, dann werfen. Mit einer
+/// anhängenden Ausnahme wäre FindClass der nächste Todesstoß (siehe
+/// oben) - und ein Fehler ohne Meldung ist besser als gar keiner.
+static void wirfJavaFehler(JNIEnv* env, const char* klasse,
+                           const std::string& meldung) {
+    std::string alt = javaAusnahmeWegraeumen(env);
+    if (!alt.empty()) {
+        LOGE("Java-Ausnahme vor dem Werfen ersetzt: %s", alt.c_str());
+    }
+    jclass ziel = env->FindClass(klasse);
+    if (ziel == nullptr) {
+        env->ExceptionClear();
+        LOGE("Fehlerklasse %s nicht gefunden - Meldung: %s", klasse,
+             meldung.c_str());
+        return;
+    }
+    env->ThrowNew(ziel, meldung.c_str());
+    env->DeleteLocalRef(ziel);
+}
+
+/// Ruft einen Kotlin-Rückruf `(...) -> Unit` sicher auf.
+///
+/// DER WEG (20.12.2026): Ein Kotlin-Funktionstyp ist
+/// `kotlin.jvm.functions.Function1` mit der Methode
+/// `invoke(Ljava/lang/Object;)Ljava/lang/Object;`. Gesucht wird sie am
+/// INTERFACE und nicht an der übergebenen Klasse - deren Name ist die
+/// Sache des Verkleinerers (R8), und genau daran starb die App. Nur
+/// wenn auch das Interface nichts hergibt, wird am konkreten Objekt
+/// nachgesehen (der alte Weg). Und wenn beides fehlschlägt: eine
+/// sichtbare Meldung statt eines Absturzes.
+///
+/// Liefert false und setzt [grund], wenn der Rückruf nicht erreichbar
+/// oder selbst gescheitert ist.
+static bool rufeRueckrufAuf(JNIEnv* env, jobject rueckruf, jobject argument,
+                            std::string& grund) {
+    if (rueckruf == nullptr) return true;
+    // ZUERST die Schnittstelle suchen.
+    jmethodID invokeMethod = nullptr;
+    jclass schnittstelle = env->FindClass("kotlin/jvm/functions/Function1");
+    if (schnittstelle != nullptr && !env->ExceptionCheck()) {
+        invokeMethod = env->GetMethodID(
+            schnittstelle, "invoke", "(Ljava/lang/Object;)Ljava/lang/Object;");
+        if (invokeMethod == nullptr) env->ExceptionClear();
+        env->DeleteLocalRef(schnittstelle);
+    } else {
+        env->ExceptionClear();
+    }
+    // NOTWEG: die konkrete Klasse des Rückrufs (so wie vor dem Fix).
+    if (invokeMethod == nullptr) {
+        jclass klasse = env->GetObjectClass(rueckruf);
+        if (klasse != nullptr && !env->ExceptionCheck()) {
+            invokeMethod = env->GetMethodID(
+                klasse, "invoke", "(Ljava/lang/Object;)Ljava/lang/Object;");
+            if (invokeMethod == nullptr) env->ExceptionClear();
+            env->DeleteLocalRef(klasse);
+        } else {
+            env->ExceptionClear();
+        }
+    }
+    if (invokeMethod == nullptr) {
+        grund =
+            "Der Lade-/Token-Rückruf ist nicht erreichbar (Methode "
+            "\"invoke\" nicht gefunden - vermutlich von der Verkleinerung "
+            "der App umbenannt). Bitte einen NEUEN Build installieren.";
+        return false;
+    }
+    jobject ergebnis = env->CallObjectMethod(rueckruf, invokeMethod, argument);
+    std::string ausnahme = javaAusnahmeWegraeumen(env);
+    if (ergebnis != nullptr) env->DeleteLocalRef(ergebnis);
+    if (!ausnahme.empty()) {
+        grund = "Der Rückruf ist gescheitert: " + ausnahme;
+        return false;
+    }
+    return true;
+}
+
 // DER EIGENTLICHE LADEWEG - ohne JNI-Schutzschicht.
 static void ladeModellImpl(JNIEnv* env, jstring path, jlong n_threads,
     jlong ctx_size, jlong n_gpu_layers, jobject progress_callback);
@@ -354,19 +488,12 @@ Java_com_write4me_llama_1flutter_1android_LlamaFlutterAndroidPlugin_nativeLoadMo
                        progress_callback);
     } catch (const std::exception& fehler) {
         LOGE("nativeLoadModel: C++-Ausnahme: %s", fehler.what());
-        jclass exception = env->FindClass("java/lang/RuntimeException");
-        if (exception != nullptr) {
-            std::string meldung =
-                std::string("Failed to load model: ") + fehler.what();
-            env->ThrowNew(exception, meldung.c_str());
-        }
+        wirfJavaFehler(env, "java/lang/RuntimeException",
+                       std::string("Failed to load model: ") + fehler.what());
     } catch (...) {
         LOGE("nativeLoadModel: unbekannte C++-Ausnahme");
-        jclass exception = env->FindClass("java/lang/RuntimeException");
-        if (exception != nullptr) {
-            env->ThrowNew(exception,
-                          "Failed to load model: unknown native error");
-        }
+        wirfJavaFehler(env, "java/lang/RuntimeException",
+                       "Failed to load model: unknown native error");
     }
 }
 
@@ -375,8 +502,8 @@ static void ladeModellImpl(JNIEnv* env, jstring path, jlong n_threads,
     
     const char* model_path = env->GetStringUTFChars(path, nullptr);
     if (model_path == nullptr) {
-        jclass exception = env->FindClass("java/lang/RuntimeException");
-        env->ThrowNew(exception, "Failed to load model: no memory for the path");
+        wirfJavaFehler(env, "java/lang/RuntimeException",
+                       "Failed to load model: no memory for the path");
         return;
     }
     LOGI("Loading model: %s", model_path);
@@ -403,8 +530,7 @@ static void ladeModellImpl(JNIEnv* env, jstring path, jlong n_threads,
         std::string meldung = grund.empty()
             ? std::string("Failed to load model")
             : std::string("Failed to load model: ") + grund;
-        jclass exception = env->FindClass("java/lang/RuntimeException");
-        env->ThrowNew(exception, meldung.c_str());
+        wirfJavaFehler(env, "java/lang/RuntimeException", meldung);
         return;
     }
 
@@ -426,8 +552,7 @@ static void ladeModellImpl(JNIEnv* env, jstring path, jlong n_threads,
         std::string meldung = grund.empty()
             ? std::string("Failed to create context")
             : std::string("Failed to create context: ") + grund;
-        jclass exception = env->FindClass("java/lang/RuntimeException");
-        env->ThrowNew(exception, meldung.c_str());
+        wirfJavaFehler(env, "java/lang/RuntimeException", meldung);
         return;
     }
 
@@ -444,8 +569,7 @@ static void ladeModellImpl(JNIEnv* env, jstring path, jlong n_threads,
         std::string meldung = grund.empty()
             ? std::string("Failed to get vocab from model")
             : std::string("Failed to get vocab from model: ") + grund;
-        jclass exception = env->FindClass("java/lang/RuntimeException");
-        env->ThrowNew(exception, meldung.c_str());
+        wirfJavaFehler(env, "java/lang/RuntimeException", meldung);
         return;
     }
     
@@ -453,18 +577,49 @@ static void ladeModellImpl(JNIEnv* env, jstring path, jlong n_threads,
     g_n_past = 0;
 
     // Report progress completion
+    //
+    // DIE ABSTURZSTELLE (20.12.2026, GERÄTE-LOG): genau hier starb die
+    // App (NoSuchMethodError an "invoke", dann ART-Abräumung). Jetzt:
+    // sicherer Rückruf über die Schnittstelle (rufeRueckrufAuf) und im
+    // Fehlerfall eine SICHTBARE Meldung statt des Todes.
     if (progress_callback) {
-        jclass callbackClass = env->GetObjectClass(progress_callback);
-        jmethodID invokeMethod = env->GetMethodID(callbackClass, "invoke", "(Ljava/lang/Object;)Ljava/lang/Object;");
-        
-        // Create Double object for 1.0
         jclass doubleClass = env->FindClass("java/lang/Double");
-        jmethodID doubleConstructor = env->GetMethodID(doubleClass, "<init>", "(D)V");
-        jobject doubleObj = env->NewObject(doubleClass, doubleConstructor, 1.0);
-        
-        env->CallObjectMethod(progress_callback, invokeMethod, doubleObj);
-        env->DeleteLocalRef(doubleObj);
-        env->DeleteLocalRef(callbackClass);
+        jmethodID doubleConstructor = nullptr;
+        jobject doubleObj = nullptr;
+        if (doubleClass != nullptr && !env->ExceptionCheck()) {
+            doubleConstructor = env->GetMethodID(doubleClass, "<init>", "(D)V");
+            if (doubleConstructor != nullptr && !env->ExceptionCheck()) {
+                doubleObj = env->NewObject(doubleClass, doubleConstructor, 1.0);
+            }
+        }
+        if (doubleClass != nullptr) env->DeleteLocalRef(doubleClass);
+        std::string rueckrufGrund;
+        bool aufgerufen =
+            doubleObj != nullptr &&
+            rufeRueckrufAuf(env, progress_callback, doubleObj, rueckrufGrund);
+        if (doubleObj != nullptr) env->DeleteLocalRef(doubleObj);
+        if (!aufgerufen) {
+            if (rueckrufGrund.empty()) {
+                rueckrufGrund =
+                    "java/lang/Double war nicht erreichbar (der "
+                    "Fortschritt meldet sonst nie 100 Prozent).";
+            }
+            javaAusnahmeWegraeumen(env);
+            LOGE("Fortschritts-Rückruf gescheitert: %s",
+                 rueckrufGrund.c_str());
+            // DER WEG: Der Fehler wird sichtbar (M4) - und weil das
+            // Modell sonst HALB da stünde (geladen, aber nie als
+            // fertig gemeldet), wird hier sauber aufgeräumt.
+            llama_free(g_ctx);
+            llama_model_free(g_model);
+            g_ctx = nullptr;
+            g_model = nullptr;
+            g_vocab = nullptr;
+            wirfJavaFehler(env, "java/lang/RuntimeException",
+                           std::string("Failed to load model: ") +
+                               rueckrufGrund);
+            return;
+        }
     }
 
     LOGI("Model loaded successfully");
@@ -500,19 +655,12 @@ Java_com_write4me_llama_1flutter_1android_LlamaFlutterAndroidPlugin_nativeGenera
                     mirostat_eta, seed, penalize_newline, token_callback);
     } catch (const std::exception& fehler) {
         LOGE("nativeGenerate: C++-Ausnahme: %s", fehler.what());
-        jclass exception = env->FindClass("java/lang/RuntimeException");
-        if (exception != nullptr) {
-            std::string meldung =
-                std::string("Generation failed: ") + fehler.what();
-            env->ThrowNew(exception, meldung.c_str());
-        }
+        wirfJavaFehler(env, "java/lang/RuntimeException",
+                       std::string("Generation failed: ") + fehler.what());
     } catch (...) {
         LOGE("nativeGenerate: unbekannte C++-Ausnahme");
-        jclass exception = env->FindClass("java/lang/RuntimeException");
-        if (exception != nullptr) {
-            env->ThrowNew(exception,
-                          "Generation failed: unknown native error");
-        }
+        wirfJavaFehler(env, "java/lang/RuntimeException",
+                       "Generation failed: unknown native error");
     }
 }
 
@@ -531,8 +679,8 @@ static void erzeugeImpl(JNIEnv* env,
     g_token_callback = env->NewGlobalRef(token_callback);
     
     if (!g_model || !g_ctx || !g_vocab) {
-        jclass exception = env->FindClass("java/lang/IllegalStateException");
-        env->ThrowNew(exception, "Model not loaded");
+        wirfJavaFehler(env, "java/lang/IllegalStateException",
+                       "Model not loaded");
         return;
     }
 
@@ -555,18 +703,17 @@ static void erzeugeImpl(JNIEnv* env,
     
     if (n_prompt_tokens <= 0) {
         env->ReleaseStringUTFChars(prompt, prompt_str);
-        jclass exception = env->FindClass("java/lang/RuntimeException");
         char error_msg[256];
         snprintf(error_msg, sizeof(error_msg), "Failed to tokenize prompt (got %d tokens)", n_prompt_tokens);
-        env->ThrowNew(exception, error_msg);
+        wirfJavaFehler(env, "java/lang/RuntimeException", error_msg);
         return;
     }
     std::vector<llama_token> tokens(n_prompt_tokens);
     const int actual_tokens = llama_tokenize(g_vocab, sanitized_cstr, sanitized_len, tokens.data(), tokens.size(), true, true);
     if (actual_tokens < 0) {
         env->ReleaseStringUTFChars(prompt, prompt_str);
-        jclass exception = env->FindClass("java/lang/RuntimeException");
-        env->ThrowNew(exception, "Failed to tokenize prompt");
+        wirfJavaFehler(env, "java/lang/RuntimeException",
+                       "Failed to tokenize prompt");
         return;
     }
     tokens.resize(actual_tokens);
@@ -617,8 +764,8 @@ static void erzeugeImpl(JNIEnv* env,
         if (decode_result != 0) {
             LOGE("âŒ DECODE FAILED! Result code: %d", decode_result);
             llama_batch_free(batch);
-            jclass exception = env->FindClass("java/lang/RuntimeException");
-            env->ThrowNew(exception, "Failed to decode prompt");
+            wirfJavaFehler(env, "java/lang/RuntimeException",
+                           "Failed to decode prompt");
             return;
         }
         tokens_processed += batch_size;
@@ -644,8 +791,8 @@ static void erzeugeImpl(JNIEnv* env,
     // Fehler zur Ausnahme (und damit zur sichtbaren Meldung).
     const int32_t n_vocab = llama_vocab_n_tokens(g_vocab);
     if (n_vocab <= 0) {
-        jclass exception = env->FindClass("java/lang/RuntimeException");
-        env->ThrowNew(exception, "Model vocabulary is empty");
+        wirfJavaFehler(env, "java/lang/RuntimeException",
+                       "Model vocabulary is empty");
         return;
     }
 
@@ -705,11 +852,9 @@ static void erzeugeImpl(JNIEnv* env,
     // Final distribution sampler
     llama_sampler_chain_add(g_sampler, llama_sampler_init_dist(sampler_seed));
 
-    // Get callback method
-    jclass callbackClass = env->GetObjectClass(token_callback);
-    jmethodID invokeMethod = env->GetMethodID(callbackClass, "invoke", "(Ljava/lang/Object;)Ljava/lang/Object;");
-
-    // Generation loop
+    // Generation loop (20.12.2026): der Rückruf läuft sicher über die
+    // Schnittstelle, siehe rufeRueckrufAuf - Fehler werden sichtbar
+    // gemeldet, statt die App zu töten.
     LOGI("Starting generation loop: max_tokens=%lld", max_tokens);
     for (int i = 0; i < max_tokens && !g_stop_flag; i++) {
         // Sample next token
@@ -734,10 +879,25 @@ static void erzeugeImpl(JNIEnv* env,
             piece = "";
         }
         
-        // Call Kotlin callback
+        // Call Kotlin callback (sicher über die Schnittstelle).
         jstring token_str = env->NewStringUTF(piece.c_str());
-        env->CallObjectMethod(g_token_callback, invokeMethod, token_str);
+        std::string rueckrufGrund;
+        bool rueckrufOk =
+            rufeRueckrufAuf(env, g_token_callback, token_str, rueckrufGrund);
         env->DeleteLocalRef(token_str);
+        if (!rueckrufOk) {
+            LOGE("Token-Rückruf gescheitert: %s", rueckrufGrund.c_str());
+            // Wie am Funktions-Ende: der globale Rückruf geht raus,
+            // der Batch auch - dann wird der Fehler sichtbar gemeldet.
+            if (g_token_callback != nullptr) {
+                env->DeleteGlobalRef(g_token_callback);
+                g_token_callback = nullptr;
+            }
+            llama_batch_free(batch);
+            wirfJavaFehler(env, "java/lang/RuntimeException",
+                           std::string("Generation failed: ") + rueckrufGrund);
+            return;
+        }
 
         // Prepare next batch
         batch.n_tokens = 0;
@@ -768,7 +928,6 @@ static void erzeugeImpl(JNIEnv* env,
     // For chat applications, we want to maintain conversation context
     
     llama_batch_free(batch);
-    env->DeleteLocalRef(callbackClass);
 }
 
 extern "C" JNIEXPORT void JNICALL

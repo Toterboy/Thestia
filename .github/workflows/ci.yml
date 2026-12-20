@@ -831,6 +831,13 @@ jobs:
             python3 tool/checks/check_konto_uuids.py
             echo "PRUEFER: tool/checks/check_konto_uuids.py --selbsttest"
             python3 tool/checks/check_konto_uuids.py --selbsttest
+            # JNI-PROGUARD-HALT (20.12.2026): Die Release-Verkleinerung
+            # (R8) hatte die Java-Methode des Lade-Rückrufs umbenannt -
+            # die native Brücke fand sie nicht mehr und Android räumte
+            # den Prozess still ab. Der Prüfer sieht, wenn die
+            # Schutz-Regeln oder die Härtung verschwinden.
+            echo "PRUEFER: tool/checks/check_proguard_jni.py"
+            python3 tool/checks/check_proguard_jni.py
           } 2>&1 | tee /tmp/static-checks.txt
 
       # Welcher Pruefer ist rot? (14.11.2026) Ohne diese Zeilen stand im

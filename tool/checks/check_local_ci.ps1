@@ -330,6 +330,7 @@ if (Soll 'static-checks') {
         (G 'Selbsttest des Pin-Rotations-Laufs' @($py, 'tool/release/pin_rotation_lauf.py', '--selbsttest'))
         (G 'Uebrige statische Pruefer (Konto-UUIDs)' @($py, 'tool/checks/check_konto_uuids.py'))
         (G 'Selbsttest der Konto-UUID-Pruefung' @($py, 'tool/checks/check_konto_uuids.py', '--selbsttest'))
+        (G 'Uebrige statische Pruefer (JNI-Proguard-Halt)' @($py, 'tool/checks/check_proguard_jni.py'))
     )
 }
 

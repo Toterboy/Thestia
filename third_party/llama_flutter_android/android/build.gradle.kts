@@ -18,6 +18,12 @@
 //      in der CMakeLists (android/CMakeLists.txt) - dort ist sie mit
 //      einem Blick zu sehen und zu aendern.
 //
+//   5. (20.12.2026) Die ProGuard-Regeln des Plugins liegen in
+//      consumer-rules.pro und reisen per consumerProguardFiles MIT:
+//      die JNI-Bruecke sucht Java-Seiten beim Namen, und die
+//      Verkleinerung (R8) der App hat genau das kaputtgemacht (stiller
+//      Absturz beim Modell-Laden, siehe Datei-Kopf dort).
+//
 // DIE LIZENZ BLEIBT: MIT (LICENSE im Verzeichnis).
 group = "com.write4me.llama_flutter_android"
 version = "1.0.0"
@@ -78,6 +84,13 @@ android {
 
     defaultConfig {
         minSdk = 26  // Android 8.0 (for SharedMemory support)
+
+        // THESTIA-PATCH (20.12.2026): Die JNI-Brücke sucht Java-Seiten
+        // beim Namen - die Regeln dagegen reisen MIT dem Plugin und
+        // landen in jedem Release-Build, der es einbindet. Der Grund:
+        // der stille Absturz beim Modell-Laden (R8 verkürzte
+        // "invoke" des Fortschritts-Rückrufs, siehe consumer-rules.pro).
+        consumerProguardFiles("consumer-rules.pro")
 
         ndk {
             // NUR ARM64 (28.11.2026): So baut das Original. Das spart
