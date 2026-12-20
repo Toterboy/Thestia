@@ -29,7 +29,11 @@ env:
 jobs:
   analyze-and-test:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # 60 Minuten (20.12.2026): Die Suite waechst (5000+ Tests) und die
+    # Coverage-Messung verlangsamt alles. Ein geteilter Runner brauchte
+    # fuer denselben Lauf 45+ Minuten (lokal 14) - das alte Limit von 30
+    # Minuten opferte dann den ganzen Job. Spielraum statt Glueck.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
 
