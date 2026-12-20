@@ -49,13 +49,13 @@ import 'package:thestia/models/profile/user_profile.dart';
 import 'package:thestia/models/transit/transit_models.dart';
 import 'package:thestia/providers/sanctuary/sanctuary_inferenz_provider.dart';
 import 'package:thestia/providers/sanctuary/sanctuary_provider.dart';
-import 'package:thestia/screens/sanctuary/ki_vorbereitung_screen.dart';
 import 'package:thestia/screens/swipe/transit_radar_screen.dart';
 import 'package:thestia/services/sanctuary/sanctuary_engine.dart';
 import 'package:thestia/services/sanctuary/sanctuary_modell_service.dart';
 import 'package:thestia/services/storage/local_storage.dart';
 import 'package:thestia/services/storage/secure_storage.dart';
 import 'package:thestia/widgets/home/profil_fortschritt_karte.dart';
+import 'package:thestia/widgets/sanctuary/sanctuary_auswahl_sheet.dart';
 import 'package:thestia/widgets/sanctuary/sanctuary_rollen.dart';
 
 /// Eine gemessene Lage: Position (dx, dy) und Größe.
@@ -237,6 +237,7 @@ class _FakeEngine implements SanctuaryEngine {
     List<SanctuaryChatNachricht> verlauf, {
     int maxTokens = 384,
     double temperatur = 0.7,
+    bool denkstufe = false,
   }) async* {}
 
   @override
@@ -324,8 +325,12 @@ void main() {
     sanctuaryEngineProvider.overrideWithValue(_FakeEngine()),
   ];
 
-  /// Baut den Vorbereitungs-Bildschirm (die Rollen-Auswahl).
-  Future<void> baueVorbereitung(
+  /// Baut das Auswahl-Blatt der Chat-Kopfzeile (Modell und Rolle).
+  ///
+  /// NUTZERWUNSCH (20.12.2026): Der Vorbereitungs-Bildschirm ist
+  /// entfallen - die Auswahl lebt jetzt im Blatt der Kopfzeile
+  /// (SanctuaryAuswahlSheet), gemessen wird dieselbe Stabilität.
+  Future<void> baueAuswahl(
     WidgetTester tester, {
     List<SanctuaryModell>? modelle,
   }) async {
@@ -334,7 +339,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: ersetzungen(modelle: modelle),
-        child: const MaterialApp(home: KiVorbereitungScreen()),
+        child: const MaterialApp(home: Scaffold(body: SanctuaryAuswahlSheet())),
       ),
     );
     await tester.pumpAndSettle();
@@ -344,7 +349,7 @@ void main() {
     testWidgets('drei Rollen und ihre Umgebung bleiben beim Auswählen', (
       tester,
     ) async {
-      await baueVorbereitung(tester);
+      await baueAuswahl(tester);
 
       final ziele = <String, Finder>{
         'Titel': find.text('Wobei soll ich helfen?'),
@@ -355,7 +360,7 @@ void main() {
         'Erläuterung Unterstützung': find.textContaining(
           'auf dem Herzen liegt',
         ),
-        'Start-Knopf': find.text('Gespräch starten'),
+        'Blatt-Titel': find.text('Modell und Rolle'),
       };
       final vorher = await missStabil(tester, ziele);
 
@@ -377,26 +382,29 @@ void main() {
     });
   });
 
-  group('Die Modell-Chips springen nicht', () {
-    testWidgets('die Chips und ihre Umgebung bleiben beim Auswählen', (
+  group('Die Modell-Zeilen springen nicht', () {
+    testWidgets('die Zeilen und ihre Umgebung bleiben beim Auswählen', (
       tester,
     ) async {
-      await baueVorbereitung(
+      await baueAuswahl(
         tester,
         modelle: <SanctuaryModell>[_modell('eins.gguf'), _modell('zwei.gguf')],
       );
 
+      // STABIL (NUTZERWUNSCH 20.12.2026): die Modell-Zeilen haben
+      // einen festen Häkchen-Slot wie die Rollen-Karten - beim
+      // Auswählen ändert sich nur die Farbe.
       final ziele = <String, Finder>{
-        'Chip eins': find.ancestor(
+        'Zeile eins': find.ancestor(
           of: find.text('eins.gguf'),
-          matching: find.byType(ChoiceChip),
+          matching: find.byType(Card),
         ),
-        'Chip zwei': find.ancestor(
+        'Zeile zwei': find.ancestor(
           of: find.text('zwei.gguf'),
-          matching: find.byType(ChoiceChip),
+          matching: find.byType(Card),
         ),
-        'Wahlzeile': find.textContaining('Für diese Reflexion'),
-        'Start-Knopf': find.text('Gespräch starten'),
+        'Wahlzeile': find.text('Modell für die Reflexion'),
+        'Blatt-Titel': find.text('Modell und Rolle'),
       };
       final vorher = await missStabil(tester, ziele);
 
@@ -408,13 +416,13 @@ void main() {
       erwarteGleicheLage(
         vorher,
         nachher,
-        anlass: 'nach dem Antippen eines Modell-Chips',
+        anlass: 'nach dem Antippen einer Modell-Zeile',
       );
       await erwarteOhneNachschwingen(
         tester,
         nachher,
         ziele,
-        anlass: 'nach dem Antippen eines Modell-Chips',
+        anlass: 'nach dem Antippen einer Modell-Zeile',
       );
     });
   });

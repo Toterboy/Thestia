@@ -171,10 +171,15 @@ void main() {
   }
 
   /// Tippt den Import-Knopf und wartet auf die Meldung.
+  ///
+  /// DER WEG (REDESIGN 20.12.2026): solange kein Modell importiert
+  /// ist, tragen die Vorschlag-Karten den Weg zum Import (Schritt 3
+  /// "Importieren") - der Knopf "Modell importieren" steht erst, wenn
+  /// schon Modelle da sind.
   Future<void> importTippen(WidgetTester tester) async {
-    final knopf = find.text(
-      L10n.tWithoutContext('sanctuary.modellImportieren'),
-    );
+    final knopf = find
+        .text(L10n.tWithoutContext('sanctuary.schrittImportieren'))
+        .first;
     await tester.ensureVisible(knopf);
     await tester.pump();
     await tester.tap(knopf);

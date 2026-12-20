@@ -6,11 +6,18 @@
 // bis man es selbst löscht. Wo man dann unter 'Chats' die Chats sehen
 // kann."
 //
+// SEIT DEM REDESIGN (20.12.2026) STECKT DIE WAHL IM INKOGNITO:
+// "Dieses Gespräch auf dem Gerät behalten" ist der Inkognito-Knopf
+// oben rechts im Chat (NUTZERWUNSCH 20.12.2026: "VORGABE IST 'NICHT
+// SPEICHERN' … der Nutzer schaltet aktiv auf 'behalten'"). Die
+// Vorbereitung mit ihrem Schalter ist ENTFALLEN - der Weg führt direkt
+// in den Chat.
+//
 // WAS HIER GEPRÜFT WIRD:
-//   * die Wahl "Dieses Gespräch auf dem Gerät behalten" steht auf der
-//     VORBEREITUNG, vor dem Knopf "Gespräch starten" (NUTZERWUNSCH
-//     19.12.2026: "...das soll bevor man auf 'Gespräch starten' drückt,
-//     einstellbar sein und dann halt auch individuell für den Chat"),
+//   * die Vorgabe ist "wird nicht gespeichert" (Inkognito an, sichtbar
+//     als Text im Kopf UND als Symbol-Zustand), ein Druck schaltet auf
+//     "wird gespeichert" und zurück - und es gibt weiter KEINEN
+//     Schalter im Chat,
 //   * MIT der Wahl überlebt das Gespräch das Verlassen (es landet auf
 //     dem Gerät), OHNE sie wird nichts geschrieben,
 //   * die Liste "Deine Gespräche" hat ihren EIGENEN Bildschirm
@@ -34,11 +41,11 @@ import 'package:thestia/routing/app_router.dart';
 import 'package:thestia/routing/sanctuary_routes.dart';
 import 'package:thestia/screens/sanctuary/gespraeche_screen.dart';
 import 'package:thestia/screens/sanctuary/ki_chat_screen.dart';
-import 'package:thestia/screens/sanctuary/ki_vorbereitung_screen.dart';
 import 'package:thestia/services/sanctuary/sanctuary_engine.dart';
 import 'package:thestia/services/sanctuary/sanctuary_modell_service.dart';
 import 'package:thestia/services/sanctuary/sanctuary_prompt.dart';
 import 'package:thestia/services/storage/local_storage.dart';
+import 'package:thestia/widgets/sanctuary/sanctuary_inkognito.dart';
 
 /// Der schnelle Zwischenspeicher für die Einstellungen.
 class _Speicher implements LocalStorage {
@@ -129,6 +136,7 @@ class _FakeEngine implements SanctuaryEngine {
     List<SanctuaryChatNachricht> verlauf, {
     int maxTokens = 384,
     double temperatur = 0.7,
+    bool denkstufe = false,
   }) async* {
     for (final stueck in stuecke) {
       yield stueck;
@@ -218,6 +226,7 @@ void main() {
       await notifier.gespraechBeenden(
         nachrichten: gespraech('Mir geht es schlecht.'),
         rolle: SanctuaryGespraechsrolle.unterstuetzung,
+        denkstufe: true,
       );
 
       expect(
@@ -227,6 +236,9 @@ void main() {
       );
       expect(speicher.gespeichert.first.nachrichten, hasLength(2));
       expect(speicher.gespeichert.first.titel, 'Mir geht es schlecht.');
+      // Die Denkstufe bleibt pro Gespräch gespeichert (NUTZERWUNSCH
+      // 20.12.2026).
+      expect(speicher.gespeichert.first.denkstufe, isTrue);
       // Und die Liste des Providers sieht es auch.
       expect(container.read(sanctuaryGespraecheProvider), hasLength(1));
     });
@@ -304,17 +316,17 @@ void main() {
     });
   });
 
-  group('Die Wahl "behalten" vor dem Start', () {
-    /// Baut die Vorbereitung (dort steht die Wahl, NUTZERWUNSCH
-    /// 19.12.2026: "...bevor man auf 'Gespräch starten' drückt") mit
-    /// dem Weg in den Chat.
-    Future<ProviderContainer> zeigeVorbereitung(WidgetTester tester) async {
+  group('Die Wahl "behalten" im Chat (Inkognito)', () {
+    /// Baut den Chat auf (REDESIGN 20.12.2026): der Weg führt DIREKT
+    /// in den KiChatScreen - die Vorbereitung mit ihrem Schalter ist
+    /// entfallen, die Wahl steckt im Inkognito-Symbol oben rechts.
+    Future<ProviderContainer> zeigeChat(WidgetTester tester) async {
       await tester.binding.setSurfaceSize(const Size(400, 1800));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       final container = ProviderContainer(overrides: erzeugen());
       addTearDown(container.dispose);
       final router = GoRouter(
-        initialLocation: AppRoutes.kiVorbereitung,
+        initialLocation: AppRoutes.kiChat,
         routes: sanctuaryRoutes(),
       );
       addTearDown(router.dispose);
@@ -327,9 +339,9 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 200));
       expect(
-        find.byType(KiVorbereitungScreen),
+        find.byType(KiChatScreen),
         findsOneWidget,
-        reason: 'Die Wahl lebt auf der Vorbereitung.',
+        reason: 'Der Weg führt direkt in den Chat - ohne Vorbereitung.',
       );
       return container;
     }
@@ -351,62 +363,108 @@ void main() {
       }
     }
 
-    testWidgets('steht VOR dem Knopf "Gespräch starten"', (tester) async {
-      await zeigeVorbereitung(tester);
+    testWidgets('die Vorgabe ist "wird nicht gespeichert"', (tester) async {
+      final container = await zeigeChat(tester);
 
-      // NUTZERWUNSCH (19.12.2026): "das mit dem, dass das Gespräch auf
-      // dem Gerät bleibt, das soll bevor man auf 'Gespräch starten'
-      // drückt, einstellbar sein und dann halt auch individuell für den
-      // Chat." Die Frage steht auf der VORBEREITUNG, und zwar vor dem
-      // Start-Knopf.
-      final schalter = find.byType(SwitchListTile);
+      // NUTZERWUNSCH (20.12.2026): "VORGABE IST 'NICHT SPEICHERN' …
+      // der Nutzer schaltet aktiv auf 'behalten'." Inkognito ist am
+      // Anfang AN - gefülltes Symbol und ein klarer Satz im Kopf.
+      final knopf = tester.widget<SanctuaryInkognitoKnopf>(
+        find.byType(SanctuaryInkognitoKnopf),
+      );
       expect(
-        schalter,
+        knopf.wirdBehalten,
+        isFalse,
+        reason: 'Die Vorgabe ist "nicht gespeichert" (Inkognito an).',
+      );
+      expect(find.byIcon(Icons.visibility_off), findsOneWidget);
+      expect(find.byIcon(Icons.visibility_off_outlined), findsNothing);
+      expect(
+        find.text('Inkognito an: Dieses Gespräch wird nicht gespeichert.'),
         findsOneWidget,
-        reason:
-            'Die Wahl "auf dem Gerät behalten" gehört auf die '
-            'Vorbereitung - vor dem Start.',
+        reason: 'Der Kopf sagt den Zustand in ganzen Sätzen.',
       );
-      final schalterOben = tester.getTopLeft(schalter).dy;
-      final startenOben = tester
-          .getTopLeft(
-            find.text(L10n.tWithoutContext('sanctuary.gespraechStarten')),
-          )
-          .dy;
       expect(
-        schalterOben,
-        lessThan(startenOben),
-        reason: 'Die Wahl steht VOR dem Knopf "Gespräch starten".',
+        container.read(sanctuaryGespraecheProvider.notifier).wirdAufbewahrt,
+        isFalse,
       );
-      // Die VORGABE ist "nur diese Sitzung" (aus = nach dem Verlassen
-      // gelöscht).
-      expect(tester.widget<SwitchListTile>(schalter).value, isFalse);
-    });
 
-    testWidgets('mit der Wahl überlebt das Gespräch das Verlassen', (
-      tester,
-    ) async {
-      final container = await zeigeVorbereitung(tester);
-
-      // WAHL "BEHALTEN" - sie gilt für das Gespräch, das gleich
-      // gestartet wird.
-      await tester.tap(find.byType(SwitchListTile));
-      await tester.pump();
-      await tester.tap(
-        find.text(L10n.tWithoutContext('sanctuary.gespraechStarten')),
-      );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(find.byType(KiChatScreen), findsOneWidget);
-      // Die Frage gehört NICHT ins Gespräch (sie ist beantwortet) -
-      // geprüft im Bildschirm selbst, die Vorbereitung bleibt im
-      // Stapel darunter stehen.
+      // UND KEIN SCHALTER: die Frage ist kein SwitchListTile mehr -
+      // sie steckt im Inkognito-Symbol.
       expect(
         find.descendant(
           of: find.byType(KiChatScreen),
           matching: find.byType(SwitchListTile),
         ),
         findsNothing,
+        reason: 'Im Chat gibt es keinen Schalter - nur das Inkognito.',
+      );
+    });
+
+    testWidgets('ein Druck schaltet auf "wird gespeichert" und zurück', (
+      tester,
+    ) async {
+      final container = await zeigeChat(tester);
+
+      // EIN DRUCK: Inkognito AUS - und damit bewusst "behalten".
+      await tester.tap(find.byType(SanctuaryInkognitoKnopf));
+      await tester.pump();
+
+      expect(
+        find.text(
+          'Inkognito aus: Dieses Gespräch wird auf dem Gerät gespeichert.',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Inkognito an: Dieses Gespräch wird nicht gespeichert.'),
+        findsNothing,
+      );
+      // Der Zustand ist grafisch sichtbar (umrandetes Symbol) ...
+      expect(find.byIcon(Icons.visibility_off_outlined), findsOneWidget);
+      expect(find.byIcon(Icons.visibility_off), findsNothing);
+      expect(
+        tester
+            .widget<SanctuaryInkognitoKnopf>(
+              find.byType(SanctuaryInkognitoKnopf),
+            )
+            .wirdBehalten,
+        isTrue,
+      );
+      // ... und die Wahl liegt im Notifier (für das Speichern beim
+      // Verlassen).
+      expect(
+        container.read(sanctuaryGespraecheProvider.notifier).wirdAufbewahrt,
+        isTrue,
+      );
+
+      // ZURÜCK geht es genauso.
+      await tester.tap(find.byType(SanctuaryInkognitoKnopf));
+      await tester.pump();
+      expect(
+        find.text('Inkognito an: Dieses Gespräch wird nicht gespeichert.'),
+        findsOneWidget,
+      );
+      expect(
+        container.read(sanctuaryGespraecheProvider.notifier).wirdAufbewahrt,
+        isFalse,
+      );
+    });
+
+    testWidgets('mit "behalten" überlebt das Gespräch das Verlassen', (
+      tester,
+    ) async {
+      final container = await zeigeChat(tester);
+
+      // WAHL "BEHALTEN" - ein Druck auf das Inkognito-Symbol, sie gilt
+      // für das Gespräch, das gleich geschrieben wird.
+      await tester.tap(find.byType(SanctuaryInkognitoKnopf));
+      await tester.pump();
+      expect(
+        find.text(
+          'Inkognito aus: Dieses Gespräch wird auf dem Gerät gespeichert.',
+        ),
+        findsOneWidget,
       );
 
       await kurzesGespraech(tester);
@@ -436,17 +494,13 @@ void main() {
       );
     });
 
-    testWidgets('ohne die Wahl wird nichts geschrieben', (tester) async {
-      await zeigeVorbereitung(tester);
+    testWidgets('ohne "behalten" wird beim Verlassen nichts geschrieben', (
+      tester,
+    ) async {
+      await zeigeChat(tester);
 
-      // Die Wahl bleibt AUS - und damit ist auch das gestartete
-      // Gespräch eines nur für diese Sitzung.
-      await tester.tap(
-        find.text(L10n.tWithoutContext('sanctuary.gespraechStarten')),
-      );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-
+      // Die Vorgabe bleibt AUS (Inkognito an) - und damit ist auch das
+      // geschriebene Gespräch eines nur für diese Sitzung.
       await kurzesGespraech(tester);
       await tester.pumpWidget(const SizedBox());
       await tester.pump();
@@ -456,8 +510,9 @@ void main() {
         speicher.gespeichert,
         isEmpty,
         reason:
-            'Die Wahl gilt pro Gespräch: ohne sie endet das Gespräch '
-            'mit dem Verlassen und wird nie geschrieben.',
+            'Die Vorgabe "nicht gespeichert" gilt pro Gespräch: ohne '
+            'aktives Behalten endet das Gespräch mit dem Verlassen und '
+            'wird nie geschrieben.',
       );
     });
   });

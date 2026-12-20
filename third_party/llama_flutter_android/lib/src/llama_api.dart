@@ -15,7 +15,8 @@ PlatformException _createConnectionError(String channelName) {
   );
 }
 
-List<Object?> wrapResponse({Object? result, PlatformException? error, bool empty = false}) {
+List<Object?> wrapResponse(
+    {Object? result, PlatformException? error, bool empty = false}) {
   if (empty) {
     return <Object?>[];
   }
@@ -214,6 +215,7 @@ class ChatRequest {
     required this.mirostatEta,
     this.seed,
     required this.penalizeNewline,
+    this.thinking = false,
   });
 
   /// Conversation history including system, user, and assistant messages.
@@ -253,6 +255,14 @@ class ChatRequest {
 
   bool penalizeNewline;
 
+  /// Should the model think before answering (reasoning mode)?
+  ///
+  /// THESTIA-PATCH (20.12.2026, Denkstufe): Templates that support
+  /// reasoning (LFM3) open a real thinking block when this is true and
+  /// the documented empty block when false. Added at the END of the
+  /// wire list so old and new sides stay readable.
+  bool thinking;
+
   Object encode() {
     return <Object?>[
       messages,
@@ -272,6 +282,7 @@ class ChatRequest {
       mirostatEta,
       seed,
       penalizeNewline,
+      thinking,
     ];
   }
 
@@ -295,6 +306,9 @@ class ChatRequest {
       mirostatEta: result[14]! as double,
       seed: result[15] as int?,
       penalizeNewline: result[16]! as bool,
+      // THESTIA-PATCH (20.12.2026, Denkstufe): am Ende der Liste -
+      // eine alte Liste ohne den Wert fällt auf "aus" zurück.
+      thinking: result.length > 17 ? result[17] as bool? ?? false : false,
     );
   }
 }
@@ -391,7 +405,6 @@ class GpuInfo {
   }
 }
 
-
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
   @override
@@ -399,22 +412,22 @@ class _PigeonCodec extends StandardMessageCodec {
     if (value is int) {
       buffer.putUint8(4);
       buffer.putInt64(value);
-    }    else if (value is ModelConfig) {
+    } else if (value is ModelConfig) {
       buffer.putUint8(129);
       writeValue(buffer, value.encode());
-    }    else if (value is ChatMessage) {
+    } else if (value is ChatMessage) {
       buffer.putUint8(130);
       writeValue(buffer, value.encode());
-    }    else if (value is GenerateRequest) {
+    } else if (value is GenerateRequest) {
       buffer.putUint8(131);
       writeValue(buffer, value.encode());
-    }    else if (value is ChatRequest) {
+    } else if (value is ChatRequest) {
       buffer.putUint8(132);
       writeValue(buffer, value.encode());
-    }    else if (value is ContextInfo) {
+    } else if (value is ContextInfo) {
       buffer.putUint8(133);
       writeValue(buffer, value.encode());
-    }    else if (value is GpuInfo) {
+    } else if (value is GpuInfo) {
       buffer.putUint8(134);
       writeValue(buffer, value.encode());
     } else {
@@ -425,17 +438,17 @@ class _PigeonCodec extends StandardMessageCodec {
   @override
   Object? readValueOfType(int type, ReadBuffer buffer) {
     switch (type) {
-      case 129: 
+      case 129:
         return ModelConfig.decode(readValue(buffer)!);
-      case 130: 
+      case 130:
         return ChatMessage.decode(readValue(buffer)!);
-      case 131: 
+      case 131:
         return GenerateRequest.decode(readValue(buffer)!);
-      case 132: 
+      case 132:
         return ChatRequest.decode(readValue(buffer)!);
-      case 133: 
+      case 133:
         return ContextInfo.decode(readValue(buffer)!);
-      case 134: 
+      case 134:
         return GpuInfo.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
@@ -448,9 +461,11 @@ class LlamaHostApi {
   /// Constructor for [LlamaHostApi].  The [binaryMessenger] named argument is
   /// available for dependency injection.  If it is left null, the default
   /// BinaryMessenger will be used which routes to the host platform.
-  LlamaHostApi({BinaryMessenger? binaryMessenger, String messageChannelSuffix = ''})
+  LlamaHostApi(
+      {BinaryMessenger? binaryMessenger, String messageChannelSuffix = ''})
       : pigeonVar_binaryMessenger = binaryMessenger,
-        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
+        pigeonVar_messageChannelSuffix =
+            messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
   final BinaryMessenger? pigeonVar_binaryMessenger;
 
   static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
@@ -459,8 +474,10 @@ class LlamaHostApi {
 
   /// Load a GGUF model
   Future<void> loadModel(ModelConfig config) async {
-    final String pigeonVar_channelName = 'dev.flutter.pigeon.llama_flutter_android.LlamaHostApi.loadModel$pigeonVar_messageChannelSuffix';
-    final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
+    final String pigeonVar_channelName =
+        'dev.flutter.pigeon.llama_flutter_android.LlamaHostApi.loadModel$pigeonVar_messageChannelSuffix';
+    final BasicMessageChannel<Object?> pigeonVar_channel =
+        BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
@@ -482,8 +499,10 @@ class LlamaHostApi {
 
   /// Start text generation (tokens streamed via FlutterApi)
   Future<void> generate(GenerateRequest request) async {
-    final String pigeonVar_channelName = 'dev.flutter.pigeon.llama_flutter_android.LlamaHostApi.generate$pigeonVar_messageChannelSuffix';
-    final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
+    final String pigeonVar_channelName =
+        'dev.flutter.pigeon.llama_flutter_android.LlamaHostApi.generate$pigeonVar_messageChannelSuffix';
+    final BasicMessageChannel<Object?> pigeonVar_channel =
+        BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
@@ -505,8 +524,10 @@ class LlamaHostApi {
 
   /// Start chat generation with automatic template formatting
   Future<void> generateChat(ChatRequest request) async {
-    final String pigeonVar_channelName = 'dev.flutter.pigeon.llama_flutter_android.LlamaHostApi.generateChat$pigeonVar_messageChannelSuffix';
-    final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
+    final String pigeonVar_channelName =
+        'dev.flutter.pigeon.llama_flutter_android.LlamaHostApi.generateChat$pigeonVar_messageChannelSuffix';
+    final BasicMessageChannel<Object?> pigeonVar_channel =
+        BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
@@ -528,8 +549,10 @@ class LlamaHostApi {
 
   /// Get list of supported chat templates
   Future<List<String>> getSupportedTemplates() async {
-    final String pigeonVar_channelName = 'dev.flutter.pigeon.llama_flutter_android.LlamaHostApi.getSupportedTemplates$pigeonVar_messageChannelSuffix';
-    final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
+    final String pigeonVar_channelName =
+        'dev.flutter.pigeon.llama_flutter_android.LlamaHostApi.getSupportedTemplates$pigeonVar_messageChannelSuffix';
+    final BasicMessageChannel<Object?> pigeonVar_channel =
+        BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
@@ -556,8 +579,10 @@ class LlamaHostApi {
 
   /// Stop current generation
   Future<void> stop() async {
-    final String pigeonVar_channelName = 'dev.flutter.pigeon.llama_flutter_android.LlamaHostApi.stop$pigeonVar_messageChannelSuffix';
-    final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
+    final String pigeonVar_channelName =
+        'dev.flutter.pigeon.llama_flutter_android.LlamaHostApi.stop$pigeonVar_messageChannelSuffix';
+    final BasicMessageChannel<Object?> pigeonVar_channel =
+        BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
@@ -579,8 +604,10 @@ class LlamaHostApi {
 
   /// Unload model and free resources
   Future<void> dispose() async {
-    final String pigeonVar_channelName = 'dev.flutter.pigeon.llama_flutter_android.LlamaHostApi.dispose$pigeonVar_messageChannelSuffix';
-    final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
+    final String pigeonVar_channelName =
+        'dev.flutter.pigeon.llama_flutter_android.LlamaHostApi.dispose$pigeonVar_messageChannelSuffix';
+    final BasicMessageChannel<Object?> pigeonVar_channel =
+        BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
@@ -602,8 +629,10 @@ class LlamaHostApi {
 
   /// Check if model is loaded
   Future<bool> isModelLoaded() async {
-    final String pigeonVar_channelName = 'dev.flutter.pigeon.llama_flutter_android.LlamaHostApi.isModelLoaded$pigeonVar_messageChannelSuffix';
-    final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
+    final String pigeonVar_channelName =
+        'dev.flutter.pigeon.llama_flutter_android.LlamaHostApi.isModelLoaded$pigeonVar_messageChannelSuffix';
+    final BasicMessageChannel<Object?> pigeonVar_channel =
+        BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
@@ -630,8 +659,10 @@ class LlamaHostApi {
 
   /// Get current context usage information
   Future<ContextInfo> getContextInfo() async {
-    final String pigeonVar_channelName = 'dev.flutter.pigeon.llama_flutter_android.LlamaHostApi.getContextInfo$pigeonVar_messageChannelSuffix';
-    final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
+    final String pigeonVar_channelName =
+        'dev.flutter.pigeon.llama_flutter_android.LlamaHostApi.getContextInfo$pigeonVar_messageChannelSuffix';
+    final BasicMessageChannel<Object?> pigeonVar_channel =
+        BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
@@ -658,8 +689,10 @@ class LlamaHostApi {
 
   /// Clear conversation context (keeps model loaded)
   Future<void> clearContext() async {
-    final String pigeonVar_channelName = 'dev.flutter.pigeon.llama_flutter_android.LlamaHostApi.clearContext$pigeonVar_messageChannelSuffix';
-    final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
+    final String pigeonVar_channelName =
+        'dev.flutter.pigeon.llama_flutter_android.LlamaHostApi.clearContext$pigeonVar_messageChannelSuffix';
+    final BasicMessageChannel<Object?> pigeonVar_channel =
+        BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
@@ -681,8 +714,10 @@ class LlamaHostApi {
 
   /// Set the system prompt token length for smart context management
   Future<void> setSystemPromptLength(int length) async {
-    final String pigeonVar_channelName = 'dev.flutter.pigeon.llama_flutter_android.LlamaHostApi.setSystemPromptLength$pigeonVar_messageChannelSuffix';
-    final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
+    final String pigeonVar_channelName =
+        'dev.flutter.pigeon.llama_flutter_android.LlamaHostApi.setSystemPromptLength$pigeonVar_messageChannelSuffix';
+    final BasicMessageChannel<Object?> pigeonVar_channel =
+        BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
@@ -704,14 +739,16 @@ class LlamaHostApi {
 
   /// Register a custom template
   Future<void> registerCustomTemplate(String name, String content) async {
-    final String pigeonVar_channelName = 'dev.flutter.pigeon.llama_flutter_android.LlamaHostApi.registerCustomTemplate$pigeonVar_messageChannelSuffix';
-    final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
+    final String pigeonVar_channelName =
+        'dev.flutter.pigeon.llama_flutter_android.LlamaHostApi.registerCustomTemplate$pigeonVar_messageChannelSuffix';
+    final BasicMessageChannel<Object?> pigeonVar_channel =
+        BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final List<Object?>? pigeonVar_replyList =
-        await pigeonVar_channel.send(<Object?>[name, content]) as List<Object?>?;
+    final List<Object?>? pigeonVar_replyList = await pigeonVar_channel
+        .send(<Object?>[name, content]) as List<Object?>?;
     if (pigeonVar_replyList == null) {
       throw _createConnectionError(pigeonVar_channelName);
     } else if (pigeonVar_replyList.length > 1) {
@@ -727,8 +764,10 @@ class LlamaHostApi {
 
   /// Unregister a custom template
   Future<void> unregisterCustomTemplate(String name) async {
-    final String pigeonVar_channelName = 'dev.flutter.pigeon.llama_flutter_android.LlamaHostApi.unregisterCustomTemplate$pigeonVar_messageChannelSuffix';
-    final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
+    final String pigeonVar_channelName =
+        'dev.flutter.pigeon.llama_flutter_android.LlamaHostApi.unregisterCustomTemplate$pigeonVar_messageChannelSuffix';
+    final BasicMessageChannel<Object?> pigeonVar_channel =
+        BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
@@ -751,8 +790,10 @@ class LlamaHostApi {
   /// Detect GPU capabilities. Returns Vulkan device info and a non-binding
   /// recommendedGpuLayers value. Caller decides actual gpuLayers to use.
   Future<GpuInfo> detectGpu() async {
-    final String pigeonVar_channelName = 'dev.flutter.pigeon.llama_flutter_android.LlamaHostApi.detectGpu$pigeonVar_messageChannelSuffix';
-    final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
+    final String pigeonVar_channelName =
+        'dev.flutter.pigeon.llama_flutter_android.LlamaHostApi.detectGpu$pigeonVar_messageChannelSuffix';
+    final BasicMessageChannel<Object?> pigeonVar_channel =
+        BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
@@ -794,18 +835,26 @@ abstract class LlamaFlutterApi {
   /// Loading progress (0.0 to 1.0)
   void onLoadProgress(double progress);
 
-  static void setUp(LlamaFlutterApi? api, {BinaryMessenger? binaryMessenger, String messageChannelSuffix = '',}) {
-    messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
+  static void setUp(
+    LlamaFlutterApi? api, {
+    BinaryMessenger? binaryMessenger,
+    String messageChannelSuffix = '',
+  }) {
+    messageChannelSuffix =
+        messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
     {
-      final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
-          'dev.flutter.pigeon.llama_flutter_android.LlamaFlutterApi.onToken$messageChannelSuffix', pigeonChannelCodec,
+      final BasicMessageChannel<
+          Object?> pigeonVar_channel = BasicMessageChannel<
+              Object?>(
+          'dev.flutter.pigeon.llama_flutter_android.LlamaFlutterApi.onToken$messageChannelSuffix',
+          pigeonChannelCodec,
           binaryMessenger: binaryMessenger);
       if (api == null) {
         pigeonVar_channel.setMessageHandler(null);
       } else {
         pigeonVar_channel.setMessageHandler((Object? message) async {
           assert(message != null,
-          'Argument for dev.flutter.pigeon.llama_flutter_android.LlamaFlutterApi.onToken was null.');
+              'Argument for dev.flutter.pigeon.llama_flutter_android.LlamaFlutterApi.onToken was null.');
           final List<Object?> args = (message as List<Object?>?)!;
           final String? arg_token = (args[0] as String?);
           assert(arg_token != null,
@@ -815,15 +864,19 @@ abstract class LlamaFlutterApi {
             return wrapResponse(empty: true);
           } on PlatformException catch (e) {
             return wrapResponse(error: e);
-          }          catch (e) {
-            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
+          } catch (e) {
+            return wrapResponse(
+                error: PlatformException(code: 'error', message: e.toString()));
           }
         });
       }
     }
     {
-      final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
-          'dev.flutter.pigeon.llama_flutter_android.LlamaFlutterApi.onDone$messageChannelSuffix', pigeonChannelCodec,
+      final BasicMessageChannel<
+          Object?> pigeonVar_channel = BasicMessageChannel<
+              Object?>(
+          'dev.flutter.pigeon.llama_flutter_android.LlamaFlutterApi.onDone$messageChannelSuffix',
+          pigeonChannelCodec,
           binaryMessenger: binaryMessenger);
       if (api == null) {
         pigeonVar_channel.setMessageHandler(null);
@@ -834,22 +887,26 @@ abstract class LlamaFlutterApi {
             return wrapResponse(empty: true);
           } on PlatformException catch (e) {
             return wrapResponse(error: e);
-          }          catch (e) {
-            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
+          } catch (e) {
+            return wrapResponse(
+                error: PlatformException(code: 'error', message: e.toString()));
           }
         });
       }
     }
     {
-      final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
-          'dev.flutter.pigeon.llama_flutter_android.LlamaFlutterApi.onError$messageChannelSuffix', pigeonChannelCodec,
+      final BasicMessageChannel<
+          Object?> pigeonVar_channel = BasicMessageChannel<
+              Object?>(
+          'dev.flutter.pigeon.llama_flutter_android.LlamaFlutterApi.onError$messageChannelSuffix',
+          pigeonChannelCodec,
           binaryMessenger: binaryMessenger);
       if (api == null) {
         pigeonVar_channel.setMessageHandler(null);
       } else {
         pigeonVar_channel.setMessageHandler((Object? message) async {
           assert(message != null,
-          'Argument for dev.flutter.pigeon.llama_flutter_android.LlamaFlutterApi.onError was null.');
+              'Argument for dev.flutter.pigeon.llama_flutter_android.LlamaFlutterApi.onError was null.');
           final List<Object?> args = (message as List<Object?>?)!;
           final String? arg_error = (args[0] as String?);
           assert(arg_error != null,
@@ -859,22 +916,26 @@ abstract class LlamaFlutterApi {
             return wrapResponse(empty: true);
           } on PlatformException catch (e) {
             return wrapResponse(error: e);
-          }          catch (e) {
-            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
+          } catch (e) {
+            return wrapResponse(
+                error: PlatformException(code: 'error', message: e.toString()));
           }
         });
       }
     }
     {
-      final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
-          'dev.flutter.pigeon.llama_flutter_android.LlamaFlutterApi.onLoadProgress$messageChannelSuffix', pigeonChannelCodec,
+      final BasicMessageChannel<
+          Object?> pigeonVar_channel = BasicMessageChannel<
+              Object?>(
+          'dev.flutter.pigeon.llama_flutter_android.LlamaFlutterApi.onLoadProgress$messageChannelSuffix',
+          pigeonChannelCodec,
           binaryMessenger: binaryMessenger);
       if (api == null) {
         pigeonVar_channel.setMessageHandler(null);
       } else {
         pigeonVar_channel.setMessageHandler((Object? message) async {
           assert(message != null,
-          'Argument for dev.flutter.pigeon.llama_flutter_android.LlamaFlutterApi.onLoadProgress was null.');
+              'Argument for dev.flutter.pigeon.llama_flutter_android.LlamaFlutterApi.onLoadProgress was null.');
           final List<Object?> args = (message as List<Object?>?)!;
           final double? arg_progress = (args[0] as double?);
           assert(arg_progress != null,
@@ -884,8 +945,9 @@ abstract class LlamaFlutterApi {
             return wrapResponse(empty: true);
           } on PlatformException catch (e) {
             return wrapResponse(error: e);
-          }          catch (e) {
-            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
+          } catch (e) {
+            return wrapResponse(
+                error: PlatformException(code: 'error', message: e.toString()));
           }
         });
       }

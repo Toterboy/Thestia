@@ -64,11 +64,11 @@ class AppRoutes {
   /// Vollbild ohne Reiterleiste.
   static const String kiChat = '/sanctuary/ki-chat';
 
-  /// Die Vorbereitung des KI-Gesprächs (NUTZERWUNSCH 18.12.2026):
-  /// "Der eigentliche Chat mit der KI soll nicht auf dem selben Screen
-  /// sein wie die Einstellungen mit der Rolle." Rolle, Modell und das
-  /// Laden/Entladen leben hier - das Gespräch allein in [kiChat].
-  static const String kiVorbereitung = '/sanctuary/ki-vorbereitung';
+  /// Die vorgeschlagenen Modelle auf einem EIGENEN Screen
+  /// (NUTZERWUNSCH 20.12.2026): "Die vorgeschlagenen Modelle bekommen
+  /// einen EIGENEN Screen (zusammengefasster, ruhiger) - von 'Deine
+  /// Modelle' bzw. dem Sanctuary aus erreichbar."
+  static const String sanctuaryVorschlaege = '/sanctuary/vorschlaege';
 
   /// "Deine Gespräche" - die gespeicherten KI-Gespräche auf einem
   /// EIGENEN Bildschirm (NUTZERWUNSCH 19.12.2026): "wenn ich jetzt

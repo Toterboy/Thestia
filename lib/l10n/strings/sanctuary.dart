@@ -8,25 +8,43 @@
 // DER TON: Der Sanctuary ist ein ruhiger Ort. Die Texte sind es auch -
 // keine Werbung, keine Panik, keine Versprechen, die die App nicht
 // halten kann.
+//
+// REDESIGN (NUTZERWUNSCH 20.12.2026): "es muss einfacher werden für
+// Leute, die nicht im Thema sind." Die Texte sind kürzer und wärmer
+// geworden, der Vorbereitungs-Bildschirm ist samt seinen Texten
+// entfallen ("Gespräch starten", "Gespräch vorbereiten"), und die
+// FUSSZEILE ist auf EINE knappe Zeile geschrumpft ("Dein Text bleibt
+// auf diesem Gerät" ist raus - zu lang, und die Vorgabe lautet jetzt
+// "standardmäßig nicht gespeichert", siehe Inkognito).
 const Map<String, Map<String, String>> stringsSanctuary = {
   'de': {
     'sanctuary.abbrechen': 'Abbrechen',
-    'sanctuary.antwort': 'Die Antwort',
+    'sanctuary.absenderDu': 'Du',
+    'sanctuary.absenderSchreibt': 'schreibt',
+    'sanctuary.auswahlTitel': 'Modell und Rolle',
     'sanctuary.banner':
         'KIs machen Fehler. Der Sanctuary ist eine Reflexionshilfe und '
-        'ersetzt keine Therapie. Was du hier schreibst, bleibt auf diesem '
-        'Gerät.',
+        'ersetzt keine Therapie.',
+    // DIE KURZE FUSSZEILE (NUTZERWUNSCH 20.12.2026): "KI kann Fehler
+    // machen" + kurzer Zusatz als EINE knappe Zeile, wie bei üblichen
+    // Chatbots.
+    'sanctuary.bannerKurz': 'KI kann Fehler machen, kein Ersatz für Therapie.',
+    'sanctuary.bildAnhaengen': 'Bild anhängen',
+    'sanctuary.bildKommt': 'Bilder anhängen kommt mit der nächsten Version.',
+    // DIE DENKSTUFE (NUTZERWUNSCH 20.12.2026): AN = leuchtet und das
+    // Modell überlegt sichtbar, AUS = direkte Antwort.
+    'sanctuary.denkstufeAn': 'Denkstufe an: das Modell überlegt sichtbar',
+    'sanctuary.denkstufeAus': 'Denkstufe aus: das Modell antwortet direkt',
     'sanctuary.eintrag': 'Sanctuary',
     'sanctuary.eintragSub':
         'Der stille Raum für Reflexion. Alles bleibt auf deinem Gerät.',
-    'sanctuary.gespraechBehaltenSub':
-        'Aus: nach dem Verlassen wird das Gespräch gelöscht. An: es bleibt '
-        'auf diesem Gerät, bis du es löschst.',
-    'sanctuary.gespraechBehaltenTitel':
-        'Dieses Gespräch auf dem Gerät behalten',
+    'sanctuary.gedankengang': 'Gedankengang',
+    'sanctuary.gedankengangLaeuft': 'Denkt nach …',
+    'sanctuary.gedankengangAuf': 'Gedankengang aufklappen',
+    'sanctuary.gedankengangZu': 'Gedankengang einklappen',
+    'sanctuary.geladenKurz': 'geladen',
     'sanctuary.gespraechLoeschen': 'Gespräch löschen',
     'sanctuary.gespraechOhneTitel': 'Gespräch ohne Titel',
-    'sanctuary.gespraechStarten': 'Gespräch starten',
     'sanctuary.gespraecheAlleFrage':
         'Wirklich alle gespeicherten Gespräche löschen?',
     'sanctuary.gespraecheAlleJa': 'Alle löschen',
@@ -40,6 +58,15 @@ const Map<String, Map<String, String>> stringsSanctuary = {
     'sanctuary.groesse': 'Größe',
     'sanctuary.gruppeGespraech': 'Gespräch',
     'sanctuary.herkunft': 'Herkunft',
+    // INKOGNITO (NUTZERWUNSCH 20.12.2026): die Vorgabe ist "nicht
+    // speichern" (Datenschutz-Vorgabe vom 19.12.) - ein Druck schaltet
+    // auf "behalten" und zurück. Die Sätze sagen den Zustand klar.
+    'sanctuary.inkognitoAn':
+        'Inkognito an: Dieses Gespräch wird nicht '
+        'gespeichert.',
+    'sanctuary.inkognitoAus':
+        'Inkognito aus: Dieses Gespräch wird auf dem '
+        'Gerät gespeichert.',
     'sanctuary.importFehler.datei_fehlt': 'Die Datei wurde nicht gefunden.',
     'sanctuary.importFehler.kein_gguf':
         'Das ist keine GGUF-Datei (die Signatur "GGUF" fehlt am Anfang).',
@@ -60,6 +87,7 @@ const Map<String, Map<String, String>> stringsSanctuary = {
         'die Datei holst du dir selbst (Browser, Dateimanager oder PC), '
         'im Format .gguf.',
     'sanctuary.katalogTitel': 'Vorgeschlagene Modelle',
+    'sanctuary.kiAbsender': 'Die KI',
     'sanctuary.kiAusTitel': 'KI-Zusatzfunktionen sind ausgeschaltet',
     'sanctuary.kiAusText':
         'Du hast die KI-Zusatzfunktionen in den Einstellungen '
@@ -68,8 +96,9 @@ const Map<String, Map<String, String>> stringsSanctuary = {
         'davon an.',
     'sanctuary.kiChatOeffnen': 'Reflexions-Chat öffnen',
     'sanctuary.kiChatTitel': 'Reflexions-Chat',
-    'sanctuary.kiLaedt': 'Das Modell wird geladen ...',
-    'sanctuary.kiSchreibt': 'Die KI schreibt ...',
+    'sanctuary.kiLaedt': 'Das Modell wird geladen …',
+    'sanctuary.kiSchreibt': 'Die KI schreibt …',
+    'sanctuary.kopfOeffnen': 'Modell oder Rolle wechseln',
     'sanctuary.kriseHoch':
         'Es klingt, als ginge es dir gerade sehr schlecht. Bitte rede mit '
         'jemandem - die Nummern unten sind sofort erreichbar.',
@@ -115,8 +144,6 @@ const Map<String, Map<String, String>> stringsSanctuary = {
         'Während eine Reflexion läuft: erst abbrechen, dann entladen.',
     'sanctuary.modellFremd':
         'Fremdmodell: ungeprüfte Qualität, keine Haftungsübernahme.',
-    'sanctuary.modellGeladen': 'Modell: geladen ({modell})',
-    'sanctuary.modellGewaehlt': 'Für diese Reflexion: {modell}',
     'sanctuary.modellGroesse': '{mb} MB',
     'sanctuary.modellGroesseQuant': 'ca. {mb} MB ({quant})',
     'sanctuary.modellImportHinweis':
@@ -124,9 +151,11 @@ const Map<String, Map<String, String>> stringsSanctuary = {
         'PC) und wählst sie hier aus - es muss eine .gguf-Datei sein. Die '
         'App lädt nichts selbst herunter.',
     'sanctuary.modellImportieren': 'Modell importieren',
-    'sanctuary.modellLaden': 'Modell laden',
     'sanctuary.modellLoeschen': 'Löschen',
-    'sanctuary.modellNichtGeladen': 'Modell: entladen',
+    // MODELLWECHSEL IM GESPRÄCH (NUTZERWUNSCH 20.12.2026): während die
+    // KI schreibt, ist er gesperrt - mit diesem klaren Hinweis.
+    'sanctuary.modellWechselGesperrt':
+        'Während die KI schreibt, kannst du das Modell nicht wechseln.',
     'sanctuary.modelleLeer': 'Noch kein Modell importiert.',
     'sanctuary.nummerGegenKummer': 'Nummer gegen Kummer',
     'sanctuary.modelleTitel': 'Deine Modelle',
@@ -144,13 +173,6 @@ const Map<String, Map<String, String>> stringsSanctuary = {
     'sanctuary.notruf': 'Notruf',
     'sanctuary.notrufHinweis': 'Wenn es dir akut schlecht geht, ruf die 112.',
     'sanctuary.reflexionFeld': 'Schreib, was dir durch den Kopf geht ...',
-    // AUFGERÄUMT (NUTZERWUNSCH 19.12.2026): "Dieses On-Device KI
-    // Badging. Das muss nicht unbedingt auf dem Screen sein." Und:
-    // "außerdem haben wir jetzt Wiederholungen auf der Seite." Der
-    // Hinweis "Dein Text bleibt auf diesem Gerät" stand im Chat
-    // DREIFACH da (Badge, Hinweiszeile, Pflichtbanner) - die Hinweiszeile
-    // ist deshalb samt ihrem Text verschwunden. Übrig bleibt das
-    // Pflichtbanner, und die KI-Kennzeichnung steht auf der Vorbereitung.
     'sanctuary.rolleAktiv': 'Rolle: {rolle}',
     'sanctuary.rolleHinweis': 'Die Rolle bestimmt, wie die KI antwortet.',
     'sanctuary.rolleNachdenken': 'Nachdenken',
@@ -165,6 +187,16 @@ const Map<String, Map<String, String>> stringsSanctuary = {
     'sanctuary.rolleUnterstuetzungErklaerung':
         'Wenn dir etwas auf dem Herzen liegt und du jemanden brauchst, '
         'der zuhört und mitdenkt.',
+    // DIE DREI SCHRITTE (NUTZERWUNSCH 20.12.2026): "ein klarer Weg
+    // 'Gefällt mir -> herunterladen -> importieren' (ein Ziel, wenige
+    // Schritte)."
+    'sanctuary.schrittGefallt': 'Gefällt mir',
+    'sanctuary.schrittGemerkt': 'Gemerkt',
+    'sanctuary.schrittHerunterladen': 'Datei herunterladen',
+    'sanctuary.schrittHerunterladenText':
+        'Lade die .gguf-Datei selbst herunter: im Browser, im '
+        'Dateimanager oder am PC.',
+    'sanctuary.schrittImportieren': 'Importieren',
     'sanctuary.stufe1': 'Kompakt (für die meisten Geräte)',
     'sanctuary.stufe2': 'Gründlicher (braucht mehr RAM und Speicher)',
     'sanctuary.starten': 'Reflexion starten',
@@ -175,25 +207,34 @@ const Map<String, Map<String, String>> stringsSanctuary = {
         'Die App ist beim letzten Laden abgestürzt - nochmal versuchen?',
     'sanctuary.trotzdemWarnungTitel': 'Nochmal versuchen?',
     'sanctuary.verwerfen': 'Antwort verwerfen',
-    'sanctuary.vorbereitungTitel': 'Gespräch vorbereiten',
+    'sanctuary.vorschlaegeOeffnen': 'Vorschläge ansehen',
+    'sanctuary.vorschlaegeWeg':
+        'Ein Ziel, drei Schritte: Gefällt mir, herunterladen, importieren.',
     'sanctuary.title': 'Sanctuary',
   },
   'en': {
     'sanctuary.abbrechen': 'Stop',
-    'sanctuary.antwort': 'The answer',
+    'sanctuary.absenderDu': 'You',
+    'sanctuary.absenderSchreibt': 'writes',
+    'sanctuary.auswahlTitel': 'Model and role',
     'sanctuary.banner':
         'AIs make mistakes. The Sanctuary is a tool for reflection, not a '
-        'replacement for therapy. What you write here stays on this device.',
+        'replacement for therapy.',
+    'sanctuary.bannerKurz': 'AIs make mistakes, not a replacement for therapy.',
+    'sanctuary.bildAnhaengen': 'Attach an image',
+    'sanctuary.bildKommt': 'Attaching images comes with the next version.',
+    'sanctuary.denkstufeAn': 'Thinking on: the model thinks visibly',
+    'sanctuary.denkstufeAus': 'Thinking off: the model answers directly',
     'sanctuary.eintrag': 'Sanctuary',
     'sanctuary.eintragSub':
         'The quiet room for reflection. Everything stays on your device.',
-    'sanctuary.gespraechBehaltenSub':
-        'Off: the conversation is deleted when you leave. On: it stays on '
-        'this device until you delete it.',
-    'sanctuary.gespraechBehaltenTitel': 'Keep this conversation on this device',
+    'sanctuary.gedankengang': 'Thinking',
+    'sanctuary.gedankengangLaeuft': 'Thinking …',
+    'sanctuary.gedankengangAuf': 'Expand the thinking',
+    'sanctuary.gedankengangZu': 'Collapse the thinking',
+    'sanctuary.geladenKurz': 'loaded',
     'sanctuary.gespraechLoeschen': 'Delete conversation',
     'sanctuary.gespraechOhneTitel': 'Conversation without a title',
-    'sanctuary.gespraechStarten': 'Start the conversation',
     'sanctuary.gespraecheAlleFrage': 'Really delete all saved conversations?',
     'sanctuary.gespraecheAlleJa': 'Delete all',
     'sanctuary.gespraecheAlleLoeschen': 'Delete all conversations',
@@ -206,6 +247,10 @@ const Map<String, Map<String, String>> stringsSanctuary = {
     'sanctuary.groesse': 'Size',
     'sanctuary.gruppeGespraech': 'Conversation',
     'sanctuary.herkunft': 'Source',
+    'sanctuary.inkognitoAn':
+        'Incognito on: this conversation will not be saved.',
+    'sanctuary.inkognitoAus':
+        'Incognito off: this conversation is saved on this device.',
     'sanctuary.importFehler.datei_fehlt': 'The file was not found.',
     'sanctuary.importFehler.kein_gguf':
         'This is not a GGUF file (the "GGUF" signature is missing).',
@@ -224,6 +269,7 @@ const Map<String, Map<String, String>> stringsSanctuary = {
         'The app downloads nothing. These models are a suggestion - get the '
         'file yourself (browser, file manager or PC), as a .gguf file.',
     'sanctuary.katalogTitel': 'Suggested models',
+    'sanctuary.kiAbsender': 'The AI',
     'sanctuary.kiAusTitel': 'AI extras are switched off',
     'sanctuary.kiAusText':
         'You switched off AI extras in settings - reflection chat and '
@@ -231,8 +277,9 @@ const Map<String, Map<String, String>> stringsSanctuary = {
         'regardless.',
     'sanctuary.kiChatOeffnen': 'Open the reflection chat',
     'sanctuary.kiChatTitel': 'Reflection chat',
-    'sanctuary.kiLaedt': 'The model is loading ...',
-    'sanctuary.kiSchreibt': 'The AI is writing ...',
+    'sanctuary.kiLaedt': 'The model is loading …',
+    'sanctuary.kiSchreibt': 'The AI is writing …',
+    'sanctuary.kopfOeffnen': 'Change the model or role',
     'sanctuary.kriseHoch':
         'It sounds like things are very hard for you right now. Please talk '
         'to someone - the numbers below are reachable right away.',
@@ -275,8 +322,6 @@ const Map<String, Map<String, String>> stringsSanctuary = {
         'While a reflection is running: stop it first, then unload.',
     'sanctuary.modellFremd':
         'Third-party model: unchecked quality, no liability taken.',
-    'sanctuary.modellGeladen': 'Model: loaded ({modell})',
-    'sanctuary.modellGewaehlt': 'For this reflection: {modell}',
     'sanctuary.modellGroesse': '{mb} MB',
     'sanctuary.modellGroesseQuant': 'about {mb} MB ({quant})',
     'sanctuary.modellImportHinweis':
@@ -284,9 +329,9 @@ const Map<String, Map<String, String>> stringsSanctuary = {
         'pick it here - it must be a .gguf file. The app downloads nothing '
         'on its own.',
     'sanctuary.modellImportieren': 'Import a model',
-    'sanctuary.modellLaden': 'Load the model',
     'sanctuary.modellLoeschen': 'Delete',
-    'sanctuary.modellNichtGeladen': 'Model: unloaded',
+    'sanctuary.modellWechselGesperrt':
+        'While the AI is writing you cannot switch the model.',
     'sanctuary.modelleLeer': 'No model imported yet.',
     'sanctuary.nummerGegenKummer': 'Nummer gegen Kummer',
     'sanctuary.modelleTitel': 'Your models',
@@ -317,6 +362,13 @@ const Map<String, Map<String, String>> stringsSanctuary = {
     'sanctuary.rolleUnterstuetzungErklaerung':
         'When something is on your mind and you need someone who '
         'listens and thinks along.',
+    'sanctuary.schrittGefallt': 'I like it',
+    'sanctuary.schrittGemerkt': 'Marked',
+    'sanctuary.schrittHerunterladen': 'Download the file',
+    'sanctuary.schrittHerunterladenText':
+        'Download the .gguf file yourself: in the browser, the file '
+        'manager or on a PC.',
+    'sanctuary.schrittImportieren': 'Import',
     'sanctuary.stufe1': 'Compact (for most devices)',
     'sanctuary.stufe2': 'More thorough (needs more RAM and storage)',
     'sanctuary.starten': 'Start the reflection',
@@ -327,7 +379,9 @@ const Map<String, Map<String, String>> stringsSanctuary = {
         'The app crashed the last time the model was loaded - try again?',
     'sanctuary.trotzdemWarnungTitel': 'Try again?',
     'sanctuary.verwerfen': 'Discard the answer',
-    'sanctuary.vorbereitungTitel': 'Prepare the conversation',
+    'sanctuary.vorschlaegeOeffnen': 'See the suggestions',
+    'sanctuary.vorschlaegeWeg':
+        'One goal, three steps: like it, download it, import it.',
     'sanctuary.title': 'Sanctuary',
   },
 };

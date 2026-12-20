@@ -1,0 +1,5 @@
+Dein Reflexions-Chat ist jetzt wie ein richtiges Gespräch: Oben stehen Modell und Rolle - antippen und wechseln, wann immer du magst. Das Modell lädt von selbst, und mit der Glühbirne entscheidest du, ob es sichtbar nachdenken soll. Der Gedankengang lässt sich aufklappen, jede Antwort zeigt, wer sie geschrieben hat.
+
+Neu auch: Inkognito oben rechts für Gespräche, die nicht auf dem Gerät bleiben, und ein ruhigerer Einstieg mit vorgeschlagenen Modellen zum direkten Ausprobieren.
+
+Die Tastatur wurde feiner: volle Breite, feste Höhe, zwei Symbolseiten und ein größeres Enter.

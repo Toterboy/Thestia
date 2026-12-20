@@ -2,11 +2,12 @@
 //
 // WARUM EINE EIGENE DATEI (20.12.2026, NUTZERBEFUND "Beim Laden, also
 // ich gebe eine Nachricht ein, dann lädt ja das Modell"): Der Ausweg
-// aus der Lade-Sperre steckt an ZWEI Stellen - auf der Vorbereitung
-// (ki_vorbereitung_screen.dart) und im Chat (ki_chat_screen.dart), wo
-// das Modell über das Senden geladen wird. Der Dialog muss an beiden
-// Stellen GLEICH klingen (derselbe Wortlaut, dieselbe Warnung) - eine
-// geteilte Funktion ist da besser als zwei Abschriften.
+// aus der Lade-Sperre steckt an ZWEI Stellen - im Chat
+// (ki_chat_screen.dart), wo das Modell über das Senden geladen wird,
+// und dort, wo ein gesperrtes Modell bewusst noch einmal geladen werden
+// soll. Der Dialog muss an allen Stellen GLEICH klingen (derselbe
+// Wortlaut, dieselbe Warnung) - eine geteilte Funktion ist da besser
+// als zwei Abschriften.
 import 'package:flutter/material.dart';
 
 import 'package:thestia/l10n/app_strings.dart';

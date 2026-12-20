@@ -4,40 +4,34 @@
 // keinen Server, kein Konto, keine Übertragung - was geschrieben wird,
 // bleibt im Speicher des Geräts.
 //
-// WAS AUF DIESEM SCREEN IST (NUTZERWUNSCH 18.12.2026):
-//   * das Pflichtbanner (KIs machen Fehler, das ersetzt keine Therapie),
-//   * der Weg in den Reflexions-Chat (Vorbereitung und Gespräch, beide
-//     eigene Bildschirme),
-//   * die importierten Modelle und der Import-Knopf,
-//   * der Katalog der empfohlenen Modelle (die App lädt nichts selbst).
+// NUTZERWUNSCH (20.12.2026, REDESIGN): "Das Design des Sanctuary-
+// Bereichs müssen wir überarbeiten. Die Idee ist gut, aber es muss
+// einfacher werden für Leute, die nicht im Thema sind." Seitdem ist
+// dieser Einstieg übersichtlich und ruhig:
 //
-// NUTZERWUNSCH (18.12.2026): "Außerdem soll der KI-Chat ein eigenes
-// Fenster/Screen sein." Und: "Der eigentliche Chat mit der KI soll
-// nicht auf dem selben Screen sein wie die Einstellungen mit der
-// Rolle." Seitdem gibt es DREI Stufen: diesen Screen (Verwaltung),
-// ki_vorbereitung_screen.dart (Rolle, Modell, Laden) und
-// ki_chat_screen.dart (nur das Gespräch).
+//   * GRUPPE "Gespräch": der Weg in den Reflexions-Chat (der
+//     Vorbereitungs-Bildschirm ENTFÄLLT - alles steckt im Chat) und
+//     "Deine Gespräche".
+//   * GRUPPE "Deine Modelle": die importierten Modelle und der Import.
+//     Solange KEIN Modell importiert ist, stehen hier direkt die
+//     VORSCHLÄGE (prominent, zum Entdecken) mit dem klaren Weg
+//     "Gefällt mir -> herunterladen -> importieren" (ein Ziel, wenige
+//     Schritte).
+//   * Die Vorschläge selbst haben einen EIGENEN, ruhigen Screen
+//     (vorschlaege_screen.dart) - erreichbar aus "Deine Modelle".
 //
-// NUTZERWUNSCH (19.12.2026): "Die Buttons 'Chat öffnen' und 'Modell
-// importieren' sind komisch. Die Seite ist überladen, sieht nicht so
-// ansprechend/verständlich aus wie der Rest der App." Und: "Da müssen
-// nicht so viele Infos hin" (zu den Modell-Karten). Seitdem ist die
-// Seite in drei ruhige Gruppen unterteilt - "Gespräch", "Deine
-// Modelle" und "Vorgeschlagene Modelle" - jede in einer runden Karte
-// wie in den Einstellungen, die Knöpfe gleichmäßig und mit klarem
-// Text. Die Modell-Karten nennen nur noch Name, Kurzbeschreibung,
-// Herkunft, Größe MIT Quantisierung und die Lizenz.
+// Die Modell-Karten nennen nur Name, Kurzbeschreibung, Herkunft, Größe
+// MIT Quantisierung und die Lizenz - warm und ohne Technik-Kauderwelsch
+// (NUTZERWUNSCH 19.12./20.12.2026).
 //
 // NUTZERWUNSCH (19.12.2026, Gespräche): "Wo man dann unter 'Chats' die
-// Chats sehen kann." Und (19.12.2026, zweiter Wunsch): "wenn ich jetzt
-// mehrere hätte, dann würde damit ja der ganze Screen vollgemüllt
-// werden. Es wäre gut, wenn da immer ein Datum dann dran steht und das
-// nochmal unter einem extra Menü/Schrägstrich Screen halt ist." Die
-// Liste "Deine Gespräche" hat deshalb ihren EIGENEN Bildschirm
-// (gespraeche_screen.dart) - hier steht nur noch der Knopf dorthin.
-import 'package:file_selector/file_selector.dart';
+// Chats sehen kann." Die Liste "Deine Gespräche" hat ihren EIGENEN
+// Bildschirm (gespraeche_screen.dart) - hier steht nur der Knopf
+// dorthin.
+export 'package:thestia/widgets/sanctuary/sanctuary_import.dart'
+    show SanctuaryDateiWaehler, standardDateiWaehler;
+
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -51,61 +45,10 @@ import 'package:thestia/widgets/common/buttons.dart';
 import 'package:thestia/widgets/profile/ai_badge.dart';
 import 'package:thestia/widgets/sanctuary/llama_version_fusszeile.dart';
 import 'package:thestia/widgets/sanctuary/sanctuary_hinweise.dart';
+import 'package:thestia/widgets/sanctuary/sanctuary_import.dart';
+import 'package:thestia/widgets/sanctuary/sanctuary_vorschlag_karte.dart';
 
-/// Die Dateiauswahl für den Import.
-///
-/// DER WEG: Der Weg ist eine eigene Funktion, damit der Test sie
-/// ersetzen kann (die echte Auswahl braucht das Betriebssystem). Der
-/// Import selbst bleibt derselbe.
-typedef SanctuaryDateiWaehler = Future<String?> Function();
-
-/// Die Standard-Auswahl: die Datei-Auswahl des Geräts.
-///
-/// DER WEG: Die Auswahl liefert den Pfad der GGUF-Datei. Auf Android legt
-/// sie die gewählte Datei in den Cache der App - von dort liest der
-/// Import sie (und kopiert sie dann in das eigene Verzeichnis).
-Future<String?> standardDateiWaehler() async {
-  final datei = await openFile(
-    acceptedTypeGroups: const <XTypeGroup>[
-      XTypeGroup(label: 'GGUF', extensions: <String>['gguf']),
-    ],
-  );
-  return datei?.path;
-}
-
-/// Der Text-Schlüssel zu einem Importfehler.
-///
-/// DER WEG: Die Fehler des Dienstes haben einen Code - hier wird er
-/// fest auf einen Text-Schlüssel abgebildet. So steht in der Oberfläche
-/// nie ein roher Code.
-String _fehlerKey(SanctuaryImportFehler? fehler) {
-  switch (fehler?.code) {
-    case 'kein_gguf':
-      return 'sanctuary.importFehler.kein_gguf';
-    case 'zu_klein':
-      return 'sanctuary.importFehler.zu_klein';
-    case 'zu_gross':
-      return 'sanctuary.importFehler.zu_gross';
-    case 'kopieren_fehlt':
-      return 'sanctuary.importFehler.kopieren_fehlt';
-    default:
-      return 'sanctuary.importFehler.datei_fehlt';
-  }
-}
-
-/// Der kurze Grund eines unerwarteten Fehlers (für die Meldung).
-///
-/// NUTZERBEFUND (18.12.2026): "Es kommt auch keine Bestätigung oder
-/// so." Der Grund darf angesagt werden - er wird deshalb als kurzer
-/// Text aufbereitet (nie ein roher Code ohne Erklärung).
-String _fehlerGrund(Object fehler) {
-  if (fehler is PlatformException) {
-    return fehler.message ?? fehler.code;
-  }
-  return fehler.toString();
-}
-
-/// Der Screen des Sanctuary (Modell-Verwaltung und Katalog).
+/// Der Screen des Sanctuary (Modell-Verwaltung und Vorschläge).
 class SanctuaryScreen extends ConsumerStatefulWidget {
   const SanctuaryScreen({this.dateiWaehler, super.key});
 
@@ -123,75 +66,24 @@ class _SanctuaryScreenState extends ConsumerState<SanctuaryScreen> {
   /// Importiert eine Datei (die der Nutzer selbst ausgewählt hat).
   ///
   /// NUTZERBEFUND (18.12.2026): "Beim KI Modell import passiert nichts.
-  /// Es kommt auch keine Bestätigung oder so."
-  ///
-  /// URSACHE: Dieser Weg hatte ein `try ... finally` OHNE `catch`.
-  /// Wirft die Dateiauswahl des Geräts (z. B. "Speicher voll" als
-  /// PlatformException), ließ das `finally` den Fehler still
-  /// verschwinden - der Nutzer sah wirklich nichts, keine Meldung,
-  /// kein Modell.
-  ///
-  /// JETZT endet JEDE Auswahl sichtbar: der Erfolg, der bekannte
-  /// Fehler mit seinem Grund und der unerwartete Fehler mit dem Grund
-  /// aus der Ausnahme (M4: der wahre Grund bleibt gemeldet).
+  /// Es kommt auch keine Bestätigung oder so." Der Weg liegt gemeinsam
+  /// mit dem Vorschläge-Screen in sanctuary_import.dart - JEDER Import
+  /// endet sichtbar: der Erfolg, der bekannte Fehler mit seinem Grund
+  /// und der unerwartete Fehler mit dem Grund aus der Ausnahme (M4:
+  /// der wahre Grund bleibt gemeldet).
   Future<void> _importieren() async {
     if (_importiert) return;
     setState(() => _importiert = true);
     try {
-      final waehler = widget.dateiWaehler ?? standardDateiWaehler;
-      final pfad = await waehler();
-      if (pfad == null || pfad.isEmpty) return;
-      final ergebnis = await ref
-          .read(sanctuaryModelleProvider.notifier)
-          .importieren(pfad);
-      if (!mounted) return;
-      final text = ergebnis.ok
-          ? L10n.t(context, 'sanctuary.importOk')
-          : L10n.t(context, _fehlerKey(ergebnis.fehler));
-      _meldungZeigen(text);
-    } catch (fehler) {
-      // GEMELDET bleibt der wahre Grund (M4: kein stilles
-      // Verschlucken) - angezeigt wird er als kurzer, ruhiger Text.
-      debugPrint('[SanctuaryScreen] Modell-Import: $fehler');
-      if (!mounted) return;
-      _meldungZeigen(
-        L10n.tf(context, 'sanctuary.importFehler.unerwartet', {
-          'grund': _fehlerGrund(fehler),
-        }),
+      final meldung = await sanctuaryImportiereModell(
+        ref,
+        dateiWaehler: widget.dateiWaehler,
       );
+      if (meldung == null || !mounted) return;
+      sanctuaryMeldungZeigen(context, meldung.text(context));
     } finally {
       if (mounted) setState(() => _importiert = false);
     }
-  }
-
-  /// Zeigt die Meldung zu einem Import.
-  ///
-  /// DER WEG (NUTZERBEFUND 18.12.2026, "Es kommt auch keine
-  /// Bestätigung oder so."): Die Meldung ist schwebend sichtbar und
-  /// trägt einen eigenen Knopf ("Verstanden") - wer sie gelesen hat,
-  /// schließt sie selbst. BLEIBEN darf sie nicht: eine Meldung mit
-  /// Knopf würde sonst ewig stehen (Flutter hält sie dann fest) und
-  /// die nächste Meldung käme nie an. Sie blendet deshalb wie üblich
-  /// von selbst aus, nur mit dem Knopf als Abkürzung. Die
-  /// importierten Modelle stehen zusätzlich sofort in der Liste
-  /// "Deine Modelle".
-  void _meldungZeigen(String text) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(text),
-        behavior: SnackBarBehavior.floating,
-        // EIGENS AUS: eine Meldung mit Knopf hält Flutter sonst fest
-        // (persist = action != null) - die nächste Meldung käme dann
-        // nie an (live in den Tests gesehen).
-        persist: false,
-        action: SnackBarAction(
-          label: L10n.t(context, 'sanctuary.meldungSchliessen'),
-          onPressed: () {
-            ScaffoldMessenger.of(context).hideCurrentSnackBar();
-          },
-        ),
-      ),
-    );
   }
 
   /// Löscht ein Modell.
@@ -223,28 +115,21 @@ class _SanctuaryScreenState extends ConsumerState<SanctuaryScreen> {
             // sind weg, das Pflichtbanner bleibt.
             const SanctuaryKiAusHinweis(),
           ] else ...[
-            // GRUPPE 1: GESPRÄCH (NUTZERWUNSCH 19.12.2026): "Die Seite
-            // ist überladen" - der Weg zum Gespräch und die
-            // gespeicherten Gespräche gehören zusammen und stehen in
-            // einer ruhigen Karte.
+            // GRUPPE 1: GESPRÄCH. Der Weg ins Gespräch geht direkt in
+            // den Chat - der Vorbereitungs-Bildschirm (Rolle, Modell,
+            // Laden) ENTFÄLLT (NUTZERWUNSCH 20.12.2026): alles steckt
+            // im Chat selbst (Kopfzeile mit Auswahl, Auto-Laden).
             _Gruppe(
               titel: L10n.t(context, 'sanctuary.gruppeGespraech'),
               children: [
-                // NUTZERWUNSCH (19.12.2026): "Die Buttons 'Chat öffnen'
-                // und 'Modell importieren' sind komisch." Beide Knöpfe
-                // sind jetzt gleich: ganze Breite, Symbol und klare
-                // Beschriftung, jeweils am Kopf ihrer Gruppe.
                 PrimaryButton(
                   label: L10n.t(context, 'sanctuary.kiChatOeffnen'),
                   icon: const Icon(Icons.chat_bubble_outline),
-                  onPressed: () => context.push(AppRoutes.kiVorbereitung),
+                  onPressed: () => context.push(AppRoutes.kiChat),
                 ),
                 const SizedBox(height: 8),
-                // DEINE GESPRÄCHE (NUTZERWUNSCH 19.12.2026): "...das
-                // nochmal unter einem extra Menü/Schrägstrich Screen
-                // halt ist." Die Liste selbst wohnt auf ihrem eigenen
-                // Bildschirm (gespraeche_screen.dart) - sonst würde
-                // dieser Screen bei mehreren Gesprächen vollgemüllt.
+                // DEINE GESPRÄCHE (NUTZERWUNSCH 19.12.2026): die Liste
+                // wohnt auf ihrem eigenen Bildschirm.
                 SecondaryButton(
                   label: L10n.t(context, 'sanctuary.gespraecheTitel'),
                   onPressed: () => context.push(AppRoutes.sanctuaryGespraeche),
@@ -257,21 +142,47 @@ class _SanctuaryScreenState extends ConsumerState<SanctuaryScreen> {
               titel: L10n.t(context, 'sanctuary.modelleTitel'),
               trailing: const AiBadge.localCompact(),
               children: [
-                if (modelle.isEmpty)
+                if (modelle.isEmpty) ...[
+                  // DIE VORSCHLÄGE DIREKT HIER (NUTZERWUNSCH 20.12.2026):
+                  // "solange KEIN Modell importiert ist, erscheinen die
+                  // VORSCHLÄGE direkt dort (prominent, zum Entdecken) -
+                  // mit einem klaren Weg 'Gefällt mir -> herunterladen ->
+                  // importieren'." Hier steht deshalb keine leere Liste,
+                  // sondern der Anfang des Wegs: die zwei leichtesten
+                  // Vorschläge als Karten mit ihren drei Schritten.
                   Text(
                     L10n.t(context, 'sanctuary.modelleLeer'),
                     style: Theme.of(context).textTheme.bodySmall,
-                  )
-                else
+                  ),
+                  const SizedBox(height: 12),
+                  for (final empfehlung in SanctuaryKatalog.stufe1)
+                    SanctuaryVorschlagKarte(
+                      empfehlung: empfehlung,
+                      onImport: _importieren,
+                    ),
+                  const SizedBox(height: 4),
+                  SecondaryButton(
+                    label: L10n.t(context, 'sanctuary.vorschlaegeOeffnen'),
+                    onPressed: () =>
+                        context.push(AppRoutes.sanctuaryVorschlaege),
+                  ),
+                ] else ...[
                   for (final modell in modelle)
                     _ModellKarte(modell: modell, loeschen: _loeschen),
-                const SizedBox(height: 12),
-                PrimaryButton(
-                  label: L10n.t(context, 'sanctuary.modellImportieren'),
-                  icon: const Icon(Icons.file_download_outlined),
-                  loading: _importiert,
-                  onPressed: _importieren,
-                ),
+                  const SizedBox(height: 12),
+                  PrimaryButton(
+                    label: L10n.t(context, 'sanctuary.modellImportieren'),
+                    icon: const Icon(Icons.file_download_outlined),
+                    loading: _importiert,
+                    onPressed: _importieren,
+                  ),
+                  const SizedBox(height: 8),
+                  SecondaryButton(
+                    label: L10n.t(context, 'sanctuary.vorschlaegeOeffnen'),
+                    onPressed: () =>
+                        context.push(AppRoutes.sanctuaryVorschlaege),
+                  ),
+                ],
                 const SizedBox(height: 8),
                 Text(
                   L10n.t(context, 'sanctuary.modellImportHinweis'),
@@ -280,38 +191,9 @@ class _SanctuaryScreenState extends ConsumerState<SanctuaryScreen> {
               ],
             ),
             const SizedBox(height: 24),
-            // GRUPPE 3: VORGESCHLAGENE MODELLE.
-            //
-            // OHNE EIGENES BADGE (NUTZERWUNSCH 19.12.2026): "Dieses
-            // On-Device KI Badging ... außerdem haben wir jetzt
-            // Wiederholungen auf der Seite." Die Kennzeichnung steht
-            // hier schon über "Deine Modelle" - ein zweites Mal auf
-            // demselben Bildschirm ist eine Wiederholung, keine
-            // Information.
-            _Gruppe(
-              titel: L10n.t(context, 'sanctuary.katalogTitel'),
-              children: [
-                Text(
-                  L10n.t(context, 'sanctuary.katalogHinweis'),
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-                const SizedBox(height: 12),
-                _Katalog(
-                  stufe: SanctuaryKatalog.stufe1,
-                  titel: L10n.t(context, 'sanctuary.stufe1'),
-                ),
-                const SizedBox(height: 12),
-                _Katalog(
-                  stufe: SanctuaryKatalog.stufe2,
-                  titel: L10n.t(context, 'sanctuary.stufe2'),
-                ),
-              ],
-            ),
-            const SizedBox(height: 24),
             // AUDIT 4 (M7): dieser Hinweis ("Die Antworten kommen,
-            // sobald auf diesem Gerät ein Modell läuft") stand bisher
-            // IMMER da - auch direkt unter einer fertigen Antwort.
-            // Er gilt nur, solange kein Modell da ist.
+            // sobald auf diesem Gerät ein Modell läuft") gilt nur,
+            // solange kein Modell da ist.
             if (modelle.isEmpty)
               Text(
                 L10n.t(context, 'sanctuary.inferenzOffen'),
@@ -333,8 +215,7 @@ class _SanctuaryScreenState extends ConsumerState<SanctuaryScreen> {
 ///
 /// NUTZERWUNSCH (19.12.2026): "Die Seite ist überladen, sieht nicht so
 // ansprechend/verständlich aus wie der Rest der App." - "runde Karten
-/// wie in den Einstellungen, klare Abstände, Gruppierungen: 'Deine
-/// Modelle', 'Vorgeschlagene Modelle', 'Gespräch'."
+/// wie in den Einstellungen, klare Abstände, Gruppierungen."
 class _Gruppe extends StatelessWidget {
   const _Gruppe({required this.titel, required this.children, this.trailing});
 
@@ -399,7 +280,7 @@ class _ModellKarte extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
         leading: const Icon(Icons.memory),
-        title: Text(modell.name),
+        title: Text(modell.anzeigeName),
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -432,123 +313,6 @@ class _ModellKarte extends StatelessWidget {
           onPressed: () => loeschen(modell),
         ),
         isThreeLine: true,
-      ),
-    );
-  }
-}
-
-/// Der Katalog einer Stufe.
-class _Katalog extends StatelessWidget {
-  const _Katalog({required this.stufe, required this.titel});
-
-  final List<SanctuaryEmpfehlung> stufe;
-  final String titel;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(titel, style: Theme.of(context).textTheme.titleSmall),
-        const SizedBox(height: 8),
-        for (final empfehlung in stufe)
-          _Empfehlungskarte(empfehlung: empfehlung),
-      ],
-    );
-  }
-}
-
-/// Eine Karte mit den Angaben zu einem empfohlenen Modell.
-///
-/// NUTZERWUNSCH (19.12.2026): "Da müssen nicht so viele Infos hin.
-/// Name behalten, die Kurzbeschreibung behalten, 'Herkunft: Google'
-/// behalten. Die GRÖSSE: wenn sie da steht, muss klar sein, dass sie
-/// MIT der Quantisierung gemeint ist (z. B. Q4_K_M - die Quantisierung
-/// steht unten drunter). Lizenz: wichtige Info, aber komprimieren."
-///
-/// DIE FESTE REIHENFOLGE (für ALLE vorgeschlagenen Modelle):
-/// Name, Kurzbeschreibung, Herkunft, Größe MIT Quantisierung, Lizenz
-/// (eine Zeile). RAM und die lange Liste aller Quantisierungen sind
-/// raus - das sind die Plätze, die gespart werden sollten.
-class _Empfehlungskarte extends StatelessWidget {
-  const _Empfehlungskarte({required this.empfehlung});
-
-  final SanctuaryEmpfehlung empfehlung;
-
-  @override
-  Widget build(BuildContext context) {
-    final thema = Theme.of(context);
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(empfehlung.name, style: thema.textTheme.titleSmall),
-            const SizedBox(height: 4),
-            Text(
-              L10n.t(context, empfehlung.textKey),
-              style: thema.textTheme.bodySmall,
-            ),
-            const SizedBox(height: 8),
-            _Zeile(
-              label: L10n.t(context, 'sanctuary.herkunft'),
-              wert: empfehlung.herkunft,
-            ),
-            // DIE GRÖSSE MIT IHRER QUANTISIERUNG (NUTZERWUNSCH
-            // 19.12.2026): "wenn sie da steht, muss klar sein, dass sie
-            // MIT der Quantisierung gemeint ist (z. B. Q4_K_M)". Die
-            // Zahl gilt für die übliche Variante - deshalb steht sie
-            // direkt dabei.
-            _Zeile(
-              label: L10n.t(context, 'sanctuary.groesse'),
-              wert: L10n.tf(context, 'sanctuary.modellGroesseQuant', {
-                'mb': '${empfehlung.groesseMb}',
-                'quant': _standardQuantisierung(empfehlung),
-              }),
-            ),
-            _Zeile(
-              label: L10n.t(context, 'sanctuary.lizenz'),
-              wert: L10n.t(context, empfehlung.lizenzTextKey),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  /// Die Quantisierung, für die die Größenangabe gilt.
-  ///
-  /// DER WEG: [SanctuaryEmpfehlung.groesseMb] ist die Größe der
-  /// üblichen Variante Q4_K_M (siehe Modell-Kommentar) - steht sie in
-  /// der Liste, ist sie die gemeinte. Sonst die erste der Liste.
-  String _standardQuantisierung(SanctuaryEmpfehlung empfehlung) {
-    const ueblich = 'Q4_K_M';
-    if (empfehlung.quantisierungen.contains(ueblich)) return ueblich;
-    return empfehlung.quantisierungen.isEmpty
-        ? ueblich
-        : empfehlung.quantisierungen.first;
-  }
-}
-
-/// Eine Zeile "Bezeichnung: Wert".
-class _Zeile extends StatelessWidget {
-  const _Zeile({required this.label, required this.wert});
-
-  final String label;
-  final String wert;
-
-  @override
-  Widget build(BuildContext context) {
-    final thema = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 4),
-      child: Text(
-        '$label: $wert',
-        style: thema.textTheme.bodySmall?.copyWith(
-          color: thema.colorScheme.onSurfaceVariant,
-        ),
       ),
     );
   }

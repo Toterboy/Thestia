@@ -2,24 +2,40 @@
 // 18.12.2026: "Außerdem soll der KI-Chat ein eigenes Fenster/Screen
 // sein.").
 //
-// WAS HIER GEPRÜFT WIRD (NUTZERWUNSCH 19.12.2026):
+// WAS HIER GEPRÜFT WIRD:
 //   * die Eingabe wie im Personen-Chat: Textfeld MIT Senden-Taste
 //     rechts darin ("'Reflexion starten' unten - der soll nicht mehr da
 //     sein") und die eigene Tastatur der App (SecureComposer),
-//   * der Hinweis "KIs machen Fehler" ist klein geworden (Fußzeile
-//     unter der Eingabe) und "Was beschäftigt dich?" ist weg,
-//   * die Wahl am Anfang: "Dieses Gespräch auf dem Gerät behalten",
+//   * die FUSSZEILE ist die knappe Zeile "KI kann Fehler machen"
+//     ('sanctuary.bannerKurz', REDESIGN 20.12.2026) - der lange
+//     Banner-Text und "Was beschäftigt dich?" sind weg, und die Zusage
+//     "bleibt auf diesem Gerät" steht im Chat NIE mehr (die Vorgabe ist
+//     jetzt Inkognito, siehe sanctuary_inkognito.dart),
+//   * oben rechts sitzt die Datenschutz-Vorgabe: erst das
+//     Inkognito-Symbol (Inkognito an = wird nicht gespeichert), dann
+//     der Hilfe-Knopf "Hilfe" - sichtbar nur, solange kein
+//     Krisenhinweis da ist,
 //   * das Schreiben blendet den Krisenhinweis mit den Notfallkontakten
 //     ein - und der Hinweis lässt sich wegtippen,
 //   * der Knopf in der Kopfzeile zeigt die Notfallkontakte (und das
 //     Blatt lässt sich schließen),
-//   * die Reflexion: ohne Modell startet nichts, die Antwort kommt
-//     Token für Token, ein Abbruch hält an, ein gescheiterter Lauf wird
-//     gemeldet, die Antwort lässt sich verwerfen,
+//   * die Reflexion: ohne Modell startet nichts, das Modell lädt beim
+//     Senden AUTOMATISCH (sichtbar als "Das Modell wird geladen …"),
+//     die Antwort kommt Token für Token, ein Abbruch hält an, ein
+//     gescheiterter Lauf wird gemeldet, die Antwort lässt sich
+//     verwerfen,
 //   * die ANTWORT des Modells wird auf Krisen geprüft (die Erkennung
 //     liegt unter dem Modell, Plan 0.11.0),
 //   * der KI-Regler aus den Einstellungen schaltet die Extras ab (und
-//     an) - sichtbar begründet, nie still verschwunden.
+//     an) - sichtbar begründet, nie still verschwunden,
+//   * der Lade-Merker: nach einem Absturz beim Laden wagt "Trotzdem
+//     versuchen" genau einen neuen Versuch - nie eine Endlosschleife.
+//
+// WAS HIER NICHT MEHR STEHT (REDESIGN 20.12.2026): die Statuszeile
+// "Modell: geladen/entladen" und der Knopf "Modell entladen" sind aus
+// dem Chat verschwunden - ihre Tests wohnen in ki_chat_modell_test.dart.
+// Kopfzeile mit Modell und Rolle steht in ki_chat_kopf_test.dart, die
+// Blasen samt Absender in ki_chat_verlauf_test.dart.
 //
 // DER WEG: Die Engine ist nachgebaut - auf dem Testrechner läuft kein
 // llama.cpp (die native Bibliothek gibt es nur im Android-Build). Die
@@ -47,6 +63,7 @@ import 'package:thestia/widgets/chat/secure_keyboard.dart';
 import 'package:thestia/widgets/profile/ai_badge.dart';
 import 'package:thestia/widgets/sanctuary/sanctuary_chat_blase.dart';
 import 'package:thestia/widgets/sanctuary/sanctuary_hinweise.dart';
+import 'package:thestia/widgets/sanctuary/sanctuary_inkognito.dart';
 
 /// Der schnelle Zwischenspeicher für die Einstellungen (der Screen
 /// fragt den KI-Regler ab).
@@ -180,6 +197,7 @@ class _FakeEngine implements SanctuaryEngine {
     List<SanctuaryChatNachricht> verlauf, {
     int maxTokens = 384,
     double temperatur = 0.7,
+    bool denkstufe = false,
   }) async* {
     if (wirft) {
       // Ein Fehler der Engine - so wie ihn das echte Modell meldet.
@@ -324,35 +342,44 @@ void main() {
     // DER KLEINE HINWEIS (NUTZERWUNSCH 19.12.2026): "Dieser Hinweis
     // mit 'KI kann Fehler machen', wenn man im Reflexionschat selbst
     // ist, kleiner irgendwo anzeigen." - als Fußzeile unter der
-    // Eingabe, nicht mehr als große Karte über dem Gespräch.
+    // Eingabe, nicht mehr als große Karte über dem Gespräch. Der Text
+    // ist die KURZE Fassung (REDESIGN 20.12.2026, 'sanctuary.bannerKurz').
     expect(find.byType(SanctuaryPflichtbanner), findsNothing);
     expect(
       find.descendant(
         of: find.byType(SanctuaryPflichtbannerKompakt),
-        matching: find.textContaining('KIs machen Fehler'),
+        matching: find.textContaining('KI kann Fehler machen'),
       ),
       findsOneWidget,
+    );
+    expect(
+      find.textContaining('KIs machen Fehler'),
+      findsNothing,
+      reason:
+          'Der lange Banner-Text ist aus dem Chat verschwunden - die '
+          'Fußzeile ist auf eine knappe Zeile geschrumpft.',
     );
     // "Und dieses 'Was beschäftigt dich ...' kann theoretisch auch weg."
     expect(find.text('Was beschäftigt dich?'), findsNothing);
     // KEINE WIEDERHOLUNGEN (NUTZERWUNSCH 19.12.2026): "Dieses
     // On-Device KI Badging. Das muss nicht unbedingt auf dem Screen
     // sein." Und: "außerdem haben wir jetzt Wiederholungen auf der
-    // Seite." Das Badge und die Hinweiszeile ("Dein Text bleibt auf
-    // diesem Gerät") sind weg - beides sagte dasselbe wie das
-    // Pflichtbanner. Die Zusage "bleibt auf diesem Gerät" steht nur
-    // noch EINMAL.
+    // Seite." Das Badge ist weg, und die alte Zusage-Zeile "Dein Text
+    // bleibt auf diesem Gerät" gibt es im Chat NIE mehr (REDESIGN
+    // 20.12.2026): die Vorgabe ist jetzt "nicht speichern" (Inkognito
+    // oben rechts), und wer behalten will, sagt es aktiv - eine
+    // Speicher-Zusage hätte der Vorgabe widersprochen.
     expect(
       find.byType(AiBadge),
       findsNothing,
-      reason:
-          'Die KI-Kennzeichnung steht auf der Vorbereitung - im Chat '
-          'ist sie eine Wiederholung.',
+      reason: 'Die KI-Kennzeichnung ist im Chat eine Wiederholung.',
     );
     expect(
       find.textContaining('bleibt auf diesem Gerät'),
-      findsOneWidget,
-      reason: 'Die Zusage "bleibt auf diesem Gerät" steht genau einmal.',
+      findsNothing,
+      reason:
+          'Die Zusage "bleibt auf diesem Gerät" steht im Chat nie mehr '
+          '- die Vorgabe ist Inkognito (wird nicht gespeichert).',
     );
     // DER KNOPF HEISST "HILFE" (NUTZERWUNSCH 19.12.2026): "Oben rechts
     // 'Hilfe anzeigen' kann einfach nur 'Hilfe' heißen, dann sieht es
@@ -400,7 +427,9 @@ void main() {
 
     const systemLeiste = 24.0;
     final feld = tester.getRect(find.byType(TextField));
-    final hinweis = tester.getRect(find.textContaining('KIs machen Fehler'));
+    final hinweis = tester.getRect(
+      find.textContaining('KI kann Fehler machen'),
+    );
 
     // WENIGER LUFT ZWISCHEN (NUTZERBEFUND 19.12.2026): "Also zwischen
     // der Sprechblase wo man reinschreiben kann und darunter ist noch
@@ -436,7 +465,7 @@ void main() {
     }
     final tastatur = tester.getRect(find.byType(SecureKeyboard));
     final hinweisOffen = tester.getRect(
-      find.textContaining('KIs machen Fehler'),
+      find.textContaining('KI kann Fehler machen'),
     );
     expect(
       hinweisOffen.bottom,
@@ -460,6 +489,18 @@ void main() {
     expect(find.text('0800 111 0 111'), findsOneWidget);
     expect(find.text('116 123'), findsOneWidget);
     expect(find.text('112'), findsOneWidget);
+    // DER HILFE-KNOPF TRITT ZURÜCK: solange der Krisenhinweis da ist,
+    // bleibt die Hilfe-Fläche frei - die Notfallkontakte stehen schon
+    // im Banner selbst (das eigene Herz-Symbol zählt hier nicht).
+    expect(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.byIcon(Icons.favorite_outline),
+      ),
+      findsNothing,
+      reason:
+          'Solange der Krisenhinweis da ist, steht kein Hilfeknopf daneben.',
+    );
   });
 
   testWidgets('der Hinweis lässt sich wegtippen', (tester) async {
@@ -493,6 +534,48 @@ void main() {
     expect(find.text('Notfallkontakte'), findsNothing);
   });
 
+  testWidgets('oben rechts: erst Inkognito (die Vorgabe), dann Hilfe', (
+    tester,
+  ) async {
+    await baueScreen(tester);
+
+    // DIE VORGABE IST "NICHT SPEICHERN" (NUTZERWUNSCH 20.12.2026):
+    // "VORGABE IST 'NICHT SPEICHERN' … der Nutzer schaltet aktiv auf
+    // 'behalten'." - sichtbar am gefüllten Symbol und am Text im
+    // Kopfbereich. Der Kopf trägt dazu den Bildschirm-Titel (ohne
+    // Modell heißt er "Reflexions-Chat").
+    expect(find.text('Reflexions-Chat'), findsOneWidget);
+    expect(find.byIcon(Icons.visibility_off), findsOneWidget);
+    expect(
+      find.text(L10n.tWithoutContext('sanctuary.inkognitoAn')),
+      findsOneWidget,
+      reason: 'Der Kopf sagt den Zustand in ganzen Sätzen.',
+    );
+
+    // DIE REIHENFOLGE: erst das Inkognito-Symbol, dann die Hilfe.
+    final bar = tester.widget<AppBar>(find.byType(AppBar));
+    final aktionen = bar.actions ?? const <Widget>[];
+    final inkognito = aktionen.indexWhere((w) => w is SanctuaryInkognitoKnopf);
+    final hilfe = aktionen.indexWhere((w) => w is TextButton);
+    expect(inkognito, greaterThanOrEqualTo(0), reason: 'Der Knopf ist da.');
+    expect(hilfe, greaterThanOrEqualTo(0), reason: 'Die Hilfe ist da.');
+    expect(
+      inkognito,
+      lessThan(hilfe),
+      reason: 'Erst das Inkognito-Symbol, dann der Hilfe-Knopf.',
+    );
+
+    // EIN DRUCK SCHALTET UM: "wird gespeichert" heißt umrandetes
+    // Symbol - und der Kopf sagt es wieder in ganzen Sätzen.
+    await tester.tap(find.byIcon(Icons.visibility_off));
+    await tester.pump();
+    expect(find.byIcon(Icons.visibility_off_outlined), findsOneWidget);
+    expect(
+      find.text(L10n.tWithoutContext('sanctuary.inkognitoAus')),
+      findsOneWidget,
+    );
+  });
+
   group('Die Reflexion', () {
     testWidgets('ohne Modell gibt es keine Reflexion', (tester) async {
       await baueScreen(tester);
@@ -502,6 +585,13 @@ void main() {
 
       expect(
         find.textContaining('Für eine Reflexion brauchst du ein Modell'),
+        findsOneWidget,
+      );
+      // DER WEG ZU DEN VORSCHLÄGEN (REDESIGN 20.12.2026): ohne Modell
+      // zeigt der Verlauf zusätzlich einen Knopf zu den Vorschlägen -
+      // er stört die Prüfungen hier nicht.
+      expect(
+        find.text(L10n.tWithoutContext('sanctuary.vorschlaegeOeffnen')),
         findsOneWidget,
       );
       // NUTZERWUNSCH (19.12.2026): die Senden-Taste rechts im Feld
@@ -668,8 +758,8 @@ void main() {
             'die Sicherheitsprüfungen der App bleiben davon unberührt.',
       );
       // Das Pflichtbanner bleibt IMMER stehen - hier weiterhin als
-      // der kleine Hinweis des Chats.
-      expect(find.textContaining('KIs machen Fehler'), findsOneWidget);
+      // der kleine Hinweis des Chats (die kurze Fußzeilen-Fassung).
+      expect(find.textContaining('KI kann Fehler machen'), findsOneWidget);
 
       // Und wieder an: alles kommt zurück.
       await container.read(settingsProvider.notifier).setKiExtrasEnabled(true);
@@ -678,38 +768,12 @@ void main() {
     });
   });
 
+  // DIE LADE-KONTROLLE IM CHAT (REDESIGN 20.12.2026): Die Statuszeile
+  // "Modell: geladen/entladen" und der Knopf "Modell entladen" sind aus
+  // dem Chat verschwunden - ihre Tests wohnen in ki_chat_modell_test.dart.
+  // Was hier bleibt: das Modell lädt beim Senden automatisch, und der
+  // Lade-Merker schützt nach einem Absturz vor einer Endlosschleife.
   group('Die Lade-Kontrolle im Chat', () {
-    testWidgets('die Statuszeile zeigt den Ladezustand, und Entladen wirkt', (
-      tester,
-    ) async {
-      // NUTZERBEFUND (20.12.2026): "Ich habe btw den Entladen Button
-      // nicht gesehen." - er steht jetzt IM CHAT, in der Statuszeile.
-      final engine = _FakeEngine(
-        stuecke: <String>['Antwort'],
-        haeltOffen: false,
-      );
-      dienst.modelle.add(modell('a.gguf'));
-      await baueScreen(tester, engine: engine);
-
-      expect(find.text('Modell: entladen'), findsOneWidget);
-      expect(
-        find.text('Modell entladen'),
-        findsNothing,
-        reason: 'Ohne geladenes Modell gibt es nichts zu entladen.',
-      );
-
-      // NACH DEM SENDEN (so lädt der Nutzer das Modell) ist es da.
-      await reflexion(tester, 'Hallo');
-      expect(find.textContaining('Modell: geladen'), findsOneWidget);
-      expect(find.text('Modell entladen'), findsOneWidget);
-
-      // Der Knopf wirkt: das Modell geht wieder raus.
-      await tester.tap(find.text('Modell entladen'));
-      await tester.pumpAndSettle();
-      expect(engine.geladenerPfad, isNull);
-      expect(find.text('Modell: entladen'), findsOneWidget);
-    });
-
     testWidgets('der Knopf "Trotzdem versuchen" wagt den Versuch neu', (
       tester,
     ) async {
@@ -733,7 +797,8 @@ void main() {
       );
       expect(find.textContaining('hat die App beendet'), findsOneWidget);
 
-      // DER DIALOG warnt (derselbe Wortlaut wie auf der Vorbereitung).
+      // DER DIALOG warnt (derselbe Wortlaut wie überall - die Warnung
+      // wohnt in sanctuary_trotzdem_dialog.dart).
       await tester.tap(find.text('Trotzdem versuchen'));
       await tester.pumpAndSettle();
       expect(find.text('Nochmal versuchen?'), findsOneWidget);

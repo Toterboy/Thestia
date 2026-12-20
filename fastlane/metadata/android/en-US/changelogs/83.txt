@@ -1,0 +1,5 @@
+Your reflection chat now feels like a real conversation: model and role sit at the top - tap to switch whenever you like. The model loads by itself, and the lightbulb lets you choose whether it visibly thinks. The thought process can be expanded, and every reply shows who wrote it.
+
+Also new: incognito top right for conversations that do not stay on the device, and a calmer entry with suggested models to try right away.
+
+The keyboard is finer too: full width, steady height, two symbol pages and a larger Enter key.

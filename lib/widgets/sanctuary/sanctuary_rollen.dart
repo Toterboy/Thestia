@@ -3,9 +3,12 @@
 //
 // NUTZERWUNSCH (18.12.2026): "Es soll kurz erläutert werden wofür die
 // Rollen sind. Also jede einzeln wann man welche nimmt." Jede Rolle
-// bekommt deshalb eine kurze Erläuterung - auf dem
-// Vorbereitungs-Bildschirm (ki_vorbereitung_screen.dart), nicht im
-// Gespräch.
+// bekommt deshalb eine kurze Erläuterung.
+//
+// NUTZERWUNSCH (20.12.2026, REDESIGN): Der Vorbereitungs-Bildschirm ist
+// entfallen - die Auswahl der Rollen lebt jetzt in der antippbaren
+// Kopfzeile des Reflexions-Chats (sanctuary_auswahl_sheet.dart), mit
+// denselben Karten und Erläuterungen.
 //
 // NUTZERWUNSCH (18.12.2026): "Der eigentliche Chat mit der KI soll
 // nicht auf dem selben Screen sein wie die Einstellungen mit der

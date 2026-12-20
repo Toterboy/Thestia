@@ -335,6 +335,7 @@ class SanctuaryLlamaEngine implements SanctuaryEngine {
     List<SanctuaryChatNachricht> verlauf, {
     int maxTokens = 384,
     double temperatur = 0.7,
+    bool denkstufe = false,
   }) {
     if (!_laeuft) {
       throw SanctuaryEngineFehler.keinModellGeladen;
@@ -345,6 +346,10 @@ class SanctuaryLlamaEngine implements SanctuaryEngine {
     // Verlauf folgt mit seinen Rollen ('user'/'assistant'), damit das
     // Modell wie ein echter Gesprächspartner weiß, was schon gesagt
     // wurde.
+    //
+    // DIE DENKSTUFE (NUTZERWUNSCH 20.12.2026): [denkstufe] geht als
+    // "thinking" an die Chat-Vorlage der Engine - LFM3 öffnet dann den
+    // Denk-Block wirklich (offizielle Form), sonst bleibt er leer.
     return _controller.generateChat(
       messages: <ChatMessage>[
         ChatMessage(role: 'system', content: systemPrompt),
@@ -353,6 +358,7 @@ class SanctuaryLlamaEngine implements SanctuaryEngine {
       ],
       maxTokens: maxTokens,
       temperature: temperatur,
+      thinking: denkstufe,
     );
   }
 

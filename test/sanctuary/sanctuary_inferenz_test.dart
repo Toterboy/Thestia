@@ -87,6 +87,7 @@ class _FakeEngine implements SanctuaryEngine {
     List<SanctuaryChatNachricht> verlauf, {
     int maxTokens = 384,
     double temperatur = 0.7,
+    bool denkstufe = false,
   }) async* {
     this.systemPrompt = systemPrompt;
     this.verlauf = verlauf;

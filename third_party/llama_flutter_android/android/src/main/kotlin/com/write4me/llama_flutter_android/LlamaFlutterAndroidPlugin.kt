@@ -270,7 +270,8 @@ class LlamaFlutterAndroidPlugin : FlutterPlugin, LlamaHostApi {
                 val formattedPrompt = ChatTemplateManager.formatMessages(
                     request.messages.map { msg -> TemplateChatMessage(msg.role, msg.content) },
                     request.template,
-                    currentModelPath
+                    currentModelPath,
+                    request.thinking
                 )
 
                 nativeGenerate(

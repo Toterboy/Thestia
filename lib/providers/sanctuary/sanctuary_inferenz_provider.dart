@@ -22,9 +22,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:thestia/providers/sanctuary/sanctuary_provider.dart';
 import 'package:thestia/services/sanctuary/sanctuary_engine.dart';
+import 'package:thestia/services/sanctuary/sanctuary_gedankengang.dart';
 import 'package:thestia/services/sanctuary/sanctuary_krise.dart';
 import 'package:thestia/services/sanctuary/sanctuary_lade_merker.dart';
 import 'package:thestia/services/sanctuary/sanctuary_llama_engine.dart';
+import 'package:thestia/services/sanctuary/sanctuary_modell_service.dart';
 import 'package:thestia/services/sanctuary/sanctuary_prompt.dart';
 
 /// Die Engine (im Test eine nachgebaute).
@@ -58,11 +60,14 @@ class SanctuaryInferenz {
   const SanctuaryInferenz({
     this.phase = InferenzPhase.ruht,
     this.antwort = '',
+    this.gedankengang = '',
+    this.absender,
     this.fehler,
     this.modellGeladen = false,
     this.modellPfad,
     this.verlauf = const <SanctuaryChatNachricht>[],
     this.rolle = sanctuaryStandardRolle,
+    this.denkstufe = false,
     this.ladeUnfallPfad,
     this.ladeUnfallGesperrt = true,
   });
@@ -72,6 +77,21 @@ class SanctuaryInferenz {
 
   /// Die Antwort (bis hierher).
   final String antwort;
+
+  /// Der Gedankengang der laufenden Antwort (Denkstufe an).
+  ///
+  /// NUTZERWUNSCH (20.12.2026): "Der Gedankengang IM GESPRÄCH sichtbar
+  /// - … als AUFKLAPPBARES Element ('Denkt nach…' während des Laufs)."
+  /// Er wächst live mit und bleibt von der Antwort getrennt (siehe
+  /// sanctuaryTrenneAntwort).
+  final String gedankengang;
+
+  /// Der Anzeige-Name des Modells, das die aktuelle Antwort schreibt
+  /// (null, wenn noch nichts geschrieben wird).
+  ///
+  /// NUTZERWUNSCH (20.12.2026): "Die Modell-Antworten sollen das MODELL
+  /// ALS ABSENDER zeigen (wie eine Person im Chat)."
+  final String? absender;
 
   /// Der Fehlertext (null, wenn keiner ist).
   final String? fehler;
@@ -110,6 +130,14 @@ class SanctuaryInferenz {
   /// Sitzung erhalten - sie liegt hier im Provider-Zustand und nicht im
   /// Bildschirm.
   final SanctuaryGespraechsrolle rolle;
+
+  /// Ist die Denkstufe eingeschaltet?
+  ///
+  /// NUTZERWUNSCH (20.12.2026): "ein-/ausschaltbar, als GLÜHBIRNE auf
+  /// der Ebene des Chatfelds … Die Einstellung wirkt auf den nächsten
+  /// Lade-/Antwortlauf und bleibt pro Gespräch gespeichert." AN = das
+  /// Modell überlegt sichtbar (LFM3-Familie), AUS = direkte Antwort.
+  final bool denkstufe;
 
   /// Der Pfad des Modells, bei dem der letzte Ladeversuch die App
   /// beendet hat (null = keiner bekannt).
@@ -200,20 +228,29 @@ class SanctuaryInferenzNotifier extends StateNotifier<SanctuaryInferenz> {
   SanctuaryInferenz _mitStatus(
     InferenzPhase phase, {
     String antwort = '',
+    String? gedankengang,
+    String? absender,
     String? fehler,
     List<SanctuaryChatNachricht>? verlauf,
     SanctuaryGespraechsrolle? rolle,
+    bool? denkstufe,
     Object? ladeUnfallPfad = _unveraendert,
     bool? ladeUnfallGesperrt,
   }) {
     return SanctuaryInferenz(
       phase: phase,
       antwort: antwort,
+      // Gedankengang und Absender wandern wie Gespräch und Rolle
+      // unverändert durch - wer sie ändert, sagt es ausdrücklich (ein
+      // leerer String ist eine echte Änderung, kein "unverändert").
+      gedankengang: gedankengang ?? state.gedankengang,
+      absender: absender ?? state.absender,
       fehler: fehler,
       modellGeladen: _engine.istGeladen,
       modellPfad: _engine.geladenerPfad,
       verlauf: verlauf ?? state.verlauf,
       rolle: rolle ?? state.rolle,
+      denkstufe: denkstufe ?? state.denkstufe,
       ladeUnfallPfad: identical(ladeUnfallPfad, _unveraendert)
           ? state.ladeUnfallPfad
           : ladeUnfallPfad as String?,
@@ -245,6 +282,17 @@ class SanctuaryInferenzNotifier extends StateNotifier<SanctuaryInferenz> {
   /// [modellGroesse] ist die Größe der Datei (die Engine prüft damit
   /// den freien Arbeitsspeicher).
   ///
+  /// AUTO-LADEN (NUTZERWUNSCH 20.12.2026): "es lädt AUTOMATISCH beim
+  /// Senden der ersten Nachricht" - das Laden steckt schon in
+  /// [_ablauf]: wer sendet, lädt (sichtbar als "Modell wird geladen").
+  /// Ein eigener "Modell laden"-Knopf ist damit nicht mehr nötig. Gegen
+  /// eine Endlosschleife schützt der Lade-Merker (ein gescheiterter
+  /// Versuch sperrt bis "Trotzdem versuchen").
+  ///
+  /// [modellName] ist der Anzeige-Name des Modells - er wird der
+  /// Absender der Antwort (NUTZERWUNSCH 20.12.2026: "das MODELL ALS
+  /// ABSENDER").
+  ///
   /// DER VERLAUF (NUTZERWUNSCH 18.12.2026): "Der Chat soll mehr wie der
   /// Chat mit anderen echten Personen aufgebaut sein." Beim Senden
   /// wandert die vorige Antwort als Blase in den Verlauf, die neue
@@ -255,6 +303,7 @@ class SanctuaryInferenzNotifier extends StateNotifier<SanctuaryInferenz> {
     String nutzertext, {
     required String modellPfad,
     int? modellGroesse,
+    String? modellName,
   }) async {
     // Ein LEIBHAFTER Lauf hat Vorrang - ein geisternder Zustand
     // ("lädt" von einem stillgelegten Lauf) sperrt hier nicht mehr
@@ -265,14 +314,24 @@ class SanctuaryInferenzNotifier extends StateNotifier<SanctuaryInferenz> {
       ...state.verlauf,
       // Die abgebrochene oder gelesene Antwort bleibt im Gespräch -
       // wie in einem echten Chat, wo nichts einfach verschwindet.
-      if (state.antwort.trim().isNotEmpty)
-        SanctuaryChatNachricht.ki(state.antwort),
+      // (Mit ihrem Gedankengang und ihrem Absender, NUTZERWUNSCH
+      // 20.12.2026.)
+      if (state.antwort.trim().isNotEmpty ||
+          state.gedankengang.trim().isNotEmpty)
+        SanctuaryChatNachricht.ki(
+          state.antwort,
+          gedanke: state.gedankengang.trim().isEmpty
+              ? null
+              : state.gedankengang,
+          absender: state.absender,
+        ),
       SanctuaryChatNachricht.nutzer(nutzertext),
     ];
     await _ablauf(
       verlauf,
       modellPfad: modellPfad,
       modellGroesse: modellGroesse,
+      modellName: modellName,
     );
   }
 
@@ -293,11 +352,12 @@ class SanctuaryInferenzNotifier extends StateNotifier<SanctuaryInferenz> {
   Future<void> versuchWiederholen({
     required String modellPfad,
     int? modellGroesse,
+    String? modellName,
   }) async {
     if (_laufLebt) return;
     if (state.verlauf.isEmpty) {
       // OHNE NACHRICHT gibt es nichts zu erzeugen - dann ist es ein
-      // reines Laden, wie der Knopf auf der Vorbereitung es tut.
+      // reines Laden, wie es der Weg über das Senden sonst tut.
       await modellLaden(
         pfad: modellPfad,
         modellGroesse: modellGroesse,
@@ -309,13 +369,21 @@ class SanctuaryInferenzNotifier extends StateNotifier<SanctuaryInferenz> {
       ...state.verlauf,
       // Die noch nicht übernommene Antwort bleibt als Blase - eine
       // NEUE Nutzernachricht kommt nicht dazu.
-      if (state.antwort.trim().isNotEmpty)
-        SanctuaryChatNachricht.ki(state.antwort),
+      if (state.antwort.trim().isNotEmpty ||
+          state.gedankengang.trim().isNotEmpty)
+        SanctuaryChatNachricht.ki(
+          state.antwort,
+          gedanke: state.gedankengang.trim().isEmpty
+              ? null
+              : state.gedankengang,
+          absender: state.absender,
+        ),
     ];
     await _ablauf(
       verlauf,
       modellPfad: modellPfad,
       modellGroesse: modellGroesse,
+      modellName: modellName ?? state.absender,
       trotzdem: true,
     );
   }
@@ -326,14 +394,24 @@ class SanctuaryInferenzNotifier extends StateNotifier<SanctuaryInferenz> {
   /// Knopf "Trotzdem versuchen", 20.12.2026, NUTZERBEFUND "wenn jetzt
   /// ein fix machst und es dann trotzdem nicht starten können weil das
   /// Zeug verweigert wurde").
+  ///
+  /// DIE DENKSTUFE (NUTZERWUNSCH 20.12.2026): Sie wirkt auf diesen
+  /// Lauf - AN heißt, das Modell denkt WIRKLICH (offizielle LFM3-Form
+  /// mit geöffnetem Denk-Block, siehe ChatTemplates.kt im Fork), und
+  /// der Gedankengang wird vom Antwort-Text getrennt. Bei AUS bleibt
+  /// alles wie besprochen (leerer Block, direkte Antwort, keine
+  /// Anzeige). Nur Modelle mit Reasoning-Unterstützung bekommen die
+  /// Weiche überhaupt mit ([sanctuaryKannDenken]).
   Future<void> _ablauf(
     List<SanctuaryChatNachricht> verlauf, {
     required String modellPfad,
     int? modellGroesse,
+    String? modellName,
     bool trotzdem = false,
   }) async {
     final id = ++_laufId;
     _aktiverLauf = id;
+    final denkstufeLauf = state.denkstufe && sanctuaryKannDenken(modellPfad);
     if (trotzdem) {
       // EINMALIG FREIGEGEBEN: der Eintrag des Merkers geht weg - die
       // Engine legt ihn vor dem Laden ohnehin wieder an. Stirbt die
@@ -344,6 +422,10 @@ class SanctuaryInferenzNotifier extends StateNotifier<SanctuaryInferenz> {
     state = _mitStatus(
       InferenzPhase.laedt,
       verlauf: verlauf,
+      // Ein neuer Lauf beginnt ohne Gedankengang - der vorige gehört
+      // zur vorigen Antwort (die als Blase im Verlauf liegt).
+      gedankengang: '',
+      absender: modellName,
       // Mit dem Knopf ist die Warnzeile abgeräumt: sie gehört zum
       // Merker, und der ist für diesen Versuch gegangen.
       ladeUnfallPfad: trotzdem ? null : _unveraendert,
@@ -358,17 +440,18 @@ class SanctuaryInferenzNotifier extends StateNotifier<SanctuaryInferenz> {
       );
       if (_gestoppt(id)) return;
       state = _mitStatus(InferenzPhase.laeuft);
-      final antwort = StringBuffer();
+      final roh = StringBuffer();
       await for (final stueck in _engine.erzeuge(
         sanctuarySystemPromptFuer(state.rolle),
         verlauf,
+        denkstufe: denkstufeLauf,
       )) {
         if (_gestoppt(id)) return;
-        antwort.write(stueck);
-        state = _mitStatus(InferenzPhase.laeuft, antwort: antwort.toString());
+        roh.write(stueck);
+        state = _antwortschritt(roh.toString(), denkstufeLauf);
       }
       if (_gestoppt(id)) return;
-      state = _mitStatus(InferenzPhase.fertig, antwort: antwort.toString());
+      state = _antwortschritt(roh.toString(), denkstufeLauf, fertig: true);
     } on SanctuaryEngineFehler catch (fehler) {
       if (_gestoppt(id)) return;
       state = _mitStatus(
@@ -395,6 +478,31 @@ class SanctuaryInferenzNotifier extends StateNotifier<SanctuaryInferenz> {
       // Hinweiszeile - und wurde sauber geladen, verschwindet sie.
       unawaited(ladeUnfallPruefen());
     }
+  }
+
+  /// Ein Schritt der laufenden Antwort: der rohe Text wird (bei
+  /// eingeschalteter Denkstufe) in Gedankengang und Antwort getrennt.
+  ///
+  /// NUTZERWUNSCH (20.12.2026): "die Trennung muss auch bei
+  /// Teil-Antworten stabil sein" - deshalb wird bei JEDEM Stückchen der
+  /// ganze Text bis hierher neu zerlegt (siehe sanctuaryTrenneAntwort).
+  SanctuaryInferenz _antwortschritt(
+    String roh,
+    bool denkstufeLauf, {
+    bool fertig = false,
+  }) {
+    if (!denkstufeLauf) {
+      return _mitStatus(
+        fertig ? InferenzPhase.fertig : InferenzPhase.laeuft,
+        antwort: roh,
+      );
+    }
+    final teile = sanctuaryTrenneAntwort(roh);
+    return _mitStatus(
+      fertig ? InferenzPhase.fertig : InferenzPhase.laeuft,
+      antwort: teile.antwort,
+      gedankengang: teile.gedanke,
+    );
   }
 
   /// Lädt das gewählte Modell - OHNE eine Reflexion zu starten.
@@ -525,7 +633,7 @@ class SanctuaryInferenzNotifier extends StateNotifier<SanctuaryInferenz> {
   Future<void> zuruecksetzen() async {
     _laufId++;
     await _engine.aufraeumen();
-    state = _mitStatus(InferenzPhase.ruht);
+    state = _mitStatus(InferenzPhase.ruht, gedankengang: '');
   }
 
   /// Wählt die Gesprächsrolle (der System-Prompt des nächsten Laufs).
@@ -543,6 +651,21 @@ class SanctuaryInferenzNotifier extends StateNotifier<SanctuaryInferenz> {
     );
   }
 
+  /// Schaltet die Denkstufe um (die Glühbirne an der Eingabe).
+  ///
+  /// NUTZERWUNSCH (20.12.2026): "ein-/ausschaltbar … Die Einstellung
+  /// wirkt auf den nächsten Lade-/Antwortlauf und bleibt pro Gespräch
+  /// gespeichert." Der laufende Lauf wird nicht umgestellt - seine
+  /// Weiche hat er beim Start bekommen.
+  void denkstufeWechseln() {
+    state = _mitStatus(
+      state.phase,
+      antwort: state.antwort,
+      fehler: state.fehler,
+      denkstufe: !state.denkstufe,
+    );
+  }
+
   /// Der Gesprächsstand für die Gesprächs-Verwaltung
   /// (lib/providers/sanctuary/sanctuary_gespraeche_provider.dart).
   ///
@@ -550,31 +673,52 @@ class SanctuaryInferenzNotifier extends StateNotifier<SanctuaryInferenz> {
   /// entweder nach dem Rausgehen gelöscht werden ... oder es bleibt auf
   /// dem Gerät, bis man es selbst löscht." Der Stand wird beim
   /// Verlassen gebraucht - die laufende Antwort gehört dazu (wie im
-  /// Verlauf verschwindet nichts einfach).
-  List<SanctuaryChatNachricht> get verlaufFuerGespraech =>
-      <SanctuaryChatNachricht>[
-        ...state.verlauf,
-        if (state.antwort.trim().isNotEmpty)
-          SanctuaryChatNachricht.ki(state.antwort),
-      ];
+  /// Verlauf verschwindet nichts einfach), samt Gedankengang und
+  /// Absender (NUTZERWUNSCH 20.12.2026).
+  List<SanctuaryChatNachricht>
+  get verlaufFuerGespraech => <SanctuaryChatNachricht>[
+    ...state.verlauf,
+    if (state.antwort.trim().isNotEmpty || state.gedankengang.trim().isNotEmpty)
+      SanctuaryChatNachricht.ki(
+        state.antwort,
+        gedanke: state.gedankengang.trim().isEmpty ? null : state.gedankengang,
+        absender: state.absender,
+      ),
+  ];
 
   /// Die gewählte Rolle für die Gesprächs-Verwaltung.
   SanctuaryGespraechsrolle get rolleFuerGespraech => state.rolle;
 
+  /// Die Denkstufe für die Gesprächs-Verwaltung (NUTZERWUNSCH 20.12.2026:
+  /// "bleibt pro Gespräch gespeichert").
+  bool get denkstufeFuerGespraech => state.denkstufe;
+
   /// Lädt ein gespeichertes Gespräch in den Zustand (der Verlauf der
   /// Blasen wird ersetzt).
+  ///
+  /// NUTZERWUNSCH (20.12.2026): "Auch in gespeicherten Gesprächen soll
+  /// der Gedankengang mit wiederhergestellt werden." - er steckt in den
+  /// Nachrichten ([SanctuaryChatNachricht.gedanke]), die Denkstufe des
+  /// Gesprächs wird mit übernommen.
   void gespraechLaden(
     List<SanctuaryChatNachricht> nachrichten, {
     SanctuaryGespraechsrolle? rolle,
+    bool? denkstufe,
   }) {
     if (!mounted) return;
-    state = _mitStatus(InferenzPhase.ruht, verlauf: nachrichten, rolle: rolle);
+    state = _mitStatus(
+      InferenzPhase.ruht,
+      verlauf: nachrichten,
+      rolle: rolle,
+      denkstufe: denkstufe,
+      gedankengang: '',
+    );
   }
 
   /// Leert das Gespräch (der nächste Besuch beginnt neu).
   void gespraechLeeren() {
     if (!mounted) return;
-    state = _mitStatus(InferenzPhase.ruht, verlauf: const []);
+    state = _mitStatus(InferenzPhase.ruht, verlauf: const [], gedankengang: '');
   }
 
   /// Gibt das Modell frei, OHNE den Zustand anzufassen (Audit 4, H1).

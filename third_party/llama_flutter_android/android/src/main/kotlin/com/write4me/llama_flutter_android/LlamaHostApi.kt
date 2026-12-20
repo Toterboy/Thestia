@@ -207,7 +207,16 @@ data class ChatRequest (
   val mirostatTau: Double,
   val mirostatEta: Double,
   val seed: Long? = null,
-  val penalizeNewline: Boolean
+  val penalizeNewline: Boolean,
+  /**
+   * Should the model think before answering (reasoning mode)?
+   *
+   * THESTIA-PATCH (20.12.2026, Denkstufe): Templates that support
+   * reasoning (LFM3) open a real thinking block when this is true and
+   * the documented empty block when false. Wire index 17 (appended, so
+   * old lists without it fall back to "off").
+   */
+  val thinking: Boolean = false
 )
  {
   companion object {
@@ -229,7 +238,8 @@ data class ChatRequest (
       val mirostatEta = pigeonVar_list[14] as Double
       val seed = pigeonVar_list[15] as Long?
       val penalizeNewline = pigeonVar_list[16] as Boolean
-      return ChatRequest(messages, template, maxTokens, temperature, topP, topK, minP, typicalP, repeatPenalty, frequencyPenalty, presencePenalty, repeatLastN, mirostat, mirostatTau, mirostatEta, seed, penalizeNewline)
+      val thinking = pigeonVar_list.getOrNull(17) as? Boolean ?: false
+      return ChatRequest(messages, template, maxTokens, temperature, topP, topK, minP, typicalP, repeatPenalty, frequencyPenalty, presencePenalty, repeatLastN, mirostat, mirostatTau, mirostatEta, seed, penalizeNewline, thinking)
     }
   }
   fun toList(): List<Any?> {
@@ -251,6 +261,7 @@ data class ChatRequest (
       mirostatEta,
       seed,
       penalizeNewline,
+      thinking,
     )
   }
 }

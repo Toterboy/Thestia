@@ -54,6 +54,12 @@ class SanctuaryPflichtbanner extends StatelessWidget {
 /// machen', wenn man im Reflexionschat selbst ist, kleiner irgendwo
 /// anzeigen." Der Hinweis bleibt also - aber als ruhige kleine Zeile
 /// unter der Eingabe statt als große Karte über dem Gespräch.
+///
+/// NUTZERWUNSCH (20.12.2026): "FUSSZEILE KÜRZEN: 'KI kann Fehler
+/// machen' + kurzer Zusatz bleiben als EINE knappe Zeile (wie bei
+/// üblichen Chatbots). 'Dein Text bleibt auf diesem Gerät' wird
+/// ENTFERNT (der Text war zu lang/überladen)." Seitdem steht hier der
+/// Kurztext - eine Zeile, kein Aufsatz.
 class SanctuaryPflichtbannerKompakt extends StatelessWidget {
   const SanctuaryPflichtbannerKompakt({super.key});
 
@@ -61,7 +67,7 @@ class SanctuaryPflichtbannerKompakt extends StatelessWidget {
   Widget build(BuildContext context) {
     final thema = Theme.of(context);
     return Text(
-      L10n.t(context, 'sanctuary.banner'),
+      L10n.t(context, 'sanctuary.bannerKurz'),
       textAlign: TextAlign.center,
       style: thema.textTheme.labelSmall?.copyWith(
         color: thema.colorScheme.onSurfaceVariant,

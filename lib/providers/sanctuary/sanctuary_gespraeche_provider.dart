@@ -40,9 +40,16 @@ class SanctuaryGespraech {
     required this.rolle,
     required this.nachrichten,
     String? titel,
+    this.denkstufe = false,
   }) : titel = titel ?? _titelAus(nachrichten);
 
   /// Das gespeicherte Gespräch aus seinem JSON-Text (null, wenn kaputt).
+  ///
+  /// NUTZERWUNSCH (20.12.2026): "Auch in gespeicherten Gesprächen soll
+  /// der Gedankengang mit wiederhergestellt werden." Die KI-Nachrichten
+  /// tragen deshalb ihren Gedankengang ([gedanke]) und ihren Absender
+  /// ([modell], das schreibende Modell) mit - alte Einträge ohne diese
+  /// Felder bleiben gültig (dann ohne Gedankengang).
   static SanctuaryGespraech? ausJson(String roh) {
     try {
       final daten = jsonDecode(roh) as Map<String, dynamic>;
@@ -54,7 +61,11 @@ class SanctuaryGespraech {
         nachrichten.add(
           karte['nutzer'] == true
               ? SanctuaryChatNachricht.nutzer(text)
-              : SanctuaryChatNachricht.ki(text),
+              : SanctuaryChatNachricht.ki(
+                  text,
+                  gedanke: karte['gedanke'] as String?,
+                  absender: karte['modell'] as String?,
+                ),
         );
       }
       return SanctuaryGespraech(
@@ -65,6 +76,7 @@ class SanctuaryGespraech {
         rolle: _rolleAus(daten['rolle'] as String?),
         nachrichten: nachrichten,
         titel: daten['titel'] as String?,
+        denkstufe: daten['denkstufe'] == true,
       );
     } catch (fehler) {
       // GEMELDET statt verschluckt (M4): ein kaputter Eintrag darf den
@@ -86,18 +98,34 @@ class SanctuaryGespraech {
   /// Die Gesprächsrolle dieses Gesprächs (der System-Prompt).
   final SanctuaryGespraechsrolle rolle;
 
+  /// War die Denkstufe in diesem Gespräch eingeschaltet?
+  ///
+  /// NUTZERWUNSCH (20.12.2026): "Die Einstellung … bleibt pro Gespräch
+  /// gespeichert." Beim Wiederherstellen gilt sie wieder.
+  final bool denkstufe;
+
   /// Die Nachrichten des Gesprächs (in der Reihenfolge).
   final List<SanctuaryChatNachricht> nachrichten;
 
   /// Der Text für den Speicher.
+  ///
+  /// NUTZERWUNSCH (20.12.2026): Der Gedankengang und der schreibende
+  /// Modell-Name jeder KI-Nachricht werden mitgeschrieben - das
+  /// wiederhergestellte Gespräch sieht aus wie vor dem Verlassen.
   String get alsJson => jsonEncode(<String, dynamic>{
     'id': id,
     'titel': titel,
     'geaendert': geaendertAm.millisecondsSinceEpoch,
     'rolle': rolle.name,
+    'denkstufe': denkstufe,
     'nachrichten': [
       for (final n in nachrichten)
-        <String, dynamic>{'text': n.text, 'nutzer': n.istNutzer},
+        <String, dynamic>{
+          'text': n.text,
+          'nutzer': n.istNutzer,
+          if (n.gedanke != null) 'gedanke': n.gedanke,
+          if (n.absender != null) 'modell': n.absender,
+        },
     ],
   });
 
@@ -220,9 +248,21 @@ class SanctuaryGespraecheNotifier
   }
 
   /// Die Wahl am Anfang des Gesprächs ("auf dem Gerät behalten").
+  ///
+  /// NUTZERWUNSCH (20.12.2026): Die Vorgabe ist jetzt "NICHT
+  /// SPEICHERN" (Datenschutz-Vorgabe vom 19.12.: nichts wird ohne
+  /// ausdrückliche Zustimmung gespeichert) - der Nutzer schaltet über
+  /// das Inkognito-Symbol im Chat aktiv auf "behalten".
   void aufbewahrenWaehlen(bool an) {
     _aufbewahren = an;
   }
+
+  /// Wird das laufende Gespräch auf dem Gerät behalten?
+  ///
+  /// DER WEG (20.12.2026): Das Inkognito-Symbol im Chat zeigt diesen
+  /// Stand an und schaltet ihn um - deshalb gehört die Frage in die
+  /// Schnittstelle.
+  bool get wirdAufbewahrt => _aufbewahren;
 
   /// Öffnet ein gespeichertes Gespräch (es wird weitergeführt).
   Future<SanctuaryGespraech?> oeffnen(String id) async {
@@ -243,9 +283,13 @@ class SanctuaryGespraecheNotifier
   /// Nachrichten UND die Wahl "behalten" hat - sonst hat der Nutzer
   /// sich für "nach dem Verlassen gelöscht" entschieden, und genau das
   /// passiert: es wird nie auf die Festplatte geschrieben.
+  ///
+  /// [denkstufe] (NUTZERWUNSCH 20.12.2026): die Einstellung der
+  /// Denkstufe bleibt pro Gespräch gespeichert.
   Future<void> gespraechBeenden({
     required List<SanctuaryChatNachricht> nachrichten,
     required SanctuaryGespraechsrolle rolle,
+    bool denkstufe = false,
   }) async {
     if (!mounted) return;
     final behalten = _aufbewahren;
@@ -262,6 +306,7 @@ class SanctuaryGespraecheNotifier
       geaendertAm: DateTime.now(),
       rolle: rolle,
       nachrichten: nachrichten,
+      denkstufe: denkstufe,
     );
     await _speicher.schreiben(gespraech);
     if (!mounted) return;

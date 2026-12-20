@@ -10,7 +10,23 @@
 // (kleine gemeinsame Bausteine dürfen ausgelagert werden, wenn es sauber
 // bleibt; eine Verrenkung über `part` in einen fremden Screen wäre es
 // nicht).
+//
+// NUTZERWUNSCH (20.12.2026): "Die Modell-Antworten sollen das MODELL
+// ALS ABSENDER zeigen (wie eine Person im Chat) - z. B. 'Gemma 4 E2B'
+// … über/in der Blase, statt des heutigen Sammel-Labels. Der
+// Nutzer-Seite bleibt 'Du'." Jede Blase trägt deshalb einen
+// Absender-Namen - beim Modellwechsel mitten im Gespräch zeigt jede
+// Blase das Modell, das sie geschrieben hat. Screenreader lesen den
+// Namen als Absender vor (Semantics: "Gemma 4 E2B schreibt: …").
+//
+// NUTZERWUNSCH (20.12.2026, Gedankengang): Gehört zu einer KI-Nachricht
+// ein Gedankengang, steht er als aufklappbares Element ÜBER der Blase
+// (siehe SanctuaryGedankengang) - die Blase selbst trägt nur die
+// eigentliche Antwort.
 import 'package:flutter/material.dart';
+
+import 'package:thestia/l10n/app_strings.dart';
+import 'package:thestia/widgets/sanctuary/sanctuary_gedankengang.dart';
 
 /// Eine Chatblase: eine Nachricht des Menschen oder der KI.
 class SanctuaryChatBlase extends StatelessWidget {
@@ -18,6 +34,8 @@ class SanctuaryChatBlase extends StatelessWidget {
     super.key,
     required this.text,
     required this.istNutzer,
+    this.absender,
+    this.gedanke,
   });
 
   /// Der Text der Nachricht.
@@ -25,6 +43,22 @@ class SanctuaryChatBlase extends StatelessWidget {
 
   /// Ist das eine eigene Nachricht (rechts und dunkel)?
   final bool istNutzer;
+
+  /// Der Absender-Name (der Anzeige-Name des Modells bei KI-Nachrichten
+  /// - sonst null, dann steht "Du" bzw. der KI-Name).
+  final String? absender;
+
+  /// Der Gedankengang zur Nachricht (Denkstufe an, sonst null).
+  final String? gedanke;
+
+  /// Der Name über der Blase (für Anzeige und Screenreader).
+  String _name(BuildContext context) {
+    if (istNutzer) return L10n.t(context, 'sanctuary.absenderDu');
+    final name = absender;
+    return (name == null || name.trim().isEmpty)
+        ? L10n.t(context, 'sanctuary.kiAbsender')
+        : name;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -37,23 +71,70 @@ class SanctuaryChatBlase extends StatelessWidget {
     final textColor = istNutzer
         ? Colors.white
         : Theme.of(context).colorScheme.onSurfaceVariant;
+    final name = _name(context);
+    final gedankeText = gedanke?.trim() ?? '';
 
-    return Align(
-      alignment: istNutzer ? Alignment.centerRight : Alignment.centerLeft,
-      child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 4),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        // Nicht die ganze Breite - wie in einem echten Chat bleibt die
-        // Blase am Rand stehen.
-        constraints: BoxConstraints(
-          maxWidth: MediaQuery.sizeOf(context).width * 0.78,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // DER GEDANKENGANG: aufklappbar über der Blase (nur KI-Nachrichten
+        // und nur, wenn es einen gibt).
+        if (!istNutzer && gedankeText.isNotEmpty)
+          SanctuaryGedankengang(text: gedankeText),
+        // DER ABSENDER UND DIE BLASE: der Name steht wie im Personen-
+        // Chat über seiner Blase.
+        Semantics(
+          // FÜR SCREENREADER: der Name ist der Absender, nicht nur eine
+          // Überschrift (NUTZERWUNSCH 20.12.2026) - deshalb lesen die
+          // Hilfsmittel "Gemma 4 E2B schreibt: …" als ein Ganzes.
+          // EIGENER KNOTEN (container): die Beschriftung bleibt genau
+          // dieser Blase zugeordnet.
+          container: true,
+          label:
+              '$name ${L10n.t(context, 'sanctuary.absenderSchreibt')}: $text',
+          child: ExcludeSemantics(
+            child: Align(
+              alignment: istNutzer
+                  ? Alignment.centerRight
+                  : Alignment.centerLeft,
+              child: Column(
+                crossAxisAlignment: istNutzer
+                    ? CrossAxisAlignment.end
+                    : CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(left: 12, right: 12, top: 4),
+                    child: Text(
+                      name,
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                  Container(
+                    margin: const EdgeInsets.symmetric(vertical: 2),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
+                    // Nicht die ganze Breite - wie in einem echten Chat
+                    // bleibt die Blase am Rand stehen.
+                    constraints: BoxConstraints(
+                      maxWidth: MediaQuery.sizeOf(context).width * 0.78,
+                    ),
+                    decoration: BoxDecoration(
+                      color: color,
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    child: Text(text, style: TextStyle(color: textColor)),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
-        decoration: BoxDecoration(
-          color: color,
-          borderRadius: BorderRadius.circular(18),
-        ),
-        child: Text(text, style: TextStyle(color: textColor)),
-      ),
+      ],
     );
   }
 }

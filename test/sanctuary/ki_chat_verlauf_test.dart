@@ -5,18 +5,29 @@
 // stehen wie, dass nichts Negatives gesagt werden sollte) und dann kann
 // man auswählen zwischen z. B. Unterhalten, Unterstützung und co."
 //
+// REDESIGN (20.12.2026): "der 'Gespräch vorbereiten'-Screen ENTFÄLLT
+// komplett!" Die Rollen-Auswahl lebt seitdem im BLATT der antippbaren
+// Kopfzeile (`SanctuaryAuswahlSheet`). Der Chat zeigt die Rolle als
+// Hinweis in der Kopfzeile ("Rolle: X") und baut die Auswahl NICHT
+// mehr selbst. Jede Blase trägt dazu ihren Absender - "Du" für eigene
+// Nachrichten, das Modell als Person für die Antworten (NUTZERWUNSCH
+// 20.12.2026: "das MODELL ALS ABSENDER").
+//
 // WAS HIER GEPRÜFT WIRD:
 //   * der Verlauf steht als Chatblasen da - eigene Nachrichten rechts
-//     und dunkel, die der KI links und hell (wie im Personen-Chat),
+//     und dunkel ("Du"), die der KI links und hell (mit dem Modell als
+//     Absender),
 //   * während das Modell lädt oder schreibt, sagt eine Blase links,
 //     dass die KI schreibt,
 //   * die Antwort-Karte zeigt die jüngste Antwort mit "Antwort
 //     verwerfen",
-//   * zwischen den Rollen lässt sich auf der VORBEREITUNG wählen (mit
+//   * zwischen den Rollen lässt sich im BLATT wählen (mit
 //     Erläuterungen, NUTZERWUNSCH 18.12.2026: "Der eigentliche Chat
 //     mit der KI soll nicht auf dem selben Screen sein wie die
 //     Einstellungen mit der Rolle.") und die Wahl bleibt während der
 //     Sitzung gewählt,
+//   * der Chat zeigt die gewählte Rolle als Hinweis - und die Auswahl
+//     passiert im Blatt (keine Auswahl-Karten direkt im Gespräch),
 //   * der gewählte System-Prompt geht mit - JEDE Rolle enthält die
 //     gemeinsame Sicherheitszeile ("Sage niemals etwas Negatives ..."),
 //   * das Modell bekommt das ganze Gespräch als Nachrichten mit ihren
@@ -38,11 +49,11 @@ import 'package:thestia/l10n/app_strings.dart';
 import 'package:thestia/providers/sanctuary/sanctuary_inferenz_provider.dart';
 import 'package:thestia/providers/sanctuary/sanctuary_provider.dart';
 import 'package:thestia/screens/sanctuary/ki_chat_screen.dart';
-import 'package:thestia/screens/sanctuary/ki_vorbereitung_screen.dart';
 import 'package:thestia/services/sanctuary/sanctuary_engine.dart';
 import 'package:thestia/services/sanctuary/sanctuary_modell_service.dart';
 import 'package:thestia/services/sanctuary/sanctuary_prompt.dart';
 import 'package:thestia/services/storage/local_storage.dart';
+import 'package:thestia/widgets/sanctuary/sanctuary_auswahl_sheet.dart';
 import 'package:thestia/widgets/sanctuary/sanctuary_chat_blase.dart';
 import 'package:thestia/widgets/sanctuary/sanctuary_rollen.dart';
 
@@ -142,6 +153,7 @@ class _FakeEngine implements SanctuaryEngine {
     List<SanctuaryChatNachricht> verlauf, {
     int maxTokens = 384,
     double temperatur = 0.7,
+    bool denkstufe = false,
   }) async* {
     systemPrompts.add(systemPrompt);
     gespraeche.add(List<SanctuaryChatNachricht>.from(verlauf));
@@ -184,7 +196,7 @@ class _FakeEngine implements SanctuaryEngine {
 
 /// Der Dienst-Ersatz (ohne echte Dateiarbeit).
 class _FakeDienst extends SanctuaryModellService {
-  /// Die Modelle, die der Screen sehen soll.
+  /// Die Modelle, die die Oberfläche sehen soll.
   final List<SanctuaryModell> modelle = <SanctuaryModell>[];
 
   @override
@@ -219,48 +231,65 @@ void main() {
     dienst.modelle.add(modell('gemma.gguf'));
   });
 
-  /// Baut den Chat-Screen auf.
-  Future<void> baueScreen(WidgetTester tester, {_FakeEngine? engine}) async {
-    await tester.binding.setSurfaceSize(const Size(400, 2200));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: <Override>[
-          localStorageProvider.overrideWithValue(_Speicher()),
-          sanctuaryModellServiceProvider.overrideWithValue(dienst),
-          sanctuaryEngineProvider.overrideWithValue(engine ?? _FakeEngine()),
-        ],
-        child: const MaterialApp(home: KiChatScreen()),
-      ),
-    );
-    await tester.pump();
-  }
+  /// Die Ersetzungen für jeden Aufbau (Dienst, Einstellungen, Engine).
+  List<Override> erzeugen(_FakeEngine engine) => <Override>[
+    localStorageProvider.overrideWithValue(_Speicher()),
+    sanctuaryModellServiceProvider.overrideWithValue(dienst),
+    sanctuaryEngineProvider.overrideWithValue(engine),
+  ];
 
-  /// Baut die Vorbereitung auf (die Rollen-Auswahl, NUTZERWUNSCH
-  /// 18.12.2026: "Der eigentliche Chat mit der KI soll nicht auf dem
-  /// selben Screen sein wie die Einstellungen mit der Rolle.").
-  Future<ProviderContainer> baueVorbereitung(
+  /// Baut den Chat-Screen auf.
+  Future<ProviderContainer> baueScreen(
     WidgetTester tester, {
     _FakeEngine? engine,
   }) async {
     await tester.binding.setSurfaceSize(const Size(400, 2200));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final container = ProviderContainer(
-      overrides: <Override>[
-        localStorageProvider.overrideWithValue(_Speicher()),
-        sanctuaryModellServiceProvider.overrideWithValue(dienst),
-        sanctuaryEngineProvider.overrideWithValue(engine ?? _FakeEngine()),
-      ],
+      overrides: erzeugen(engine ?? _FakeEngine()),
     );
     addTearDown(container.dispose);
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: const MaterialApp(home: KiVorbereitungScreen()),
+        child: const MaterialApp(home: KiChatScreen()),
       ),
     );
     await tester.pump();
     return container;
+  }
+
+  /// Baut das Auswahl-Blatt der Kopfzeile auf (die Rollen-Auswahl,
+  /// NUTZERWUNSCH 20.12.2026: "der 'Gespräch vorbereiten'-Screen
+  /// ENTFÄLLT komplett" - die Auswahl lebt im Blatt).
+  Future<ProviderContainer> baueBlatt(
+    WidgetTester tester, {
+    _FakeEngine? engine,
+  }) async {
+    await tester.binding.setSurfaceSize(const Size(400, 2200));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final container = ProviderContainer(
+      overrides: erzeugen(engine ?? _FakeEngine()),
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(home: Scaffold(body: SanctuaryAuswahlSheet())),
+      ),
+    );
+    await tester.pump();
+    return container;
+  }
+
+  /// Öffnet das Blatt über die antippbare Kopfzeile (ihr Hinweis sagt
+  /// "Modell oder Rolle wechseln").
+  Future<void> oeffneBlatt(WidgetTester tester) async {
+    await tester.tap(
+      find.byTooltip(L10n.tWithoutContext('sanctuary.kopfOeffnen')),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
   }
 
   /// Schreibt in das Eingabefeld des Chats.
@@ -325,6 +354,17 @@ void main() {
         .alignment;
   }
 
+  /// Der Absender-Name über einer Blase (z. B. "Du").
+  Finder absenderZu(WidgetTester tester, String text, String name) {
+    return find.descendant(
+      of: find.byWidgetPredicate(
+        (w) => w is SanctuaryChatBlase && w.text == text,
+        description: 'Blase zu "$text"',
+      ),
+      matching: find.text(name),
+    );
+  }
+
   group('Der Verlauf als Blasen', () {
     testWidgets('eigene Nachrichten stehen rechts, die der KI links', (
       tester,
@@ -338,16 +378,39 @@ void main() {
 
       await reflexion(tester, 'Mir geht es schlecht.');
 
-      // DIE EIGENE NACHRICHT: eine Blase, rechts und dunkel.
+      // DIE EIGENE NACHRICHT: eine Blase, rechts und dunkel - mit "Du"
+      // als Absender (NUTZERWUNSCH 20.12.2026).
       final eigene = blase(tester, 'Mir geht es schlecht.');
       expect(eigene.istNutzer, isTrue);
       expect(
         blaseSeite(tester, 'Mir geht es schlecht.'),
         Alignment.centerRight,
       );
+      expect(
+        absenderZu(
+          tester,
+          'Mir geht es schlecht.',
+          L10n.tWithoutContext('sanctuary.absenderDu'),
+        ),
+        findsOneWidget,
+        reason: 'Die eigene Seite heißt "Du".',
+      );
 
-      // DIE ANTWORT steht in der Karte (die jüngste Antwort).
+      // DIE ANTWORT steht in der Karte (die jüngste Antwort) - mit dem
+      // MODELL als Absender (NUTZERWUNSCH 20.12.2026: "das MODELL ALS
+      // ABSENDER").
       expect(find.text('Das klingt schwer.'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.ancestor(
+            of: find.text('Das klingt schwer.'),
+            matching: find.byType(Card),
+          ),
+          matching: find.text('gemma.gguf'),
+        ),
+        findsOneWidget,
+        reason: 'Die Antwort zeigt das Modell als Person über der Blase.',
+      );
       expect(
         find.text(L10n.tWithoutContext('sanctuary.verwerfen')),
         findsOneWidget,
@@ -375,6 +438,14 @@ void main() {
       expect(blase(tester, 'Mir geht es schlecht.').istNutzer, isTrue);
       expect(blase(tester, 'Erste Antwort.').istNutzer, isFalse);
       expect(blaseSeite(tester, 'Erste Antwort.'), Alignment.centerLeft);
+      expect(
+        blase(tester, 'Erste Antwort.').absender,
+        'gemma.gguf',
+        reason:
+            'Die KI-Blase zeigt das Modell als Absender - beim '
+            'Modellwechsel mitten im Gespräch bleibt jede Blase beim '
+            'Modell, das sie geschrieben hat.',
+      );
       expect(blase(tester, 'Und was nun?').istNutzer, isTrue);
       expect(find.text('Zweite Antwort.'), findsOneWidget);
     });
@@ -436,9 +507,9 @@ void main() {
       tester,
     ) async {
       // NUTZERWUNSCH (18.12.2026): "Es soll kurz erläutert werden
-      // wofür die Rollen sind." Die Auswahl lebt auf der Vorbereitung
-      // (nicht mehr im Gespräch).
-      await baueVorbereitung(tester);
+      // wofür die Rollen sind." Die Auswahl lebt im Blatt der
+      // Kopfzeile (nicht mehr im Gespräch).
+      await baueBlatt(tester);
 
       expect(find.text('Wobei soll ich helfen?'), findsOneWidget);
       expect(find.text('Unterhalten'), findsOneWidget);
@@ -453,7 +524,7 @@ void main() {
     testWidgets('eine andere Rolle lässt sich wählen und bleibt gewählt', (
       tester,
     ) async {
-      final container = await baueVorbereitung(tester);
+      final container = await baueBlatt(tester);
 
       // VORHER: die ruhige Standardrolle.
       expect(
@@ -480,6 +551,45 @@ void main() {
       expect(karte.gewaehlt, isTrue);
     });
 
+    testWidgets('der Chat zeigt die Rolle als Hinweis, die Auswahl lebt '
+        'im Blatt', (tester) async {
+      await baueScreen(tester);
+
+      // DIE KOPFZEILE nennt die gewählte Rolle (der Anfangsstand ist
+      // die ruhige Standardrolle).
+      expect(
+        find.text(
+          L10n.tf(
+            tester.element(find.byType(KiChatScreen)),
+            'sanctuary.rolleAktiv',
+            {'rolle': L10n.tWithoutContext('sanctuary.rolleUnterstuetzung')},
+          ),
+        ),
+        findsOneWidget,
+        reason: 'Der Chat zeigt, WIE die KI antwortet.',
+      );
+
+      // ABER KEINE AUSWAHL DIREKT IM CHAT (NUTZERWUNSCH 20.12.2026):
+      // keine Auswahl-Chips, keine Rollen-Karten - die Auswahl
+      // passiert im Blatt der Kopfzeile.
+      expect(find.byType(ChoiceChip), findsNothing);
+      expect(find.byType(SanctuaryRolleKarte), findsNothing);
+      expect(find.text('Wobei soll ich helfen?'), findsNothing);
+
+      await oeffneBlatt(tester);
+
+      expect(
+        find.byType(SanctuaryRolleKarte),
+        findsNWidgets(3),
+        reason: 'Im Blatt stehen die drei Rollen mit ihren Erläuterungen.',
+      );
+      expect(find.text('Wobei soll ich helfen?'), findsOneWidget);
+      expect(
+        find.text(L10n.tWithoutContext('sanctuary.rolleTitel')),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('die gewählte Rolle geht als System-Prompt mit', (
       tester,
     ) async {
@@ -490,9 +600,9 @@ void main() {
       );
       await baueScreen(tester, engine: engine);
 
-      // Die Auswahl selbst lebt auf der Vorbereitung (siehe oben) -
-      // hier zählt der Weg in den Prompt: die gewählte Rolle wird als
-      // System-Prompt mitgeschickt.
+      // Die Auswahl selbst lebt im Blatt (siehe oben) - hier zählt der
+      // Weg in den Prompt: die gewählte Rolle wird als System-Prompt
+      // mitgeschickt.
       final container = ProviderScope.containerOf(
         tester.element(find.byType(KiChatScreen)),
       );

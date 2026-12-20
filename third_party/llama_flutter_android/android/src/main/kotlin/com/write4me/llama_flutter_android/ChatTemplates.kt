@@ -14,6 +14,16 @@ data class TemplateChatMessage(
  */
 interface ChatTemplate {
     fun format(messages: List<TemplateChatMessage>): String
+
+    /**
+     * Format with an explicit thinking mode (THESTIA-PATCH 20.12.2026).
+     *
+     * Default: same as [format] - templates without reasoning support
+     * ignore the flag. LFM3Template overrides this to open a real
+     * thinking block for thinking=true (official form) and the
+     * documented empty block for thinking=false.
+     */
+    fun format(messages: List<TemplateChatMessage>, thinking: Boolean): String = format(messages)
     val name: String
 }
 
@@ -599,7 +609,22 @@ class LFM2Template : ChatTemplate {
 class LFM3Template : ChatTemplate {
     override val name = "lfm3"
 
-    override fun format(messages: List<TemplateChatMessage>): String {
+    override fun format(messages: List<TemplateChatMessage>): String =
+        format(messages, false)
+
+    /**
+     * THESTIA-PATCH (20.12.2026, Denkstufe):
+     *  - thinking=false: generation prompt opens the thinking block
+     *    EMPTY (empty tag pair, the documented non-thinking form) - the
+     *    model answers directly.
+     *  - thinking=true: generation prompt opens the thinking block for
+     *    real (official form) - the model thinks visibly, the answer
+     *    comes after the closing tag.
+     * Reasoning blocks in assistant turns of the history are stripped
+     * in both modes (the official template does the same with
+     * preserve_thinking=false).
+     */
+    override fun format(messages: List<TemplateChatMessage>, thinking: Boolean): String {
         val builder = StringBuilder()
         builder.append("<|startoftext|>")
 
@@ -613,8 +638,13 @@ class LFM3Template : ChatTemplate {
             builder.append("${content}<|im_end|>\n")
         }
 
-        // Generation prompt: empty thinking block, then the answer.
-        builder.append("<|im_start|>assistant\n<think></think>")
+        // Generation prompt: empty thinking block (off) or an OPEN
+        // thinking block (on) for the official LFM3 reasoning form.
+        if (thinking) {
+            builder.append("<|im_start|>assistant\n<think>\n")
+        } else {
+            builder.append("<|im_start|>assistant\n<think></think>")
+        }
 
         return builder.toString()
     }
@@ -889,12 +919,15 @@ object ChatTemplateManager {
      * @param messages List of chat messages to format
      * @param templateName Explicit template name (overrides auto-detection)
      * @param modelPath Model path for auto-detection
+     * @param thinking Thinking mode (THESTIA-PATCH 20.12.2026) - only
+     *   templates with reasoning support (LFM3) react to it
      * @return Formatted prompt string ready for inference
      */
     fun formatMessages(
         messages: List<TemplateChatMessage>,
         templateName: String? = null,
-        modelPath: String? = null
+        modelPath: String? = null,
+        thinking: Boolean = false
     ): String {
         val template = when {
             templateName != null -> {
@@ -912,6 +945,6 @@ object ChatTemplateManager {
         
         android.util.Log.d("ChatTemplateManager", "Using template: ${template.name} for formatting ${messages.size} messages")
         
-        return template.format(messages)
+        return template.format(messages, thinking)
     }
 }

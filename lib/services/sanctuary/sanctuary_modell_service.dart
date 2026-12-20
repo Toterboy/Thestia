@@ -25,6 +25,36 @@ import 'package:path_provider/path_provider.dart';
 import 'package:thestia/models/sanctuary/sanctuary_empfehlung.dart';
 import 'package:thestia/utils/common/best_effort.dart';
 
+/// Kann ein Modell mit diesem Namen nachdenken (Denkstufe)?
+///
+/// NUTZERWUNSCH (20.12.2026): "NUR anzeigen bei Modellen, die Reasoning
+/// unterstützen (LFM3 erkennbar am Namen/Metadaten; Gemma 4 E2B kann es
+/// z. B. nicht)." Erkannt wird die LFM3-Familie am Namen - dieselbe
+/// Erkennung, die auch die Chat-Vorlage der Engine wählt (siehe
+/// ChatTemplates.kt im Fork). Der Weg über den Namen ist ehrlich
+/// bescheiden: er gilt, solange es keine Metadaten in der Datei gibt.
+bool sanctuaryKannDenken(String modellName) {
+  final name = modellName.toLowerCase();
+  return name.contains('lfm3') || name.contains('lfm-3');
+}
+
+/// Ist ein Modell mit diesem Namen multimodal (kann Bilder lesen)?
+///
+/// NUTZERWUNSCH (20.12.2026, Halterung für v0.12): Das Plus-Symbol zum
+/// Bild-Anhang erscheint NUR bei multimodalen Modellen. Erkannt wird
+/// die Familie am Namen ('-vl', 'vision', 'mmproj') - solche Modelle
+/// gibt es in dieser Version noch nicht, deshalb bleibt der Knopf
+/// versteckt, bis dieses Merkmal wahr ist.
+bool sanctuaryIstMultimodal(String modellName) {
+  final name = modellName.toLowerCase();
+  return name.contains('-vl') ||
+      name.contains('_vl') ||
+      name.contains('vl-') ||
+      name.contains('vision') ||
+      name.contains('mmproj') ||
+      name.contains('multimodal');
+}
+
 /// Ein importiertes Modell (auf dem Gerät).
 class SanctuaryModell {
   const SanctuaryModell({
@@ -57,6 +87,29 @@ class SanctuaryModell {
 
   /// Die Größe in MB (gerundet).
   int get groesseMb => (groesseBytes / (1024 * 1024)).round();
+
+  /// Kann dieses Modell nachdenken (Denkstufe)?
+  ///
+  /// NUTZERWUNSCH (20.12.2026): "NUR anzeigen bei Modellen, die
+  /// Reasoning unterstützen (LFM3 erkennbar am Namen/Metadaten)." Die
+  /// Glühbirne der Eingabe hängt an diesem Merkmal.
+  bool get kannDenken => sanctuaryKannDenken(name);
+
+  /// Kann dieses Modell Bilder lesen (multimodal)?
+  ///
+  /// NUTZERWUNSCH (20.12.2026, v0.12): Die Halterung für den Bild-
+  /// Anhang ist fertig - das Plus-Symbol neben dem Eingabefeld zeigt
+  /// sich NUR bei multimodalen Modellen. Solche Modelle gibt es in
+  /// dieser Version noch nicht (mmproj kommt mit v0.12), deshalb bleibt
+  /// der Knopf versteckt, bis dieses Merkmal wahr ist.
+  bool get multimodal => sanctuaryIstMultimodal(name);
+
+  /// Der Anzeige-Name (der Katalog-Name, sonst der Dateiname).
+  ///
+  /// NUTZERWUNSCH (20.12.2026): "Die Modell-Antworten sollen das MODELL
+  /// ALS ABSENDER zeigen" - im Gespräch heißt eine Blase dann "Gemma 4
+  /// E2B" und nicht "gemma-4-e2b-it-q4_k_m.gguf".
+  String get anzeigeName => SanctuaryKatalog.passendZu(name)?.name ?? name;
 
   /// Passt das Modell zu einer Empfehlung?
   ///

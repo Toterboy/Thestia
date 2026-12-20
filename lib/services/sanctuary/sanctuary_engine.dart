@@ -41,21 +41,51 @@ enum SanctuaryChatRolle {
 }
 
 /// Eine Nachricht des Gesprächs (Rolle und Text).
+///
+/// NUTZERWUNSCH (20.12.2026): "Die Modell-Antworten sollen das MODELL
+/// ALS ABSENDER zeigen (wie eine Person im Chat)." Jede KI-Nachricht
+/// merkt sich deshalb den Namen des Modells, das sie geschrieben hat
+/// ([absender]) - beim Modellwechsel mitten im Gespräch bleibt der
+/// Verlauf stimmig.
+///
+/// Und (20.12.2026, Gedankengang): Bei eingeschalteter Denkstufe trennt
+/// die Antwort-Verarbeitung `<thinking>...</thinking>` vom Antwort-Text -
+/// der Gedanken-gang steht gesondert ([gedanke]) und wird als
+/// aufklappbares Element gezeigt, die Blase trägt nur die eigentliche
+/// Antwort.
 class SanctuaryChatNachricht {
-  const SanctuaryChatNachricht({required this.rolle, required this.text});
+  const SanctuaryChatNachricht({
+    required this.rolle,
+    required this.text,
+    this.gedanke,
+    this.absender,
+  });
 
   /// Eine Nachricht des Menschen.
   const SanctuaryChatNachricht.nutzer(this.text)
-    : rolle = SanctuaryChatRolle.nutzer;
+    : rolle = SanctuaryChatRolle.nutzer,
+      gedanke = null,
+      absender = null;
 
   /// Eine Nachricht des Modells.
-  const SanctuaryChatNachricht.ki(this.text) : rolle = SanctuaryChatRolle.ki;
+  ///
+  /// [absender] ist der Anzeige-Name des schreibenden Modells,
+  /// [gedanke] der abgetrennte Gedankengang (Denkstufe an).
+  const SanctuaryChatNachricht.ki(this.text, {this.gedanke, this.absender})
+    : rolle = SanctuaryChatRolle.ki;
 
   /// Wer geschrieben hat.
   final SanctuaryChatRolle rolle;
 
   /// Der Text.
   final String text;
+
+  /// Der Gedankengang zum Text (Denkstufe an, sonst null).
+  final String? gedanke;
+
+  /// Der Anzeige-Name des Modells, das diese Nachricht geschrieben hat
+  /// (bei Nachrichten des Menschen null).
+  final String? absender;
 
   /// Ist das eine Nachricht des Menschen (nicht des Modells)?
   bool get istNutzer => rolle == SanctuaryChatRolle.nutzer;
@@ -112,6 +142,12 @@ abstract class SanctuaryEngine {
   /// Modell, [verlauf] ist das Gespräch bis hierher (chronologisch, mit
   /// der letzten Nachricht des Menschen am Ende).
   ///
+  /// [denkstufe] (NUTZERWUNSCH 20.12.2026): Bei wahr soll das Modell
+  /// WIRKLICH nachdenken - die Vorlage öffnet den Denk-Block (offizielle
+  /// Form, siehe LFM3Template im Fork). Bei falsch bleibt alles wie
+  /// bisher (leerer Block, direkte Antwort). Nur Modelle mit
+  /// Reasoning-Unterstützung reagieren darauf.
+  ///
   /// NUTZERWUNSCH (18.12.2026): "Der Chat soll mehr wie der Chat mit
   /// anderen echten Personen aufgebaut sein." Ein echtes Gespräch
   /// erinnert sich - deshalb bekommt das Modell den Verlauf und nicht
@@ -122,6 +158,7 @@ abstract class SanctuaryEngine {
     List<SanctuaryChatNachricht> verlauf, {
     int maxTokens = 384,
     double temperatur = 0.7,
+    bool denkstufe = false,
   });
 
   /// Hält die laufende Erzeugung AN (ohne das Modell zu entladen).

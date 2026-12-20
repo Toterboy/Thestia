@@ -1,96 +1,63 @@
 // Der KI-Reflexions-Chat des Sanctuary - ein eigener Bildschirm.
 //
-// NUTZERWUNSCH (18.12.2026): "Außerdem soll der KI-Chat ein eigenes
-// Fenster/Screen sein." Und: "Baue jetzt aber noch ein Entladen-Button
-// vom KI-Modell ein, damit man über Laden und Entladen Kontrolle hat."
+// NUTZERWUNSCH (20.12.2026, REDESIGN): "Das Design des Sanctuary-
+// Bereichs müssen wir überarbeiten. Die Idee ist gut, aber es muss
+// einfacher werden für Leute, die nicht im Thema sind." Und: "der
+// 'Gespräch vorbereiten'-Screen ENTFÄLLT komplett!" Seitdem ist DIESER
+// Bildschirm das ganze Gespräch - alles, was es braucht, steckt hier:
 //
-// NUTZERWUNSCH (18.12.2026, zweiter Wunsch): "Der Screen mit dem Chat
-// sieht nicht so cool aus. Der Chat soll mehr wie der Chat mit anderen
-// echten Personen aufgebaut sein." Und: "Vielleicht könnte man mehrere
-// kurze Systemprompts machen ... und dann kann man auswählen zwischen
-// z. B. Unterhalten, Unterstützung und co."
+//   * DIE KOPFZEILE zeigt das gewählte Modell und die Rolle und ist
+//     ANTIPPBAR - ein Blatt zum Wechseln beider (Modell: alle
+//     importierten, mit "Entladen"; Rolle: die drei Rollen mit ihren
+//     Erläuterungen). Während die KI schreibt, ist der Modellwechsel
+//     gesperrt (mit klarem Hinweis).
+//   * DAS MODELL WIRD NICHT VORGELADEN: es lädt AUTOMATISCH beim
+//     Senden der ersten Nachricht (sichtbar als "Modell wird geladen").
+//     Der Lade-Merker ("Trotzdem versuchen") gilt weiter - gegen eine
+//     Endlosschleife nach einem Absturz.
+//   * DIE GLÜHBIRNE neben der Eingabe schaltet die Denkstufe um (AN =
+//     das Modell überlegt sichtbar, AUS = direkte Antwort). Sie
+//     erscheint nur bei Modellen, die Reasoning unterstützen (LFM3-
+//     Familie). Der Gedankengang läuft als aufklappbares Element im
+//     Gespräch, die Blasen tragen nur die Antwort.
+//   * DER ABSENDER: jede Modell-Antwort zeigt das Modell als Person
+//     ("Gemma 4 E2B" über der Blase), die eigene Seite bleibt "Du".
+//   * INKOGNITO OBEN RECHTS: die Vorgabe ist "wird nicht gespeichert"
+//     (Datenschutz-Vorgabe vom 19.12.2026) - ein Druck schaltet auf
+//     "wird gespeichert" und zurück (zweizuständiges Symbol mit klarem
+//     Hinweis im Kopfbereich).
+//   * DIE FUSSZEILE ist eine knappe Zeile ("KI kann Fehler machen …"),
+//     wie bei üblichen Chatbots.
 //
-// DER WEG: Der Bildschirm ist jetzt ein GESPRÄCH wie der Personen-Chat:
-// oben der Verlauf als Blasen (eigene Nachrichten rechts und dunkel,
-// die der KI links und hell), während etwas läuft eine "KI schreibt"-
-// Blase, unten die Antwort-Karte mit der jüngsten Antwort und das
-// Eingabefeld fest am unteren Rand. WER spricht, sagt die gewählte
-// Rolle als kleiner Hinweis in der Kopfzeile: jede Rolle ist ein kurzer
-// System-Prompt, alle mit derselben Sicherheits-Präambel
-// (lib/services/sanctuary/sanctuary_prompt.dart).
+// DER REST BLEIBT: die Krisen-Erkennung bei jedem Tastendruck UND auf
+// der Antwort des Modells, der Knopf mit den Notfallkontakten in der
+// Kopfzeile, die gespeicherten Gespräche ("Deine Gespräche") samt
+// Verlauf-Wiederherstellung.
 //
-// NUTZERWUNSCH (18.12.2026): "Der eigentliche Chat mit der KI soll
-// nicht auf dem selben Screen sein wie die Einstellungen mit der
-// Rolle." Seitdem zeigt DIESES Fenster NUR noch das Gespräch - die
-// Rollen-Auswahl (mit ihren Erläuterungen), die Modell-Auswahl und das
-// Laden/Entladen leben in ki_vorbereitung_screen.dart. Die gewählte
-// Rolle darf dezent als Hinweis erscheinen (die Kopfzeile), aber ohne
-// Auswahl-UI.
-//
-// Was BLEIBT, ist die Schutzschicht unter dem Modell:
-//
-//   * das Pflichtbanner (KIs machen Fehler, das ersetzt keine Therapie),
-//   * die Krisen-Erkennung läuft bei jedem Tastendruck UND auf der
-//     Antwort des Modells (Plan 0.11.0: unter dem Modell, nicht nur am
-//     Eingabefeld),
-//   * der Knopf mit den Notfallkontakten bleibt in der Kopfzeile.
-//
-// NUTZERWUNSCH (19.12.2026): "Unten, wo man die Nachricht reinschreibt,
-// soll dieser Bereich ein bisschen kleiner sein, rechts ein Stück
-// abgeschnitten, dass da der Senden-Button ist wie im normalen Chat.
-// 'Reflexion starten' unten - der soll nicht mehr da sein." Und:
-// "Außerdem sehe ich auch die Tastatur, die eingebaute aus der App
-// nicht." Seitdem tippt dieser Bildschirm über den SecureComposer
-// (lib/widgets/chat/secure_composer.dart) - dieselbe Eingabe wie im
-// Personen-Chat: Textfeld mit der Senden-Taste rechts darin und die
-// EIGENE Tastatur der App darunter. Der Senden-Knopf startet die
-// Reflexion (während sie läuft, wird er zum Abbruch-Knopf).
-//
-// NUTZERWUNSCH (19.12.2026, Hinweise): "Dieser Hinweis mit 'KI kann
-// Fehler machen', wenn man im Reflexionschat selbst ist, kleiner
-// irgendwo anzeigen. Und dieses 'Was beschäftigt dich ...' kann
-// theoretisch auch weg." Das Pflichtbanner steht deshalb als kleine
-// Fußzeile unter der Eingabe, die Zeile "Was beschäftigt dich?" ist
-// verschwunden.
-//
-// NUTZERWUNSCH (19.12.2026, Gespräche): "Wenn ich ein Gespräch starte,
-// soll es entweder nach dem Rausgehen gelöscht werden ... oder es bleibt
-// auf dem Gerät, bis man es selbst löscht." Die Wahl dazu ("Dieses
-// Gespräch auf dem Gerät behalten") steht seit dem Wunsch "...das soll
-// bevor man auf 'Gespräch starten' drückt, einstellbar sein und dann
-// halt auch individuell für den Chat" auf der VORBEREITUNG
-// (ki_vorbereitung_screen.dart) und wird beim Start übergeben. Wer ein
-// gespeichertes Gespräch tippt, kommt hier mit seinem Verlauf zurück
-// (Parameter [gespraechId]).
-//
-// NUTZERWUNSCH (19.12.2026, Kennzeichnung): "Dieses On-Device KI
-// Badging. Das muss nicht unbedingt auf dem Screen sein." Und:
-// "außerdem haben wir jetzt Wiederholungen auf der Seite." Das Badge
-// und die Hinweiszeile "Dein Text bleibt auf diesem Gerät" sind deshalb
-// weg - beides sagte dasselbe wie das Pflichtbanner unten und wie die
-// Kennzeichnung auf der Vorbereitung. Übrig bleibt pro Bildschirm JEDE
-// Information EINMAL.
-//
-// DIE LADEN-/ENTLAGEN-KONTROLLE (NUTZERWUNSCH 18.12.2026) lebt seit
-// dem Wunsch nach getrennten Bildschirmen in der Vorbereitung
-// (ki_vorbereitung_screen.dart) - dorthin gehört alles, was das
-// Gespräch VORBEREITET, nicht das Gespräch selbst.
+// STABILITÄT: das Eingabefeld wohnt weiter im SecureComposer (eigene
+// Tastatur der App, Senden-Taste rechts im Feld) - die Glühbirne und
+// der künftige Bild-Anhang liegen als eigene Tasten davor.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import 'package:thestia/l10n/app_strings.dart';
 import 'package:thestia/providers/sanctuary/sanctuary_gespraeche_provider.dart';
 import 'package:thestia/providers/sanctuary/sanctuary_inferenz_provider.dart';
 import 'package:thestia/providers/sanctuary/sanctuary_provider.dart';
 import 'package:thestia/providers/settings/settings_provider.dart';
+import 'package:thestia/routing/app_router.dart';
 import 'package:thestia/services/sanctuary/sanctuary_krise.dart';
 import 'package:thestia/services/sanctuary/sanctuary_modell_service.dart';
 import 'package:thestia/widgets/chat/secure_composer.dart';
 import 'package:thestia/widgets/common/buttons.dart';
+import 'package:thestia/widgets/sanctuary/sanctuary_auswahl_sheet.dart';
 import 'package:thestia/widgets/sanctuary/sanctuary_chat_blase.dart';
+import 'package:thestia/widgets/sanctuary/sanctuary_gedankengang.dart';
 import 'package:thestia/widgets/sanctuary/sanctuary_hinweise.dart';
+import 'package:thestia/widgets/sanctuary/sanctuary_inkognito.dart';
 import 'package:thestia/widgets/sanctuary/sanctuary_krise_banner.dart';
 import 'package:thestia/widgets/sanctuary/sanctuary_rollen.dart';
 import 'package:thestia/widgets/sanctuary/sanctuary_trotzdem_dialog.dart';
@@ -125,12 +92,19 @@ class _KiChatScreenState extends ConsumerState<KiChatScreen> {
   /// daran, NUTZERWUNSCH 19.12.2026).
   late final SanctuaryGespraecheNotifier _gespraeche;
 
+  /// Der Inferenz-Notifier (für das Aufräumen beim Verlassen).
+  late final SanctuaryInferenzNotifier _inferenz;
+
+  /// Wird dieses Gespräch auf dem Gerät behalten?
+  ///
+  /// NUTZERWUNSCH (20.12.2026): "VORGABE IST 'NICHT SPEICHERN' … der
+  /// Nutzer schaltet aktiv auf 'behalten'." Die Vorgabe ist deshalb
+  /// FALSCH (Inkognito an, oben rechts sichtbar) - ein geöffnetes
+  /// gespeichertes Gespräch bleibt selbstverständlich gespeichert.
+  bool _behalten = false;
+
   /// Das Modell, mit dem reflektiert wird (das gewählte, sonst das
   /// erste der Liste).
-  ///
-  /// NUTZERWUNSCH (18.12.2026): die AUSWAHL liegt jetzt auf der
-  /// Vorbereitung (ki_vorbereitung_screen.dart) - hier wird sie nur
-  /// noch gelesen (siehe [gewaehltesModellProvider]).
   ///
   /// AUDIT 4 (H2): eine Auswahl, die es nicht mehr gibt (gelöscht),
   /// wird ignoriert - sonst hieß es weiter "Für diese Reflexion: X"
@@ -138,9 +112,6 @@ class _KiChatScreenState extends ConsumerState<KiChatScreen> {
   SanctuaryModell? _modellFuer(List<SanctuaryModell> modelle) {
     return sanctuaryModellFuer(modelle, ref.read(gewaehltesModellProvider));
   }
-
-  /// Der Inferenz-Notifier (für das Aufräumen beim Verlassen).
-  late final SanctuaryInferenzNotifier _inferenz;
 
   @override
   void initState() {
@@ -181,23 +152,28 @@ class _KiChatScreenState extends ConsumerState<KiChatScreen> {
     // DAS GESPRÄCH ENDET MIT DEM BILDSCHIRM (NUTZERWUNSCH 19.12.2026):
     // "Wenn ich ein Gespräch starte, soll es entweder nach dem Rausgehen
     // gelöscht werden ... oder es bleibt auf dem Gerät, bis man es selbst
-    // löscht." Die Wahl dazu kam beim Start mit (sie steht auf der
-    // Vorbereitung, NUTZERWUNSCH 19.12.2026: "...bevor man auf
-    // 'Gespräch starten' drückt, einstellbar sein").
+    // löscht." Die Wahl steckt im Inkognito-Symbol (NUTZERWUNSCH
+    // 20.12.2026, Vorgabe "nicht speichern").
     //
     // DER WEG: Der Stand wird vorher gemerkt (Lesen schadet nicht) und
     // erst NACH dem Ablösen des Elements abgeschlossen - ein
     // Zustands-Schreiben im dispose selbst läuft auf ein totes Element
     // (Audit 4, H1). Danach beginnt der nächste Besuch mit einem neuen
-    // Gespräch.
+    // Gespräch. Die Denkstufe bleibt pro Gespräch gespeichert
+    // (NUTZERWUNSCH 20.12.2026).
     final stand = _inferenz.verlaufFuerGespraech;
     final rolle = _inferenz.rolleFuerGespraech;
+    final denkstufe = _inferenz.denkstufeFuerGespraech;
     scheduleMicrotask(() async {
-      await _gespraeche.gespraechBeenden(nachrichten: stand, rolle: rolle);
+      await _gespraeche.gespraechBeenden(
+        nachrichten: stand,
+        rolle: rolle,
+        denkstufe: denkstufe,
+      );
       _inferenz.gespraechLeeren();
     });
     // AUDIT 4 (H1): ein geladenes Modell belegt 1-3 GB RAM. Der
-    // Bildschirm gibt ihn hier frei - OHNE Zustands-Schreiben: beim
+    // Bildschirm gibt es hier frei - OHNE Zustands-Schreiben: beim
     // Weggehen ist das Element schon abgebaut (siehe modellFreigeben).
     unawaited(_inferenz.modellFreigeben());
     super.dispose();
@@ -219,8 +195,14 @@ class _KiChatScreenState extends ConsumerState<KiChatScreen> {
     // EIN GESPEICHERTES GESPRÄCH BLEIBT GESPEICHERT: die Wahl
     // "behalten" hat der Notifier beim Öffnen selbst gesetzt
     // (`SanctuaryGespraecheNotifier.oeffnen`) - sie gilt für dieses
-    // Gespräch, nicht als Vorgabe für künftige.
-    _inferenz.gespraechLaden(gespraech.nachrichten, rolle: gespraech.rolle);
+    // Gespräch, nicht als Vorgabe für künftige. Deshalb zeigt das
+    // Inkognito-Symbol oben rechts hier "wird gespeichert".
+    setState(() => _behalten = true);
+    _inferenz.gespraechLaden(
+      gespraech.nachrichten,
+      rolle: gespraech.rolle,
+      denkstufe: gespraech.denkstufe,
+    );
     _nachUnten();
   }
 
@@ -235,17 +217,30 @@ class _KiChatScreenState extends ConsumerState<KiChatScreen> {
 
   /// Startet die Reflexion (das Modell antwortet).
   ///
-  /// DER WEG: Das Modell muss schon importiert sein - die App lädt
-  /// keines herunter. Fehlt es, sagt der Knopf das (er ist dann
-  /// ausgegraut).
+  /// AUTO-LADEN (NUTZERWUNSCH 20.12.2026): "es lädt AUTOMATISCH beim
+  /// Senden der ersten Nachricht (sichtbarer Lade-Zustand 'Modell wird
+  /// geladen …')." Das Modell wird über das SENDEN geladen - ein
+  /// eigener "Modell laden"-Knopf ist nicht mehr nötig. Der Lade-Merker
+  /// bleibt der Sperre gegen eine Endlosschleife (Ausweg: "Trotzdem
+  /// versuchen").
   Future<void> _starten() async {
     final modell = _modellFuer(ref.read(sanctuaryModelleProvider));
     if (modell == null) return;
+    // DAS FELD WIRD LEER: die Nachricht gehört ab jetzt zum Gespräch
+    // (wie in jedem Chat) - der Weg zurück ist "Antwort verwerfen".
+    // Ein gescheiterter Lauf meldet sich im Feld-Block über der
+    // Eingabe, und "Trotzdem versuchen" arbeitet mit der Nachricht aus
+    // dem Gespräch weiter (sie wird nicht ein zweites Mal eingehängt).
+    final text = _feld.text;
+    _feld.clear();
     final notifier = ref.read(sanctuaryInferenzProvider.notifier);
     await notifier.starte(
-      _feld.text,
+      text,
       modellPfad: modell.pfad,
       modellGroesse: modell.groesseBytes,
+      // DER ABSENDER (NUTZERWUNSCH 20.12.2026): "das MODELL ALS
+      // ABSENDER" - die Antwort heißt dann "Gemma 4 E2B".
+      modellName: modell.anzeigeName,
     );
     // DIE ZWEITE PRÜFUNG: Die Antwort des Modells wird genauso
     // geprüft wie der Text des Menschen - die Erkennung liegt unter
@@ -265,24 +260,14 @@ class _KiChatScreenState extends ConsumerState<KiChatScreen> {
 
   /// Verwirft die Antwort (der Weg zurück zum leeren Feld).
   ///
-  /// DER WEG: Wie bisher gibt das Verwerfen auch das Modell frei -
-  /// die Statuszeile sagt das jetzt sichtbar ("Modell: entladen").
-  /// Das GESPRÄCH bleibt als Verlauf erhalten (verworfen wird die
-  /// Antwort, wie der Knopf sagt).
+  /// DER WEG: Wie bisher gibt das Verwerfen auch das Modell frei. Das
+  /// GESPRÄCH bleibt als Verlauf erhalten (verworfen wird die Antwort,
+  /// wie der Knopf sagt).
   Future<void> _verwerfen() async {
     await ref.read(sanctuaryInferenzProvider.notifier).zuruecksetzen();
     if (mounted) {
       ref.read(sanctuaryKriseProvider.notifier).pruefe(_feld.text);
     }
-  }
-
-  /// Entlädt das Modell (die Lade-Kontrolle in der Statuszeile).
-  ///
-  /// NUTZERBEFUND (20.12.2026): "Ich habe btw den Entladen Button
-  /// nicht gesehen." - er stand nur auf der Vorbereitung. Die
-  /// Steuerung liegt jetzt dort, wo der Nutzer ist: im Chat.
-  Future<void> _entladen() async {
-    await ref.read(sanctuaryInferenzProvider.notifier).entladen();
   }
 
   /// Der Knopf "Trotzdem versuchen" im Chat - einmalig gegen die
@@ -291,8 +276,8 @@ class _KiChatScreenState extends ConsumerState<KiChatScreen> {
   /// DER WEG (20.12.2026, NUTZERBEFUND "Beim Laden, also ich gebe eine
   /// Nachricht ein, dann lädt ja das Modell"): Das Modell wird über
   /// das SENDEN geladen - der Ausweg aus der Sperre gehört deshalb
-  /// HIERHER und nicht nur auf die Vorbereitung. Der Versuch wird
-  /// nach der Bestätigung SOFORT erneut gestartet (siehe
+  /// HIERHER. Der Versuch wird nach der Bestätigung SOFORT erneut
+  /// gestartet (siehe
   /// [SanctuaryInferenzNotifier.versuchWiederholen]) - ein zweites
   /// Senden würde die Nachricht ein zweites Mal ins Gespräch hängen.
   Future<void> _trotzdemVersuchen() async {
@@ -305,6 +290,7 @@ class _KiChatScreenState extends ConsumerState<KiChatScreen> {
         .versuchWiederholen(
           modellPfad: modell.pfad,
           modellGroesse: modell.groesseBytes,
+          modellName: modell.anzeigeName,
         );
   }
 
@@ -314,6 +300,50 @@ class _KiChatScreenState extends ConsumerState<KiChatScreen> {
       context: context,
       showDragHandle: true,
       builder: (context) => const _HilfeSheet(),
+    );
+  }
+
+  /// Öffnet die Auswahl aus der Kopfzeile (Modell und Rolle).
+  ///
+  /// NUTZERWUNSCH (20.12.2026): "Kopfzeile: … zeigt DAS GEWÄHLTE
+  /// MODELL UND DIE ROLLE, und sie ist ANTIIPPBAR -> öffnet eine
+  /// Auswahl."
+  void _oeffneAuswahl() {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (context) => const SanctuaryAuswahlSheet(),
+    );
+  }
+
+  /// Schaltet Inkognito um: "wird gespeichert" / "wird nicht
+  /// gespeichert" (NUTZERWUNSCH 20.12.2026).
+  void _inkognitoWechseln() {
+    setState(() => _behalten = !_behalten);
+    _gespraeche.aufbewahrenWaehlen(_behalten);
+  }
+
+  /// Schaltet die Denkstufe (die Glühbirne neben der Eingabe).
+  ///
+  /// NUTZERWUNSCH (20.12.2026): "AN = leuchtet, AUS = nicht leuchtet …
+  /// Die Einstellung wirkt auf den nächsten Lade-/Antwortlauf und bleibt
+  /// pro Gespräch gespeichert."
+  void _denkstufeWechseln() {
+    ref.read(sanctuaryInferenzProvider.notifier).denkstufeWechseln();
+  }
+
+  /// Der künftige Bild-Anhang (NUTZERWUNSCH 20.12.2026, v0.12).
+  ///
+  /// DIE HALTERUNG IST FERTIG: das Plus-Symbol neben dem Eingabefeld
+  /// erscheint nur bei multimodalen Modellen - solche Modelle gibt es
+  /// erst mit v0.12 (mmproj/Multimodal). Bis dahin sagt dieser Weg nur,
+  /// was kommt: "Das Plus darf KEINE Funktion ohne Modell anbieten" -
+  /// ohne multimodales Modell gibt es das Symbol gar nicht.
+  void _bildAnhaengen() {
+    final text = L10n.t(context, 'sanctuary.bildKommt');
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(text), behavior: SnackBarBehavior.floating),
     );
   }
 
@@ -340,24 +370,27 @@ class _KiChatScreenState extends ConsumerState<KiChatScreen> {
 
     // DAS AUTO-SCROLLEN (NUTZERWUNSCH 18.12.2026): ein Gespräch lebt
     // unten - gesendete Nachricht, die ersten Tokens und die fertige
-    // Antwort holen die Ansicht dorthin.
+    // Antwort holen die Ansicht dorthin. Beim Denkstufe-Lauf zählt
+    // auch der erste Gedankengang (er öffnet das aufklappbare Element).
     ref.listen(sanctuaryInferenzProvider, (vorher, jetzt) {
       if (vorher == null) return;
       final neueNachricht = jetzt.verlauf.length != vorher.verlauf.length;
       final ersteTokens = jetzt.antwort.isNotEmpty && vorher.antwort.isEmpty;
+      final ersterGedanke =
+          jetzt.gedankengang.isNotEmpty && vorher.gedankengang.isEmpty;
       final fertig =
           jetzt.phase == InferenzPhase.fertig &&
           vorher.phase != InferenzPhase.fertig;
-      if (neueNachricht || ersteTokens || fertig) _nachUnten();
+      if (neueNachricht || ersteTokens || ersterGedanke || fertig) {
+        _nachUnten();
+      }
     });
 
     // Die KI-Zusatzfunktionen (0.11.0): nur die Extras hängen an diesem
     // Regler - die Sicherheitsprüfungen der App laufen unabhängig davon.
     final kiExtras = ref.watch(settingsProvider).kiExtrasEnabled;
 
-    // Das gewählte Modell (das gewählte aus der Vorbereitung, sonst
-    // das erste - NUTZERWUNSCH 18.12.2026: die Auswahl lebt auf der
-    // Vorbereitung).
+    // Das gewählte Modell (in der Kopfzeile sichtbar, dort wechselbar).
     final gewaehlt = sanctuaryModellFuer(
       modelle,
       ref.watch(gewaehltesModellProvider),
@@ -365,33 +398,85 @@ class _KiChatScreenState extends ConsumerState<KiChatScreen> {
     final kannStarten =
         gewaehlt != null && _feld.text.trim().isNotEmpty && !inferenz.laeuft;
 
-    // DER SCHREIB-/LADE-ZUSTAND (NUTZERWUNSCH 18.12.2026): solange das
-    // Modell lädt oder die ersten Worte noch fehlen, steht als Blase
-    // links, dass die KI schreibt - wie in einem echten Chat. Sobald
-    // Worte kommen, trägt die Antwort-Karte sie.
-    final zeigtSchreibt = inferenz.laeuft && inferenz.antwort.isEmpty;
+    // DER SCHREIB-/LADE-ZUSTAND: solange das Modell lädt oder die
+    // ersten Worte noch fehlen, steht als Blase links, dass die KI
+    // schreibt (beim Laden: "Modell wird geladen"). Sobald Worte kommen
+    // (oder der Gedankengang), trägt das aufklappbare Element bzw. die
+    // Antwort-Karte sie.
+    final zeigtSchreibt =
+        inferenz.laeuft &&
+        inferenz.antwort.isEmpty &&
+        inferenz.gedankengang.isEmpty;
+
+    // DIE GLÜHBIRNE (NUTZERWUNSCH 20.12.2026): NUR anzeigen bei
+    // Modellen, die Reasoning unterstützen (LFM3-Familie) - Gemma 4
+    // E2B kann es z. B. nicht, dort bleibt die Glühbirne weg.
+    final denkstufeMoeglich = gewaehlt?.kannDenken ?? false;
+
+    // DER KOPF (NUTZERWUNSCH 20.12.2026): Modell UND Rolle, antippbar
+    // zur Auswahl - dazu der kurze Hinweis zum Inkognito-Zustand.
+    final kopfName =
+        gewaehlt?.anzeigeName ?? L10n.t(context, 'sanctuary.kiChatTitel');
 
     return Scaffold(
       appBar: AppBar(
-        // NUTZERWUNSCH (18.12.2026): die gewählte Rolle darf "dezent
-        // als Hinweis erscheinen, aber ohne Auswahl-UI" - sie steht
-        // deshalb klein unter dem Titel. Die Auswahl selbst lebt auf
-        // der Vorbereitung (ki_vorbereitung_screen.dart).
-        title: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(L10n.t(context, 'sanctuary.kiChatTitel')),
-            Text(
-              L10n.tf(context, 'sanctuary.rolleAktiv', {
-                'rolle': sanctuaryRolleName(context, inferenz.rolle),
-              }),
-              style: Theme.of(context).textTheme.labelSmall,
+        title: Semantics(
+          button: true,
+          child: Tooltip(
+            message: L10n.t(context, 'sanctuary.kopfOeffnen'),
+            child: InkWell(
+              onTap: _oeffneAuswahl,
+              borderRadius: BorderRadius.circular(12),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          kopfName,
+                          style: Theme.of(context).textTheme.titleSmall
+                              ?.copyWith(fontWeight: FontWeight.bold),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      const Icon(Icons.expand_more, size: 18),
+                    ],
+                  ),
+                  Text(
+                    L10n.tf(context, 'sanctuary.rolleAktiv', {
+                      'rolle': sanctuaryRolleName(context, inferenz.rolle),
+                    }),
+                    style: Theme.of(context).textTheme.labelSmall,
+                  ),
+                  // DER KURZE HINWEIS IM KOPFBEREICH (NUTZERWUNSCH
+                  // 20.12.2026): der Modus muss grafisch sichtbar sein -
+                  // hier als klare Zeile, dazu der Symbol-Zustand rechts.
+                  Text(
+                    sanctuaryInkognitoText(context, _behalten),
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: _behalten
+                          ? Theme.of(context).colorScheme.onSurfaceVariant
+                          : Theme.of(context).colorScheme.primary,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ],
+          ),
         ),
         actions: [
-          // DER KNÖPF BLEIBT: Auch wenn der Hinweis weggetippt wurde,
+          // INKOGNITO OBEN RECHTS (NUTZERWUNSCH 20.12.2026): ersetzt
+          // den Schalter "Dieses Gespräch auf dem Gerät behalten".
+          SanctuaryInkognitoKnopf(
+            wirdBehalten: _behalten,
+            onToggle: _inkognitoWechseln,
+          ),
+          // DER KNOPF BLEIBT: Auch wenn der Hinweis weggetippt wurde,
           // ist die Hilfe einen Fingertipp entfernt.
           // NUTZERWUNSCH (14.12.2026): "komme ich nicht unbedingt
           // darauf, dass mir das Herz helfen kann" - ein nacktes
@@ -407,58 +492,11 @@ class _KiChatScreenState extends ConsumerState<KiChatScreen> {
       ),
       body: Column(
         children: [
-          // DIE LADE-KONTROLLE IM CHAT (20.12.2026, NUTZERBEFUND "Ich
-          // habe btw den Entladen Button nicht gesehen."): Der Nutzer
-          // ist im CHAT - dort steht jetzt dezent, ob das Modell
-          // geladen ist, und "Modell entladen" liegt direkt daneben.
-          // KLEIN GEHALTEN: eine Zeile, ein Knopf - die Modell-AUSWAHL
-          // bleibt auf der Vorbereitung. Während etwas läuft, ist der
-          // Knopf weg (der Weg heißt "erst abbrechen", siehe die
-          // Stopp-Taste im Feld).
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 8, 0),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    inferenz.modellGeladen
-                        ? L10n.tf(context, 'sanctuary.modellGeladen', {
-                            'modell':
-                                inferenz.modellPfad
-                                    ?.split(RegExp(r'[/\\]'))
-                                    .last ??
-                                '',
-                          })
-                        : L10n.t(context, 'sanctuary.modellNichtGeladen'),
-                    style: Theme.of(context).textTheme.bodySmall,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                if (inferenz.modellGeladen && !inferenz.laeuft)
-                  TextButton(
-                    onPressed: _entladen,
-                    child: Text(L10n.t(context, 'sanctuary.modellEntladen')),
-                  ),
-              ],
-            ),
-          ),
           Expanded(
             child: ListView(
               controller: _liste,
               padding: const EdgeInsets.all(16),
               children: [
-                // NUTZERWUNSCH (19.12.2026): "Dieses On-Device KI
-                // Badging. Das muss nicht unbedingt auf dem Screen
-                // sein." Und: "außerdem haben wir jetzt Wiederholungen
-                // auf der Seite." Früher stand hier die Kennzeichnung
-                // (AiBadge) NEBST der Zeile "Dein Text bleibt auf
-                // diesem Gerät" - beides sagte dasselbe wie das
-                // Pflichtbanner unter der Eingabe. Die Zeile ist samt
-                // Badge raus: die KI-Kennzeichnung steht auf der
-                // Vorbereitung (ki_vorbereitung_screen.dart), und die
-                // Zusage "bleibt auf diesem Gerät" steht EINMAL im
-                // Pflichtbanner.
                 if (!kiExtras) ...[
                   // Der Regler in den Einstellungen ist zu: nur die
                   // Extras sind weg, das Pflichtbanner bleibt.
@@ -466,38 +504,35 @@ class _KiChatScreenState extends ConsumerState<KiChatScreen> {
                   const SizedBox(height: 8),
                   // AUCH OHNE EXTRAS BLEIBT DER HINWEIS (Plan
                   // 0.11.0: "gehört zu jedem Blick auf den
-                  // Sanctuary") - nur die Fußzeile der Eingabe gibt es
-                  // dann nicht, weil es keine Eingabe gibt.
+                  // Sanctuary").
                   const SanctuaryPflichtbannerKompakt(),
                 ] else ...[
-                  // NUTZERWUNSCH (19.12.2026): "Und dieses 'Was
-                  // beschäftigt dich ...' kann theoretisch auch weg."
-                  // Die alte Überschrift über dem Gespräch ist raus -
-                  // der Chat beginnt gleich mit dem Verlauf.
-                  // NUTZERWUNSCH (18.12.2026): "Der eigentliche Chat
-                  // mit der KI soll nicht auf dem selben Screen sein
-                  // wie die Einstellungen mit der Rolle." Das Gespräch
-                  // zeigt deshalb nur noch das Gespräch - die
-                  // Rollen-Auswahl (mit ihren Erläuterungen), die
-                  // Modell-Auswahl und das Laden/Entladen leben auf der
-                  // Vorbereitung (ki_vorbereitung_screen.dart). Ohne
-                  // Modell sagt ein kurzer Hinweis, was fehlt.
+                  // OHNE MODELL: ein kurzer Hinweis mit dem Weg zu den
+                  // Vorschlägen (NUTZERWUNSCH 20.12.2026, "einfacher
+                  // werden für Leute, die nicht im Thema sind").
                   if (modelle.isEmpty) ...[
                     Text(
                       L10n.t(context, 'sanctuary.keinModell'),
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
+                    const SizedBox(height: 8),
+                    SecondaryButton(
+                      label: L10n.t(context, 'sanctuary.vorschlaegeOeffnen'),
+                      onPressed: () =>
+                          context.push(AppRoutes.sanctuaryVorschlaege),
+                    ),
                   ],
                   // DER VERLAUF ALS BLASEN (NUTZERWUNSCH 18.12.2026):
                   // "Der Chat soll mehr wie der Chat mit anderen echten
                   // Personen aufgebaut sein." Eigene Nachrichten rechts
-                  // und dunkel, die der KI links und hell - wie im
-                  // Personen-Chat (eigene Blasen-Datei, siehe
-                  // SanctuaryChatBlase).
+                  // und dunkel, die der KI links und hell - jede mit
+                  // ihrem Absender (NUTZERWUNSCH 20.12.2026).
                   for (final nachricht in inferenz.verlauf)
                     SanctuaryChatBlase(
                       text: nachricht.text,
                       istNutzer: nachricht.istNutzer,
+                      absender: nachricht.absender,
+                      gedanke: nachricht.gedanke,
                     ),
                   if (zeigtSchreibt) ...[
                     const SizedBox(height: 4),
@@ -529,14 +564,20 @@ class _KiChatScreenState extends ConsumerState<KiChatScreen> {
                               ),
                             ),
                             const SizedBox(width: 8),
-                            Text(
-                              inferenz.phase == InferenzPhase.laedt
-                                  ? L10n.t(context, 'sanctuary.kiLaedt')
-                                  : L10n.t(context, 'sanctuary.kiSchreibt'),
-                              style: TextStyle(
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onSurfaceVariant,
+                            // DER TEXT BRICHT UM: die Zeile bleibt
+                            // schmal (mainAxisSize min), ein zu langer
+                            // Lade-Text darf aber umbrechen statt über
+                            // den Rand zu laufen.
+                            Flexible(
+                              child: Text(
+                                inferenz.phase == InferenzPhase.laedt
+                                    ? L10n.t(context, 'sanctuary.kiLaedt')
+                                    : L10n.t(context, 'sanctuary.kiSchreibt'),
+                                style: TextStyle(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                ),
                               ),
                             ),
                           ],
@@ -544,10 +585,21 @@ class _KiChatScreenState extends ConsumerState<KiChatScreen> {
                       ),
                     ),
                   ],
+                  // DER GEDANKENGANG DER LAUFENDEN ANTWORT
+                  // (NUTZERWUNSCH 20.12.2026): "als AUFKLAPPBARES
+                  // Element ('Denkt nach…' während des Laufs)" - er
+                  // wächst sichtbar mit, die Blase darunter bleibt die
+                  // reine Antwort.
+                  if (inferenz.gedankengang.isNotEmpty) ...[
+                    SanctuaryGedankengang(
+                      text: inferenz.gedankengang,
+                      laeuft: inferenz.laeuft,
+                    ),
+                  ],
                   // DIE ANTWORT-KARTE: die jüngste Antwort - links wie
-                  // eine Blase der KI, aber mit ihrem Namen ("Die
-                  // Antwort") und dem Weg zurück ("Antwort verwerfen").
-                  // Der KRISENHINWEIS bleibt: wird in der Antwort eine
+                  // eine Blase der KI, mit ihrem Absender (dem Modell)
+                  // und dem Weg zurück ("Antwort verwerfen"). Der
+                  // KRISENHINWEIS bleibt: wird in der Antwort eine
                   // Krise erkannt, erscheint das Banner (unter dem
                   // Modell, Plan 0.11.0) - sichtbar über dem
                   // Eingabefeld.
@@ -573,25 +625,56 @@ class _KiChatScreenState extends ConsumerState<KiChatScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                // Der Name über der Blase - wie der
-                                // Absendername im Personen-Chat.
-                                Text(
-                                  L10n.t(context, 'sanctuary.antwort'),
-                                  style: Theme.of(context).textTheme.labelSmall
-                                      ?.copyWith(
-                                        fontWeight: FontWeight.bold,
-                                        color: Theme.of(context)
-                                            .colorScheme
-                                            .primary,
-                                      ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  inferenz.antwort,
-                                  style: TextStyle(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurfaceVariant,
+                                // DER ABSENDER UND DIE BLASE - wie der
+                                // Absendername im Personen-Chat
+                                // (NUTZERWUNSCH 20.12.2026: "das MODELL
+                                // ALS ABSENDER"). FÜR SCREENREADER:
+                                // der Name ist der Absender, klar
+                                // vorlesbar ("Gemma 4 E2B schreibt: …").
+                                Semantics(
+                                  // EIGENER KNOTEN (container): die
+                                  // Beschriftung bleibt genau dieser
+                                  // Blase zugeordnet.
+                                  container: true,
+                                  label:
+                                      '${inferenz.absender?.trim().isNotEmpty ?? false ? inferenz.absender! : L10n.t(context, 'sanctuary.kiAbsender')} '
+                                      '${L10n.t(context, 'sanctuary.absenderSchreibt')}: ${inferenz.antwort}',
+                                  child: ExcludeSemantics(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          inferenz.absender
+                                                      ?.trim()
+                                                      .isNotEmpty ??
+                                                  false
+                                              ? inferenz.absender!
+                                              : L10n.t(
+                                                  context,
+                                                  'sanctuary.kiAbsender',
+                                                ),
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .labelSmall
+                                              ?.copyWith(
+                                                fontWeight: FontWeight.bold,
+                                                color: Theme.of(context)
+                                                    .colorScheme
+                                                    .primary,
+                                              ),
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          inferenz.antwort,
+                                          style: TextStyle(
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .onSurfaceVariant,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
                                 // Während die Antwort noch kommt, gibt
@@ -622,15 +705,6 @@ class _KiChatScreenState extends ConsumerState<KiChatScreen> {
           // DAS EINGABEFELD BLEIBT UNTEN (NUTZERWUNSCH 18.12.2026):
           // wie in einem echten Chat steht das Schreiben fest am
           // unteren Rand - der Verlauf darüber ist das Gespräch.
-          //
-          // NUTZERWUNSCH (19.12.2026): "Unten, wo man die Nachricht
-          // reinschreibt, soll dieser Bereich ein bisschen kleiner sein,
-          // rechts ein Stück abgeschnitten, dass da der Senden-Button
-          // ist wie im normalen Chat. 'Reflexion starten' unten - der
-          // soll nicht mehr da sein." Seitdem tippt der Chat über den
-          // SecureComposer: das Feld endet rechts vor der Senden-Taste
-          // (wie im Personen-Chat), die Senden-Taste startet die
-          // Reflexion - und bringt die EIGENE Tastatur der App mit.
           if (kiExtras)
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
@@ -648,12 +722,6 @@ class _KiChatScreenState extends ConsumerState<KiChatScreen> {
                     ),
                     const SizedBox(height: 8),
                   ],
-                  // DIE WAHL "BEHALTEN" IST UMGEZOGEN (NUTZERWUNSCH
-                  // 19.12.2026): "das soll bevor man auf 'Gespräch
-                  // starten' drückt, einstellbar sein und dann halt
-                  // auch individuell für den Chat." Der Schalter steht
-                  // deshalb auf der Vorbereitung, nicht mehr hier über
-                  // der Eingabe.
                   // Ein gescheiterter Lauf wird hier gemeldet - knapp
                   // über der Eingabe, nicht im Verlauf.
                   if (inferenz.fehler != null) ...[
@@ -665,14 +733,13 @@ class _KiChatScreenState extends ConsumerState<KiChatScreen> {
                     ),
                     const SizedBox(height: 8),
                   ],
-                  // DER AUSWEG AUS DER SPERRE (20.12.2026, NUTZERBEFUND
-                  // "Beim Laden, also ich gebe eine Nachricht ein, dann
-                  // lädt ja das Modell"): Das Modell wird über das SENDEN
-                  // geladen - die Sperre nach einem Absturz braucht
-                  // deshalb auch hier einen Ausweg. Der Knopf steht, wenn
-                  // der Merker dieses Modell sperrt; die Zeile darüber
-                  // (oder die Fehlermeldung) sagt, warum. OHNE Fehler-
-                  // meldung steht die Warnzeile selbst hier.
+                  // DER AUSWEG AUS DER SPERRE (20.12.2026): Das Modell
+                  // wird über das SENDEN geladen - die Sperre nach
+                  // einem Absturz braucht deshalb auch hier einen
+                  // Ausweg. Der Knopf steht, wenn der Merker dieses
+                  // Modell sperrt; die Zeile darüber (oder die
+                  // Fehlermeldung) sagt, warum. OHNE Fehlermeldung
+                  // steht die Warnzeile selbst hier.
                   if (gewaehlt != null &&
                       inferenz.ladeUnfallFuer(gewaehlt.pfad) &&
                       !inferenz.laeuft) ...[
@@ -697,23 +764,6 @@ class _KiChatScreenState extends ConsumerState<KiChatScreen> {
                     ),
                     const SizedBox(height: 8),
                   ],
-                  // DIE FUSSZEILE DIREKT AN DER EINGABE (NUTZERBEFUND
-                  // 19.12.2026): "Ganz unten der Hinweis, dass KI Fehler
-                  // machen kann ... ein kleines bisschen weiter nach
-                  // oben, weil es ein bisschen zu niedrig ist. Also
-                  // zwischen der Sprechblase wo man reinschreiben kann
-                  // und darunter ist noch ein bisschen Luft."
-                  //
-                  // DER GRUND DER LUFT: Die Eingabeleiste des
-                  // SecureComposer hebt die System-Leiste am unteren
-                  // Rand (SafeArea) zwischen Eingabezeile und Fußzeile
-                  // ab - auf dem Gerät war das die sichtbare Lücke, und
-                  // die Fußzeile selbst lag IN der System-Leiste (zu
-                  // unten). Der Abstand wird deshalb hier weggenommen
-                  // (removePadding) und stattdessen UNTER der Leiste
-                  // wieder angehängt: die Fußzeile rückt dicht an die
-                  // Eingabe heran und bleibt klar über der
-                  // System-Leiste.
                   MediaQuery.removePadding(
                     context: context,
                     removeBottom: true,
@@ -725,13 +775,63 @@ class _KiChatScreenState extends ConsumerState<KiChatScreen> {
                       // einzeilig und wächst nur mit dem Text.
                       minLines: 1,
                       maxLines: 4,
-                      // ENGER AN DER FUSSZEILE (NUTZERBEFUND 19.12.2026):
-                      // statt des allseitigen Standard-Abstands bleibt
-                      // unter der Eingabezeile nur noch ein Rest.
+                      // ENGER AN DER FUSSZEILE: statt des allseitigen
+                      // Standard-Abstands bleibt unter der Eingabezeile
+                      // nur noch ein Rest.
                       padding: const EdgeInsets.fromLTRB(12, 8, 12, 2),
-                      // Die Senden-Taste rechts im Feld ersetzt den Knopf
-                      // "Reflexion starten" - während etwas läuft, wird
-                      // sie zum Abbruch-Knopf.
+                      // DIE GLÜHBIRNE UND DER BILD-ANHANG: eigene
+                      // Tasten auf der Ebene des Chatfelds, neben der
+                      // Eingabe (NUTZERWUNSCH 20.12.2026).
+                      leading: [
+                        if (denkstufeMoeglich)
+                          Semantics(
+                            // EIGENER KNOTEN (container): der Zustand
+                            // bleibt genau diesem Knopf zugeordnet.
+                            container: true,
+                            button: true,
+                            toggled: inferenz.denkstufe,
+                            label: L10n.t(
+                              context,
+                              inferenz.denkstufe
+                                  ? 'sanctuary.denkstufeAn'
+                                  : 'sanctuary.denkstufeAus',
+                            ),
+                            child: ExcludeSemantics(
+                              child: IconButton(
+                                icon: Icon(
+                                  inferenz.denkstufe
+                                      ? Icons.lightbulb
+                                      : Icons.lightbulb_outline,
+                                ),
+                                // AN = leuchtet (Primärfarbe), AUS =
+                                // nicht leuchtet (neutral).
+                                color: inferenz.denkstufe
+                                    ? Theme.of(context).colorScheme.primary
+                                    : null,
+                                tooltip: L10n.t(
+                                  context,
+                                  inferenz.denkstufe
+                                      ? 'sanctuary.denkstufeAn'
+                                      : 'sanctuary.denkstufeAus',
+                                ),
+                                onPressed: _denkstufeWechseln,
+                              ),
+                            ),
+                          ),
+                        // DER BILD-ANHANG (v0.12): nur sichtbar bei
+                        // multimodalen Modellen - die Halterung ist
+                        // fertig, solche Modelle gibt es noch nicht.
+                        if (gewaehlt?.multimodal ?? false)
+                          IconButton(
+                            icon: const Icon(
+                              Icons.add_photo_alternate_outlined,
+                            ),
+                            tooltip: L10n.t(context, 'sanctuary.bildAnhaengen'),
+                            onPressed: _bildAnhaengen,
+                          ),
+                      ],
+                      // Die Senden-Taste rechts im Feld - während etwas
+                      // läuft, wird sie zum Abbruch-Knopf.
                       onSend: inferenz.laeuft
                           ? _abbrechen
                           : () => unawaited(_starten()),
@@ -743,10 +843,9 @@ class _KiChatScreenState extends ConsumerState<KiChatScreen> {
                             ? 'sanctuary.abbrechen'
                             : 'sanctuary.starten',
                       ),
-                      // DER KLEINE HINWEIS (NUTZERWUNSCH 19.12.2026):
-                      // "Dieser Hinweis mit 'KI kann Fehler machen' ...
-                      // kleiner irgendwo anzeigen." Als Fußzeile bleibt er
-                      // sichtbar - auch über der eigenen Tastatur.
+                      // DIE KURZE FUSSZEILE (NUTZERWUNSCH 20.12.2026):
+                      // "KI kann Fehler machen" + kurzer Zusatz als
+                      // EINE knappe Zeile, wie bei üblichen Chatbots.
                       footer: const SanctuaryPflichtbannerKompakt(),
                     ),
                   ),

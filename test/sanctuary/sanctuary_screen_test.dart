@@ -2,12 +2,18 @@
 //
 // WAS HIER GEPRÜFT WIRD:
 //   * das Pflichtbanner steht oben (KIs machen Fehler, das ersetzt keine
-//     Therapie),
-//   * der Knopf "Reflexions-Chat öffnen" führt zum eigenen Chat-Screen
-//     (NUTZERWUNSCH 18.12.2026: "Außerdem soll der KI-Chat ein eigenes
-//     Fenster/Screen sein."),
-//   * der Katalog nennt die empfohlenen Modelle mit ihren Angaben,
-//   * der Import-Knopf bringt eine selbst gewählte Datei in die App,
+//     Therapie) - die alte Zusage "bleibt auf diesem Gerät" ist mit dem
+//     Inkognito entfallen (REDESIGN 20.12.2026),
+//   * der Knopf "Reflexions-Chat öffnen" führt DIREKT in den eigenen
+//     Chat-Screen (NUTZERWUNSCH 18.12.2026: "Außerdem soll der KI-Chat
+//     ein eigenes Fenster/Screen sein." - die Vorbereitung ist seit dem
+//     REDESIGN 20.12.2026 entfallen, alles steckt im Chat),
+//   * der Katalog "Vorgeschlagene Modelle" wohnt seit dem Redesign auf
+//     dem eigenen Vorschläge-Screen (SanctuaryVorschlaegeScreen),
+//   * solange KEIN Modell importiert ist, stehen die Vorschläge direkt
+//     prominent auf dem Sanctuary (drei Schritte: Gefällt mir,
+//     herunterladen, importieren),
+//   * der Import bringt eine selbst gewählte Datei in die App,
 //   * die importierten Modelle werden angezeigt und können gelöscht
 //     werden,
 //   * die KI-Kennzeichnung sitzt auf allem, was KI ist,
@@ -35,12 +41,13 @@ import 'package:thestia/providers/settings/settings_provider.dart';
 import 'package:thestia/routing/app_router.dart';
 import 'package:thestia/routing/sanctuary_routes.dart';
 import 'package:thestia/screens/sanctuary/ki_chat_screen.dart';
-import 'package:thestia/screens/sanctuary/ki_vorbereitung_screen.dart';
 import 'package:thestia/screens/sanctuary/sanctuary_screen.dart';
+import 'package:thestia/screens/sanctuary/vorschlaege_screen.dart';
 import 'package:thestia/services/sanctuary/sanctuary_engine.dart';
 import 'package:thestia/services/sanctuary/sanctuary_modell_service.dart';
 import 'package:thestia/services/storage/local_storage.dart';
 import 'package:thestia/widgets/profile/ai_badge.dart';
+import 'package:thestia/widgets/sanctuary/sanctuary_vorschlag_karte.dart';
 
 /// Der schnelle Zwischenspeicher für die Einstellungen (der Screen
 /// fragt den KI-Regler ab).
@@ -106,6 +113,7 @@ class _FakeEngine implements SanctuaryEngine {
     List<SanctuaryChatNachricht> verlauf, {
     int maxTokens = 384,
     double temperatur = 0.7,
+    bool denkstufe = false,
   }) async* {}
 
   @override
@@ -182,14 +190,44 @@ void main() {
   ];
 
   /// Baut den Screen auf (mit einer nachgebauten Dateiauswahl).
+  ///
+  /// HOCH GENUG: die Vorschläge bei leerer Modell-Liste machen die
+  /// Seite lang - auf einer kleinen Fläche baut die träge Liste nur,
+  /// was im Bild ist.
   Future<void> baueScreen(
     WidgetTester tester, {
     Future<String?> Function()? waehler,
   }) async {
+    await tester.binding.setSurfaceSize(const Size(400, 2200));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
       ProviderScope(
         overrides: erzeugen(),
         child: MaterialApp(home: SanctuaryScreen(dateiWaehler: waehler)),
+      ),
+    );
+    await tester.pump();
+  }
+
+  /// Baut den Vorschläge-Screen (der Katalog) auf.
+  ///
+  /// DER WEG (REDESIGN 20.12.2026): der Katalog ist vom Sanctuary auf
+  /// den eigenen, ruhigen Screen umgezogen - er wird deshalb direkt
+  /// gebaut (mit derselben nachgebauten Dateiauswahl).
+  Future<void> baueVorschlaege(
+    WidgetTester tester, {
+    Future<String?> Function()? waehler,
+  }) async {
+    // NOCH HÖHER: beide Stufen mit allen Karten sollen sichtbar
+    // bleiben - die Liste baut nur das, was im Bild ist.
+    await tester.binding.setSurfaceSize(const Size(400, 2800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: erzeugen(),
+        child: MaterialApp(
+          home: SanctuaryVorschlaegeScreen(dateiWaehler: waehler),
+        ),
       ),
     );
     await tester.pump();
@@ -215,20 +253,65 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('zeigt das Pflichtbanner und den Katalog', (tester) async {
+  /// Tippt den Import-Schritt der ersten Vorschlag-Karte.
+  ///
+  /// DER WEG (REDESIGN 20.12.2026): solange kein Modell importiert
+  /// ist, tragen die Vorschlag-Karten den Weg zum Import (Schritt 3
+  /// "Importieren") - der Knopf "Modell importieren" steht erst, wenn
+  /// schon Modelle da sind.
+  Future<void> importSchrittTippen(WidgetTester tester) async {
+    final knopf = find.descendant(
+      of: find.byType(SanctuaryVorschlagKarte).first,
+      matching: find.text('Importieren'),
+    );
+    await scrolleZu(tester, knopf);
+    await tester.tap(knopf);
+    await tester.pump();
+  }
+
+  testWidgets('zeigt das Pflichtbanner', (tester) async {
     await baueScreen(tester);
 
     expect(find.textContaining('KIs machen Fehler'), findsOneWidget);
+    expect(find.textContaining('ersetzt keine Therapie'), findsOneWidget);
+    // REDESIGN (20.12.2026): die alte Zusage "Was du hier schreibst,
+    // bleibt auf diesem Gerät." ist ENTFALLEN - die Vorgabe ist jetzt
+    // Inkognito ("wird nicht gespeichert", siehe
+    // test/sanctuary/gespraeche_test.dart).
+    expect(
+      find.textContaining('bleibt auf diesem Gerät'),
+      findsNothing,
+      reason:
+          'Die Speicher-Zusage ist mit dem Inkognito entfallen - die '
+          'Vorgabe lautet "nicht gespeichert".',
+    );
+  });
 
-    // Der Katalog nennt die Modelle mit ihren Angaben.
-    await scrolleZu(tester, find.text('Vorgeschlagene Modelle'));
+  testWidgets('der Vorschläge-Screen nennt die Modelle mit ihren Angaben', (
+    tester,
+  ) async {
+    // DER KATALOG IST UMGEZOGEN (REDESIGN 20.12.2026): "Vorgeschlagene
+    // Modelle" steht nicht mehr auf dem Sanctuary, sondern auf dem
+    // eigenen Screen - hier stehen BEIDE Stufen mit ihren Karten.
+    await baueVorschlaege(tester);
+
     expect(find.text('Vorgeschlagene Modelle'), findsOneWidget);
     // Die App lädt nichts selbst - das steht dabei.
     expect(find.textContaining('Die App lädt nichts herunter'), findsOneWidget);
+    // Die Überschriften der beiden Stufen.
+    expect(find.text('Kompakt (für die meisten Geräte)'), findsOneWidget);
 
-    await scrolleZu(tester, find.text('Gemma 4 E2B'));
-    expect(find.text('Gemma 4 E2B'), findsOneWidget);
-    expect(find.text('Herkunft: Google (Hugging Face)'), findsWidgets);
+    await scrolleZu(
+      tester,
+      find.text('Gründlicher (braucht mehr RAM und Speicher)'),
+    );
+    expect(
+      find.text('Gründlicher (braucht mehr RAM und Speicher)'),
+      findsOneWidget,
+    );
+    expect(find.text('Qwen 3.5 4B'), findsOneWidget);
+    expect(find.text('Gemma 4 E4B'), findsOneWidget);
+    expect(find.text('Spark-X2.5 4B'), findsOneWidget);
   });
 
   testWidgets('die Modell-Karte zeigt die Größe MIT Quantisierung', (
@@ -239,8 +322,8 @@ void main() {
     // Q4_K_M - die Quantisierung steht unten drunter). Lizenz: wichtige
     // Info, aber komprimieren." Und: "Da müssen nicht so viele Infos
     // hin."
-    await baueScreen(tester);
-    await scrolleZu(tester, find.text('Gemma 4 E2B'));
+    await baueVorschlaege(tester);
+    await scrolleZu(tester, find.text('Größe: ca. 1100 MB (Q4_K_M)'));
 
     // Größe mit der Quantisierung, für die die Zahl gilt.
     expect(find.text('Größe: ca. 1100 MB (Q4_K_M)'), findsOneWidget);
@@ -263,17 +346,34 @@ void main() {
     expect(find.textContaining('Q5_K_M'), findsNothing);
   });
 
-  testWidgets('der Knopf öffnet den Weg in den Reflexions-Chat', (
-    tester,
-  ) async {
-    // HOCH GENUG: die Vorbereitung hat viel Inhalt (Rollen, Modelle,
-    // Laden) - auf einer kleinen Fläche baut die träge Liste ihren
-    // Fuß mit dem Start-Knopf gar nicht erst.
+  testWidgets('der Knopf öffnet DIREKT den Reflexions-Chat', (tester) async {
+    // HOCH GENUG: auf einer kleinen Fläche baut die träge Liste ihren
+    // Fuß gar nicht erst.
     await tester.binding.setSurfaceSize(const Size(400, 2200));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     // DER WEG: Über die ECHTEN Routen aufgebaut - geprüft wird damit
     // auch, dass die neuen Bildschirme am Router hängen (und nicht nur
     // als Widgets existieren).
+    //
+    // DIE ROUTE DER VORBEREITUNG GIBT ES NICHT MEHR (REDESIGN
+    // 20.12.2026): der Weg führt direkt in den Chat.
+    final pfade = sanctuaryRoutes()
+        .whereType<GoRoute>()
+        .map((route) => route.path)
+        .toList();
+    expect(
+      pfade,
+      unorderedEquals(<String>[
+        AppRoutes.sanctuary,
+        AppRoutes.sanctuaryVorschlaege,
+        AppRoutes.sanctuaryGespraeche,
+        AppRoutes.kiChat,
+      ]),
+      reason:
+          'Es gibt nur die vier Sanctuary-Wege - der Vorbereitungs-'
+          'Bildschirm ist samt seiner Route entfallen.',
+    );
+
     final router = GoRouter(
       initialLocation: AppRoutes.sanctuary,
       routes: sanctuaryRoutes(),
@@ -290,27 +390,52 @@ void main() {
     await tester.tap(find.text('Reflexions-Chat öffnen'));
     await tester.pumpAndSettle();
 
-    // NUTZERWUNSCH (18.12.2026): "Der eigentliche Chat mit der KI
-    // soll nicht auf dem selben Screen sein wie die Einstellungen mit
-    // der Rolle." Der Weg führt deshalb zuerst in die VORBEREITUNG.
-    expect(
-      find.byType(KiVorbereitungScreen),
-      findsOneWidget,
-      reason:
-          'Der Knopf führt zuerst in die Vorbereitung (Rolle wählen, '
-          'Modell laden) - nicht gleich ins Gespräch.',
-    );
-    await tester.tap(find.text('Gespräch starten'));
-    await tester.pumpAndSettle();
-
     expect(
       find.byType(KiChatScreen),
       findsOneWidget,
       reason:
-          'NUTZERWUNSCH (18.12.2026): der KI-Chat ist ein eigener '
-          'Bildschirm - von der Vorbereitung führt der Weg dorthin.',
+          'NUTZERWUNSCH (20.12.2026): der Vorbereitungs-Bildschirm ist '
+          'entfallen - der Knopf führt direkt ins Gespräch.',
     );
+    // DIE ALTE VORBEREITUNG TAUCHT NIRGENDS AUF: kein Start-Knopf
+    // "Gespräch starten" und kein Schalter - die Wahl "behalten"
+    // steckt im Inkognito oben rechts.
+    expect(
+      find.text('Gespräch starten'),
+      findsNothing,
+      reason: 'Die Vorbereitung mit ihrem Start-Knopf gibt es nicht mehr.',
+    );
+    expect(find.byType(SwitchListTile), findsNothing);
     expect(find.text('Reflexions-Chat'), findsOneWidget);
+  });
+
+  testWidgets('ohne Modell stehen die Vorschläge direkt auf dem Sanctuary', (
+    tester,
+  ) async {
+    // NUTZERWUNSCH (20.12.2026): "solange KEIN Modell importiert ist,
+    // erscheinen die Vorschläge direkt dort (prominent, zum Entdecken)
+    // - mit einem klaren Weg 'Gefällt mir -> herunterladen ->
+    // importieren'."
+    await baueScreen(tester);
+
+    expect(find.text('Noch kein Modell importiert.'), findsOneWidget);
+    // Die zwei Vorschläge der Stufe 1 als eigene Karten.
+    expect(find.byType(SanctuaryVorschlagKarte), findsNWidgets(2));
+    expect(find.text('Gemma 4 E2B'), findsOneWidget);
+    expect(find.text('Spark-X2.5 1.7B'), findsOneWidget);
+    // Die Angaben stehen auch hier (Herkunft, Größe MIT Quantisierung).
+    expect(find.text('Herkunft: Google (Hugging Face)'), findsWidgets);
+    expect(find.text('Größe: ca. 1100 MB (Q4_K_M)'), findsOneWidget);
+
+    // DER KLARE WEG: drei Schritte pro Karte.
+    await scrolleZu(tester, find.text('Importieren').first);
+    expect(find.text('Gefällt mir'), findsNWidgets(2));
+    expect(find.text('Datei herunterladen'), findsNWidgets(2));
+    expect(find.text('Importieren'), findsNWidgets(2));
+
+    // Und der Weg zum ganzen Katalog.
+    await scrolleZu(tester, find.text('Vorschläge ansehen'));
+    expect(find.text('Vorschläge ansehen'), findsOneWidget);
   });
 
   testWidgets('importiert eine selbst gewählte Datei', (tester) async {
@@ -329,12 +454,13 @@ void main() {
 
     expect(find.text('Noch kein Modell importiert.'), findsOneWidget);
 
-    await tester.tap(find.text('Modell importieren'));
-    await tester.pump();
+    await importSchrittTippen(tester);
 
     expect(aufrufe, 1, reason: 'Die Datei wird genau einmal gewählt.');
-    await scrolleZu(tester, find.text('gemma4e2b-q4.gguf'));
-    expect(find.text('gemma4e2b-q4.gguf'), findsOneWidget);
+    // DER NAME kommt aus dem Katalog (REDESIGN 20.12.2026:
+    // modell.anzeigeName) - der Dateiname passt zu "Gemma 4 E2B".
+    await scrolleZu(tester, find.text('Gemma 4 E2B'));
+    expect(find.text('Gemma 4 E2B'), findsOneWidget);
     expect(find.text('Noch kein Modell importiert.'), findsNothing);
     // Das Modell passt zu einer Empfehlung - das steht dabei.
     expect(find.text('Passt zu Gemma 4 E2B'), findsOneWidget);
@@ -348,8 +474,7 @@ void main() {
 
     await baueScreen(tester, waehler: () async => '/geraet/Downloads/bild.png');
 
-    await tester.tap(find.text('Modell importieren'));
-    await tester.pump();
+    await importSchrittTippen(tester);
 
     expect(
       find.textContaining('Das ist keine GGUF-Datei'),
@@ -379,8 +504,7 @@ void main() {
       },
     );
 
-    await tester.tap(find.text('Modell importieren'));
-    await tester.pump();
+    await importSchrittTippen(tester);
 
     expect(tester.takeException(), isNull);
     expect(
@@ -399,23 +523,24 @@ void main() {
   });
 
   testWidgets('ein importiertes Modell lässt sich löschen', (tester) async {
+    // EIN FREMDMODELL: sein Dateiname passt zu keiner Empfehlung - die
+    // Karte zeigt deshalb seinen Dateinamen (modell.anzeigeName).
     dienst.ergebnis = SanctuaryImportErgebnis.erfolg(
-      _modell('gemma4e2b-q4.gguf'),
+      _modell('altes-modell.gguf'),
     );
 
     await baueScreen(
       tester,
-      waehler: () async => '/geraet/Downloads/gemma4e2b-q4.gguf',
+      waehler: () async => '/geraet/Downloads/altes-modell.gguf',
     );
-    await tester.tap(find.text('Modell importieren'));
-    await tester.pump();
-    await scrolleZu(tester, find.text('gemma4e2b-q4.gguf'));
-    expect(find.text('gemma4e2b-q4.gguf'), findsOneWidget);
+    await importSchrittTippen(tester);
+    await scrolleZu(tester, find.text('altes-modell.gguf'));
+    expect(find.text('altes-modell.gguf'), findsOneWidget);
 
     await tester.tap(find.byIcon(Icons.delete_outline));
     await tester.pumpAndSettle();
 
-    expect(find.text('gemma4e2b-q4.gguf'), findsNothing);
+    expect(find.text('altes-modell.gguf'), findsNothing);
     expect(find.text('Noch kein Modell importiert.'), findsOneWidget);
     await meldungWeg(tester);
   });
@@ -442,6 +567,9 @@ void main() {
     testWidgets('ausgeschaltete Extras weichen auf den Hinweis aus', (
       tester,
     ) async {
+      // MIT Modell - dann steht der Knopf "Modell importieren" (ohne
+      // Modell tragen die Vorschlag-Karten den Import).
+      dienst.modelle.add(_modell('eins.gguf'));
       await baueScreen(tester);
       expect(find.text('Modell importieren'), findsOneWidget);
       expect(find.text('Reflexions-Chat öffnen'), findsOneWidget);
