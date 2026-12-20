@@ -67,7 +67,7 @@ void main() {
     test('die Kandidaten kommen aus SQL, das Löschen aus der Function', () {
       expect(migration.contains('FROM storage.objects'), isTrue);
       expect(
-        migration.contains("net.http_post("),
+        migration.contains('net.http_post('),
         isTrue,
         reason: 'Der Weg zur Storage-API führt über pg_net.',
       );
