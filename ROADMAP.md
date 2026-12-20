@@ -22,23 +22,38 @@ drum herum steht, ist noch nicht entschieden. Die Hintergründe stehen im
 - Eine Abweichung von der Regel wird im [CHANGELOG](CHANGELOG.md)
   begründet – nicht stillschweigend.
 
-## Die Öffentlichkeitsregel (18.12.2026, Betreiber)
+## Die Öffentlichkeitsregel (18.12.2026, Betreiber – bestätigt 20.12.2026)
 
 > "Bitte gib in den Dokumenten, die öffentlich sind nicht zu viele
 > Infos zu Sicherheitsrelevanten Fixes, da alte Versionen sonst
 > gebrochen werden könnten."
 
-In **öffentlichen** Dokumenten (dieses Repository: ROADMAP, CHANGELOG,
-README, Website-Dateien) werden sicherheitsrelevante Befunde und
-Fixes **nicht detailliert** beschrieben – nur allgemein (z. B.
-„Härtungen und Fehlerbehebungen", ohne Angriffsweg, ohne betroffene
-Stelle). Wer eine alte Fassung nutzt, soll daraus keine Anleitung
-bekommen. Die genauen Befunde gehören in die **internen** Dokumente
-(`docs/technik/`, `docs/betrieb/` – die bleiben lokal) und in die
-Commits der behobenen Stellen.
+Das Projekt ist **bewusst Open Source** (20.12.2026, Betreiber: „Es soll
+nicht closed source werden" - und: „Sicherheitsrelevante Sachen sollen
+natürlich privat bleiben, aber das Grundlegende soll schon Open Source
+sein"). Was das konkret heißt:
 
-Praxis für neue Einträge: im CHANGELOG sicherheitsrelevante Punkte
-kurz und ohne Technik-Details halten; die Tiefe steht intern.
+**OFFEN (gehört zu Open Source):** App-Code, Funktionen, Tests,
+Design-Dokumente (`docs/technik/`), Rechts-Texte, Website, das
+Gefährdungsmodell (die Datenschutzerklärung verweist darauf), die
+Nutzungs-Anleitungen.
+
+**PRIVAT (bleibt lokal, nie ins Repository):**
+1. **Geheimnisse**: Passwörter, Schlüssel, Konten-IDs, Zugangsdaten -
+   nie, nirgends. Das prüfen die Gates (check_keystore_secrets,
+   check_konto_uuids u. a.). Persönliche Notizen unter `docs/betrieb/`
+   (soweit nicht eingetragen) sind Arbeitsnotizen und bleiben lokal.
+2. **Schwachstellen-Details**: was genau angreifbar war, wo, und wie
+   die Behebung technisch funktioniert - das gehört in die lokalen
+   Notizen, nicht in das öffentliche Repository. Auch
+   Sicherheits-Fixes werden in Commits und im CHANGELOG **allgemein**
+   beschrieben (z. B. „Härtungen und Fehlerbehebungen", ohne
+   Angriffsweg, ohne betroffene Stelle). Wer eine alte Fassung nutzt,
+   soll aus unserer Dokumentation keine Anleitung bekommen.
+
+Praxis für neue Einträge: im CHANGELOG und in Commits zu
+Sicherheitspunkten kurz und allgemein bleiben; die Tiefe steht in den
+lokalen Notizen (`docs/betrieb/`, nicht eingetragen).
 
 ## Umgesetzt
 
