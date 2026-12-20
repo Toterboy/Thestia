@@ -1,7 +1,7 @@
 name: thestia
 description: Eine moderne, datenschutzfreundliche Dating-App mit Blind Mode (Persönlichkeit zuerst).
 publish_to: 'none'
-version: 0.11.0+84
+version: 0.11.0+85
 
 environment:
   # SECURITY-AUDIT TEIL 3: Der Floor liegt auf der Sicherheitsuntergrenze
@@ -103,7 +103,7 @@ dependencies:
   # WebSocket für Signaling-Server-Kommunikation
 
   # HTTP-Client für REST-API (mit Zertifikat-Pinning)
-  http: 1.6.0
+  http: 1.7.0
 
   # WebSocket-Kanal für Supabase Realtime. Wird DIREKT importiert, weil
   # der Realtime-Verbindung ein eigener, gepinnter Client übergeben
@@ -122,7 +122,7 @@ dependencies:
   hive_flutter: ^1.1.0
 
   # Kamera & Video für Verifizierung
-  camera: 0.12.1
+  camera: 0.12.2
   video_player: ^2.9.1
   # Frame-Entnahme aus dem Verifizierungsvideo (Mehrframe-Median der
   # Altersschätzung, MIT): Thumbnails direkt aus der MP4-Datei, kein
@@ -130,7 +130,7 @@ dependencies:
   video_thumbnail: ^0.5.6
 
   # Berechtigungen
-  permission_handler: 13.0.2
+  permission_handler: 13.1.1
 
   # Standort
   geolocator: ^14.0.3
@@ -144,10 +144,10 @@ dependencies:
   onnxruntime: 1.4.1
 
   # Path Provider für Dateipfade
-  path_provider: 2.1.6
+  path_provider: 2.1.7
 
   # Benachrichtigungen (Nachrichten, Likes, Matches, Event-Erinnerungen)
-  flutter_local_notifications: 23.0.2
+  flutter_local_notifications: 23.2.0
   # EU-Push über Supabase Push (Verarbeitung in eu-central-1, Free Tier).
   # FCM dient nur als Zustell-Transport (kostenloses Firebase-Konto nötig).
   firebase_core: 4.13.0
@@ -187,7 +187,7 @@ dependencies:
   # Passkeys "nicht mehr gingen", obwohl der Server alles korrekt hatte.
   #
   # Exakt gepinnt (Sicherheitsrelevant: Authentifizierung).
-  passkeys: 2.24.1
+  passkeys: 2.24.2
   passkeys_platform_interface: ^2.10.0
 
   # QR-Code (Profil teilen + Scannen)
@@ -198,7 +198,7 @@ dependencies:
   webview_flutter: ^4.14.1
   image_cropper: 13.0.0
   unifiedpush: ^6.2.0
-  local_auth: 3.0.3
+  local_auth: 3.0.4
   pqcrypto: 0.5.0
   cryptography: 2.9.0
 
@@ -211,8 +211,8 @@ dev_dependencies:
   # Das geht nur ueber die Plattform-Schnittstelle, nicht ueber einen
   # MethodChannel. camera_platform_interface ist bereits indirekt ueber
   # camera vorhanden; hier explizit, damit der Test es importieren darf.
-  # (Stand: die Version, die camera 0.12.1 mitzieht.)
-  camera_platform_interface: 2.13.1
+  # (Stand: die Version, die camera 0.12.2 mitzieht.)
+  camera_platform_interface: 2.15.1
   # Nur fuer die Tests: UnifiedPush laeuft ueber eine Plattform-Schnittstelle
   # (`UnifiedPushPlatform.instance`). Ohne sie kann der Test den Connector
   # (Distributor) nicht nachstellen - der UnifiedPush-Connector bringt

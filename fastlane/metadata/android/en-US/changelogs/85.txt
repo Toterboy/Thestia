@@ -1,0 +1,3 @@
+Your data export is now complete: "Export my data" gathers everything - the data on your device and the data on the server (likes, sparks, matches and more) - into a single file. If the server is unreachable, the file is still created, with an honest note.
+
+Also, all libraries are brought to their latest secure state: smaller improvements and fixes under the hood.

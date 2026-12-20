@@ -1,0 +1,3 @@
+Dein Datenexport ist jetzt vollständig: "Meine Daten exportieren" holt alle deine Daten - die auf dem Gerät und die auf dem Server (Likes, Funken, Matches und mehr) - in einer einzigen Datei. Wenn der Server gerade nicht erreichbar ist, entsteht die Datei trotzdem, mit ehrlichem Hinweis.
+
+Dazu sind alle Programme auf den neuesten sicheren Stand gebracht: kleinere Verbesserungen und Fehlerbehebungen unter der Haube.
