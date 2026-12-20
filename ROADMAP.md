@@ -278,6 +278,24 @@ kurz und ohne Technik-Details halten; die Tiefe steht intern.
 - **Gruppen und Foren** kommen danach
 - Details: [docs/technik/web-bridge.md](docs/technik/web-bridge.md)
 
+### 0.13.0 – Barrierefreiheit in der App und auf der Website
+
+- **Ziel: für alle bedienbar.** App UND Web-Seiten/Web-App sollen mit
+  Screenreader, großer Schrift und ohne Farbsehen einwandfrei
+  funktionieren (Nutzerwunsch 20.12.2026).
+- **In der App:** jedes Bedienelement sauber beschriftet und in
+  sinnvoller Reihenfolge erreichbar, Zustände werden angesagt
+  („lädt", „gespeichert", „fehlgeschlagen"), Textgrößen folgen der
+  Systemeinstellung, Kontraste geprüft, Bewegungen lassen sich
+  reduzieren.
+- **Auf der Website und Web-App:** vollständige Tastaturbedienung,
+  klare Überschriften-Struktur, Alt-Texte für alle Bilder,
+  Formulare mit Feldbeschriftungen, vergrößerbare Schrift ohne
+  Brüche im Layout.
+- **Geprüft wie alles andere:** automatische Prüfungen als Gates
+  (ergänzt um Barrierefreiheits-Prüfungen) plus echte Geräte-Runden
+  mit TalkBack und VoiceOver.
+
 ## Gemeldet am 27.11.2026
 
 Aus dem Testen der App gemeldet. Die drei Fehler sind behoben, die
