@@ -427,7 +427,7 @@ BEGIN
       'hinweis',
         'Auskunft nach Art. 15 und Datenuebertragbarkeit nach Art. 20 '
         || 'DSGVO. Report-Spalten (Meldende, Admin-Kennungen) und '
-        || 'Berechtigungsmittel der Eltern sind entfern.';
+        || 'Berechtigungsmittel der Eltern sind entfernt.'
     ));
 
   RETURN v_erg;
@@ -438,7 +438,7 @@ COMMENT ON FUNCTION public.export_my_data(uuid) IS
   'Auskunft/Export: alle EIGENEN Zeilen der nutzerbezogenen Tabellen '
   'als JSON (Art. 15/20 DSGVO, Migration 265, BEFUND 20.12.2026 F9). '
   'Nur auth.uid() - keine Admin-Ausnahme. Report-Spalten, Admin-'
-  'Kennungen und Eltern-PIN/-Token sind entfern. p_user ist nur fuer '
+  'Kennungen und Eltern-PIN/-Token sind entfernt. p_user ist nur fuer '
   'service_role.';
 
 REVOKE ALL ON FUNCTION public.export_my_data(uuid)

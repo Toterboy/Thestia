@@ -92,6 +92,7 @@ AS $$
 DECLARE
   v_alt integer := 0;
   v_wdh integer := 0;
+  v_neu integer := 0;
 BEGIN
   -- a) Frist: die Wiedererkennung braucht kein Archiv. 365 Tage decken
   --    die Spanne ab, in der Fake-Profile mit gestohlenen Gesichtern
@@ -110,12 +111,14 @@ BEGIN
    WHERE NOT EXISTS (
      SELECT 1 FROM auth.users u WHERE u.id = h.user_id
    );
-  GET DIAGNOSTICS v_alt = v_alt + ROW_COUNT;
+  GET DIAGNOSTICS v_neu = ROW_COUNT;
+  v_alt := v_alt + v_neu;
 
   DELETE FROM public.profile_photo_reuse r
    WHERE NOT EXISTS (SELECT 1 FROM auth.users u WHERE u.id = r.first_user)
       OR NOT EXISTS (SELECT 1 FROM auth.users u WHERE u.id = r.second_user);
-  GET DIAGNOSTICS v_wdh = v_wdh + ROW_COUNT;
+  GET DIAGNOSTICS v_neu = ROW_COUNT;
+  v_wdh := v_wdh + v_neu;
 
   RAISE NOTICE 'Foto-Hashes: % Hash-Zeile(n), % Wiederverwendung(en) entfernt.',
     v_alt, v_wdh;
