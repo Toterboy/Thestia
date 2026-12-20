@@ -25,6 +25,7 @@ import 'package:thestia/providers/settings/user_preferences_provider.dart';
 import 'package:thestia/routing/app_router.dart';
 import 'package:thestia/services/chat/encryption_service.dart';
 import 'package:thestia/services/chat/prekey_service.dart';
+import 'package:thestia/services/server/datenexport_service.dart';
 import 'package:thestia/services/server/device_session_service.dart';
 import 'package:thestia/services/storage/datei_speicher.dart';
 import 'package:thestia/services/storage/local_storage.dart';

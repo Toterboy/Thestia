@@ -20,6 +20,7 @@
 // KEIN NETZ, KEINE ZEIT: Alles läuft im RAM, es gibt keine Wartezeit
 // und keine offenen Timer.
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
@@ -40,6 +41,15 @@ class FakeSupabaseServer extends http.BaseClient {
   ///
   /// Damit lässt sich der Fall "der Server schweigt" stellen.
   bool antwortetMitFehler = false;
+
+  /// Wenn true, scheitert JEDE Anfrage wie bei fehlendem Netz
+  /// (SocketException) - die App sieht "kein Internet".
+  ///
+  /// DER GRUND (20.12.2026, Datenexport): Der Export muss auch ohne
+  /// Netz funktionieren - die Geräte-Daten gehen raus, die
+  /// Server-Daten fehlen mit Grund. Ein "500" stellt diesen Fall
+  /// nicht dar: das ist ein Fehler des Servers, nicht des Geräts.
+  bool wirftNetzfehler = false;
 
   /// Die Antworten der RPCs: Name der Funktion -> Antwort.
   ///
@@ -153,6 +163,12 @@ class FakeSupabaseServer extends http.BaseClient {
     final url = request.url;
     final pfad = url.path;
     pfade.add(pfad);
+
+    // KEIN NETZ: Die Anfrage kommt nie an - so wie bei einem Flugzeug-
+    // modus (siehe [wirftNetzfehler]).
+    if (wirftNetzfehler) {
+      throw const SocketException('Kein Netz im Test.');
+    }
 
     if (antwortetMitFehler) {
       return _antwort(

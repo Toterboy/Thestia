@@ -8,7 +8,8 @@
 // gegeneinander:
 //   1. die Konstante hier,
 //   2. die genannte Quelle (Migration, Edge Function, Modul),
-//   3. die Texte in `lib/l10n/strings/datenschutz.dart` (DE und EN).
+//   3. die Texte in `lib/l10n/strings/` (DE und EN) - die
+//      Fristen-Texte der Transparenz-Seite in `transparenz.dart`.
 //
 // Was hier NICHT steht, hat keine belegte Frist - dann darf auch kein
 // Text eine Zahl behaupten. Die Sperrliste (banned_emails) hat z. B.

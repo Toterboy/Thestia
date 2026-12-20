@@ -184,7 +184,9 @@ void main() {
       );
     });
 
-    testWidgets('der Daten-Weg sagt, was NICHT mitkommt', (tester) async {
+    testWidgets('der Daten-Weg sagt ehrlich, was mitkommt und was nicht', (
+      tester,
+    ) async {
       await zeigeScreen(tester);
       await scrolleZu(
         tester,
@@ -192,9 +194,20 @@ void main() {
       );
 
       final datenWeg = L10n.tWithoutContext('privacy.dataWaysInfo');
+      // WAS NICHT MITKOMMT: die Bilddateien selbst.
       expect(datenWeg, contains('Fotos'), reason: 'Fotos kommen nicht mit.');
-      expect(datenWeg, contains('Likes'), reason: 'Likes kommen nicht mit.');
-      expect(datenWeg, contains('Funken'), reason: 'Funken kommen nicht mit.');
+      // WAS MITKOMMT: Likes und Funken - seit 20.12.2026 im
+      // Server-Teil der Datei (vorher stand hier "kommen nicht mit",
+      // das ist mit dem vollständigen Export nicht mehr wahr).
+      expect(datenWeg, contains('Likes'));
+      expect(datenWeg, contains('Funken'));
+      expect(
+        datenWeg,
+        contains('server'),
+        reason:
+            'Likes und Funken stehen im Abschnitt "server" - die '
+            'Erklärung muss den Server-Teil nennen (20.12.2026).',
+      );
       // Die ehrliche Ausnahme: Chat-Nachrichten sind nur bei
       // eingeschaltetem lokalen Verlauf dabei.
       expect(

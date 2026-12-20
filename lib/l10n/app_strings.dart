@@ -18,6 +18,7 @@ import 'package:thestia/l10n/strings/vorstellung.dart';
 import 'package:thestia/l10n/strings/einstellungen.dart';
 import 'package:thestia/l10n/strings/geraete.dart';
 import 'package:thestia/l10n/strings/datenschutz.dart';
+import 'package:thestia/l10n/strings/transparenz.dart';
 import 'package:thestia/l10n/strings/schutz.dart';
 import 'package:thestia/l10n/strings/verwaltung.dart';
 import 'package:thestia/l10n/strings/transit.dart';
@@ -148,6 +149,7 @@ const List<Map<String, Map<String, String>>> _gruppen = [
   stringsEinstellungen,
   stringsGeraete,
   stringsDatenschutz,
+  stringsTransparenz,
   stringsSchutz,
   stringsVerwaltung,
   stringsTransit,

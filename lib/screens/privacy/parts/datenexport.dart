@@ -17,20 +17,165 @@
 //     Dateien des Nutzers ab (ohne Teilen-Menü).
 //
 // BEIDE Wege erzeugen dieselbe Datei: Profil, Einstellungen,
-// Such-Präferenzen und Stimmung. Fotos, Likes und Funken kommen nicht
-// mit. Chat-Nachrichten sind nur dabei, wenn der verschlüsselte
-// lokale Verlauf eingeschaltet ist (v0.8.0) - die Erklärtexte auf dem
-// Bildschirm sagen das genau so.
+// Such-Präferenzen und Stimmung (die GERÄTE-Daten) - und seit
+// 20.12.2026 zusätzlich die SERVER-Daten im Abschnitt "server"
+// (NUTZERWUNSCH "machs einfach direkt": der Export soll ALLE Daten
+// bringen). Die Server-Daten kommen aus der SECURITY DEFINER-RPC
+// export_my_data (Migration 265): je Tabelle die eigenen Zeilen,
+// unverändert - auch Likes und Funken. Fotos kommen nur als Pfade
+// mit, die Bilddateien selbst nie. Chat-Nachrichten sind nur dabei,
+// wenn der verschlüsselte lokale Verlauf eingeschaltet ist (v0.8.0) -
+// die Erklärtexte auf dem Bildschirm sagen das genau so.
+//
+// FEHLERWEG (M4): Die RPC kann scheitern (429 Bremse, 503, Netz weg,
+// Token abgelaufen). Der LOKALE Export bleibt in JEDEM Fall möglich:
+// die Datei bekommt dann `server: {"fehlt": <Grund>}` und die
+// Meldung sagt klar, dass nur die Geräte-Daten drin sind. Bei einer
+// abgelaufenen Sitzung gibt es vorher den Re-Auth-Weg (Passwort, wie
+// bei der Konto-Löschung).
 
 part of '../privacy_screen.dart';
 
+/// Der Server-Teil des Exports als eigener Abschnitt der Datei -
+/// oder der Grund, warum er fehlt (dann als `server: {"fehlt": ...}`).
+class _ServerAbschnitt {
+  const _ServerAbschnitt.erhalten(this.katalog) : grundKey = null;
+  const _ServerAbschnitt.gefehlt(this.grundKey) : katalog = null;
+
+  /// Die Antwort der RPC `export_my_data` (Schlüssel = Tabellenname).
+  final Map<String, dynamic>? katalog;
+
+  /// L10n-Schlüssel des Grundes (null bei Erfolg).
+  final String? grundKey;
+
+  factory _ServerAbschnitt.von(DatenexportErgebnis erg) {
+    if (erg.istErhalten) return _ServerAbschnitt.erhalten(erg.katalog!);
+    return _ServerAbschnitt.gefehlt(_serverGrundKey(erg.grund!));
+  }
+
+  /// Der Inhalt des Abschnitts "server" in der Datei.
+  Map<String, dynamic> inDatei() =>
+      katalog ?? <String, dynamic>{'fehlt': L10n.tWithoutContext(grundKey!)};
+}
+
+/// Der L10n-Schlüssel zum Grund eines fehlenden Server-Teils.
+String _serverGrundKey(DatenexportGrund grund) => switch (grund) {
+  DatenexportGrund.bremse => 'privacy.exportServerBremse',
+  DatenexportGrund.nichtErreichbar => 'privacy.exportServerWeg',
+  DatenexportGrund.netz => 'privacy.exportServerNetz',
+  DatenexportGrund.sitzung => 'privacy.exportServerSitzung',
+  DatenexportGrund.fehler => 'privacy.exportServerFehler',
+};
+
+/// Holt die Server-Daten für den Export - mit dem Re-Auth-Weg bei
+/// einer abgelaufenen Sitzung.
+///
+/// DAS MUSTER IST DAS DER KONTO-LÖSCHUNG (delete_account_action.dart,
+/// Security-Audit M-6): eine frische Anmeldung ist der Beweis, den die
+/// Serverseite akzeptiert. Hier ist es kein Schutz, sondern der Weg zu
+/// den Daten: ohne gültige Sitzung liefert die RPC nichts.
+///
+/// Abgebrochen oder fehlgeschlagen? Dann bleiben die Geräte-Daten der
+/// Export - der Grund steht in der Meldung und in der Datei.
+Future<_ServerAbschnitt> _serverDatenFuerExport(BuildContext context) async {
+  final dienst = DatenexportService();
+  final erg = await dienst.serverDatenHolen();
+  if (erg.istErhalten || erg.grund != DatenexportGrund.sitzung) {
+    return _ServerAbschnitt.von(erg);
+  }
+
+  // Ohne bekannte Kontoadresse ist kein Re-Auth möglich (und ein
+  // Nutzer ohne Konto hat auch keine Server-Daten).
+  final email = SupabaseService.currentUser?.email;
+  if (email == null || !context.mounted) return _ServerAbschnitt.von(erg);
+
+  final passwortCtrl = TextEditingController();
+  final passwort = await showDialog<String>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(L10n.t(ctx, 'privacy.exportReauthTitle')),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(L10n.t(ctx, 'privacy.exportReauthBody')),
+            const SizedBox(height: 16),
+            TextField(
+              controller: passwortCtrl,
+              obscureText: true,
+              enableIMEPersonalizedLearning: false,
+              enableSuggestions: false,
+              autocorrect: false,
+              decoration: InputDecoration(
+                labelText: L10n.t(ctx, 'privacy.deletePasswordLabel'),
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(ctx).pop(),
+          child: Text(L10n.t(ctx, 'common.cancel')),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(ctx).pop(passwortCtrl.text),
+          child: Text(L10n.t(ctx, 'privacy.exportReauthOk')),
+        ),
+      ],
+    ),
+  );
+  passwortCtrl.dispose();
+  if (passwort == null || passwort.trim().isEmpty || !context.mounted) {
+    // Abgebrochen: die Geräte-Daten kommen trotzdem in die Datei.
+    return _ServerAbschnitt.von(erg);
+  }
+
+  // Das CAPTCHA geht mit wie überall beim Anmelden (die
+  // Sicherheits-Invariante verlangt das - siehe _reauthenticate).
+  String? captchaToken;
+  if (AppConstants.captchaEnabled && !kIsWeb) {
+    captchaToken = await showCaptchaChallenge(context);
+    if (captchaToken == null) return _ServerAbschnitt.von(erg);
+  }
+  if (!context.mounted) return _ServerAbschnitt.von(erg);
+  try {
+    await SupabaseService.client.auth.signInWithPassword(
+      email: email,
+      password: passwort,
+      captchaToken: captchaToken,
+    );
+  } catch (e) {
+    // Falsches Passwort, abgelaufener Link, Netz weg: der Export geht
+    // trotzdem weiter - nur eben ohne Server-Daten.
+    if (kDebugMode) {
+      debugPrint('[Privacy] Re-Auth für Export fehlgeschlagen: $e');
+    }
+    return _ServerAbschnitt.von(erg);
+  }
+  return _ServerAbschnitt.von(await dienst.serverDatenHolen());
+}
+
 /// Baut den Inhalt der Export-Datei als JSON-Text.
 ///
-/// Die Daten kommen aus den laufenden Providern (Profil, Einstellungen,
-/// Präferenzen, Stimmung). Chat-Verläufe (v0.8.0) und QR-Kontakte
-/// gehören NUR dazu, wenn der verschlüsselte lokale Verlauf aktiv ist
-/// (Opt-in) - sonst existieren keine gespeicherten Nachrichten.
-Future<String> _exportJson(WidgetRef ref) async {
+/// Die GERÄTE-Daten kommen aus den laufenden Providern (Profil,
+/// Einstellungen, Präferenzen, Stimmung). Chat-Verläufe (v0.8.0) und
+/// QR-Kontakte gehören NUR dazu, wenn der verschlüsselte lokale
+/// Verlauf aktiv ist (Opt-in) - sonst existieren keine gespeicherten
+/// Nachrichten. Die SERVER-Daten kommen aus der RPC `export_my_data`
+/// (Abschnitt "server") - oder der Abschnitt trägt `fehlt` mit dem
+/// Grund ([_ServerAbschnitt]).
+Future<({String json, String? fehlGrundKey})> _exportJson(
+  BuildContext context,
+  WidgetRef ref,
+) async {
+  // ZUERST die Server-Daten: sie brauchen das Netz, können die Bremse
+  // auslösen und brauchen im Fehlerfall den Re-Auth-Dialog - beides
+  // gehört an den Anfang, solange dieser Bildschirm noch steht. Was
+  // dabei auch herauskommt (auch "fehlt"): der Export der
+  // Geräte-Daten geht weiter.
+  final server = await _serverDatenFuerExport(context);
+
   final profile = ref.read(profileProvider);
   final settings = ref.read(settingsProvider);
   final prefs = ref.read(userPreferencesProvider);
@@ -59,13 +204,14 @@ Future<String> _exportJson(WidgetRef ref) async {
     // hat. Beim Import werden sie wiederhergestellt (Gerätewechsel).
     if (chatExport.isNotEmpty) 'chats': chatExport,
     if (qrContacts.isNotEmpty) 'qrContacts': qrContacts,
-    'note':
-        'Chat-Verläufe sind Ende-zu-Ende verschlüsselt und verbleiben '
-        'auf deinen Geräten. Sie werden von keinem Server verarbeitet. '
-        'Lokal gespeicherte Verläufe stehen - nur wenn der '
-        'verschlüsselte lokale Verlauf eingeschaltet ist - zusätzlich im '
-        'Feld "chats" dieser Datei und werden beim Import '
-        'wiederhergestellt.',
+    // DIE SERVER-DATEN (20.12.2026): alle eigenen Zeilen aus den
+    // nutzerbezogenen Tabellen - die Struktur der RPC-Antwort bleibt
+    // unverändert (Schlüssel = Tabellenname, nicht flachgedrückt).
+    // Fehlen sie, steht der Grund im Abschnitt selbst.
+    'server': server.inDatei(),
+    'note': server.grundKey == null
+        ? _notizMitServer
+        : _notizOhneServer(L10n.tWithoutContext(server.grundKey!)),
     'processors': [
       {'name': 'Supabase Inc.', 'purpose': 'Hosting, Datenbank, Auth'},
       {'name': 'Google LLC (Firebase)', 'purpose': 'Push-Benachrichtigungen'},
@@ -102,13 +248,50 @@ Future<String> _exportJson(WidgetRef ref) async {
       // der Bildschirm - ohne Apple.
     ],
   };
-  return const JsonEncoder.withIndent('  ').convert(exportData);
+  return (
+    json: const JsonEncoder.withIndent('  ').convert(exportData),
+    fehlGrundKey: server.grundKey,
+  );
 }
+
+/// Der Hinweis-Text in der Datei, wenn die Server-Daten dabei sind.
+///
+/// EHRHALTEN (NUTZERWUNSCH 20.12.2026): Der Text sagt, was WIRKLICH in
+/// der Datei steht - Geräte-Daten UND Server-Daten - und was bewusst
+/// fehlt (fremde Angaben und Geheimnisse).
+const String _notizMitServer =
+    'Diese Datei enthält deine Geräte-Daten (Profil, Einstellungen, '
+    'Such-Präferenzen, Stimmung sowie - nur wenn der verschlüsselte '
+    'lokale Verlauf eingeschaltet ist - die lokal gespeicherten '
+    'Chat-Verläufe im Feld "chats") UND im Feld "server" alle deine '
+    'Daten vom Server: je Tabelle deine eigenen Einträge, '
+    'unverändert aus der Auskunft des Servers. Bewusst nicht dabei '
+    'sind dort die Angaben von Meldenden, Admin-Kennungen und die '
+    'Berechtigungsmittel der Eltern (Token, PIN) - fremde Daten und '
+    'Geheimnisse. Chat-Verläufe sind Ende-zu-Ende verschlüsselt: die '
+    'Klartext-Verläufe verbleiben auf deinen Geräten (Feld "chats"), '
+    'im Feld "server" stehen Nachrichten unterwegs nur als Chiffrat.';
+
+/// Der Hinweis-Text in der Datei, wenn die Server-Daten FEHLEN.
+///
+/// EHRHALTEN: Auch hier sagt der Text, was drin ist - und was nicht.
+String _notizOhneServer(String grund) =>
+    'Diese Datei enthält NUR deine Geräte-Daten (Profil, '
+    'Einstellungen, Such-Präferenzen, Stimmung sowie - nur wenn der '
+    'verschlüsselte lokale Verlauf eingeschaltet ist - die lokal '
+    'gespeicherten Chat-Verläufe im Feld "chats"). Die Server-Daten '
+    'konnten nicht mitgeholt werden ($grund) - der Abschnitt "server" '
+    'trägt deshalb das Feld "fehlt" mit dem Grund. Chat-Verläufe sind '
+    'Ende-zu-Ende verschlüsselt und verbleiben auf deinen Geräten.';
 
 /// Der Bestandsweg: die Export-Datei erzeugen und über das
 /// Teilen-Menü des Geräts weitergeben.
+///
+/// Die Server-Daten fehlen? Dann sagt es die Meldung - die Datei mit
+/// den Geräte-Daten geht trotzdem raus (M4: kein Stillstand).
 Future<void> _datenExportStarten(BuildContext context, WidgetRef ref) async {
-  final json = await _exportJson(ref);
+  final export = await _exportJson(context, ref);
+  final json = export.json;
   if (!context.mounted) return;
 
   if (kIsWeb) {
@@ -161,6 +344,24 @@ Future<void> _datenExportStarten(BuildContext context, WidgetRef ref) async {
         SnackBar(content: Text(L10n.t(context, 'privacy.exportFailed'))),
       );
     }
+    return;
+  }
+
+  // OHNE SERVER-DATEN: klar sagen, was in der Datei ist - der Nutzer
+  // soll nicht denken, der Export sei unvollständig, weil etwas
+  // schiefging (M4).
+  final grundKey = export.fehlGrundKey;
+  if (grundKey != null && context.mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          L10n.tf(context, 'privacy.exportPartial', {
+            'grund': L10n.t(context, grundKey),
+          }),
+        ),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
   }
 }
 
@@ -170,27 +371,37 @@ Future<void> _datenExportStarten(BuildContext context, WidgetRef ref) async {
 /// ABBRECHEN IST KEIN FEHLER: Schließt der Nutzer den
 /// Speicherdialog des Geräts, passiert nichts - weder eine Fehler-
 /// noch eine Erfolgsmeldung.
+///
+/// OHNE SERVER-DATEN: gespeichert wird trotzdem - die Meldung sagt
+/// dann, dass die Datei die Geräte-Daten enthält (M4).
 Future<void> _datenInDateienSichern(BuildContext context, WidgetRef ref) async {
-  final json = await _exportJson(ref);
+  final export = await _exportJson(context, ref);
   if (!context.mounted) return;
 
   final ergebnis = await ref
       .read(dateiSpeicherProvider)
       .sichern(
         dateiname: 'thestia_data_export.json',
-        inhalt: json,
+        inhalt: export.json,
         dialogName: L10n.t(context, 'privacy.exportFilter'),
       );
   if (!context.mounted) return;
 
   switch (ergebnis.art) {
     case DateiSpeicherArt.gespeichert:
+      final name = ergebnis.name ?? 'thestia_data_export.json';
+      final grundKey = export.fehlGrundKey;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            L10n.tf(context, 'privacy.exportSaved', {
-              'name': ergebnis.name ?? 'thestia_data_export.json',
-            }),
+            grundKey == null
+                ? L10n.tf(context, 'privacy.exportSaved', {'name': name})
+                // EHRHALTEN: der Dateiname bleibt in der Meldung, und
+                // der Grund sagt, warum nur die Geräte-Daten drin sind.
+                : L10n.tf(context, 'privacy.exportSavedPartial', {
+                    'name': name,
+                    'grund': L10n.t(context, grundKey),
+                  }),
           ),
           behavior: SnackBarBehavior.floating,
         ),

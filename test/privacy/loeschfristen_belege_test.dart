@@ -9,7 +9,8 @@
 //   1. die Konstanten in lib/screens/privacy/loeschfristen.dart,
 //   2. die genannten Quellen (Migrations, Module) - die Fundstelle
 //      muss als Text wirklich in der Quelle stehen,
-//   3. die Texte in lib/l10n/strings/datenschutz.dart (DE und EN) -
+//   3. die Texte in lib/l10n/strings/ (DE und EN) - die
+//      Fristen-Texte der Transparenz-Seite in transparenz.dart -
 //      jede genannte Zahl muss zur Konstante passen.
 //
 // AUSNAHME mit Begründung: zwei Fristen waren Betreiber-Vorgabe

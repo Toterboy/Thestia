@@ -915,7 +915,7 @@ const List<PrivacyBlock> kPrivacyPolicyDe = <PrivacyBlock>[
   PrivacyBlock('h2', '8. Deine Rechte (Art. 15–21 DSGVO)'),
   PrivacyBlock(
     'li',
-    '**Auskunft (Art. 15):** Der In-App-Datenexport („Meine Daten exportieren") liefert die auf deinem Gerät gespeicherten personenbezogenen Daten als JSON-Download. Daten, die ausschließlich auf dem Server liegen (z. B. Matches, Likes, gemeldete Inhalte, deine Geräteliste), holen wir auf Anfrage bei uns nach – schreibe uns dazu.',
+    '**Auskunft (Art. 15):** Der In-App-Datenexport („Meine Daten exportieren") liefert deine personenbezogenen Daten als JSON-Datei: die auf deinem Gerät gespeicherten Daten und zusätzlich die Daten, die ausschließlich auf dem Server liegen (z. B. Matches, Likes, gemeldete Inhalte, deine Geräteliste) - sie werden beim Export selbst mitgeholt (Abschnitt „server" der Datei). Bewusst entfernt sind dort die Angaben von Meldenden, Admin-Kennungen und die Berechtigungsmittel der Eltern (Token, PIN) - fremde Daten und Geheimnisse.',
   ),
   PrivacyBlock(
     'li',

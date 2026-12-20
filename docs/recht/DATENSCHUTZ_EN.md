@@ -570,10 +570,13 @@ you can request the erasure of your data:
 ## 8. Your rights (Art. 15–21 GDPR)
 
 - **Access (Art. 15):** The in-app data export ("Export my data")
-  provides the personal data stored on your device as a JSON download.
-  Data that exists only on the server (e.g. matches, likes, reported
-  content, your device list) we retrieve on request - write to us about
-  it.
+  provides your personal data as a JSON file: the data stored on your
+  device and in addition the data that exists only on the server (e.g.
+  matches, likes, reported content, your device list) - it is fetched
+  during the export itself (the "server" section of the file).
+  Deliberately removed there are the details of reporters, admin
+  identifiers and the authorisation means of parents (token, PIN) -
+  third-party data and secrets.
 - **Rectification (Art. 16):** All profile fields can be freely edited
   and deleted in the app.
 - **Erasure (Art. 17):** See section 7. Individual data categories can be
