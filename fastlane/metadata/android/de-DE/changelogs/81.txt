@@ -1,0 +1,3 @@
+Mehr Kontrolle im KI-Chat: Oben siehst du, ob ein Modell geladen ist, und kannst es direkt entladen. Wenn ein Ladeversuch einmal scheiterte, hilft „Trotzdem versuchen" mit einer kurzen Rückfrage - du bestimmst, wann es wieder losgeht.
+
+Dazu: klare Hinweise und kleinere Verbesserungen rund um dein Gespräch mit der KI.

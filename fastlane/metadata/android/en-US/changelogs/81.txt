@@ -1,0 +1,3 @@
+More control in the AI chat: see at the top whether a model is loaded and unload it right there. If loading ever fails, "Try anyway" helps with a short prompt - you decide when to go again.
+
+Also: clear hints and smaller refinements around your conversation with the AI.

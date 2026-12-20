@@ -1,0 +1,5 @@
+Dein KI-Gespräch wird noch verlässlicher: Das Laden von Modellen läuft jetzt stabil. Und falls doch etwas schiefgeht, siehst du eine klare Meldung.
+
+Der Chat kann mehr: Antworten auf Text, Bilder und Sprache, Zitate führen zur richtigen Stelle, und Sprachnachrichten gehen nie mehr still verloren.
+
+Dazu: Einspielen von Backups und Importen verliert nichts mehr, ehrlichere Speicher-Anzeigen bei den Modell-Empfehlungen und viele kleine Verbesserungen.

@@ -1,0 +1,5 @@
+Your AI conversation gets even more reliable: loading models now runs smoothly. And if something goes wrong, you see a clear message.
+
+The chat can do more: reply to text, pictures and voice, quotes jump to the right spot, and voice messages are never silently lost.
+
+Also: restoring backups and imports loses nothing, more honest memory hints for models, and many small refinements.
