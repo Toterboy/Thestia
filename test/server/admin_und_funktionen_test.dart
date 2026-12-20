@@ -49,24 +49,26 @@ void main() {
       });
     }
 
-    test('verify-account verlangt ihn im Review-Pfad, nicht beim Einreichen',
-        () {
-      final quelle = File('supabase/functions/verify-account/index.ts')
-          .readAsStringSync();
-      final review = quelle.indexOf('Aktion: Review');
-      final nachweis = quelle.indexOf('schrittNachweis(');
-      final einreichen = quelle.indexOf('action === "submit"');
-      expect(review, greaterThan(0));
-      expect(nachweis, greaterThan(review));
-      expect(einreichen, greaterThan(0));
-      expect(
-        nachweis,
-        greaterThan(einreichen),
-        reason:
-            'Die Prüfung gehört an die Admin-Handlung, nicht an den '
-            'Weg des Nutzers.',
-      );
-    });
+    test(
+      'verify-account verlangt ihn im Review-Pfad, nicht beim Einreichen',
+      () {
+        final quelle = File('supabase/functions/verify-account/index.ts')
+            .readAsStringSync();
+        final review = quelle.indexOf('Aktion: Review');
+        final nachweis = quelle.indexOf('schrittNachweis(');
+        final einreichen = quelle.indexOf('action === "submit"');
+        expect(review, greaterThan(0));
+        expect(nachweis, greaterThan(review));
+        expect(einreichen, greaterThan(0));
+        expect(
+          nachweis,
+          greaterThan(einreichen),
+          reason:
+              'Die Prüfung gehört an die Admin-Handlung, nicht an den '
+              'Weg des Nutzers.',
+        );
+      },
+    );
   });
 
   group('F17: send-confirmation-email', () {
@@ -78,8 +80,11 @@ void main() {
     });
 
     test('keine Anbieter-Rohtexte in der Antwort', () {
-      expect(quelle.contains('mailjet: mailjetError'), isFalse,
-          reason: 'Die Fehlerobjekte der Anbieter gehen niemanden an.');
+      expect(
+        quelle.contains('mailjet: mailjetError'),
+        isFalse,
+        reason: 'Die Fehlerobjekte der Anbieter gehen niemanden an.',
+      );
       expect(quelle.contains('brevo: brevoError'), isFalse);
       expect(quelle.contains('"mail_failed"'), isTrue);
       expect(quelle.contains('"internal"'), isTrue);
@@ -89,9 +94,11 @@ void main() {
       final stelle = quelle.indexOf('Hook crash');
       expect(stelle, greaterThan(0));
       final block = quelle.substring(stelle, stelle + 400);
-      expect(block.contains('status: 500'), isTrue,
-          reason:
-              'Ein Absturz darf die Mail nicht als versendet quittieren.');
+      expect(
+        block.contains('status: 500'),
+        isTrue,
+        reason: 'Ein Absturz darf die Mail nicht als versendet quittieren.',
+      );
       expect(block.contains('status: 200'), isFalse);
     });
 
@@ -107,8 +114,8 @@ void main() {
     late String quelle;
 
     setUpAll(() {
-      quelle =
-          File('supabase/functions/mail-ingest/index.ts').readAsStringSync();
+      quelle = File('supabase/functions/mail-ingest/index.ts')
+          .readAsStringSync();
     });
 
     test('DKIM, SPF und DMARC werden gelesen', () {
@@ -152,8 +159,11 @@ void main() {
         r'consume_rate_limit (?:error|exception)[^;]*;?\s*return true;',
         dotAll: true,
       );
-      expect(muster.hasMatch(quelle), isTrue,
-          reason: 'Ein gestörtes Limit darf nicht ins Offene drehen.');
+      expect(
+        muster.hasMatch(quelle),
+        isTrue,
+        reason: 'Ein gestörtes Limit darf nicht ins Offene drehen.',
+      );
     });
   });
 
@@ -171,10 +181,11 @@ void main() {
       );
       expect(block.contains('x-thestia-internal'), isTrue);
       expect(block.contains('verify_jwt = false'), isTrue);
-      expect(block.contains('Die App ruft die Funktion nach jedem Login'),
-          isFalse,
-          reason:
-              'Diese Schilderung stimmte nicht - die App ruft nichts auf.');
+      expect(
+        block.contains('Die App ruft die Funktion nach jedem Login'),
+        isFalse,
+        reason: 'Diese Schilderung stimmte nicht - die App ruft nichts auf.',
+      );
     });
 
     test('ice-config kann TURN-Credentials ausgeben', () {
@@ -194,23 +205,34 @@ void main() {
       final htaccess = File('webhosting/.htaccess').readAsStringSync();
       for (final text in [erzeuger, htaccess]) {
         expect(text.contains('DirectorySlash Off'), isTrue);
-        expect(text.contains('leitet Apache eine Adresse wie /en/eltern auf'),
-            isTrue,
-            reason: 'Der kurze Hinweis bleibt.');
-        expect(text.contains('Sitemap'), isFalse,
-            reason:
-                'Die lange Fallgeschichte gehört nicht in die Datei - '
-                'sie ist öffentlich einsehbar.');
+        expect(
+          text.contains('leitet Apache eine Adresse wie /en/eltern auf'),
+          isTrue,
+          reason: 'Der kurze Hinweis bleibt.',
+        );
+        expect(
+          text.contains('Sitemap'),
+          isFalse,
+          reason:
+              'Die lange Fallgeschichte gehört nicht in die Datei - '
+              'sie ist öffentlich einsehbar.',
+        );
       }
     });
 
     test('der Mail-Worker redet knapp', () {
-      final worker =
-          File('deploy/cloudflare/email-worker.js').readAsStringSync();
-      expect(worker.contains('URIError'), isFalse,
-          reason: 'Der Befund-Kommentar ist gekürzt.');
-      expect(worker.contains('decodeURIComponent wirft bei kaputtem'), isTrue,
-          reason: 'Der Hinweis bleibt - nur kürzer.');
+      final worker = File('deploy/cloudflare/email-worker.js')
+          .readAsStringSync();
+      expect(
+        worker.contains('URIError'),
+        isFalse,
+        reason: 'Der Befund-Kommentar ist gekürzt.',
+      );
+      expect(
+        worker.contains('decodeURIComponent wirft bei kaputtem'),
+        isTrue,
+        reason: 'Der Hinweis bleibt - nur kürzer.',
+      );
     });
   });
 }

@@ -31,38 +31,41 @@ void main() {
     late String migration;
 
     setUpAll(() {
-      migration =
-          File('supabase/migrations/259_storage_cleanup_via_api.sql')
-              .readAsStringSync();
+      migration = File('supabase/migrations/259_storage_cleanup_via_api.sql')
+          .readAsStringSync();
     });
 
-    test('der alte Weg (DELETE FROM storage.objects) ist aus den Jobs raus',
-        () {
-      expect(
-        migration.contains('DELETE FROM storage.objects'),
-        isTrue,
-        reason:
-            'Der Befund steht als Text in den Kommentaren und im '
-            'Selbsttest - dort muss er genannt werden.',
-      );
-      // In den drei Löschrouten darf er nicht mehr als ANWEISUNG
-      // stehen: dort würde er erneut scheitern.
-      for (final routine in [
-        'cleanup_verification_previews',
-        'cleanup_verification_videos',
-        'cleanup_reported_images',
-      ]) {
-        final anfang = migration.indexOf('FUNCTION public.$routine');
-        final ende = migration.indexOf(r'$$;', anfang);
-        final koerper =
-            migration.substring(anfang, ende < 0 ? migration.length : ende);
+    test(
+      'der alte Weg (DELETE FROM storage.objects) ist aus den Jobs raus',
+      () {
         expect(
-          koerper.contains('DELETE FROM storage.objects'),
-          isFalse,
-          reason: '$routine löscht noch direkt in storage.objects.',
+          migration.contains('DELETE FROM storage.objects'),
+          isTrue,
+          reason:
+              'Der Befund steht als Text in den Kommentaren und im '
+              'Selbsttest - dort muss er genannt werden.',
         );
-      }
-    });
+        // In den drei Löschrouten darf er nicht mehr als ANWEISUNG
+        // stehen: dort würde er erneut scheitern.
+        for (final routine in [
+          'cleanup_verification_previews',
+          'cleanup_verification_videos',
+          'cleanup_reported_images',
+        ]) {
+          final anfang = migration.indexOf('FUNCTION public.$routine');
+          final ende = migration.indexOf(r'$$;', anfang);
+          final koerper = migration.substring(
+            anfang,
+            ende < 0 ? migration.length : ende,
+          );
+          expect(
+            koerper.contains('DELETE FROM storage.objects'),
+            isFalse,
+            reason: '$routine löscht noch direkt in storage.objects.',
+          );
+        }
+      },
+    );
 
     test('die Kandidaten kommen aus SQL, das Löschen aus der Function', () {
       expect(migration.contains('FROM storage.objects'), isTrue);
@@ -71,12 +74,7 @@ void main() {
         isTrue,
         reason: 'Der Weg zur Storage-API führt über pg_net.',
       );
-      expect(
-        migration.contains(
-          '/functions/v1/storage-cleanup',
-        ),
-        isTrue,
-      );
+      expect(migration.contains('/functions/v1/storage-cleanup'), isTrue);
       expect(
         migration.contains("'x-thestia-internal', v_secret"),
         isTrue,
@@ -114,8 +112,7 @@ void main() {
       expect(migration.contains("interval '90 days'"), isTrue);
     });
 
-    test('gemeldete Bilder: harte Grenze ohne Abhängigkeit von der Zeile',
-        () {
+    test('gemeldete Bilder: harte Grenze ohne Abhängigkeit von der Zeile', () {
       expect(migration.contains("interval '365 days'"), isTrue);
       // Die photo_moderation-Zeile darf das Löschen nicht mehr
       // VERHINDERN: sie wird nur noch per EXISTS abgefragt - fehlt sie,
@@ -152,10 +149,13 @@ void main() {
         quelle.indexOf('const JOBS'),
         quelle.indexOf('};', quelle.indexOf('const JOBS')),
       );
-      expect(jobsBlock.contains('avatars'), isFalse,
-          reason:
-              'Für Avatars gibt es keinen Alters-Cron - die '
-              'Kontolöschung räumt dort selbst auf.');
+      expect(
+        jobsBlock.contains('avatars'),
+        isFalse,
+        reason:
+            'Für Avatars gibt es keinen Alters-Cron - die '
+            'Kontolöschung räumt dort selbst auf.',
+      );
       expect(quelle.contains('pfadGueltig'), isTrue);
       expect(quelle.contains('MAX_PFADE'), isTrue);
     });
@@ -189,41 +189,52 @@ void main() {
     test('security_events 30 Tage, rate_limit_hits 7 Tage', () {
       final m = File('supabase/migrations/261_ip_retention_crons.sql')
           .readAsStringSync();
-      expect(m.contains("interval '30 days'"), isTrue,
-          reason: 'Die IP-Adresse in den Sicherheits-Ereignissen.');
-      expect(m.contains("interval '7 days'"), isTrue,
-          reason: 'Die Zähler-Schlüssel tragen Nutzerdaten.');
+      expect(
+        m.contains("interval '30 days'"),
+        isTrue,
+        reason: 'Die IP-Adresse in den Sicherheits-Ereignissen.',
+      );
+      expect(
+        m.contains("interval '7 days'"),
+        isTrue,
+        reason: 'Die Zähler-Schlüssel tragen Nutzerdaten.',
+      );
       expect(m.contains('cleanup-security-events'), isTrue);
       expect(m.contains('cleanup-rate-limit-hits'), isTrue);
       expect(m.contains('cron.schedule'), isTrue);
     });
 
     test('profiles_age_audit 180 Tage', () {
-      final m =
-          File('supabase/migrations/262_profiles_age_audit_retention.sql')
-              .readAsStringSync();
+      final m = File('supabase/migrations/262_profiles_age_audit_retention.sql')
+          .readAsStringSync();
       expect(m.contains("interval '180 days'"), isTrue);
       expect(m.contains('cleanup-profiles-age-audit'), isTrue);
       expect(m.contains('cron.schedule'), isTrue);
     });
 
     test('Tombstone: SHA-256 MIT Salt und Frist', () {
-      final m =
-          File('supabase/migrations/263_tombstone_salt_and_retention.sql')
-              .readAsStringSync();
+      final m = File('supabase/migrations/263_tombstone_salt_and_retention.sql')
+          .readAsStringSync();
       expect(m.contains('deleted_users_salt'), isTrue);
       // Der FUNKTIONSKÖRPER zählt - im Selbsttest steht der Befund
       // selbst als Text ("kein md5").
-      final anfang =
-          m.indexOf('FUNCTION public.record_deleted_user_tombstone()');
+      final anfang = m.indexOf(
+        'FUNCTION public.record_deleted_user_tombstone()',
+      );
       final ende = m.indexOf(r'$$;', anfang);
       final koerper = m.substring(anfang, ende);
-      expect(koerper.contains('sha256(convert_to('), isTrue,
-          reason: 'Der Salt fließt in den Hash ein (Muster Migration 248).');
-      expect(koerper.contains('md5('), isFalse,
-          reason:
-              'Kommentar und Code müssen übereinstimmen - md5 war die '
-              'Abweichung aus BEFUND F13.');
+      expect(
+        koerper.contains('sha256(convert_to('),
+        isTrue,
+        reason: 'Der Salt fließt in den Hash ein (Muster Migration 248).',
+      );
+      expect(
+        koerper.contains('md5('),
+        isFalse,
+        reason:
+            'Kommentar und Code müssen übereinstimmen - md5 war die '
+            'Abweichung aus BEFUND F13.',
+      );
       expect(m.contains("interval '365 days'"), isTrue);
       expect(m.contains('cleanup-deleted-users'), isTrue);
     });

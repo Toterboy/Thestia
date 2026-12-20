@@ -51,10 +51,7 @@ void main() {
         migration.contains('REVOKE ALL ON FUNCTION public.export_my_data'),
         isTrue,
       );
-      expect(
-        migration.contains('TO authenticated, service_role'),
-        isTrue,
-      );
+      expect(migration.contains('TO authenticated, service_role'), isTrue);
     });
 
     test('der Datenkatalog ist grob vollständig', () {
@@ -117,12 +114,18 @@ void main() {
       final ende = migration.indexOf(r'$$;', anfang);
       final koerper = migration.substring(anfang, ende);
       expect(koerper.contains('is_current_user_admin'), isFalse);
-      expect(koerper.contains('is_admin'), isFalse,
-          reason:
-              'Selbst einem Admin darf der Export nur sein eigenes '
-              'Konto zeigen.');
-      expect(bloecke.length, greaterThanOrEqualTo(42),
-          reason: 'So viele Tabellen-Blöcke gehören in den Export.');
+      expect(
+        koerper.contains('is_admin'),
+        isFalse,
+        reason:
+            'Selbst einem Admin darf der Export nur sein eigenes '
+            'Konto zeigen.',
+      );
+      expect(
+        bloecke.length,
+        greaterThanOrEqualTo(42),
+        reason: 'So viele Tabellen-Blöcke gehören in den Export.',
+      );
     });
 
     test('JEDER Tabellen-Block filtert auf die eigene Kontokennung', () {
@@ -164,8 +167,11 @@ void main() {
       expect(migration.contains('p_user uuid DEFAULT NULL'), isTrue);
       expect(migration.contains("v_rolle = 'service_role'"), isTrue);
       expect(migration.contains('not_authenticated'), isTrue);
-      expect(migration.contains('rate_limited'), isTrue,
-          reason: 'Der Export ist gebremst.');
+      expect(
+        migration.contains('rate_limited'),
+        isTrue,
+        reason: 'Der Export ist gebremst.',
+      );
     });
 
     test('der Selbsttest der Migration prüft dasselbe', () {

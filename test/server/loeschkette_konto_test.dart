@@ -49,9 +49,8 @@ void main() {
 
   group('F3: Foto-Hashes überleben die Kontolöschung nicht', () {
     test('delete-account löscht Hashes und Wiederverwendungen', () {
-      final quelle =
-          File('supabase/functions/delete-account/index.ts')
-              .readAsStringSync();
+      final quelle = File('supabase/functions/delete-account/index.ts')
+          .readAsStringSync();
       expect(quelle.contains('"profile_photo_hashes"'), isTrue);
       expect(quelle.contains('"profile_photo_reuse"'), isTrue);
       expect(quelle.contains('.eq("user_id", userId)'), isTrue);
@@ -60,28 +59,29 @@ void main() {
     });
 
     test('delete-user-data löscht sie in der Kategorie Fotos', () {
-      final quelle =
-          File('supabase/functions/delete-user-data/index.ts')
-              .readAsStringSync();
+      final quelle = File('supabase/functions/delete-user-data/index.ts')
+          .readAsStringSync();
       expect(quelle.contains('"profile_photo_hashes"'), isTrue);
       expect(quelle.contains('"profile_photo_reuse"'), isTrue);
       final fotos = quelle.indexOf('will("fotos")');
       expect(fotos, greaterThan(0));
       final block = quelle.substring(fotos, fotos + 1600);
-      expect(block.contains('profile_photo_hashes'), isTrue,
-          reason: 'Die Hash-Zuordnung gehört zu den Fotos.');
+      expect(
+        block.contains('profile_photo_hashes'),
+        isTrue,
+        reason: 'Die Hash-Zuordnung gehört zu den Fotos.',
+      );
     });
 
     test('Migration 260 zieht ON DELETE CASCADE nach', () {
-      final m =
-          File('supabase/migrations/260_photo_hash_retention.sql')
-              .readAsStringSync();
+      final m = File('supabase/migrations/260_photo_hash_retention.sql')
+          .readAsStringSync();
+      expect(m.contains('REFERENCES auth.users(id) ON DELETE CASCADE'), isTrue);
       expect(
-        m.contains('REFERENCES auth.users(id) ON DELETE CASCADE'),
+        m.contains('cleanup-profile-photo-hashes'),
         isTrue,
+        reason: 'Der Bestands-Cron führt die Frist aus.',
       );
-      expect(m.contains('cleanup-profile-photo-hashes'), isTrue,
-          reason: 'Der Bestands-Cron führt die Frist aus.');
       expect(m.contains("interval '365 days'"), isTrue);
       // Der Altbestand ohne Konto wird vor der Schlüssel-Anlage
       // bereinigt - sonst scheitert der Fremdschlüssel.
@@ -125,8 +125,11 @@ void main() {
       expect(helfer.contains('typeof listFactors !== "function"'), isTrue);
       expect(helfer.contains('return false;'), isTrue);
       expect(helfer.contains('sitzungIstFrisch'), isTrue);
-      expect(helfer.contains('10 * 60 * 1000'), isTrue,
-          reason: 'Die Frist für eine frische Sitzung: 10 Minuten.');
+      expect(
+        helfer.contains('10 * 60 * 1000'),
+        isTrue,
+        reason: 'Die Frist für eine frische Sitzung: 10 Minuten.',
+      );
       expect(helfer.contains('mfa_required'), isTrue);
       expect(helfer.contains('reauth_required'), isTrue);
     });
@@ -166,8 +169,11 @@ void main() {
       expect(anfang, greaterThan(0));
       expect(ende, greaterThan(anfang));
       final block = quelle.substring(anfang, ende);
-      expect(block.contains('user_one_id.eq'), isFalse,
-          reason: 'Die Spalten heissen match_id, created_by, done_by.');
+      expect(
+        block.contains('user_one_id.eq'),
+        isFalse,
+        reason: 'Die Spalten heissen match_id, created_by, done_by.',
+      );
       expect(block.contains(r'created_by.eq.${uid}'), isFalse);
       expect(block.contains('.eq("created_by", uid)'), isTrue);
       expect(block.contains('.eq("done_by", uid)'), isTrue);
@@ -183,8 +189,11 @@ void main() {
     test('delete-account nennt keine Rohtexte in der Antwort', () {
       final quelle = File('supabase/functions/delete-account/index.ts')
           .readAsStringSync();
-      expect(quelle.contains('listError.message'), isFalse,
-          reason: 'Storage-Rohtexte gehören ins Log, nicht in die Antwort.');
+      expect(
+        quelle.contains('listError.message'),
+        isFalse,
+        reason: 'Storage-Rohtexte gehören ins Log, nicht in die Antwort.',
+      );
       expect(quelle.contains('rlError.message'), isFalse);
       expect(quelle.contains('list_failed'), isTrue);
       expect(quelle.contains('delete_failed'), isTrue);
@@ -194,10 +203,7 @@ void main() {
       final quelle = File('supabase/functions/delete-account/index.ts')
           .readAsStringSync();
       expect(quelle.contains('consume_rate_limit'), isTrue);
-      expect(
-        quelle.contains(r'p_key: `delete-account:${user.id}`'),
-        isTrue,
-      );
+      expect(quelle.contains(r'p_key: `delete-account:${user.id}`'), isTrue);
       expect(quelle.contains('p_max_hits: 5'), isTrue);
     });
 
@@ -205,10 +211,7 @@ void main() {
       final quelle = File('supabase/functions/delete-user-data/index.ts')
           .readAsStringSync();
       expect(quelle.contains('consume_rate_limit'), isTrue);
-      expect(
-        quelle.contains(r'p_key: `delete-user-data:${uid}`'),
-        isTrue,
-      );
+      expect(quelle.contains(r'p_key: `delete-user-data:${uid}`'), isTrue);
       expect(quelle.contains('p_max_hits: 5'), isTrue);
     });
   });
