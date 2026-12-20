@@ -90,9 +90,18 @@ def lese(pfad: pathlib.Path) -> str:
 
 def ohne_kommentare(text: str) -> str:
     """Entfernt SQL-Kommentare - Muster sollen nicht in Kommentaren fündig
-    werden (ein Kommentar 'hier war mal ein Rate-Limit' ist kein Rate-Limit)."""
-    text = re.sub(r"/\*.*?\*/", " ", text, flags=re.S)
+    werden (ein Kommentar 'hier war mal ein Rate-Limit' ist kein Rate-Limit).
+
+    REIHENFOLGE (BEFUND 20.12.2026): zuerst die ZEILEN-Kommentare, dann
+    die Blockkommentare. Vorher war es umgekehrt - ein "/*" in einem
+    Zeilenkommentar (Migration 244: Pfadmuster "<uid>/photos/*") hat
+    dann einen Blockkommentar aufgemacht und alles bis zum nächsten
+    "*/" verschluckt (Migration 259 liefert in der Cron-Zeile "*/5"
+    genau so ein Ende). Dabei verschwand eine echte REVOKE-Anweisung aus
+    dem geprüften Text - der Wächter meldete einen Verstoss, den es
+    nicht gab."""
     text = re.sub(r"--[^\n]*", " ", text)
+    text = re.sub(r"/\*.*?\*/", " ", text, flags=re.S)
     return text
 
 
@@ -523,6 +532,8 @@ def teil3() -> None:
         "captcha-page",             # öffentliches Widget (Host-Prüfung)
         "notify-user",              # DB-Trigger mit internem Secret
         "notify-moderation",        # DB-Trigger mit internem Secret
+        "notify-new-login",         # DB-Trigger mit internem Secret (Migration 170/236)
+        "storage-cleanup",          # DB-Cron mit internem Secret (Migration 259)
         "cancel-registration",      # öffentlicher Abbruch-Link
         "mail-ingest",              # Mail-Worker mit eigenem Secret
         "guardian-consent",         # Eltern-Portal mit Token

@@ -22,6 +22,7 @@
 // kommt aus der Datenbank.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.1";
+import { schrittNachweis } from "../_shared/auth_step_up.ts";
 
 const BREVO_API_KEY = Deno.env.get("BREVO_API_KEY") ?? "";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
@@ -122,6 +123,23 @@ Deno.serve(async (req) => {
     return new Response(JSON.stringify({ error: "Forbidden" }), {
       status: 403, headers: { "Content-Type": "application/json" },
     });
+  }
+
+  // BEFUND 20.12.2026 (F11): Schritt-Nachweis wie bei der
+  // Kontoloeschung (delete-account, M-6/M-14). Ein gestohlener
+  // Admin-Token genuegte bisher komplett - mit ihm liess sich jede
+  // Adresse sperren. Verlangt: AAL2 (bei MFA-Konten) ODER eine frische
+  // Sitzung unter 10 Minuten. Antworten: 403 mfa_required bzw.
+  // 401 reauth_required.
+  const abbruch = await schrittNachweis(supabaseAdmin, authData.user.id, token);
+  if (abbruch) {
+    Promise.resolve(supabaseAdmin.rpc("log_security_event", {
+      p_kind: "admin_schritt_fehlt",
+      p_detail: "admin-ban ohne AAL2/frische Sitzung",
+    })).then(() => {}).catch((e: unknown) =>
+      console.error("admin-ban: log_security_event:", e)
+    );
+    return abbruch;
   }
 
   // Rate-Limit (BEFUND 04.11.2026): Ohne Bremse konnte ein

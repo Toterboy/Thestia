@@ -8,7 +8,7 @@ import 'package:thestia/generated/privacy_policy_blocks.dart';
 /// Reihenfolge der Quelle.
 const List<PrivacyBlock> kPrivacyPolicyEn = <PrivacyBlock>[
   PrivacyBlock('h1', 'Privacy Policy for Thestia'),
-  PrivacyBlock('p', '**As of: November 2026** · Version 23 (v0.10.2)'),
+  PrivacyBlock('p', '**As of: December 2026** · Version 24 (v0.10.2)'),
   PrivacyBlock(
     'p',
     'Thestia is a privacy-conscious open-source project (AGPLv3). Protecting your personal sphere comes first: no advertising trackers are used, no behavioural profiles are created, and no user data is sold to third parties.',
@@ -231,9 +231,49 @@ const List<PrivacyBlock> kPrivacyPolicyEn = <PrivacyBlock>[
     '',
     cells: <String>[
       'Marker of the account',
-      'MD5 hash of the account identifier',
+      'Hashed account identifier (SHA-256 with a server-side secret salt - no clear text, no e-mail, no name)',
       'Prevents a deleted account from being registered again',
-      'Persists permanently, without any clear name',
+      '365 days, then deleted automatically (cron `cleanup-deleted-users`)',
+    ],
+  ),
+  PrivacyBlock(
+    'table',
+    '',
+    cells: <String>[
+      'Security log',
+      'Type of an event (e.g. failed sign-in, rejected request, CAPTCHA failure), the time and the IP address of the sender',
+      'Detection of abuse and attacks; the operator receives a daily summary',
+      '30 days, then deleted automatically (cron `cleanup-security-events`)',
+    ],
+  ),
+  PrivacyBlock(
+    'table',
+    '',
+    cells: <String>[
+      'Rate-limit counters',
+      'One counter per type of request and time window, keyed with your account identifier or e-mail address',
+      'Protection against brute force and overload (e.g. too many sign-in attempts)',
+      '7 days, then deleted automatically (cron `cleanup-rate-limit-hits`)',
+    ],
+  ),
+  PrivacyBlock(
+    'table',
+    '',
+    cells: <String>[
+      'Photo re-use detection',
+      'SHA-256 hash of a profile photo and a link between two accounts that used the same photo',
+      'Detecting that a blocked or deleted account re-uses the same photos (abuse prevention)',
+      '365 days, then deleted automatically (cron `cleanup-profile-photo-hashes`); immediately upon account deletion',
+    ],
+  ),
+  PrivacyBlock(
+    'table',
+    '',
+    cells: <String>[
+      'Age change record',
+      'Old and new value of the date of birth when it is changed, without any content alongside',
+      'Traceability of changes to the date of birth for youth protection',
+      '180 days, then deleted automatically (cron `cleanup-profiles-age-audit`)',
     ],
   ),
   PrivacyBlock(
@@ -1009,6 +1049,24 @@ const List<PrivacyBlock> kPrivacyPolicyEn = <PrivacyBlock>[
   PrivacyBlock('p', '---'),
   PrivacyBlock('h3', 'History'),
   PrivacyBlock('table_head', '', cells: <String>['Version', 'Date', 'Change']),
+  PrivacyBlock(
+    'table',
+    '',
+    cells: <String>[
+      '25',
+      '2026-12',
+      '**Two more categories added to the data catalogue (security review of 20 December 2026):** **photo re-use detection** (SHA-256 hashes of profile photos, 365 days, immediately upon account deletion) and the **age change record** (180 days). The periods already applied, but were missing from the overview.',
+    ],
+  ),
+  PrivacyBlock(
+    'table',
+    '',
+    cells: <String>[
+      '24',
+      '2026-12',
+      '**Retention periods for operational data set (security review of 20 December 2026):** The **security log** (type of event, time, IP address) is deleted after **30 days**, the **rate-limit counters** after **7 days** (cron jobs `cleanup-security-events` and `cleanup-rate-limit-hits`) - both entries are new in the data catalogue. Also corrected: the **marker of a deleted account** is no longer an MD5 hash and does not persist permanently - it is a SHA-256 hash computed with a server-side secret salt and is deleted after **365 days** (migration 263). And: deleting the stored objects (verification videos, plaintext previews, reported images) now runs through the storage service\'s intended interface (migration 259), so that the periods in section 7 are actually met.',
+    ],
+  ),
   PrivacyBlock(
     'table',
     '',

@@ -65,6 +65,52 @@ function json(data: unknown, status = 200): Response {
   });
 }
 
+// BEFUND 20.12.2026 (F18): die Auth-Ergebnisse (DKIM/SPF/DMARC) wurden
+// bisher nur MITGESPEICHERT und im Admin-Posteingang markiert - das
+// Kommentar dazu sagte selbst, der Check sei offen. Jetzt wird
+// ausgewertet: was die Absender-Pruefung ausdruecklich als FEHL-
+// SCHLAGEN meldet, wird verworfen. Eine Mail, die als gefaelscht
+// erkennbar ist, darf im Posteingang des Kinderschutzes nicht als
+// echte Nachricht dastehen (Sozial-Engineering gegen die Sichtung).
+type AuthBefund = { dkim: string | null; spf: string | null; dmarc: string | null };
+
+function leseAuthErgebnis(roh: string): AuthBefund {
+  const niedrig = roh.toLowerCase();
+  const wert = (verfahren: string): string | null => {
+    const treffer = niedrig.match(
+      new RegExp("\\b" + verfahren + "\\s*=\\s*([a-z]+)"),
+    );
+    return treffer ? treffer[1] : null;
+  };
+  return { dkim: wert("dkim"), spf: wert("spf"), dmarc: wert("dmarc") };
+}
+
+// Ausdruecklich gescheitert: die Verfahren melden "fail"/"permerror".
+// "softfail", "neutral", "none" und fehlende Angaben sind KEIN
+// Fehlschlag - gerade Weiterleitungen (eFwd) brechen SPF und liefern
+// legitime Kinderschutz-Mails. Diese Flaelle bleibt also erhalten,
+// wird aber als Sicherheits-Ereignis gemeldet (siehe unten).
+function istFehlschlag(b: AuthBefund): boolean {
+  const negativ = (v: string | null): boolean =>
+    v === "fail" || v === "permerror" || v === "hardfail";
+  return negativ(b.dkim) || negativ(b.spf) || negativ(b.dmarc);
+}
+
+function hatBestaetigung(b: AuthBefund): boolean {
+  return b.dkim === "pass" || b.spf === "pass" || b.dmarc === "pass";
+}
+
+// Feuer-und-vergiss: ein Protokolleintrag darf nie den Eingang
+// aufhalten oder abbrechen (Muster aus prekeys/admin-ban).
+function merkeSecurityEvent(kind: string, detail: string): void {
+  Promise.resolve(supabaseAdmin.rpc("log_security_event", {
+    p_kind: kind,
+    p_detail: detail,
+  })).then(() => {}).catch((e: unknown) =>
+    console.error("mail-ingest: log_security_event:", e)
+  );
+}
+
 /** HTML zu Text - fuer die Anzeige im Admin-Bereich.
  *
  *  Das ist KEINE vollstaendige HTML-Analyse. Es reicht fuer die Anzeige:
@@ -126,12 +172,39 @@ Deno.serve(async (req: Request) => {
   // beliebiger Internet-Absender konnte die Tabelle mit Megabytes
   // Betreff fluten und im Admin-Postfach mit gefaelschtem Absender
   // erscheinen (Sozial-Engineering gegen die Sichtung). Die Felder
-  // werden jetzt hart gekappt. Offen bleibt der Auth-Results-Check
-  // (DKIM/SPF) im Worker - dort muss der Auth-Status mitgeliefert und
-  // im UI markiert werden (siehe Audit-Report).
+  // werden jetzt hart gekappt.
   const MAX_FELD = 500;
   const _kopf = (v: unknown): string | null =>
     v ? String(v).slice(0, MAX_FELD) : null;
+
+  // BEFUND 20.12.2026 (F18): der Auth-Results-Check ist nicht mehr
+  // offen - er wird hier ausgewertet (Details bei den Helfern oben).
+  const authRoh = _kopf(body.authResults) ?? "";
+  const befund = leseAuthErgebnis(authRoh);
+  if (istFehlschlag(befund)) {
+    // Als gefaelscht erkennbare Mail wird NICHT gespeichert. Die
+    // Antwort ist bewusst ok (sonst versuchen IMAP-Abholer und Worker
+    // es endlos neu) - sichtbar wird der Fall ueber das
+    // Sicherheits-Ereignis im taeglichen Digest.
+    merkeSecurityEvent(
+      "mail_verworfen_auth",
+      `mail-ingest: dkim=${befund.dkim ?? "-"} spf=${befund.spf ?? "-"}` +
+        ` dmarc=${befund.dmarc ?? "-"}`,
+    );
+    return json({ ok: true, verworfen: "auth_fehlgeschlagen" });
+  }
+  if (!hatBestaetigung(befund)) {
+    // Kein einziges "pass" (fehlende Angaben, Weiterleitung ohne
+    // Ausrichtung): gespeichert bleibt die Mail - das Postfach darf
+    // keine echte Kinderschutz-Mail verlieren - aber der Fall faellt
+    // auf (Ereignis) und die Anzeige markiert den Absender ohnehin.
+    merkeSecurityEvent(
+      "mail_ohne_auth_nachweis",
+      authRoh.length > 0
+        ? "mail-ingest: Auth-Ergebnisse ohne jeden pass"
+        : "mail-ingest: ohne Auth-Angaben",
+    );
+  }
 
   const eingang = body.receivedAt
     ? String(body.receivedAt)

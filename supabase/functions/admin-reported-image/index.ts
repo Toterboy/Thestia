@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.1";
+import { schrittNachweis } from "../_shared/auth_step_up.ts";
 
 // Supabase Edge Function: admin-reported-image
 //
@@ -103,6 +104,13 @@ Deno.serve(async (req) => {
         status: 403, headers: { "Content-Type": "application/json" },
       });
     }
+
+    // BEFUND 20.12.2026 (F11): Schritt-Nachweis wie in delete-account
+    // (M-6/M-14) - ein gestohlener Admin-Token darf nicht den ganzen
+    // Bucket der gemeldeten Bilder abrufen. Verlangt: AAL2 (bei
+    // MFA-Konten) ODER eine frische Sitzung unter 10 Minuten.
+    const abbruch = await schrittNachweis(supabaseAdmin, user.id, token);
+    if (abbruch) return abbruch;
 
     // Rate-Limit wie bei den anderen Admin-Funktionen (admin-ban: 60/h,
     // verification-media: 30/h). Ein gekapertes Admin-Token darf den

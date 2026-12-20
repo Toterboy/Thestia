@@ -411,17 +411,34 @@ Deno.serve(async (req) => {
       brevoError = "BREVO_API_KEY not set";
     }
 
-    // Details mitgeben, damit die Ursache in den Function-Logs UND in der
-    // HTTP-Antwort sichtbar ist (z. B. ungültiger Key, Domain nicht
-    // verifiziert, Account suspendiert, Guthaben leer).
+    // BEFUND 20.12.2026 (F17): vorher standen die Rohtexte der beiden
+    // Mail-Anbieter in der HTTP-Antwort (Fehlerobjekte mit
+    // Kontodetails, Adressen, Schlüssel-Hinweisen) - und ein Absturz
+    // antwortete mit 200, also "Mail ist raus", obwohl der Weg
+    // abgebrochen war. Nach aussen gehen jetzt nur noch generische
+    // Codes; die Ursache bleibt im Function-Log.
+    if (!sent) {
+      console.error(
+        "send-confirmation-email: kein Versand (mailjet:",
+        mailjetError, "| brevo:", brevoError, ")",
+      );
+      return new Response(
+        JSON.stringify({ ok: false, error: "mail_failed" }),
+        { status: 502, headers: { "Content-Type": "application/json" } },
+      );
+    }
     return new Response(
-      JSON.stringify({ ok: sent, mailjet: mailjetError, brevo: brevoError }),
+      JSON.stringify({ ok: true, mail: "sent" }),
       { status: 200, headers: { "Content-Type": "application/json" } },
     );
   } catch (e) {
     console.error("Hook crash:", e);
-    return new Response(JSON.stringify({ warning: "crash" }), {
-      status: 200, headers: { "Content-Type": "application/json" },
+    // BEFUND 20.12.2026 (F17): der Catch antwortete mit 200 - die
+    // fehlgeschlagene Mail wurde als versendet quittiert. Ein Absturz
+    // ist ein Fehler und wird als solcher gemeldet (500), damit GoTrue
+    // den Vorgang nicht als erledigt behandelt.
+    return new Response(JSON.stringify({ error: "internal" }), {
+      status: 500, headers: { "Content-Type": "application/json" },
     });
   }
 });

@@ -303,7 +303,11 @@ extension _ChatEisbrecher on _ChatDetailScreenState {
       return;
     }
     try {
-      await ref.read(findYourMatchServiceProvider).coolMatch(matchId);
+      // Die Partner-ID mitgeben: eine Kühlung zählt für die
+      // Pendler-Dämpfung (Punkt 2) als Begegnung mit dieser Person.
+      await ref
+          .read(findYourMatchServiceProvider)
+          .coolMatch(matchId, partnerId: match.partner.id);
     } catch (e) {
       // Bereits gekühlt (z. B. aus der Liste): kein Fehler, weiter zum
       // Funken-Tab statt Fehlermeldung.

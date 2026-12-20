@@ -9,6 +9,7 @@ class TransitSparkResult {
     this.partnerId,
     this.partnerNote,
     this.alreadySpark = false,
+    this.gedaempft = false,
   });
 
   /// true = die andere Person hatte ebenfalls signalisiert - der Funke
@@ -32,6 +33,14 @@ class TransitSparkResult {
   /// jedes Mal den Erfolgs-Dialog sehen - auch wenn es der gleiche
   /// Funke wie vorher war.
   final bool alreadySpark;
+
+  /// True, wenn die Person heute BEREITS gedämpft war (Pendler-
+  /// Dämpfung, Punkt 2): Begegnung, Funke oder Kühlung gab es heute
+  /// schon. Dann war dieser Treffer ein AUTOMATISCHES Wiederfinden -
+  /// es wird nicht als neuer Funke gefeiert, sondern als "heute schon
+  /// gefunden" gemeldet. Der Wert wird rein clientseitig gesetzt
+  /// (der Server kennt den Tages-Kontext dieses Geräts nicht).
+  final bool gedaempft;
 
   factory TransitSparkResult.fromJson(Map<String, dynamic> json) {
     final note = textOf(json, ['partnerNote']);

@@ -42,11 +42,19 @@
 // fuer die UID dieses Tokens.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.1";
+import { schrittNachweis } from "../_shared/auth_step_up.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 
 // Buckets mit nutzerbezogenen Objekten (Ordner = User-ID).
-const USER_SCOPED_BUCKETS = ["avatars", "verification-videos"];
+//
+// BEFUND 20.12.2026 (F2): 'reported-images' fehlte - die gemeldeten
+// Chat-Bilder (Migration 255) liegen im Ordner des gemeldeten Kontos.
+const USER_SCOPED_BUCKETS = [
+  "avatars",
+  "verification-videos",
+  "reported-images",
+];
 
 type _KeyCand = { key: string; source: string };
 
@@ -212,6 +220,34 @@ Deno.serve(async (req) => {
   }
   const uid = user.id;
 
+  // BEFUND 20.12.2026 (F6): Derselbe Schritt-Nachweis wie in
+  // delete-account. BISHER genuegte das Token - ein gestohlener
+  // Access-Token konnte ganze Datenkategorien loeschen (unwiderruflich).
+  // Verlangt wird jetzt AAL2 (bei MFA-Konten) ODER eine frische
+  // Sitzung (unter 10 Minuten). Antworten: 403 mfa_required bzw.
+  // 401 reauth_required - genau wie bei der Kontoloeschung.
+  const abbruch = await schrittNachweis(supabaseAdmin, uid, token);
+  if (abbruch) return abbruch;
+
+  // BEFUND 20.12.2026 (F15): Bremse wie bei den uebrigen Funktionen -
+  // 5 Loeschlaeufe pro Stunde und Konto. Fail-closed: faellt die
+  // Zaehler-RPC aus, wird nicht geloescht.
+  const { data: limitOk, error: limitError } = await supabaseAdmin.rpc(
+    "consume_rate_limit",
+    {
+      p_key: `delete-user-data:${uid}`,
+      p_max_hits: 5,
+      p_window_seconds: 3600,
+    },
+  );
+  if (limitError) {
+    console.error("delete-user-data: Rate-Limit-RPC fehlgeschlagen:", limitError);
+    return json({ error: "server_error" }, 503);
+  }
+  if (limitOk !== true) {
+    return json({ error: "Zu viele Versuche. Bitte spaeter erneut." }, 429);
+  }
+
   let body: { kategorien?: string[] };
   try {
     body = await req.json();
@@ -249,6 +285,29 @@ Deno.serve(async (req) => {
         filter: (c) =>
           c.from("profiles").update({ photos: "{}" }).eq("user_id", uid)
             .select("user_id"),
+      },
+      {
+        // BEFUND 20.12.2026 (F3): die Foto-Wiedererkennung (Migration
+        // 251) haelt SHA-256-Hashes der Profilbilder und die
+        // Wiederverwendungen - beides gehoert zu den Fotos und blieb
+        // bisher liegen. Seit Migration 260 zudem per CASCADE, hier
+        // als zweite Tür.
+        tabelle: "profile_photo_hashes",
+        filter: (c) =>
+          c.from("profile_photo_hashes").delete().eq("user_id", uid)
+            .select("photo_hash"),
+      },
+      {
+        tabelle: "profile_photo_reuse",
+        filter: (c) =>
+          c.from("profile_photo_reuse").delete().eq("first_user", uid)
+            .select("photo_hash"),
+      },
+      {
+        tabelle: "profile_photo_reuse (zweite Seite)",
+        filter: (c) =>
+          c.from("profile_photo_reuse").delete().eq("second_user", uid)
+            .select("photo_hash"),
       },
     ], warnungen, bericht);
   }
@@ -329,11 +388,24 @@ Deno.serve(async (req) => {
             .select("user_one_id"),
       },
       {
+        // BEFUND 20.12.2026 (F8): hier stand ein Loeschen ueber
+        // user_one_id/user_two_id - Spalten, die es in dieser Tabelle
+        // nicht gibt (sie heissen match_id, created_by, done_by,
+        // Migration 116). PostgREST antwortete mit einem Spaltenfehler,
+        // die Loeschung meldete "funken" als gescheitert. Richtig sind
+        // die Eigentuemer-Spalten; was an der Gemeinschaftsliste von
+        // der Gegenseite stammt, geht mit dem Funke selbst (CASCADE
+        // auf matches).
         tabelle: "match_bucket_list",
         filter: (c) =>
-          c.from("match_bucket_list").delete().or(
-            `user_one_id.eq.${uid},user_two_id.eq.${uid}`,
-          ).select("user_one_id"),
+          c.from("match_bucket_list").delete().eq("created_by", uid)
+            .select("id"),
+      },
+      {
+        tabelle: "match_bucket_list (abgehakt)",
+        filter: (c) =>
+          c.from("match_bucket_list").delete().eq("done_by", uid)
+            .select("id"),
       },
       {
         // Quiz-Antworten der Funken (hängen am eigenen Konto).
@@ -354,11 +426,13 @@ Deno.serve(async (req) => {
   if (will("nachrichten")) {
     await loesche(supabaseAdmin, [
       {
-        tabelle: "messages",
-        filter: (c) =>
-          c.from("messages").delete().eq("sender_id", uid).select("sender_id"),
-      },
-      {
+        // BEFUND 20.12.2026 (F8): hier stand ein Loeschen aus
+        // public.messages - die Tabelle ist seit Migration 108
+        // (Zeile 85) GEDROPPT. PostgREST antwortete mit einem
+        // Relationsfehler, und die Kategorie quittierte "Löschen
+        // fehlgeschlagen", obwohl gar nichts mehr zu tun war. Die
+        // Nachrichten liegen heute im Relay (darunter) - die dort
+        // geloeschten Chiffrate SIND die gesendeten Nachrichten.
         tabelle: "direct_message_relay",
         filter: (c) =>
           c.from("direct_message_relay").delete().or(
@@ -385,6 +459,14 @@ Deno.serve(async (req) => {
         tabelle: "auth_devices",
         filter: (c) =>
           c.from("auth_devices").delete().eq("user_id", uid).select("user_id"),
+      },
+      {
+        // BEFUND 20.12.2026 (F7): die Push-Token je Geraet (Migration
+        // 249) fehlten in dieser Kategorie - die Tabellen-Loeschung
+        // gehoert zu "Geraete, Passkeys, Push" wie auth_devices.
+        tabelle: "fcm_tokens",
+        filter: (c) =>
+          c.from("fcm_tokens").delete().eq("user_id", uid).select("user_id"),
       },
       {
         tabelle: "prekeys",

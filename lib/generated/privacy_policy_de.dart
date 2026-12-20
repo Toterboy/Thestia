@@ -8,7 +8,7 @@ import 'package:thestia/generated/privacy_policy_blocks.dart';
 /// Reihenfolge der Quelle.
 const List<PrivacyBlock> kPrivacyPolicyDe = <PrivacyBlock>[
   PrivacyBlock('h1', 'Datenschutzerklärung für Thestia'),
-  PrivacyBlock('p', '**Stand: November 2026** · Version 23 (v0.10.2)'),
+  PrivacyBlock('p', '**Stand: Dezember 2026** · Version 24 (v0.10.2)'),
   PrivacyBlock(
     'p',
     'Thestia ist ein datenschutzorientiertes Open-Source-Projekt (AGPLv3). Der Schutz deiner persönlichen Sphäre steht an erster Stelle: Es werden keine Werbetracker eingesetzt, keine Verhaltensprofile erstellt und keine Nutzerdaten an Dritte verkauft.',
@@ -231,9 +231,49 @@ const List<PrivacyBlock> kPrivacyPolicyDe = <PrivacyBlock>[
     '',
     cells: <String>[
       'Merkzeichen des Kontos',
-      'MD5-Hash der Kontokennung',
+      'Gehashte Kontokennung (SHA-256 mit einem servergeheimen Salt - kein Klartext, keine E-Mail, kein Name)',
       'Verhinderung, dass ein gelöschtes Konto erneut registriert wird',
-      'Bleibt dauerhaft bestehen, ohne Klarnamen',
+      '365 Tage, danach automatische Löschung (Cron `cleanup-deleted-users`)',
+    ],
+  ),
+  PrivacyBlock(
+    'table',
+    '',
+    cells: <String>[
+      'Sicherheits-Protokoll',
+      'Anlass eines Ereignisses (z. B. fehlgeschlagene Anmeldung, abgelehnte Anfrage, CAPTCHA-Fehlschlag), Zeitpunkt und die IP-Adresse des Absenders',
+      'Erkennung von Missbrauch und Angriffen; der Betreiber erhält eine tägliche Zusammenfassung',
+      '30 Tage, danach automatische Löschung (Cron `cleanup-security-events`)',
+    ],
+  ),
+  PrivacyBlock(
+    'table',
+    '',
+    cells: <String>[
+      'Rate-Limit-Zähler',
+      'Ein Zähler je Zugriffsart und Zeitfenster, im Schlüssel mit deiner Kontokennung oder E-Mail-Adresse',
+      'Schutz vor Brute-Force und Überlastung (z. B. zu viele Anmeldeversuche)',
+      '7 Tage, danach automatische Löschung (Cron `cleanup-rate-limit-hits`)',
+    ],
+  ),
+  PrivacyBlock(
+    'table',
+    '',
+    cells: <String>[
+      'Foto-Wiedererkennung',
+      'SHA-256-Hash eines Profilbildes sowie eine Verknüpfung zweier Konten, die dasselbe Bild genutzt haben',
+      'Erkennung, dass ein gesperrtes oder gelöschtes Konto dieselben Bilder erneut verwendet (Missbrauchsschutz)',
+      '365 Tage, danach automatische Löschung (Cron `cleanup-profile-photo-hashes`); sofort mit Account-Löschung',
+    ],
+  ),
+  PrivacyBlock(
+    'table',
+    '',
+    cells: <String>[
+      'Alters-Änderungs-Nachweis',
+      'Alter und neuer Wert des Geburtsdatums bei einer Änderung, ohne Inhalte daneben',
+      'Nachvollziehbarkeit von Änderungen am Geburtsdatum für den Jugendschutz',
+      '180 Tage, danach automatische Löschung (Cron `cleanup-profiles-age-audit`)',
     ],
   ),
   PrivacyBlock(
@@ -1015,6 +1055,24 @@ const List<PrivacyBlock> kPrivacyPolicyDe = <PrivacyBlock>[
     'table_head',
     '',
     cells: <String>['Version', 'Datum', 'Änderung'],
+  ),
+  PrivacyBlock(
+    'table',
+    '',
+    cells: <String>[
+      '25',
+      '2026-12',
+      '**Zwei weitere Kategorien im Datenkatalog ergänzt (Sicherheits-Review vom 20.12.2026):** die **Foto-Wiedererkennung** (SHA-256-Hashes von Profilbildern, 365 Tage, sofort mit Account-Löschung) und der **Alters-Änderungs-Nachweis** (180 Tage). Die Fristen galten bereits, fehlten aber in der Übersicht.',
+    ],
+  ),
+  PrivacyBlock(
+    'table',
+    '',
+    cells: <String>[
+      '24',
+      '2026-12',
+      '**Aufbewahrungsfristen für Betriebsdaten festgelegt (Sicherheits-Review vom 20.12.2026):** Das **Sicherheits-Protokoll** (Anlass, Zeitpunkt, IP-Adresse) wird nach **30 Tagen** gelöscht, die **Rate-Limit-Zähler** nach **7 Tagen** (Cron-Jobs `cleanup-security-events` und `cleanup-rate-limit-hits`) - beide Angaben sind neu im Datenkatalog. Außerdem richtiggestellt: das **Merkzeichen gelöschter Konten** ist kein MD5-Hash und bleibt nicht dauerhaft bestehen - es ist ein mit einem servergeheimen Salt berechneter SHA-256-Hash und wird nach **365 Tagen** gelöscht (Migration 263). Und: die Löschung der Speicherobjekte (Verifikationsvideos, Klartext-Vorschauen, gemeldete Bilder) läuft seit Migration 259 über die vorgesehene Schnittstelle des Speichers, damit die Fristen aus Abschnitt 7 tatsächlich eingehalten werden.',
+    ],
   ),
   PrivacyBlock(
     'table',

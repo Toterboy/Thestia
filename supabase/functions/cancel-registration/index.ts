@@ -93,7 +93,14 @@ const supabaseAdmin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
 
 // Buckets mit nutzerbezogenen Objekten (Ordner = User-ID). Frische
 // Accounts haben i. d. R. nichts – trotzdem best-effort räumen.
-const USER_SCOPED_BUCKETS = ["avatars", "verification-videos"];
+//
+// BEFUND 20.12.2026 (F2): 'reported-images' fehlte - auch ein nie
+// bestätigter Account kann schon ein gemeldetes Bild abgelegt haben.
+const USER_SCOPED_BUCKETS = [
+  "avatars",
+  "verification-videos",
+  "reported-images",
+];
 
 async function isRateLimited(email: string): Promise<boolean> {
   try {
@@ -116,6 +123,19 @@ async function isRateLimited(email: string): Promise<boolean> {
     console.error("consume_rate_limit exception (fail-closed):", e);
     return true;
   }
+}
+
+// OWASP-Check (20.12.2026, F21): CAPTCHA-Fehlschlaege werden persistent
+// protokolliert (Migration 254) - vorher landeten sie nur im
+// Plattform-Log. Feuer-und-vergiss: ein Protokolleintrag darf nie einen
+// Hauptweg aufhalten oder abbrechen (Muster aus prekeys).
+function merkeSecurityEvent(kind: string, detail: string): void {
+  Promise.resolve(supabaseAdmin.rpc("log_security_event", {
+    p_kind: kind,
+    p_detail: detail,
+  })).then(() => {}).catch((e: unknown) =>
+    console.error("cancel-registration: log_security_event:", e)
+  );
 }
 
 async function purgeUserStorage(userId: string): Promise<void> {
@@ -217,6 +237,14 @@ Deno.serve(async (req) => {
       // Nutzer soll das nicht als "401" lesen.
       console.warn("cancel-registration: CAPTCHA fehlt:", fehlerCode,
         signInError.message);
+      // BEFUND 20.12.2026 (F21): gehaeufte CAPTCHA-Fehlschlaege sind
+      // ein Missbrauchssignal - sie kommen jetzt als Sicherheits-
+      // ereignis in den taeglichen Digest (Migration 254/258). Nur der
+      // Fehlercode, keine Adresse, keine IP.
+      merkeSecurityEvent(
+        "captcha_fehlgeschlagen",
+        `cancel-registration: ${fehlerCode || "ohne_code"}`,
+      );
       return new Response(
         JSON.stringify({ error: "CAPTCHA noetig - bitte erneut versuchen" }),
         { status: 400, headers: { "Content-Type": "application/json" } },

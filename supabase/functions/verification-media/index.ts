@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.1";
+import { schrittNachweis } from "../_shared/auth_step_up.ts";
 
 // Supabase Edge Function: verification-media
 //
@@ -96,6 +97,14 @@ Deno.serve(async (req) => {
         status: 403, headers: { "Content-Type": "application/json" },
       });
     }
+
+    // BEFUND 20.12.2026 (F11): Schritt-Nachweis wie in delete-account
+    // (M-6/M-14). Die Klartextvorschau des Verifikationsvideos ist das
+    // heikelste Gut im Bucket - ein gestohlener Admin-Token darf sie
+    // nicht sehen. Verlangt: AAL2 (bei MFA-Konten) ODER eine frische
+    // Sitzung unter 10 Minuten.
+    const abbruch = await schrittNachweis(supabaseAdmin, user.id, token);
+    if (abbruch) return abbruch;
 
     // SECURITY-AUDIT 08.12.2026 (L-11): Als einziger admin-naher Pfad
     // ohne Limit - ein gekapertes Admin-Token konnte den Bucket mit

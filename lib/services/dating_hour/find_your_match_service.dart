@@ -5,6 +5,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:thestia/models/chat/find_match_models.dart';
 import 'package:thestia/models/profile/user_profile.dart';
 import 'package:thestia/services/auth/supabase_service.dart';
+import 'package:thestia/services/security/block_service.dart';
+import 'package:thestia/services/transit/transit_pendler_daempfung.dart';
 
 /// Service für "Find your Match": Kandidaten, gerichtete Likes und der
 /// Antwort-Flow (Match bestätigen / ablehnen) über SECURITY DEFINER-RPCs.
@@ -12,6 +14,9 @@ class FindYourMatchService {
   FindYourMatchService(this._client);
 
   final SupabaseClient _client;
+
+  /// Die Block-Liste für die Like-Logik (Punkt 4 der Härtung).
+  late final BlockService _blockSchutz = BlockService(client: _client);
 
   /// Kandidaten mit Vorstellung (ohne Foto) laden.
   Future<List<UserProfile>> getCandidates({int limit = 20}) async {
@@ -101,6 +106,21 @@ class FindYourMatchService {
   ///     haben, mit der man schon einen Funken hat."). Jetzt weiß die
   ///     App es und kann es sagen.
   Future<Map<String, dynamic>?> likeUser(String targetUserId) async {
+    // BLOCK-PRÜFUNG (Punkt 4, "Transit-Schutz"): Die Like-Logik hält
+    // die Block-Liste auch clientseitig dagegen - an eine blockierte
+    // Person geht gar kein Like raus. Der Server prüft zusätzlich
+    // (blocked_users in like_user, beidseitig) - das hier ist die
+    // zweite Verteidigungslinie. Fail-OPEN: kann die Liste nicht
+    // gelesen werden, entscheidet wie immer der Server.
+    if (await _blockSchutz.istBlockiert(targetUserId)) {
+      debugPrint('[FindYourMatch] Like an blockierte Person verhindert.');
+      return <String, dynamic>{
+        'is_match': false,
+        'already_matched': false,
+        'match_ended': false,
+        'blocked': true,
+      };
+    }
     final res = await _client.rpc(
       'like_user',
       params: {'p_target': targetUserId},
@@ -249,8 +269,16 @@ class FindYourMatchService {
 
   /// "Ruhig enden lassen": Funke wird gekühlt (active -> cooled). Er
   /// erscheint bei BEIDEN unter "Erschlossene Funken" ohne Countdown.
-  Future<void> coolMatch(int matchId) async {
+  ///
+  /// [partnerId] (optional): Die Gegenperson. Eine Kühlung ist eine
+  /// Begegnung mit ihr im Sinne der Pendler-Dämpfung (Punkt 2) - bis
+  /// Mitternacht wird sie nicht mehr automatisch wiedergefunden. Der
+  /// bewusste Re-Funke bleibt davon unberührt.
+  Future<void> coolMatch(int matchId, {String? partnerId}) async {
     await _client.rpc('cool_match', params: {'p_match_id': matchId});
+    if (partnerId != null && partnerId.isNotEmpty) {
+      TransitPendlerDaempfung.instance.merkeHeute(partnerId);
+    }
   }
 
   /// "Re-Funke ohne Druck": gekühlte Verbindung mit einem Tap reaktivieren

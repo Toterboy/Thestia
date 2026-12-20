@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.1";
+import { schrittNachweis } from "../_shared/auth_step_up.ts";
 
 // Supabase Edge Function: verify-account
 //
@@ -849,6 +850,14 @@ Deno.serve(async (req) => {
         status: 403, headers: { "Content-Type": "application/json" },
       });
     }
+
+    // BEFUND 20.12.2026 (F11): Schritt-Nachweis wie in delete-account
+    // (M-6/M-14). Der Review gibt Freigaben - ein gestohlener
+    // Admin-Token genuegte dafuer bisher ohne jeden zweiten Beweis.
+    // Verlangt: AAL2 (bei MFA-Konten) ODER eine frische Sitzung unter
+    // 10 Minuten. Antworten: 403 mfa_required bzw. 401 reauth_required.
+    const abbruch = await schrittNachweis(supabaseAdmin, user.id, token);
+    if (abbruch) return abbruch;
 
     const targetUserId = String(body.targetUserId ?? "");
     const { isVerified } = body;

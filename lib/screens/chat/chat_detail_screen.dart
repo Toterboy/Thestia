@@ -36,6 +36,7 @@ import 'package:thestia/screens/interests/interessen_screen.dart'
     show interessenInitialTabProvider;
 import 'package:thestia/services/profile/image_report_service.dart';
 import 'package:thestia/services/profile/report_service.dart';
+import 'package:thestia/services/security/block_service.dart';
 import 'package:thestia/services/chat/encryption_service.dart';
 import 'package:thestia/services/storage/local_storage.dart';
 import 'package:thestia/services/chat/message_envelope.dart';

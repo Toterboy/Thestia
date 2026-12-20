@@ -8,8 +8,12 @@
 #   FIREBASE_SERVICE_ACCOUNT_JSON – FCM-Push (Service-Account-JSON).
 #   BREVO_API_KEY            – Bug-Report-E-Mails (send-bug-report).
 #
-# TURN wird NICHT genutzt (Betreiber-Entscheidung, keine laufenden Kosten):
-# ice-config liefert ausschließlich STUN.
+# TURN (Betreiber-Entscheidung, keine laufenden Kosten) ist OPTIONAL:
+# ice-config liefert STUN und - sobald TURN_SHARED_SECRET und TURN_URLS
+# gesetzt sind - zusaetzlich kurzlebige TURN-Credentials (coturn-REST-
+# Verfahren). Ohne beide Secrets bleibt es ausschliesslich bei STUN.
+# (Stand 20.12.2026: die Secrets sind NICHT gesetzt, es wird also nur
+# STUN geliefert - der Code kann TURN aber bereits ausgeben.)
 
 project_id = "jftuigjbmmuvrckbchqo"
 
@@ -99,13 +103,17 @@ verify_jwt = true
 enabled = true
 
 # notify-new-login: meldet dem Kontoinhaber eine Anmeldung von einem
-# NEUEN Geraet (v0.10.0). Die App ruft die Funktion nach jedem Login mit
-# dem User-JWT und den Geraetedaten auf; der SERVER entscheidet, ob es
-# neu ist, und schickt die Warn-Mail. Deshalb verify_jwt = true: der
-# Aufrufer muss angemeldet sein, und die Liste der bekannten Geraete
-# darf nicht vom Client entschieden werden.
+# NEUEN Geraet (v0.10.0). Aufgerufen wird die Funktion AUSSCHLIESSLICH
+# aus der Datenbank: die Trigger notify_new_login_device (Migration 170
+# und 236) stossen sie per net.http_post mit dem Header
+# "x-thestia-internal" an. Die App ruft NICHTS auf (BEFUND 20.12.2026,
+# F16 - dieser Kommentar erzaehlte bisher, die App schicke das User-JWT;
+# das stimmte nicht). Die Berechtigung prueft die Funktion selbst gegen
+# das interne Secret; verify_jwt ist aus, weil der pg_net-Aufruf kein
+# JWT mitbringt - genau wie bei security-digest, guardian-digest und
+# mail-ingest.
 [functions.notify-new-login]
-verify_jwt = true
+verify_jwt = false
 enabled = true
 
 # mail-ingest: nimmt eingehende Mails entgegen (v0.10.0).
@@ -139,6 +147,15 @@ enabled = true
 # Wird ausschliesslich aus der Datenbank aufgerufen (pg_cron ->
 # run_security_digest -> net.http_post mit dem internen Secret).
 [functions.security-digest]
+verify_jwt = false
+enabled = true
+
+# storage-cleanup: loescht Speicherobjekte ueber die Storage-API
+# (Migration 259, BEFUND 20.12.2026 F1). Aufgerufen ausschliesslich aus
+# der Datenbank (pg_cron -> cleanup_* -> net.http_post mit dem internen
+# Secret); die Funktion selbst prueft das Secret und loescht nur die
+# Pfade, die ihr der eigene Cron nennt (Whitelist der Buckets).
+[functions.storage-cleanup]
 verify_jwt = false
 enabled = true
 

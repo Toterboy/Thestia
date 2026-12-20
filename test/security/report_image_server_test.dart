@@ -252,9 +252,20 @@ void main() {
       );
     });
 
-    test('gelöscht wird im privaten Bucket, über storage.objects', () {
+    test('der Lauf von 256 ist abgelöst - gelöscht wird über die Storage-API',
+        () {
+      // BEFUND 20.12.2026 (F1): "DELETE FROM storage.objects" weist die
+      // aktuelle Supabase-Version ab ("Use the Storage API instead"),
+      // ältere hinterließen dabei die Bytes im Bucket. Migration 256
+      // bleibt als Historie bestehen - AUSGEFÜHRT wird der Lauf ab
+      // Migration 259 über die Edge Function storage-cleanup.
       expect(migration.contains('DELETE FROM storage.objects'), isTrue);
       expect(migration.contains("bucket_id = 'reported-images'"), isTrue);
+      final neue =
+          File('supabase/migrations/259_storage_cleanup_via_api.sql')
+              .readAsStringSync();
+      expect(neue.contains('cleanup-reported-images'), isTrue);
+      expect(neue.contains('/functions/v1/storage-cleanup'), isTrue);
     });
 
     test('der Lauf ist täglich angelegt', () {

@@ -1,0 +1,5 @@
+More protection for you: Transit gets a panic button - one tap on "Transit off" and you are invisible. You will not be shown the same person twice a day, and briefly walking past no longer counts as an encounter. Blocked people are invisible to you - and you to them.
+
+Also new: the deletion log shows before and after what is erased immediately, what remains elsewhere and what is kept for a limited time. The new transparency page explains all safeguards and periods.
+
+The backup code is only read aloud on request.

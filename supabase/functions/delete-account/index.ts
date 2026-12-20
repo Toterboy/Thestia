@@ -122,7 +122,17 @@ async function admin(): Promise<{
 // Buckets mit nutzerbezogenen Objekten (Ordner = User-ID), die bei der
 // Account-Löschung mit entfernt werden müssen (Audit M-1: Storage hat
 // keinen FK auf auth.users - CASCADE greift hier nicht).
-const USER_SCOPED_BUCKETS = ["avatars", "verification-videos"];
+//
+// BEFUND 20.12.2026 (F2): 'reported-images' fehlte. Die gemeldeten
+// Chat-Bilder (Migration 255) liegen unter
+// `<gemeldete-user-id>/<sha256><endung>` - also GENAU im Ordner des
+// Kontos. Ohne den Eintrag überlebten die Beweisbilder die
+// Kontolöschung.
+const USER_SCOPED_BUCKETS = [
+  "avatars",
+  "verification-videos",
+  "reported-images",
+];
 
 /** Best-Effort: alle Objekte unter `<bucket>/<userId>/` löschen. */
 async function purgeUserStorage(
@@ -136,7 +146,11 @@ async function purgeUserStorage(
         .from(bucket)
         .list(userId, { limit: 1000 });
       if (listError) {
-        warnings.push(`${bucket}: list fehlgeschlagen (${listError.message})`);
+        // SECURITY-AUDIT 08.12.2026 (L-7) / BEFUND 20.12.2026 (F14):
+        // nur die Kategorie nach aussen - die Storage-Fehlertexte
+        // bleiben im Server-Log.
+        warnings.push(`${bucket}: list_failed`);
+        console.error(`${bucket}: list fehlgeschlagen:`, listError);
         continue;
       }
       const paths = (files ?? [])
@@ -214,8 +228,48 @@ async function purgeUserRows(
       .delete()
       .like("bucket_key", p);
     if (rlError) {
-      warnings.push(`rate_limit_hits (${p}): ${rlError.message}`);
+      // SECURITY-AUDIT 08.12.2026 (L-7) / BEFUND 20.12.2026 (F14):
+      // keine PostgREST-Rohtexte in der HTTP-Antwort.
+      warnings.push("rate_limit_hits: delete_failed");
+      console.error("rate_limit_hits loeschen fehlgeschlagen:", rlError);
     }
+  }
+  // Foto-Wiedererkennung (Migration 251): die SHA-256-Hashes der
+  // Profilbilder und die Wiederverwendungen haengen am Konto. BEFUND
+  // 20.12.2026 (F3): die Zuordnung ueberlebte die Kontoloeschung.
+  // Seit Migration 260 gibt es ON DELETE CASCADE - hier steht die
+  // Loeschung zusaetzlich explizit, damit die Vollstaendigkeit nicht
+  // an EINER Kaskade haengt. Wie bug_reports: ein Fehler bricht die
+  // Loeschung ab (nichts halb geloescht), die Daten duerfen nicht
+  // bleiben.
+  const { error: hashError } = await client
+    .from("profile_photo_hashes")
+    .delete()
+    .eq("user_id", userId);
+  if (hashError) {
+    console.error("purge profile_photo_hashes error:", hashError);
+    return {
+      ok: false,
+      warnings,
+      failedStep: `profile_photo_hashes: ${hashError.message ?? "?"}`,
+    };
+  }
+  const { error: reuse1Error } = await client
+    .from("profile_photo_reuse")
+    .delete()
+    .eq("first_user", userId);
+  const { error: reuse2Error } = await client
+    .from("profile_photo_reuse")
+    .delete()
+    .eq("second_user", userId);
+  if (reuse1Error || reuse2Error) {
+    const ursache = reuse1Error ?? reuse2Error;
+    console.error("purge profile_photo_reuse error:", ursache);
+    return {
+      ok: false,
+      warnings,
+      failedStep: `profile_photo_reuse: ${ursache?.message ?? "?"}`,
+    };
   }
   return { ok: true, warnings, failedStep: null };
 }
@@ -408,6 +462,34 @@ Deno.serve(async (req) => {
     );
   }
 
+  // BEFUND 20.12.2026 (F15): Bremse wie bei den uebrigen Funktionen.
+  // Ein gekaperter Token darf die Kontoloeschung nicht im Sekundentakt
+  // ausloesen - 5 Loeschversuche pro Stunde und Konto reichen fuer den
+  // Menschen, nicht fuer ein Skript. Fail-closed wie in
+  // cancel-registration: faellt die Zaehler-RPC aus, wird nicht
+  // geloescht (sonst waere jeder Stoerfall ein offenes Tor).
+  const { data: limitOk, error: limitError } = await supabaseAdmin.rpc(
+    "consume_rate_limit",
+    {
+      p_key: `delete-account:${user.id}`,
+      p_max_hits: 5,
+      p_window_seconds: 3600,
+    },
+  );
+  if (limitError) {
+    console.error("delete-account: Rate-Limit-RPC fehlgeschlagen:", limitError);
+    return new Response(JSON.stringify({ error: "server_error" }), {
+      status: 503,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
+  if (limitOk !== true) {
+    return new Response(
+      JSON.stringify({ error: "Zu viele Versuche. Bitte spaeter erneut." }),
+      { status: 429, headers: { "Content-Type": "application/json" } },
+    );
+  }
+
   try {
     // M-1: Storage-Objekte VOR dem User-Delete entfernen (danach fehlt
     // der Ordner-Bezug und Objekte würden unbegrenzt erhalten bleiben).
@@ -420,7 +502,10 @@ Deno.serve(async (req) => {
     // - bug_reports (eigene Meldungen + Geräteinfos, SET NULL-Spalte),
     // - user_reports gegen den Nutzer (Beschreibung + Chat-Auszüge über
     //   ihn, reported_user_id wird sonst nur anonymisiert),
-    // - rate_limit_hits (operative Zähler mit der User-ID im Schlüssel).
+    // - rate_limit_hits (operative Zähler mit der User-ID im Schlüssel),
+    // - profile_photo_hashes / profile_photo_reuse (Foto-Wiedererkennung,
+    //   BEFUND 20.12.2026 F3 - seit Migration 260 zusätzlich per
+    //   CASCADE, hier als zweite Tür).
     // Automatisch per CASCADE gehen u. a.: profiles, likes (beide
     // Richtungen), matches (beide Seiten, inkl. match_quiz_state,
     // meet_intents, match_bucket_list darüber), prekeys, dating_hour_*,

@@ -402,7 +402,11 @@ extension _ChatDialoge on _ChatDetailScreenState {
     if (confirmed != true || !mounted) return;
 
     try {
-      await SupabaseDatabaseService(SupabaseService.client).blockUser(peerId);
+      // BLOCKIER-LOGIK MIT TOKEN-ABBRUCH (Punkt 4): zusätzlich zur
+      // Server-Sperre wechselt der Block-Dienst sofort den eigenen
+      // Ephemeral-Token - der Blockierte erkennt einen an dem alten
+      // BLE-Signal nicht mehr wieder.
+      await ref.read(blockServiceProvider).blockUser(peerId);
       if (mounted) {
         // SECURITY-AUDIT 08.12.2026 (F4): Aufräumen - der Chat
         // verschwindet und die P2P-Verbindung wird getrennt. Vorher
