@@ -212,8 +212,10 @@ void main() {
         isNotNull,
         reason: 'Der Server muss wissen, WAS geloescht werden soll.',
       );
-      // Und der Nutzer bekommt die Bestätigung.
-      expect(find.text(L10n.tWithoutContext('del.doneTitle')), findsOneWidget);
+      // Und der Nutzer bekommt die Bestätigung mit dem Protokoll
+      // ("So war es", DSGVO-Nachrüstung 20.12.2026 - vorher nur
+      // "Gelöscht").
+      expect(find.text(L10n.tWithoutContext('prot.doneTitle')), findsOneWidget);
     });
 
     testWidgets('beim Abbruch passiert nichts', (tester) async {

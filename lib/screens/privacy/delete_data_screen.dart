@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:thestia/l10n/app_strings.dart';
 import 'package:thestia/routing/app_router.dart';
+import 'package:thestia/screens/privacy/loeschprotokoll.dart';
 import 'package:thestia/services/server/data_deletion_service.dart';
 import 'package:thestia/widgets/common/buttons.dart';
 
@@ -12,6 +13,13 @@ import 'package:thestia/widgets/common/buttons.dart';
 /// Das Konto bleibt erhalten - nur die angekreuzten Daten gehen. Die
 /// Löschung ist unwiderruflich, deshalb gibt es vor dem Löschen eine
 /// Bestätigung, die auflistet, was genau verschwindet.
+///
+/// DSGVO-NACHRÜSTUNG (20.12.2026): Der Bildschirm zeigt jetzt ein
+/// Löschprotokoll in drei Gruppen - "Sofort gelöscht", "Bleibt
+/// woanders" und "Bleibt befristet". Die Übersicht steht schon VOR
+/// dem Löschen auf der Seite, der Bestätigungsdialog zeigt sie für die
+/// Auswahl, und nach dem Löschen gibt es das Protokoll "So war es" -
+/// jederzeit wieder ansehbar über "Löschprotokoll ansehen".
 ///
 /// Der Server macht die Arbeit (Edge Function `delete-user-data`).
 /// Dieser Screen schickt nur die Auswahl.
@@ -25,6 +33,10 @@ class DeleteDataScreen extends ConsumerStatefulWidget {
 class _DeleteDataScreenState extends ConsumerState<DeleteDataScreen> {
   final _gewaehlt = <String>{};
   bool _arbeitet = false;
+
+  /// Das Protokoll der letzten Löschung - für die Zusammenfassung, die
+  /// sich jederzeit wiederholen lässt ("Löschprotokoll ansehen").
+  List<ProtokollGruppe>? _letztesProtokoll;
 
   /// Die Kategorien mit ihrem Text.
   ///
@@ -95,31 +107,40 @@ class _DeleteDataScreenState extends ConsumerState<DeleteDataScreen> {
   Future<void> _loeschen(List<String> kategorien) async {
     if (kategorien.isEmpty) return;
 
+    // DAS PROTOKOLL: drei Gruppen - was sofort verschwindet, was bei
+    // der Gegenseite bleibt und was als Nachweis befristet bleibt.
+    // Dieselbe Übersicht steht vor dem Löschen auf der Seite.
+    final protokoll = protokollFuerKategorien(kategorien);
+
     final bestaetigt = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(L10n.t(ctx, 'del.confirmTitle')),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(L10n.t(ctx, 'del.confirmText')),
-            const SizedBox(height: 12),
-            for (final k in kategorien)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 4),
-                child: Text(
-                  '· ${_titelVon(k)}',
-                  style: Theme.of(ctx).textTheme.bodyMedium,
+        content: ConstrainedBox(
+          // Der Dialog bleibt kleiner als der Bildschirm - der
+          // Bestätigungsdialog mit Protokoll ist sonst auf kleinen
+          // Geräten zu hoch.
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(ctx).size.height * 0.7,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                LoeschProtokollDialog(
+                  gruppen: protokoll,
+                  vorspann: 'del.confirmText',
                 ),
-              ),
-            const SizedBox(height: 12),
-            Text(
-              L10n.t(ctx, 'del.irreversible'),
-              style: Theme.of(ctx).textTheme.bodySmall
-                  ?.copyWith(color: Theme.of(ctx).colorScheme.error),
+                const SizedBox(height: 12),
+                Text(
+                  L10n.t(ctx, 'del.irreversible'),
+                  style: Theme.of(ctx).textTheme.bodySmall
+                      ?.copyWith(color: Theme.of(ctx).colorScheme.error),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
         actions: [
           TextButton(
@@ -145,22 +166,31 @@ class _DeleteDataScreenState extends ConsumerState<DeleteDataScreen> {
     if (!mounted) return;
     setState(() {
       _arbeitet = false;
-      if (result.ok) _gewaehlt.removeAll(kategorien);
+      if (result.ok) {
+        _gewaehlt.removeAll(kategorien);
+        // Das Protokoll bleibt als Zusammenfassung verfügbar.
+        _letztesProtokoll = protokoll;
+      }
     });
 
+    // DIE BESTÄTIGUNG MIT PROTOKOLL ("So war es"): dieselben drei
+    // Gruppen wie vor dem Löschen - so ist nachvollziehbar, was gerade
+    // passiert ist. Der Dialog ist über "Löschprotokoll ansehen"
+    // jederzeit wieder da.
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(
           result.ok
-              ? L10n.t(ctx, 'del.doneTitle')
+              ? L10n.t(ctx, 'prot.doneTitle')
               : L10n.t(ctx, 'del.partialTitle'),
         ),
-        content: Text(
-          result.ok
-              ? L10n.t(ctx, 'del.doneText')
-              : L10n.t(ctx, 'del.partialText'),
-        ),
+        content: result.ok
+            ? LoeschProtokollDialog(
+                gruppen: protokoll,
+                vorspann: 'prot.doneIntro',
+              )
+            : Text(L10n.t(ctx, 'del.partialText')),
         actions: [
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(),
@@ -171,11 +201,26 @@ class _DeleteDataScreenState extends ConsumerState<DeleteDataScreen> {
     );
   }
 
-  String _titelVon(String key) {
-    for (final k in _kategorien()) {
-      if (k.key == key) return k.titel;
-    }
-    return key;
+  /// Zeigt das Protokoll der letzten Löschung noch einmal an.
+  Future<void> _protokollAnsehen() async {
+    final protokoll = _letztesProtokoll;
+    if (protokoll == null) return;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(L10n.t(ctx, 'prot.doneTitle')),
+        content: LoeschProtokollDialog(
+          gruppen: protokoll,
+          vorspann: 'prot.doneIntro',
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(L10n.t(ctx, 'common.ok')),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -230,6 +275,33 @@ class _DeleteDataScreenState extends ConsumerState<DeleteDataScreen> {
                 ),
               ),
             ),
+            const SizedBox(height: 16),
+            // DIE RUHIGE ÜBERSICHT (DSGVO-Nachrüstung 20.12.2026):
+            // drei Gruppen - was sofort gelöscht wird, was woanders
+            // bleibt und was als Nachweis befristet liegen bleibt. Die
+            // Übersicht folgt der Auswahl: wer nur die Stimmung löscht,
+            // sieht auch nur, was DAS bedeutet.
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      L10n.t(context, 'prot.ueberblick'),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                        height: 1.4,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    LoeschProtokoll(
+                      gruppen: protokollFuerKategorien(_gewaehlt.toList()),
+                    ),
+                  ],
+                ),
+              ),
+            ),
             const SizedBox(height: 20),
             PrimaryButton(
               label: L10n.t(context, 'del.deleteBtn'),
@@ -271,6 +343,20 @@ class _DeleteDataScreenState extends ConsumerState<DeleteDataScreen> {
               onPressed: () => context.push(AppRoutes.privacy),
               child: Text(L10n.t(context, 'del.accountLink')),
             ),
+            // DIE ZUSAMMENFASSUNG BLEIBT ERREICHBAR (DSGVO-Nachrüstung
+            // 20.12.2026): nach einer Löschung lässt sich das Protokoll
+            // "So war es" jederzeit wiederholen - ohne dass noch einmal
+            // gelöscht wird.
+            if (_letztesProtokoll != null) ...[
+              const SizedBox(height: 16),
+              ListTile(
+                leading: const Icon(Icons.history),
+                title: Text(L10n.t(context, 'prot.showProtocol')),
+                subtitle: Text(L10n.t(context, 'prot.showProtocolSub')),
+                contentPadding: EdgeInsets.zero,
+                onTap: _protokollAnsehen,
+              ),
+            ],
           ],
         ),
       ),

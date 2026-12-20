@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:thestia/l10n/app_strings.dart';
 import 'package:thestia/models/verification/guardian_status.dart';
 import 'package:thestia/providers/settings/guardian_provider.dart';
+import 'package:thestia/screens/privacy/loeschprotokoll.dart';
 import 'package:thestia/widgets/common/buttons.dart';
 import 'package:thestia/widgets/settings/privacy_section.dart';
 
@@ -671,7 +672,15 @@ class _GuardianSectionState extends ConsumerState<GuardianSection> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(L10n.t(ctx, 'guardian.confirmEndTitle')),
-        content: Text(L10n.t(ctx, 'guardian.confirmEndText')),
+        // DAS LÖSCHPROTOKOLL (DSGVO-Nachrüstung 20.12.2026): auch der
+        // Widerruf der Elternfreigabe zeigt die drei Gruppen - was
+        // sofort gelöscht wird (die E-Mail der Eltern), was woanders
+        // bleibt (nichts: das Portal zeigte nie Inhalte) und was als
+        // Nachweis befristet bleibt (die Ereignisse der Freigabe).
+        content: LoeschProtokollDialog(
+          gruppen: protokollElternfreigabe(),
+          vorspann: 'guardian.confirmEndText',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),

@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart' show SemanticsService;
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
@@ -529,6 +530,36 @@ class PrivacyScreen extends ConsumerWidget {
                 trailing: const Icon(Icons.chevron_right),
                 contentPadding: EdgeInsets.zero,
                 onTap: () => context.push(AppRoutes.privacyTerms),
+              ),
+            ],
+          ),
+          const SizedBox(height: 24),
+          // TRANSPARENZ & SCHUTZ (DSGVO-Nachrüstung 20.12.2026):
+          // "belegbar statt nur vorhanden" - eine eigene Seite zeigt
+          // die Schutzmaßnahmen (E2E, Post-Quantum, BLE-Kurzzeit-
+          // Tokens) und die Aufbewahrungsfristen mit ihren Zahlen.
+          //
+          // WARUM EIGENER ABSCHNITT UND NICHT UNTER "RECHTLICHES"
+          // (20.12.2026): "Rechtliches" ist bewusst die Liste der
+          // STATISCHEN Rechtstexte (Datenschutzerklärung, Impressum,
+          // Nutzungsbedingungen) - ein Eintrag dort würde diese Liste
+          // verwässern. Die Transparenz-Seite ist etwas anderes: eine
+          // laufend gepflegte Übersicht über das, was der Code WIRKLICH
+          // tut. Sie steht deshalb als eigener Abschnitt direkt nach
+          // den Rechtstexten (wer die Rechte liest, findet die
+          // Schutzmaßnahmen) und vor den Auftragsverarbeitern (wer
+          // sieht, WER verarbeitet, sieht auch, WIE geschützt wird).
+          // Die Gefahrenzone bleibt der letzte Abschnitt.
+          _SectionTitle(L10n.t(context, 'privacy.transparencySection')),
+          _AbschnittKarte(
+            children: [
+              ListTile(
+                leading: const Icon(Icons.visibility_outlined),
+                title: Text(L10n.t(context, 'privacy.transparencyTitle')),
+                subtitle: Text(L10n.t(context, 'privacy.transparencySub')),
+                trailing: const Icon(Icons.chevron_right),
+                contentPadding: EdgeInsets.zero,
+                onTap: () => context.push(AppRoutes.transparenz),
               ),
             ],
           ),

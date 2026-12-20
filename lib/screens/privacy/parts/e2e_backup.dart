@@ -111,14 +111,38 @@ Future<void> _e2eBackupErstellen(BuildContext context, WidgetRef ref) async {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SelectableText(
-                blob,
-                style: const TextStyle(fontSize: 11, fontFamily: 'monospace'),
+              // DER CODE IST EIN GEHEIMNIS (NUTZERWUNSCH 20.12.2026):
+              // "der Backup-Code [soll] nicht automatisch komplett
+              // vorgelesen werden - nur noch auf KNOPFDRUCK". Deshalb
+              // steht der Code AUSSERHALB des Vorlese-Baums
+              // (excludeFromSemantics): der Screenreader liest ihn beim
+              // Wischen nicht mehr vor. Vorlesen kann man ihn weiter -
+              // bewusst, über den Knopf darunter.
+              ExcludeSemantics(
+                child: SelectableText(
+                  blob,
+                  style: const TextStyle(fontSize: 11, fontFamily: 'monospace'),
+                ),
               ),
               const SizedBox(height: 12),
               Text(
-                L10n.t(context, 'privacy.backupKeepSafe'),
-                style: Theme.of(context).textTheme.bodySmall,
+                L10n.t(ctx, 'privacy.backupNoAutoRead'),
+                style: Theme.of(ctx).textTheme.bodySmall,
+              ),
+              const SizedBox(height: 8),
+              FilledButton.tonalIcon(
+                onPressed: () => SemanticsService.sendAnnouncement(
+                  View.of(ctx),
+                  blob,
+                  TextDirection.ltr,
+                ),
+                icon: const Icon(Icons.volume_up),
+                label: Text(L10n.t(ctx, 'privacy.backupSpeakBtn')),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                L10n.t(ctx, 'privacy.backupKeepSafe'),
+                style: Theme.of(ctx).textTheme.bodySmall,
               ),
             ],
           ),

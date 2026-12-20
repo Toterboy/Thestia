@@ -23,6 +23,7 @@ import 'package:thestia/screens/auth/email_verification_screen.dart';
 import 'package:thestia/screens/guardian/guardian_consent_screen.dart';
 import 'package:thestia/screens/privacy/delete_data_screen.dart';
 import 'package:thestia/screens/privacy/imprint_text_screen.dart';
+import 'package:thestia/screens/privacy/transparenz_screen.dart';
 import 'package:thestia/screens/guardian/guardian_settings_screen.dart';
 import 'package:thestia/screens/guardian/guardian_transition_screen.dart';
 import 'package:thestia/screens/auth/mfa_setup_screen.dart';
@@ -760,6 +761,12 @@ List<RouteBase> appRoutes() {
     GoRoute(
       path: AppRoutes.imprint,
       builder: (context, state) => const ImprintTextScreen(),
+    ),
+    // Transparenz & Schutz (DSGVO-Nachrüstung 20.12.2026):
+    // Schutzmaßnahmen und Fristen - belegbar statt nur vorhanden.
+    GoRoute(
+      path: AppRoutes.transparenz,
+      builder: (context, state) => const TransparenzScreen(),
     ),
     // Safety Center: Hilfe bei Belästigung/Stalking + In-App-Maßnahmen.
     // Die drei Routen liegen in `safety_routes.dart` (die Datei hier

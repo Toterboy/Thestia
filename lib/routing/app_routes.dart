@@ -105,6 +105,10 @@ class AppRoutes {
   /// Die Nutzungsbedingungen als Text IN der App (nicht nur als Link).
   static const String privacyTerms = '/privacy/terms';
 
+  /// Transparenz & Schutz: Schutzmaßnahmen und Fristen - belegbar
+  /// statt nur vorhanden (DSGVO-Nachrüstung 20.12.2026).
+  static const String transparenz = '/privacy/transparenz';
+
   /// Das Impressum als Text IN der App (nicht nur als Link).
   ///
   /// BEFUND (20.11.2026): Der Link auf thestia.de/impressum öffnete

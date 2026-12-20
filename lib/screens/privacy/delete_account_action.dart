@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:thestia/l10n/app_strings.dart';
 import 'package:thestia/providers/auth/auth_provider.dart';
 import 'package:thestia/routing/app_router.dart';
+import 'package:thestia/screens/privacy/loeschprotokoll.dart';
 import 'package:thestia/services/auth/mfa_service.dart';
 import 'package:thestia/services/auth/supabase_service.dart';
 import 'package:thestia/utils/common/constants.dart';
@@ -66,26 +67,46 @@ Future<void> deleteAccountWithConfirmation(
     context: context,
     builder: (ctx) => AlertDialog(
       title: Text(L10n.t(context, 'privacy.deleteTitle')),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(L10n.t(context, 'privacy.deleteBody')),
-          if (brauchtPasswort) ...[
-            const SizedBox(height: 16),
-            TextField(
-              controller: passwortCtrl,
-              obscureText: true,
-              enableIMEPersonalizedLearning: false,
-              enableSuggestions: false,
-              autocorrect: false,
-              decoration: InputDecoration(
-                labelText: L10n.t(context, 'privacy.deletePasswordLabel'),
-                helperText: L10n.t(context, 'privacy.deletePasswordHint'),
+      content: ConstrainedBox(
+        // Der Dialog bleibt IN JEDEM FALL kleiner als der Bildschirm:
+        // Protokoll (scrollt intern) plus Eingabefelder werden sonst
+        // auf kleinen Geräten zu hoch (RenderFlex-Überlauf).
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(context).size.height * 0.7,
+        ),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // DAS LÖSCHPROTOKOLL (DSGVO-Nachrüstung 20.12.2026): vor der
+              // unwiderruflichen Löschung der Überblick in drei Gruppen -
+              // was sofort verschwindet, was bei der Gegenseite bleibt und
+              // was als Nachweis befristet liegen bleibt (mit Fristen aus
+              // den Migrations, siehe loeschfristen.dart).
+              LoeschProtokollDialog(
+                gruppen: protokollKontoLoeschung(),
+                vorspann: 'prot.konto.vorspann',
               ),
-            ),
-          ],
-        ],
+              const SizedBox(height: 12),
+              Text(L10n.t(context, 'privacy.deleteBody')),
+              if (brauchtPasswort) ...[
+                const SizedBox(height: 16),
+                TextField(
+                  controller: passwortCtrl,
+                  obscureText: true,
+                  enableIMEPersonalizedLearning: false,
+                  enableSuggestions: false,
+                  autocorrect: false,
+                  decoration: InputDecoration(
+                    labelText: L10n.t(context, 'privacy.deletePasswordLabel'),
+                    helperText: L10n.t(context, 'privacy.deletePasswordHint'),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
       ),
       actions: [
         TextButton(

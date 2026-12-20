@@ -404,6 +404,60 @@ void main() {
       );
     });
 
+    testWidgets('die Rueckfrage zeigt das Loeschprotokoll', (tester) async {
+      // DSGVO-NACHRÜSTUNG 20.12.2026: "Bei Kontolöschung oder Widerruf
+      // der Elternfreigabe genau anzeigen, was SOFORT gelöscht wird,
+      // was bei Dritten/Gegenseite bleibt, und welche Nachweisdaten
+      // (inkl. Frist/Rechtsgrundlage) vorübergehend liegen bleiben."
+      await zeigeAbschnitt(tester);
+
+      await tester.tap(
+        find.text(L10n.tWithoutContext('guardian.endAccessBtn')),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.byType(AlertDialog), findsOneWidget);
+      // Der alte Erklärtext bleibt als Vorspann erhalten.
+      expect(
+        find.text(L10n.tWithoutContext('guardian.confirmEndText')),
+        findsOneWidget,
+      );
+      // Die drei Gruppen.
+      for (final kopf in [
+        'prot.sofortTitle',
+        'prot.woandersTitle',
+        'prot.befristetTitle',
+      ]) {
+        expect(
+          find.text(L10n.tWithoutContext(kopf)),
+          findsWidgets,
+          reason: 'Die Gruppe "$kopf" muss im Widerruf-Protokoll stehen.',
+        );
+      }
+      // Sofort: die E-Mail der Eltern, aber das Konto bleibt nutzbar
+      // (NUTZERENTSCHEIDUNG 20.12.2026).
+      expect(find.textContaining('E-Mail-Adresse wird gelöscht'), findsWidgets);
+      expect(
+        find.textContaining('Konto bleibt weiter nutzbar'),
+        findsWidgets,
+        reason:
+            'Der Widerruf beendet NUR die Aufsicht - keine Sperre '
+            'suggerieren.',
+      );
+      // Befristet: die Ereignisse als Nachweis (180 Tage) und der
+      // Link (24 Stunden).
+      expect(find.textContaining('180 Tage'), findsWidgets);
+      expect(find.textContaining('24 Stunden'), findsWidgets);
+
+      // Aufräumen: der Dialog wird abgebrochen.
+      await tester.tap(
+        find.widgetWithText(TextButton, L10n.tWithoutContext('common.cancel')),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+    });
+
     testWidgets('im Wartezustand kann die Anfrage erneut geöffnet werden', (
       tester,
     ) async {
