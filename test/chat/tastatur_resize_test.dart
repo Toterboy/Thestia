@@ -236,7 +236,15 @@ void main() {
       await tester.pump();
 
       // Auf die Zahlen- und Zeichenebene wechseln - dort liegt der Bindestrich.
-      await tester.tap(find.byIcon(Icons.numbers));
+      // DER EBENEN-UMSCHALTER (20.12.2026): "#/ABC" sitzt unten in der
+      // untersten Reihe.
+      await tester.tap(
+        find.byWidgetPredicate(
+          (w) =>
+              w is Semantics &&
+              w.properties.label == L10n.tWithoutContext('keyboard.symbols'),
+        ),
+      );
       await tester.pump();
 
       await tester.longPress(find.text('-'));

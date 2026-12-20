@@ -41,6 +41,17 @@ void main() {
       ),
     ),
   );
+
+  /// Die Taste des Ebenen-Umschalters "#/ABC" unten links (20.12.2026:
+  /// NUTZERBEFUND "da ist ja jetzt gerade eine Lücke") - über ihrem
+  /// Screenreader-Namen, der mit der Ebene wechselt.
+  Finder ebenenTaste() => find.byWidgetPredicate(
+    (w) =>
+        w is Semantics &&
+        (w.properties.label == L10n.tWithoutContext('keyboard.symbols') ||
+            w.properties.label == L10n.tWithoutContext('keyboard.letters')),
+  );
+
   group('Der ISO-DE-Aufbau', () {
     testWidgets('die Umlaute stehen am Reihenende, nicht in einer Leiste', (
       tester,
@@ -170,7 +181,9 @@ void main() {
       await tester.pumpWidget(hause(zeichen: <String>[]));
       await tester.pump();
 
-      await tester.tap(find.byIcon(Icons.numbers));
+      // DER EBENEN-UMSCHALTER (20.12.2026): "#/ABC" sitzt unten in der
+      // untersten Reihe, nicht mehr oben in der Werkzeugleiste.
+      await tester.tap(ebenenTaste());
       await tester.pump();
 
       expect(
@@ -183,7 +196,7 @@ void main() {
       expect(find.text('1'), findsOneWidget);
 
       // Und zurück.
-      await tester.tap(find.byIcon(Icons.abc));
+      await tester.tap(ebenenTaste());
       await tester.pump();
       expect(find.text('q'), findsOneWidget);
     });

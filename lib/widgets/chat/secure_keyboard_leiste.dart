@@ -5,6 +5,12 @@
 // kommen über die Buchstaben, und der Einklappen-Knopf liegt unten
 // links UNTER den Tasten (wie bei der originalen Android-Tastatur).
 //
+// NUTZERBEFUND (20.12.2026): der Ebenen-Umschalter "#/ABC" wandert aus
+// dieser Leiste UNTEN in die freie Lücke der untersten Reihe ("da ist
+// ja jetzt gerade eine Lücke") - die Leiste trägt deshalb nur noch
+// Smiley und Zwischenablage. Und der Systemrand unten (Navi-Leiste)
+// gehört zur Einklappen-Leiste statt leer unter ihr zu liegen.
+//
 // DER WEG: Die Datei ist ein eigener Teil, weil die Hauptdatei sonst
 // über der Grenze von 1000 Zeilen läge (test/code_datei_groessen_test.dart).
 part of 'secure_keyboard.dart';
@@ -14,16 +20,17 @@ part of 'secure_keyboard.dart';
 /// VON OBEN NACH UNTEN ist sie die ERSTE Reihe der Tastatur:
 /// * links der Emoji-Umschalter (Smiley - im Emoji-Modus wird er zum
 ///   Zurück-Button "ABC"),
-/// * daneben die Ziffern-/Symbole-Taste (in der Buchstabenebene),
 /// * in der Mitte der Griff zum Verstellen der Tastatur-Höhe,
 /// * rechts die Zwischenablage.
+///
+/// DER EBENEN-UMSCHALTER (NUTZERBEFUND 20.12.2026): "#/ABC" gehört
+/// UNTEN in die unterste Reihe ("da ist ja jetzt gerade eine Lücke") -
+/// die Leiste trägt deshalb nur noch Emoji und Zwischenablage.
 class _Werkzeugleiste extends StatelessWidget {
   const _Werkzeugleiste({
     required this.farben,
     required this.emoji,
-    required this.symbols,
     required this.onEmoji,
-    required this.onSymbole,
     required this.onPaste,
     required this.onZiehe,
     required this.onZieheEnde,
@@ -36,14 +43,8 @@ class _Werkzeugleiste extends StatelessWidget {
   /// Ist die Emoji-Auswahl offen?
   final bool emoji;
 
-  /// Ist die Zahlen- und Zeichenebene offen?
-  final bool symbols;
-
   /// Emoji-Auswahl öffnen (bzw. zurück zu den Buchstaben).
   final VoidCallback onEmoji;
-
-  /// Zahlen- und Zeichenebene öffnen (bzw. zurück zu den Buchstaben).
-  final VoidCallback onSymbole;
 
   /// Einfügen aus der Zwischenablage (null = keine Taste).
   final VoidCallback? onPaste;
@@ -94,17 +95,6 @@ class _Werkzeugleiste extends StatelessWidget {
             label: L10n.t(context, emoji ? 'keyboard.abc' : 'keyboard.emoji'),
             onTap: onEmoji,
           ),
-          // DIE ZAHLEN- UND ZEICHENTASTE: immer an derselben Stelle -
-          // würde sie im Emoji-Modus verschwinden, rutschte der Griff
-          // in der Mitte beim Umschalten zur Seite (Geruckel).
-          _knopf(
-            icon: symbols ? Icons.abc : Icons.numbers,
-            label: L10n.t(
-              context,
-              symbols ? 'keyboard.letters' : 'keyboard.symbols',
-            ),
-            onTap: onSymbole,
-          ),
           // DER GRIFF in der Mitte (ziehen = Höhe, doppelt tippen =
           // zurück auf den Standard).
           Expanded(
@@ -152,6 +142,12 @@ class _Werkzeugleiste extends StatelessWidget {
 /// Ticken weiter oben ist ... und dann unten drunter unten links
 /// einfach dieser Einklapp-Button ist" - wie bei der originalen
 /// Android-Tastatur.
+///
+/// UNTERER RAND (NUTZERBEFUND 20.12.2026): "nach unten ist es nicht
+/// vollständig platzeingenommen" - die Leiste reicht mit dem
+/// Systemrand (Navi-Leiste) bis an den Bildschirmrand. Die Taste selbst
+/// bleibt die gewohnten 48 Pixel oben links; der Streifen darunter
+/// gehört zu ihrer Trefferfläche und ist kein toter Platz mehr.
 class _EinklappLeiste extends StatelessWidget {
   const _EinklappLeiste({required this.farben, required this.onTap});
 
@@ -164,17 +160,34 @@ class _EinklappLeiste extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (onTap == null) return const SizedBox.shrink();
+    // DER SYSTEMRAND UNTEN: bei Navi-Leiste oder Home-Indikator liegt
+    // unter der Taste noch eine Reserve - die wird Teil der Taste.
+    final systemRand = MediaQuery.viewPaddingOf(context).bottom;
     return SizedBox(
       // TOUCH-ZIEL (Audit 4, #11): 48 Pixel - die Taste darin hat ihre
-      // volle Trefferfläche.
-      height: 48,
+      // volle Trefferfläche, und der Systemrand darunter schließt
+      // direkt an.
+      height: 48 + systemRand,
       child: Align(
-        alignment: Alignment.centerLeft,
-        child: IconButton(
-          icon: const Icon(Icons.keyboard_hide_outlined, size: 20),
-          color: farben.text,
-          tooltip: L10n.t(context, 'keyboard.collapse'),
-          onPressed: onTap,
+        alignment: Alignment.topLeft,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              icon: const Icon(Icons.keyboard_hide_outlined, size: 20),
+              color: farben.text,
+              tooltip: L10n.t(context, 'keyboard.collapse'),
+              onPressed: onTap,
+            ),
+            // Der Systemrand als Fortsetzung der Taste: ein Tippen
+            // darunter klappt die Tastatur ebenfalls ein.
+            if (systemRand > 0)
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: onTap,
+                child: SizedBox(width: 48, height: systemRand),
+              ),
+          ],
         ),
       ),
     );

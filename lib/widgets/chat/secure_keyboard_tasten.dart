@@ -182,11 +182,13 @@ class _KeyCapState extends State<_KeyCap> {
           // Vertikal gibt der Abstand jetzt die Zeilenluft (die Höhe
           // der Taste selbst steht als Parameter daneben).
           padding: const EdgeInsets.symmetric(
-            // BREITER (NUTZERBEFUND 19.12.2026): "sie können noch ein
-            // bisschen breiter sein" - die Luft zwischen den Tasten
-            // geht von 3 auf 2 Pixel (zusammen mit dem Rand um die
-            // Tastatur gewinnt jede Taste sichtbar Breite).
-            horizontal: 2,
+            // BREITER (NUTZERBEFUND 20.12.2026): "der Bereich kann noch
+            // mehr nach rechts und links ausgeweitet werden" - die Luft
+            // zwischen den Tasten geht von 2 auf 1 Pixel, zusammen mit
+            // dem Rand um die Tastatur (2 auf 0, siehe
+            // secure_keyboard.dart) beginnt die erste Taste 1 Pixel
+            // vom Bildschirmrand entfernt.
+            horizontal: 1,
           ),
           child: Listener(
             // Halten (0.11.0): die Löschen-Taste löscht im Takt weiter,

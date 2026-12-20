@@ -189,6 +189,21 @@ void main() {
   Finder einklappen() =>
       find.byTooltip(L10n.tWithoutContext('keyboard.collapse'));
 
+  /// Eine Taste der Tastatur über ihren Screenreader-Namen.
+  Finder tastaturTaste(String name) => find.byWidgetPredicate(
+    (w) => w is Semantics && w.properties.label == L10n.tWithoutContext(name),
+  );
+
+  /// Der Ebenen-Umschalter "#/ABC" in der untersten Reihe (20.12.2026:
+  /// "da ist ja jetzt gerade eine Lücke") - über seinem
+  /// Screenreader-Namen, der mit der Ebene wechselt.
+  Finder ebenenTaste() => find.byWidgetPredicate(
+    (w) =>
+        w is Semantics &&
+        (w.properties.label == L10n.tWithoutContext('keyboard.symbols') ||
+            w.properties.label == L10n.tWithoutContext('keyboard.letters')),
+  );
+
   /// Die Höhe einer Buchstabentaste (Messwert für die Empfindlichkeit).
   double tastenHoehe(WidgetTester tester) => tester
       .getSize(
@@ -304,7 +319,6 @@ void main() {
 
       for (final name in <String>[
         'keyboard.emoji',
-        'keyboard.symbols',
         'keyboard.clipboard',
         'keyboard.collapse',
       ]) {
@@ -318,6 +332,31 @@ void main() {
         griff(),
         findsOneWidget,
         reason: 'Auch der Griff zum Verstellen ist benannt.',
+      );
+      // DER EBENEN-UMSCHALTER (20.12.2026): "#/ABC" sitzt unten in der
+      // untersten Reihe und trägt dort seinen Namen - in der
+      // Buchstabenebene "Zahlen und Zeichen", auf der Zeichenebene
+      // "Buchstaben".
+      expect(
+        ebenenTaste(),
+        findsOneWidget,
+        reason: 'Der Ebenen-Umschalter "#/ABC" braucht einen Vorlesetext.',
+      );
+
+      // Und die Blätter-Tasten der beiden Symbolseiten.
+      await tester.tap(ebenenTaste());
+      await tester.pumpAndSettle();
+      expect(
+        tastaturTaste('keyboard.symbolPage2'),
+        findsOneWidget,
+        reason: 'Die Taste zu Symbolseite 2 braucht einen Vorlesetext.',
+      );
+      await tester.tap(tastaturTaste('keyboard.symbolPage2'));
+      await tester.pumpAndSettle();
+      expect(
+        tastaturTaste('keyboard.symbolPage1'),
+        findsOneWidget,
+        reason: 'Die Taste zurück zu Symbolseite 1 braucht einen Vorlesetext.',
       );
     });
   });
@@ -450,7 +489,9 @@ void main() {
       };
       final vorher = await missStabil(tester, ziele);
 
-      await tester.tap(find.byIcon(Icons.numbers));
+      // DER EBENEN-UMSCHALTER (20.12.2026): "#/ABC" in der untersten
+      // Reihe schaltet auf die Zeichenebene.
+      await tester.tap(ebenenTaste());
       final aufZeichen = await missStabil(tester, ziele);
 
       erwarteGleicheLage(

@@ -58,6 +58,15 @@ void main() {
     return (zeichen: zeichen, zaehler: zaehler);
   }
 
+  /// Der Ebenen-Umschalter "#/ABC" unten (NUTZERBEFUND 20.12.2026) -
+  /// über seinem Screenreader-Namen, der mit der Ebene wechselt.
+  Finder ebenenTaste() => find.byWidgetPredicate(
+    (w) =>
+        w is Semantics &&
+        (w.properties.label == L10n.tWithoutContext('keyboard.symbols') ||
+            w.properties.label == L10n.tWithoutContext('keyboard.letters')),
+  );
+
   group('Die Zahlenebene', () {
     testWidgets('die Zifferntaste zeigt Ziffern und Sonderzeichen', (
       tester,
@@ -67,7 +76,7 @@ void main() {
       // Vorher ist die Buchstabenebene.
       expect(find.text('q'), findsOneWidget);
 
-      await tester.tap(find.byIcon(Icons.numbers));
+      await tester.tap(ebenenTaste());
       await tester.pump();
 
       // Die Zahlenreihe und die Sonderzeichen stehen da.
@@ -86,7 +95,7 @@ void main() {
       tester,
     ) async {
       final sammel = await zeige(tester);
-      await tester.tap(find.byIcon(Icons.numbers));
+      await tester.tap(ebenenTaste());
       await tester.pump();
 
       await tester.tap(find.byIcon(Icons.content_paste_outlined).first);
@@ -104,11 +113,11 @@ void main() {
 
     testWidgets('die Buchstabentaste fuehrt zurueck', (tester) async {
       await zeige(tester);
-      await tester.tap(find.byIcon(Icons.numbers));
+      await tester.tap(ebenenTaste());
       await tester.pump();
       expect(find.text('§'), findsOneWidget);
 
-      await tester.tap(find.byIcon(Icons.abc));
+      await tester.tap(ebenenTaste());
       await tester.pump();
 
       expect(
@@ -163,9 +172,9 @@ void main() {
 
         // Auf die Zeichenebene und zurück: die Umschaltung bleibt
         // gesetzt - wer sie gesetzt hat, hat sie noch nicht verbraucht.
-        await tester.tap(find.byIcon(Icons.numbers));
+        await tester.tap(ebenenTaste());
         await tester.pump();
-        await tester.tap(find.byIcon(Icons.abc));
+        await tester.tap(ebenenTaste());
         await tester.pump();
         expect(find.text('Q'), findsOneWidget);
 
