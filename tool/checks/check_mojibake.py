@@ -59,30 +59,80 @@ SKIP = {'build', '.git', '.dart_tool', 'node_modules', 'releases',
 LEAD = {chr(0xC2), chr(0xC3), chr(0xE2)}
 CONT = {chr(c) for c in range(0x80, 0xC0)}
 REPL = chr(0xFFFD)
+MAX_RUN = 4
+
+# ZWEITE FEHLERKLASSE (cp850, OEM-Konsole): "├╝" statt "u-umlaut".
+# Die Reparatur-Seite samt Erklärung liegt in tool/scripts/fix_mojibake.py
+# (Funktion _cp850_umkehr) - hier steht die gleiche Prüfung, weil ein
+# Check ohne Werkzeugabhängigkeiten laufen muss.
+ZIEL_ZUSATZ = set('äöüÄÖÜßẞ'
+                  '–—…„“‚‘’•·−€™°±µ§')
+
+
+def _cp850_umkehr(lauf: str) -> str | None:
+    """Umkehrung der cp850-Fehllesung - oder None."""
+    try:
+        ziel = lauf.encode('cp850').decode('utf-8')
+    except (UnicodeEncodeError, UnicodeDecodeError):
+        return None
+    if not ziel:
+        return None
+    if not all((ord(c) < 128 and c not in '\r\n') or c in ZIEL_ZUSATZ
+               for c in ziel):
+        return None
+    return ziel
 
 
 def inspect(text: str) -> list[tuple[int, str]]:
     """Zeilen mit Mojibake-Spuren: (Zeilennummer, Beispielkette)."""
     hits = []
     for i, line in enumerate(text.splitlines(), 1):
-        for j, ch in enumerate(line):
-            if ch in LEAD:
-                k = j
-                while k < len(line) and line[k] in CONT:
-                    k += 1
-                run = line[j:k]
-                # Versuch der Rückdekodierung: gelingt sie, war es
-                # Mojibake. Schlägt sie fehl, ist es ein harmloses
-                # Zeichen wie "a-circumflex" in spanischem Text.
+        treffer = None
+        j = 0
+        while j < len(line) and treffer is None:
+            ch = line[j]
+            if ch == REPL:
+                treffer = 'U+FFFD replacement character'
+                break
+            if ord(ch) < 128:
+                j += 1
+                continue
+            # Ein Lauf von Nicht-ASCII-Zeichen - beide Fehlerklassen
+            # liegen als geschlossene Läufe vor.
+            k = j
+            while k < len(line) and ord(line[k]) >= 128:
+                k += 1
+            lauf = line[j:k]
+            # (1) cp850-Klasse: die Rundreise über cp850 muss gelingen.
+            ziel = _cp850_umkehr(lauf) if len(lauf) >= 2 else None
+            if ziel is not None:
+                treffer = f'cp850: {lauf!r} -> {ziel!r}'
+                break
+            # (2) cp1252-Klasse wie bisher: Startzeichen mit
+            # Fortsetzungszeichen, Rückdekodierung muss gelingen.
+            for m in range(j, k):
+                if line[m] not in LEAD:
+                    continue
+                n = m + 1
+                while (n < k and line[n] in CONT and (n - m) < MAX_RUN):
+                    n += 1
+                run = line[m:n]
                 try:
                     decoded = run.encode('cp1252').decode('utf-8')
                 except (UnicodeEncodeError, UnicodeDecodeError):
-                    continue
-                hits.append((i, f'U+{ord(ch):04X} -> {decoded!r}'))
+                    # Ohne Fortsetzungsbyte ist es ein echter Treffer
+                    # (ein nacktes Startzeichen hat hier nichts
+                    # verloren); mit Fortsetzungsbyte, aber ohne
+                    # gültige Rückdekodierung, ist es ein harmloses
+                    # Zeichen wie "a-circumflex" in spanischem Text.
+                    if len(run) == 1:
+                        treffer = f'U+{ord(run[0]):04X} -> {run!r}'
+                    break
+                treffer = f'U+{ord(run[0]):04X} -> {decoded!r}'
                 break
-            if ch == REPL:
-                hits.append((i, 'U+FFFD replacement character'))
-                break
+            j = k
+        if treffer is not None:
+            hits.append((i, treffer))
     return hits
 
 

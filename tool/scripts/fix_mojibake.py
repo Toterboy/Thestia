@@ -9,6 +9,10 @@ mit `Set-Content -Encoding UTF8` zurück, ist jeder Umlaut doppelt
 kodiert: aus "u-umlaut" (UTF-8 C3 BC) wird erst "A-circumflex" +
 "one-quarter" (cp1252-Lesung) und dann wieder UTF-8 geschrieben.
 
+Ursache (siehe im Detail unten): zwei Varianten derselben
+PowerShell-Fehllesung - cp1252 ("A-circumflex"-Klasse) und cp850
+(OEM-Konsole, "box drawings"-Klasse, sichtbar als "├╝" im Text).
+
 WIRKUNG
 -------
 Der Defekt fällt im Quelltext nicht auf. In
@@ -107,6 +111,51 @@ for _b in list(range(0xC2, 0xE0)) + list(range(0xE0, 0xF0)):
 MAX_RUN = 4
 REPLACEMENT = chr(0xFFFD)
 
+# ZWEITE FEHLERKLASSE - cp850 (OEM-Konsole)
+# -----------------------------------------
+# PowerShell 5.1 schreibt Umleitungen (`>`) und manche Set-Content-Wege
+# in der OEM-Codepage (cp850), nicht in UTF-8. Aus "u-umlaut"
+# (UTF-8 C3 BC) wird dann "box drawings light vertical and horizontal"
+# + "box drawings double down and left" - sichtbar als "├╝" im Text.
+# Dieselbe Ursache wie oben, andere Codepage: die Bytes werden als
+# cp850 gelesen statt als cp1252. Die Umkehrung ist deshalb
+# `zeichenkette.encode('cp850').decode('utf-8')`.
+#
+# ERKENNUNG: ein Lauf von Nicht-ASCII-Zeichen, dessen cp850-Bytes
+# wieder gültiges UTF-8 ergeben. Echte Umlaute ("äöü") ergeben als
+# cp850-Bytes Einzelbyte-Werte oberhalb 0x7F und sind KEIN gültiges
+# UTF-8 - die Rundreise schlägt fehl, nichts wird angefasst.
+#
+# ZIELFILTER: eine Rundreise kann auch bei zufälligem Text gelingen
+# (Beispiel: "Ã¼" aus der cp1252-Klasse würde als cp850-Bytes zu
+# U+01AC). Deshalb wird nur repariert, wenn das Ergebnis aus ASCII
+# plus deutschen/typografischen Zeichen besteht - die einzigen
+# Zeichen, die in diesem Projekt erlaubt sind.
+ZIEL_ZUSATZ = set('äöüÄÖÜßẞ'
+                  '–—…„“‚‘’•·−€™°±µ§')
+
+# Nur für die Meldung: was eine Rundreise ergeben muss, um als
+# Reparatur zu gelten (siehe ZIEL_ZUSATZ).
+def _ziel_erlaubt(ziel: str) -> bool:
+    return all((ord(c) < 128 and c not in '\r\n') or c in ZIEL_ZUSATZ
+               for c in ziel)
+
+
+# Nackte Startzeichen, die es im Deutschen/Englischen nicht gibt -
+# ein einzelnes Vorkommen ist bereits eine Spur (siehe check_mojibake).
+VERDACHT = {chr(0xC2), chr(0xC3), chr(0xE2)}
+
+
+def _cp850_umkehr(lauf: str) -> str | None:
+    """Umkehrung der cp850-Fehllesung - oder None."""
+    try:
+        ziel = lauf.encode('cp850').decode('utf-8')
+    except (UnicodeEncodeError, UnicodeDecodeError):
+        return None
+    if not ziel or not _ziel_erlaubt(ziel):
+        return None
+    return ziel
+
 
 def excluded(rel: str) -> bool:
     if rel in EXCLUDE_FILES:
@@ -116,33 +165,61 @@ def excluded(rel: str) -> bool:
 
 def repair_line(line: str) -> tuple[str, int, int]:
     out: list[str] = []
-    i = 0
     fixed = 0
     unresolved = 0
+    i = 0
     while i < len(line):
-        if line[i] in LEAD:
-            # Start bei i+1, NICHT bei i: die Verdachtszeichen selbst
-            # (U+00C2/C3/E2) liegen oberhalb von 0xBF und damit außerhalb
-            # von CONT. Mit j = i prüfte die Bedingung
-            # `line[j] in CONT` sofort falsch, j blieb auf i, und
-            # `i = j` bewegte den Zeiger nicht - Endlosschleife, die den
-            # gesamten Lauf hängen ließ. Fortschritt ist hier nicht
-            # nur Performance, sondern Korrektheit.
-            j = i + 1
-            while j < len(line) and line[j] in CONT and (j - i) < MAX_RUN:
-                j += 1
-            run = line[i:j]
-            try:
-                out.append(run.encode('cp1252').decode('utf-8'))
-                fixed += len(run)
-            except (UnicodeEncodeError, UnicodeDecodeError):
-                out.append(run)
-                unresolved += 1
-            assert j > i, 'Fortschrittsgarantie verletzt'
-            i = j
-        else:
+        if ord(line[i]) < 128:
             out.append(line[i])
             i += 1
+            continue
+        # Ein Lauf von Nicht-ASCII-Zeichen - hier liegen beide
+        # Fehlerklassen (cp1252 wie cp850) geschlossen vor.
+        j = i
+        while j < len(line) and ord(line[j]) >= 128:
+            j += 1
+        lauf = line[i:j]
+        k = 0
+        while k < len(lauf):
+            # (1) cp850-Klasse: längstes Fenster zuerst, damit
+            # Mehrzeichen-Folgen ("Äß" = vier Zeichen) zusammen
+            # repariert werden und nicht in zwei Schnipsel zerfallen.
+            ersatz = None
+            for ln in range(min(MAX_RUN, len(lauf) - k), 1, -1):
+                ziel = _cp850_umkehr(lauf[k:k + ln])
+                if ziel is not None:
+                    ersatz = (ziel, ln)
+                    break
+            if ersatz is not None:
+                out.append(ersatz[0])
+                fixed += ersatz[1]
+                k += ersatz[1]
+                continue
+            # (2) cp1252-Klasse wie bisher: Startzeichen plus
+            # Fortsetzungszeichen als ein Lauf.
+            if lauf[k] in LEAD:
+                m = k + 1
+                while (m < len(lauf) and lauf[m] in CONT
+                       and (m - k) < MAX_RUN):
+                    m += 1
+                run = lauf[k:m]
+                try:
+                    out.append(run.encode('cp1252').decode('utf-8'))
+                    fixed += len(run)
+                except (UnicodeEncodeError, UnicodeDecodeError):
+                    out.append(run)
+                    # ZÄHLUNG NUR BEI ECHTER SPUR: ein nacktes "ä",
+                    # "Ü" oder "ß" ist ein normales Zeichen und kein
+                    # unaufgelöster Defekt - sonst steht am Ende eine
+                    # Zahl, die jedes deutsche Wort mit Umlaut zählt.
+                    if len(run) > 1 or run[0] in VERDACHT:
+                        unresolved += 1
+                assert m > k, 'Fortschrittsgarantie verletzt'
+                k = m
+            else:
+                out.append(lauf[k])
+                k += 1
+        i = j
     return ''.join(out), fixed, unresolved
 
 

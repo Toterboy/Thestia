@@ -10,9 +10,9 @@
 
 part of '../interessen_screen.dart';
 
-/// Reiter ├╝ber einer aufklappbaren Blase.
+/// Reiter über einer aufklappbaren Blase.
 ///
-/// Der Reiter bleibt beim ├ûffnen an seinem Platz, der Inhalt w├ñchst
+/// Der Reiter bleibt beim Öffnen an seinem Platz, der Inhalt wächst
 /// darunter nach unten. Deshalb gibt es hier keinen TabController und
 /// keine TabBarView - nur einen Zustand.
 ///

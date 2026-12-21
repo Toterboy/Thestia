@@ -80,7 +80,7 @@ DECLARE
   v_secret text := NULL;
 BEGIN
   -- Secret aus Vault lesen. Falls Vault/das Secret fehlt, wird KEIN Push
-  -- versendet (fail-closed f├╝r das Feature, sicher gegen Missbrauch).
+  -- versendet (fail-closed für das Feature, sicher gegen Missbrauch).
   BEGIN
     SELECT decrypted_secret INTO v_secret
     FROM vault.decrypted_secrets

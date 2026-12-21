@@ -144,7 +144,7 @@ class _InteressenScreenState extends ConsumerState<InteressenScreen> {
     final gewaehlt = ref.read(interessenInitialTabProvider);
     if (gewaehlt == 1) _openPanel = 1;
     if (gewaehlt == 1) {
-      // Einmal-Auftrag: beim nächsten ├ûffnen startet die Seite wieder
+      // Einmal-Auftrag: beim nächsten Öffnen startet die Seite wieder
       // zugeklappt, nicht dauerhaft auf "Erhalten".
       ref.read(interessenInitialTabProvider.notifier).state = 0;
     }
@@ -191,7 +191,7 @@ class _InteressenScreenState extends ConsumerState<InteressenScreen> {
     super.dispose();
   }
 
-  /// ├ûffnet ein Panel oder schlie├ƒt es, wenn es bereits offen ist.
+  /// Öffnet ein Panel oder schließt es, wenn es bereits offen ist.
   void _togglePanel(int index) {
     setState(() => _openPanel = _openPanel == index ? null : index);
   }
