@@ -99,6 +99,11 @@ class FakeTransit extends TransitNotifier {
   /// Die Tags, die zuletzt gesendet wurden.
   List<String> gesendeteTags = const [];
 
+  /// Die Ortsangabe des letzten Zuwinkens (NUTZERRUECKMELDUNG
+  /// 21.12.2026, Punkt 3: "kommt die Eingabe überhaupt an?").
+  String? letzteOrtsArt;
+  String? letzteOrtsText;
+
   /// Wie oft wurde zugewinkt?
   int zuwinke = 0;
 
@@ -171,6 +176,8 @@ class FakeTransit extends TransitNotifier {
     List<String> selfTags = const [],
   }) async {
     zuwinke++;
+    letzteOrtsArt = placeKind;
+    letzteOrtsText = placeText;
     gruesse.add((messageKey: messageKey, customLine: customLine));
     return zuwinkKlappt;
   }
@@ -220,7 +227,17 @@ GoRouter transitRadarScreenRouter() {
   return GoRouter(
     initialLocation: '/radar',
     routes: [
-      GoRoute(path: '/radar', builder: (_, _) => const TransitRadarScreen()),
+      // DER WEG (NUTZERRUECKMELDUNG 21.12.2026): das Radar liegt als
+      // KIND-Route über einer Startseite. Wer es über den
+      // Verlassen-Dialog mit "Radar stoppen" verlässt, landet wieder
+      // auf der Startseite - ein Pop ins Leere wäre ein Absturz.
+      GoRoute(
+        path: '/',
+        builder: (_, _) => const Scaffold(body: Text('STARTSEITE')),
+        routes: [
+          GoRoute(path: 'radar', builder: (_, _) => const TransitRadarScreen()),
+        ],
+      ),
       GoRoute(
         path: AppRoutes.interessen,
         builder: (_, _) => const Scaffold(body: Text('Funken-Liste')),
@@ -287,7 +304,11 @@ Future<void> knopfTippen(WidgetTester tester, String text) async {
 }
 
 Future<void> startTippen(WidgetTester tester) async {
-  final knopf = find.text('Radar aktivieren');
+  // NUTZERRUECKMELDUNG 21.12.2026 ("Zustands-Wirrwarr"): der EINE
+  // Aktionsknopf heißt jetzt "Transit an"/"Transit aus" - vorher hieß
+  // der Start-Knopf "Radar aktivieren" und daneben stand ein zweiter
+  // ("Transit an").
+  final knopf = find.text('Transit an');
   await tester.ensureVisible(knopf);
   await tester.pump();
   await tester.tap(knopf);

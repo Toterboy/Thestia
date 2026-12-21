@@ -13,45 +13,37 @@ part of '../transit_radar_screen.dart';
 extension _TransitRadarPanic on _TransitRadarScreenState {
   /// Panik-Tipp "Transit aus": EIN Tipp, keine Rückfrage.
   ///
-  /// Punkt 1 der Härtung "Transit-Schutz": Der Knopf schaltet die
-  /// BESTEHENDE Pausen-Logik (Einstellungen/Privatsphäre,
-  /// paused == hidden) und stoppt Radar/Scan/Beacon. Kein zweites
-  /// System - dieselbe Steuerung, die auch die Einstellungen nutzen.
+  /// NUTZERRUECKMELDUNG 21.12.2026: "Wenn ich 'Transit aus' drücke,
+  /// wird mein Profil automatisch unsichtbar/pausiert - das ist ein Bug,
+  /// das sollte nicht so sein."
   ///
-  /// Bewusst OHNE Bestätigungs-Dialog: Ein Panik-Knopf, der nachfragt,
-  /// ist keiner. Die Sichtbarkeit lässt sich mit einem zweiten Tipp
-  /// genauso einfach zurücknehmen.
+  /// JETZT stoppt der Knopf NUR Transit (Radar/Scan/Beacon). Die
+  /// PROFIL-SICHTBARKEIT bleibt unangetastet - die Sichtbarkeits-Pause
+  /// ist eine Sache der Einstellungen/Privatsphäre. Die bestehende
+  /// Ruhe-Logik dort (paused == hidden) bleibt unverändert und wird
+  /// hier weder gesetzt noch aufgehoben.
+  ///
+  /// Bewusst OHNE Bestätigungs-Dialog und OHNE zweite Meldung danach:
+  /// der Zustand selbst ("Transit ist aus." plus der kurze Hinweis)
+  /// sagt, was gilt. Ein Panik-Knopf, der nachfragt, ist keiner.
   Future<void> _panicAus() async {
-    final settings = ref.read(settingsProvider.notifier);
-    await settings.setProfileVisibility(ProfileVisibility.hidden);
     await ref.read(transitProvider.notifier).deactivate();
-    if (!mounted) return;
-    // Der Hinweis "Transit ist aus - du wirst nicht gesehen und siehst
-    // niemanden." bleibt dauerhaft als Banner stehen (siehe Build) -
-    // hier zusätzlich die kurze Bestätigung direkt nach dem Tipp.
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(L10n.t(context, 'transit.panicOffHint')),
-        behavior: SnackBarBehavior.floating,
-        duration: const Duration(seconds: 6),
-      ),
-    );
   }
 
-  /// Panik-Tipp "Transit an": genauso einfach wieder zurück.
+  /// "Transit an": genauso einfach wieder zurück.
   ///
-  /// Die Sichtbarkeit geht auf "Jeder" (dieselbe Regel wie das
-  /// bestehende Aufheben der Pause), und das Radar startet wieder -
-  /// mit den vorhandenen Selbst-Angaben direkt, sonst über den
-  /// bekannten Start-Ablauf mit Merkmalsauswahl.
+  /// AUCH HIER gilt: die Profil-Sichtbarkeit wird NICHT angefasst.
+  /// Sie bleibt, was die Einstellungen sagen.
+  ///
+  /// Mit den vorhandenen Selbst-Angaben startet das Radar direkt, sonst
+  /// über den bekannten Start-Ablauf mit Merkmalsauswahl (die Pflicht
+  /// vor dem Start bleibt bestehen - mit Berechtigungs-Dialogen wie
+  /// immer).
   Future<void> _panicAn() async {
-    await ref
-        .read(settingsProvider.notifier)
-        .setProfileVisibility(ProfileVisibility.everyone);
     final transit = ref.read(transitProvider.notifier);
     if (ref.read(transitProvider).selfTags.isEmpty) {
       // Ohne Selbst-Angaben kann niemand finden - dann der bekannte
-      // Ablauf, der sie abfragt (mit Berechtigungs-Dialogen wie immer).
+      // Ablauf, der sie abfragt.
       await _toggle();
       return;
     }

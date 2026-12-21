@@ -168,6 +168,14 @@ class _TransitTagPickerSheetState extends State<_TransitTagPickerSheet> {
             // was die Gruppierung der Merkmale unten schon zeigt. Jetzt
             // ist es ein Chip, der ein Menü aufmacht.
             PopupMenuButton<String>(
+              // BEFUND (NUTZERRUECKMELDUNG 21.12.2026, Punkt 5): das
+              // Menü war "nicht so schön abgerundet". Der Standard-
+              // Rahmen des Material-Popups ist eckiger als alles in der
+              // App - jetzt derselbe Radius wie bei den Karten und
+              // Sheets (16).
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
               initialValue: _kategorie,
               onSelected: (wert) => setState(() => _kategorie = wert),
               itemBuilder: (context) => [
@@ -320,7 +328,15 @@ class _TransitTagPickerSheetState extends State<_TransitTagPickerSheet> {
                         (t) => t.category == kategorie.slug,
                       ))
                         FilterChip(
-                          avatar: Icon(tag.icon, size: 18),
+                          // NUTZERRUECKMELDUNG 21.12.2026 (Punkt 4):
+                          // eigenes Symbol-Set statt identischer
+                          // Material-Glyphen (alle Schuhe sahen
+                          // gleich aus, der Schal wie ein Smartphone).
+                          avatar: TransitTagIcon(
+                            slug: tag.slug,
+                            size: 18,
+                            color: theming.colorScheme.onSurfaceVariant,
+                          ),
                           // STABIL (NUTZERBEFUND 18.12.2026,
                           // "verschieben sich die Felder"): der Haken
                           // beim Auswählen wächst der Breite des Chips
@@ -454,6 +470,7 @@ class _TransitTagPickerSheetState extends State<_TransitTagPickerSheet> {
                 itemBuilder: (context, i) {
                   final color = tag.availableColors[i];
                   final gewaehlt = _colors[tag.slug] == color;
+                  final grund = TransitTag.swatchOf(color);
                   return Tooltip(
                     message: L10n.t(context, TransitTag.colorLabelKey(color)),
                     child: GestureDetector(
@@ -463,35 +480,47 @@ class _TransitTagPickerSheetState extends State<_TransitTagPickerSheet> {
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 150),
                         decoration: BoxDecoration(
-                          color: TransitTag.swatchOf(color),
+                          color: grund,
                           shape: BoxShape.circle,
+                          // NUTZERRUECKMELDUNG 21.12.2026 (Punkt 6):
+                          // "dünne Randung in der Akzentfarbe +
+                          // AUSGEWÄHLTE Farbe deutlicher hervorheben
+                          // (jetzt 'nackig und hart')".
+                          //
+                          // BEFUND: vorher trug nur die weiße Farbe
+                          // einen Rand (sonst transparent) - die
+                          // Kacheln wirkten nackt, und die Markierung
+                          // war ein harter 3-px-Rahmen mit immer
+                          // weißem Haken (auf weiß/gelb unsichtbar).
+                          //
+                          // JETZT: JEDE Kachel hat eine DÜNNE Randung
+                          // in der Akzentfarbe - der Grundton bleibt
+                          // ruhig, die Fläche wirkt nicht mehr nackt.
+                          // Die Auswahl ist auf einen Blick klar:
+                          //   * der Rahmen wächst von 1 auf 3 (dreifach),
+                          //   * dazu kommt der Haken MIT Kontrastfarbe,
+                          //   * die Fläche bleibt gleich groß (kein
+                          //     Wachsen des Feldes: das Raster hat feste
+                          //     Zellen, ein grösseres Feld würde die
+                          //     Nachbarn verschieben - genau das hatte
+                          //     der Nutzer am 18.12.2026 kritisiert).
                           border: Border.all(
-                            // BEFUND (07.11.2026, Betreiber): "Wenn man
-                            // eine Farbe auswählt, welche am Rand ist, ist
-                            // die Markierung ... abgeschnitten."
-                            //
-                            // Die Markierung war ein Schatten mit
-                            // spreadRadius: 3 - der ragt NACH AUSSEN
-                            // über die Kachel hinaus und wurde am
-                            // Rand des Rasters abgeschnitten.
-                            //
-                            // Ein Rahmen wird INNERHALB der Kachel
-                            // gezeichnet: er ist nie abgeschnitten.
-                            // Die weisse Farbe braucht zusätzlich einen
-                            // dunklen Rand, sonst sieht man sie nicht.
                             color: gewaehlt
                                 ? theming.colorScheme.primary
-                                : (color == 'white'
-                                      ? theming.colorScheme.outline
-                                      : Colors.transparent),
+                                : theming.colorScheme.primary.withValues(
+                                    alpha: 0.45,
+                                  ),
                             width: gewaehlt ? 3 : 1,
                           ),
                         ),
                         child: gewaehlt
-                            ? const Icon(
+                            ? Icon(
                                 Icons.check,
-                                size: 16,
-                                color: Colors.white,
+                                size: 18,
+                                // Der Haken braucht KONTRAST zur
+                                // Farbfläche - immer weiß war auf
+                                // weiß/gelb/blond unsichtbar.
+                                color: _hakenFarbe(grund),
                               )
                             : null,
                       ),
@@ -555,3 +584,13 @@ class _TransitTagPickerSheetState extends State<_TransitTagPickerSheet> {
     );
   }
 }
+
+/// Die Hakenfarbe für eine Farb-Kachel mit KONTRAST zur Fläche.
+///
+/// NUTZERRUECKMELDUNG 21.12.2026 (Punkt 6): "Ausgewählt muss auf einen
+/// Blick klar sein." Ein immer weißer Haken war auf weiß, gelb oder
+/// blond schlicht unsichtbar - die Auswahl war dann nur am Rahmen zu
+/// erkennen. Über der Hälfte der Helligkeit (Luminanz > 0.5) wird der
+/// Haken dunkel, sonst weiß: so bleibt er auf JEDEM Farbton lesbar.
+Color _hakenFarbe(Color grund) =>
+    grund.computeLuminance() > 0.5 ? Colors.black87 : Colors.white;

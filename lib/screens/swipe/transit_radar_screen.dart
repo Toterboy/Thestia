@@ -8,7 +8,6 @@ import 'package:go_router/go_router.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import 'package:thestia/l10n/app_strings.dart';
-import 'package:thestia/models/profile/profile_visibility.dart';
 import 'package:thestia/models/transit/transit_models.dart';
 import 'package:thestia/providers/transit/transit_provider.dart';
 import 'package:thestia/providers/profile/profile_provider.dart';
@@ -24,6 +23,7 @@ import 'package:thestia/widgets/chat/funke_overlay.dart';
 import 'package:thestia/widgets/settings/location_disclosure.dart';
 import 'package:thestia/widgets/transit_mode_selector.dart';
 import 'package:thestia/widgets/transit_panic_button.dart';
+import 'package:thestia/widgets/transit_tag_icons.dart';
 import 'package:thestia/utils/common/best_effort.dart';
 
 part 'parts/transitradarkandidaten.dart';
@@ -83,9 +83,35 @@ class _TransitRadarScreenState extends ConsumerState<TransitRadarScreen> {
   /// Läuft der Namens-Dialog gerade? (verhindert ein zweites Fenster)
   bool _nameDecisionOpen = false;
 
+  /// Controller für die Ortsangabe "Wo bist du gerade?".
+  ///
+  /// NUTZERRUECKMELDUNG 21.12.2026 (Punkt 3): "prüfen ob die Eingabe
+  /// überhaupt ankommt/gespeichert/angezeigt wird".
+  ///
+  /// BEFUND: Das Feld hatte KEINEN Controller - der Text lebte nur im
+  /// Zustand des Eingabefelds. Weil bedingte Abschnitte VOR dem Feld
+  /// ein- und ausblenden (Radar an/aus, Status-Hinweis), verschob sich
+  /// das Feld in der Kinderliste der Spalte und sein Element wurde bei
+  /// jedem Zustandswechsel neu gebaut: der getippte Text verschwand
+  /// sichtlich, obwohl er im Provider noch stand. Der Controller hält
+  /// den Text über alle Neubauten hinweg.
+  ///
+  /// BEWUSST in initState gefüllt und NICHT als faules Feld: unter der
+  /// Alterssperre wird die Ortseingabe nie gebaut, ein faules Feld
+  /// würde sich dann erst IM dispose initialisieren - und `ref.read`
+  /// nach dispose wirft einen Fehler.
+  late final TextEditingController _placeTextCtrl;
+
   @override
   void initState() {
     super.initState();
+    // Der Text der Ortsangabe kommt aus dem Zustand (siehe
+    // _placeTextCtrl): bewusst hier und nicht als faules Feld, damit er
+    // auch dann existiert, wenn die Ortseingabe nie gebaut wird
+    // (Alterssperre) - sonst entsteht er erst im dispose.
+    _placeTextCtrl = TextEditingController(
+      text: ref.read(transitProvider).placeText,
+    );
     _loadRadioCleanup();
     // Die Namens-Entscheidung (BEFUND 10.11.2026): Beim ersten Öffnen
     // des Transit-Radars fragen, ob der Name sichtbar sein soll. Der
@@ -100,6 +126,7 @@ class _TransitRadarScreenState extends ConsumerState<TransitRadarScreen> {
   void dispose() {
     // Lauscher für nachgelieferte Funken (gleichzeitiges Drücken) stoppen.
     _lateSparkTimer?.cancel();
+    _placeTextCtrl.dispose();
     // Bewusst KEIN deactivate im dispose: Das 45-Minuten-Fenster soll
     // weiterlaufen (asynchrones Funken ist der Kern des Features) und
     // endet von selbst. Nutzer beenden aktiv über den Stop-Button.
@@ -134,10 +161,12 @@ class _TransitRadarScreenState extends ConsumerState<TransitRadarScreen> {
   Widget build(BuildContext context) {
     final transit = ref.watch(transitProvider);
     final myAge = ref.watch(profileProvider).age;
-    // Der Panik-/Pause-Knopf (Punkt 1) schaltet die BESTEHENDE
-    // Pausen-Logik (paused == hidden) - dieselbe Steuerung wie in den
-    // Einstellungen/Privatsphäre. Ihr Stand bestimmt den Knopf.
-    final pauseAktiv = ref.watch(settingsProvider).paused;
+    // NUTZERRUECKMELDUNG 21.12.2026 ("Zustands-Wirrwarr"): der Knopf
+    // zeigt jetzt EINDEUTIG den TRANSIT-Zustand - nicht den Stand der
+    // Profil-Pause aus den Einstellungen. Vorher leitete sich sein
+    // Zustand von settingsProvider.paused ab; wer sein Profil in den
+    // Einstellungen pausiert hatte, sah beim Öffnen "Transit an" und
+    // der Tipp schaltete die Sichtbarkeit um (der Bug aus Punkt 1).
 
     // NUTZERWUNSCH (Build 30): Transit Spark ausschließlich ab 18.
     // Das ist bewusst ein Fail-closed-Gate: kein Geburtsdatum bedeutet
@@ -270,20 +299,22 @@ class _TransitRadarScreenState extends ConsumerState<TransitRadarScreen> {
                 ),
               ],
               const SizedBox(height: 16),
-              // PANIK-/PAUSE-KNOPF (Punkt 1 der Härtung "Transit-
-              // Schutz"): EIN Tipp stoppt Radar/Scan/Beacon UND setzt
-              // die bestehende Pausen-Logik ("nicht gesehen werden").
-              // Bewusst groß und ohne Rückfrage - ein Panik-Knopf, der
-              // nachfragt, ist keiner. "Transit an" dreht es genauso
-              // einfach zurück.
+              // DER EINE AKTIONSKNOPF (NUTZERRUECKMELDUNG 21.12.2026,
+              // "Zustands-Wirrwarr"): vorher standen zwei Knöpfe mit
+              // überlappenden Zuständen nebeneinander ("Transit an" und
+              // "Radar aktivieren") - doppelt und unverständlich. Jetzt
+              // ist es EIN Schalter: ein klarer Zustand (oben), EIN
+              // Knopf, EIN kurzer Hinweis. Der Knopf stoppt/startet
+              // ausschließlich Transit - die Profil-Sichtbarkeit bleibt
+              // eine Sache der Einstellungen.
               TransitPanicButton(
-                aus: pauseAktiv,
-                onPressed: pauseAktiv ? _panicAn : _panicAus,
+                aus: !transit.active,
+                onPressed: transit.active ? _panicAus : _panicAn,
               ),
-              if (pauseAktiv) ...[
+              if (!transit.active) ...[
                 const SizedBox(height: 8),
-                // Der Hinweis bleibt sichtbar, solange Transit aus ist:
-                // "du wirst nicht gesehen und siehst niemanden."
+                // Der kurze Status-Hinweis, solange Transit aus ist -
+                // der EINZIGE Hinweis, kein zweiter mehr daneben.
                 const TransitAusHinweis(),
               ],
               const SizedBox(height: 24),
@@ -306,17 +337,6 @@ class _TransitRadarScreenState extends ConsumerState<TransitRadarScreen> {
                 ),
                 const SizedBox(height: 16),
               ],
-              // Aktivieren/Deaktivieren.
-              FilledButton.tonalIcon(
-                onPressed: _toggle,
-                icon: Icon(transit.active ? Icons.stop : Icons.play_arrow),
-                label: Text(
-                  transit.active
-                      ? L10n.t(context, 'transit.stop')
-                      : L10n.t(context, 'transit.start'),
-                ),
-              ),
-              const SizedBox(height: 12),
               // "Blicke getauscht".
               FilledButton.icon(
                 onPressed: transit.active && !transit.busy ? _sendSpark : null,

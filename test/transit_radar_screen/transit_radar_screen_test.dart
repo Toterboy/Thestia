@@ -18,8 +18,9 @@
 //   * der Start fragt zuerst nach der eigenen Beschreibung,
 //   * "Blicke getauscht" öffnet die Merkmalsauswahl und sendet die Tags,
 //   * die Kandidatenliste erscheint und der Zuwink meldet Erfolg/Fehlschlag,
-//   * der Ort wird übernommen (frei gewählt - KEIN Standort),
 //   * der Name-Schalter speichert die Entscheidung.
+//
+// (Die Ortsangabe hat eine eigene Datei: ort_rundlauf_test.dart.)
 //
 // OHNE FUNK, OHNE SERVER: Das BLE-Starten und der Server werden durch
 // einen Fake-Notifier ersetzt (kein Bluetooth, kein Netz). Die
@@ -179,9 +180,9 @@ void main() {
       // Der Titel steht da.
       expect(find.text('Transit Spark'), findsOneWidget);
       // Der Radar ist aus - mit dem Klartext, was das bedeutet.
-      expect(find.textContaining('Radar aus'), findsOneWidget);
+      expect(find.textContaining('Transit ist aus'), findsOneWidget);
       // Start und "Blicke getauscht" sind da.
-      expect(find.text('Radar aktivieren'), findsOneWidget);
+      expect(find.text('Transit an'), findsOneWidget);
       expect(find.text('Blicke getauscht'), findsOneWidget);
       // Die Ortseingabe steht bereit.
       expect(find.byKey(const Key('transit.placeText')), findsOneWidget);
@@ -211,7 +212,7 @@ void main() {
       // Die Sperre wird erklärt, nicht kommentarlos gezeigt.
       expect(find.text('Transit Spark nur ab 18'), findsOneWidget);
       // Und es gibt KEINEN Start-Knopf (fail-closed).
-      expect(find.text('Radar aktivieren'), findsNothing);
+      expect(find.text('Transit an'), findsNothing);
 
       await tester.pumpWidget(const SizedBox());
     });
@@ -300,8 +301,8 @@ void main() {
       expect(transit.starts, 1, reason: 'Der Radar muss jetzt laufen.');
       // Die eigene Beschreibung steht im Zustand.
       expect(container.read(transitProvider).selfTags, hasLength(2));
-      // Und die Bedienung wechselt auf "Stoppen".
-      expect(find.text('Radar stoppen'), findsOneWidget);
+      // Und die Bedienung wechselt auf "Stoppen" (der EINE Knopf).
+      expect(find.text('Transit aus'), findsOneWidget);
 
       await tester.pumpWidget(const SizedBox());
     });
@@ -604,42 +605,6 @@ void main() {
         findsOneWidget,
         reason: 'Ein Fehlschlag muss gesagt werden - nicht still bleiben.',
       );
-
-      await tester.pumpWidget(const SizedBox());
-    });
-    testWidgets('der Ort wird uebernommen - er wird nicht ermittelt', (
-      tester,
-    ) async {
-      await tester.binding.setSurfaceSize(const Size(390, 844));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-
-      final transit = FakeTransit();
-      final container = transitRadarScreenContainer(transit: transit);
-      addTearDown(container.dispose);
-      final router = transitRadarScreenRouter();
-      addTearDown(router.dispose);
-
-      await aufbauen(tester, container, router);
-
-      // Die Art des Ortes wird als Chip gewählt.
-      await tester.ensureVisible(find.text('Zug'));
-      await tester.pump();
-      await tester.tap(find.text('Zug'));
-      await tester.pump();
-
-      expect(container.read(transitProvider).placeKind, 'zug');
-
-      // Und der Ort selbst wird frei getextet.
-      final feld = find.byKey(const Key('transit.placeText'));
-      await tester.ensureVisible(feld);
-      await tester.pump();
-      await tester.enterText(feld, 'Wagen 3');
-      await tester.pump();
-
-      expect(container.read(transitProvider).placeText, 'Wagen 3');
-      // Der Datenschutz-Hinweis steht daneben - der Ort ist eine
-      // Selbstauskunft, keine Ortung.
-      expect(find.textContaining('selbst'), findsWidgets);
 
       await tester.pumpWidget(const SizedBox());
     });

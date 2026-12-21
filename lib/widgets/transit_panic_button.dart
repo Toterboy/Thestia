@@ -3,15 +3,24 @@
 ///
 /// DER BEFUND: Wer sich unwohl fühlt (oder gerade bedrängt wird),
 /// braucht KEINEN Dialog, keine Checkbox und keine Einstellungs-Suche:
-/// EIN Tipp muss reichen, um unsichtbar zu werden und niemanden mehr
-/// zu sehen. Bisher führte "Radar stoppen" nur über die kleine
-/// Start/Stop-Taste - und die Profil-Sichtbarkeit war ein zweiter,
-/// weit entfernter Schalter.
+/// EIN Tipp muss reichen, um Radar/Scan/Beacon auszuschalten. Bisher
+/// führte "Radar stoppen" nur über die kleine Start/Stop-Taste.
 ///
-/// DER WEG: Der Knopf schaltet die BESTEHENDE Pausen-Logik
-/// (Einstellungen/Privatsphäre: paused == hidden) One-Tap - kein
-/// zweites System. Dazu stoppt das Radar (Radar/Scan/Beacon) sofort.
-/// "Transit an" dreht beides genauso einfach zurück.
+/// NUTZERRUECKMELDUNG 21.12.2026: "Wenn ich 'Transit aus' drücke, wird
+/// mein Profil automatisch unsichtbar/pausiert - das ist ein Bug, das
+/// sollte nicht so sein."
+///
+/// DER WEG: Der Knopf schaltet AUSSCHLIESSLICH Transit (Radar/Scan/
+/// Beacon). Die PROFIL-SICHTBARKEIT bleibt unangetastet - die
+/// Sichtbarkeits-Pause bleibt eine Sache der Einstellungen/
+/// Privatsphäre (die bestehende Ruhe-Logik dort ist unverändert).
+///
+/// ZUSTANDS-KLARHEIT (dieselbe Rückmeldung, "Zustands-Wirrwarr"):
+/// der Knopf ist der EINE Aktionsknopf des Bildschirms. Sein Zustand
+/// folgt dem Transit-Zustand (nicht der Profil-Pause), sein Text sagt,
+/// was beim Tippen passiert: "Transit aus" (läuft) oder "Transit an"
+/// (ist aus). Darüber steht der klare Zustand, darunter ein kurzer
+/// Hinweis - kein zweites Knopfpaar mehr.
 library;
 
 import 'package:flutter/material.dart';
@@ -22,7 +31,7 @@ import 'package:thestia/l10n/app_strings.dart';
 ///
 /// Bewusst GROSS und oben auf dem Radar-Bildschirm erreichbar: ein
 /// Panik-Knopf, den man erst suchen muss, ist keiner. Die
-/// Bildschirmlesung sagt "Transit pausieren" (bzw. den Gegensatz) -
+/// Bildschirmlesung sagt "Transit stoppen" (bzw. "Transit starten") -
 /// sichtbar beschriftet ist der Knopf mit "Transit aus"/"Transit an".
 class TransitPanicButton extends StatelessWidget {
   const TransitPanicButton({
@@ -31,7 +40,8 @@ class TransitPanicButton extends StatelessWidget {
     required this.onPressed,
   });
 
-  /// Ist Transit gerade aus (Pausenmodus aktiv)?
+  /// Ist Transit gerade aus? (NICHT: ist das Profil pausiert - der
+  /// Knopf folgt dem Transit-Zustand, siehe Datei-Doku.)
   final bool aus;
 
   /// Der Ein-Tipp: aus- oder einschalten - OHNE Rückfrage.
@@ -46,8 +56,8 @@ class TransitPanicButton extends StatelessWidget {
         const TextStyle(fontWeight: FontWeight.bold);
     return Semantics(
       button: true,
-      // Screenreader: "Transit pausieren" (beim Ausschalten) bzw. der
-      // Gegensatz - der sichtbare Text bleibt der kurze Knopf-Text.
+      // Screenreader: "Transit stoppen" (beim Ausschalten) bzw.
+      // "Transit starten" - die Aktion, nicht das sichtbare Label.
       excludeSemantics: true,
       label: L10n.t(
         context,
@@ -77,11 +87,16 @@ class TransitPanicButton extends StatelessWidget {
   }
 }
 
-/// Der dauerhafte Hinweis, solange Transit aus ist.
+/// Der kurze Status-Hinweis, solange Transit aus ist.
 ///
-/// "Transit ist aus - du wirst nicht gesehen und siehst niemanden."
+/// "Du wirst bei Transit nicht gefunden und findest niemanden."
 /// Steht als Banner UNTER dem Knopf, damit nach dem Tipp sichtbar
 /// bleibt, was gilt - nicht nur eine kurz verschwindende Meldung.
+///
+/// NUTZERRUECKMELDUNG 21.12.2026 ("doppelt/unverständlich"): der
+/// Hinweis wiederholt NICHT mehr den Zustand darüber ("Transit ist
+/// aus."), sondern sagt nur noch, was daraus folgt. Genau EIN Hinweis,
+/// keine zweite Meldung mehr daneben.
 class TransitAusHinweis extends StatelessWidget {
   const TransitAusHinweis({super.key});
 

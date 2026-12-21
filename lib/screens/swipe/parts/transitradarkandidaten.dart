@@ -98,6 +98,10 @@ extension _TransitRadarKandidaten on _TransitRadarScreenState {
         ),
         const SizedBox(height: 8),
         TextField(
+          // DER CONTROLLER (NUTZERRUECKMELDUNG 21.12.2026, Punkt 3):
+          // ohne ihn ging der Text bei jedem Zustandswechsel des
+          // Bildschirms verloren - siehe _placeTextCtrl.
+          controller: _placeTextCtrl,
           enableIMEPersonalizedLearning: false,
           autocorrect: false,
           enableSuggestions: false,

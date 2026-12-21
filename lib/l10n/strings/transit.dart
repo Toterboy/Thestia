@@ -9,8 +9,11 @@ const Map<String, Map<String, String>> stringsTransit = {
   'de': {
     'transit.accept': 'Funke annehmen',
     'transit.acceptDone': 'Funke angenommen - der Chat ist bereit.',
+    // NUTZERRUECKMELDUNG 21.12.2026 ("Zustands-Wirrwarr"): der Zustand
+    // sagt jetzt KURZ und eindeutig, was gilt - die Folgen stehen im
+    // eigenen Hinweis darunter, nicht mehr doppelt hier.
     'transit.active':
-        'Radar aktiv - du bist sichtbar für Thestia-Geräte in der Nähe.',
+        'Transit läuft - du bist sichtbar für Thestia-Geräte in der Nähe.',
     'transit.adultOnly.body':
         'Transit Spark zeigt dir in Echtzeit, wer gerade in deiner Nähe '
         'ist. Diese Funktion steht nur volljährigen Personen zur '
@@ -141,7 +144,10 @@ const Map<String, Map<String, String>> stringsTransit = {
         'davon - du kannst ihn auch einfach annehmen.',
     'transit.ignoreConfirmOk': 'Ausblenden',
     'transit.ignoreConfirmTitle': 'Diesen Funke ausblenden?',
-    'transit.inactive': 'Radar aus. Aktiviere es, wenn du unterwegs bist.',
+    // NUTZERRUECKMELDUNG 21.12.2026 ("Zustands-Wirrwarr"): der Zustand
+    // ist KURZ - "Radar aus. Aktiviere es..." war doppelt zum Knopf
+    // daneben ("Radar aktivieren") und zum Hinweis darunter.
+    'transit.inactive': 'Transit ist aus.',
     'transit.inboxTitle': 'Grüße für dich',
     'transit.justNow': 'gerade eben',
     'transit.later': 'Später',
@@ -202,12 +208,16 @@ const Map<String, Map<String, String>> stringsTransit = {
     'transit.noEncounters': 'Noch keine Geräte in Reichweite gewesen.',
     'transit.openSparks': 'Zu den Funken',
     // PANIK-/PAUSE-KNOPF (Punkt 1): EIN Tipp, keine Rückfrage.
+    // NUTZERRUECKMELDUNG 21.12.2026: der Knopf stoppt/startet NUR
+    // Transit - die Profil-Sichtbarkeit bleibt unangetastet. Der
+    // Hinweis sagt deshalb nur noch, was AUS bedeute (Transit), ohne
+    // den Zustand darüber zu wiederholen.
     'transit.panicOff': 'Transit aus',
     'transit.panicOffHint':
-        'Transit ist aus - du wirst nicht gesehen und siehst niemanden.',
+        'Du wirst bei Transit nicht gefunden und findest niemanden.',
     'transit.panicOn': 'Transit an',
-    'transit.panicSemOff': 'Transit pausieren',
-    'transit.panicSemOn': 'Transit wieder einschalten',
+    'transit.panicSemOff': 'Transit stoppen',
+    'transit.panicSemOn': 'Transit starten',
     'transit.permissionBody':
         'Ohne diese Berechtigung kann das Radar nicht starten. Bitte erteile '
         'sie in den App-Einstellungen und versuche es erneut.',
@@ -345,7 +355,8 @@ const Map<String, Map<String, String>> stringsTransit = {
   'en': {
     'transit.accept': 'Accept spark',
     'transit.acceptDone': 'Spark accepted - the chat is ready.',
-    'transit.active': 'Radar active - visible to nearby Thestia devices.',
+    'transit.active':
+        'Transit is running - you are visible to nearby Thestia devices.',
     'transit.adultOnly.body':
         'Transit Spark shows you in real time who is near you right now. '
         'This feature is only available to adults - blocked in the app '
@@ -462,7 +473,7 @@ const Map<String, Map<String, String>> stringsTransit = {
         'you can also simply accept it.',
     'transit.ignoreConfirmOk': 'Hide',
     'transit.ignoreConfirmTitle': 'Hide this spark?',
-    'transit.inactive': 'Radar off. Activate it when you are on the go.',
+    'transit.inactive': 'Transit is off.',
     'transit.inboxTitle': 'Greetings for you',
     'transit.justNow': 'just now',
     'transit.later': 'Later',
@@ -523,10 +534,10 @@ const Map<String, Map<String, String>> stringsTransit = {
     'transit.openSparks': 'To the sparks',
     'transit.panicOff': 'Turn Transit off',
     'transit.panicOffHint':
-        'Transit is off - you are not being seen and you do not see anyone.',
+        'You will not be found on Transit and you will not find anyone.',
     'transit.panicOn': 'Turn Transit on',
-    'transit.panicSemOff': 'Pause Transit',
-    'transit.panicSemOn': 'Turn Transit back on',
+    'transit.panicSemOff': 'Stop Transit',
+    'transit.panicSemOn': 'Start Transit',
     'transit.permissionBody':
         'The radar cannot start without this permission. Please grant it '
         'in app settings and try again.',

@@ -136,7 +136,20 @@ void main() {
     final router = GoRouter(
       initialLocation: '/radar',
       routes: [
-        GoRoute(path: '/radar', builder: (_, _) => const TransitRadarScreen()),
+        // DER WEG (NUTZERRUECKMELDUNG 21.12.2026): das Radar liegt als
+        // KIND-Route über einer Startseite. Wer es über den
+        // Verlassen-Dialog mit "Radar stoppen" verlässt, landet wieder
+        // auf der Startseite - ein Pop ins Leere wäre ein Absturz.
+        GoRoute(
+          path: '/',
+          builder: (_, _) => const Scaffold(body: Text('STARTSEITE')),
+          routes: [
+            GoRoute(
+              path: 'radar',
+              builder: (_, _) => const TransitRadarScreen(),
+            ),
+          ],
+        ),
       ],
     );
     addTearDown(router.dispose);
@@ -235,9 +248,29 @@ void main() {
   group('Der Hinweis nach dem Radar', () {
     /// Startet den Radar und stoppt ihn wieder - danach steht der
     /// Hinweis zum Ausschalten an.
+    ///
+    /// NUTZERRUECKMELDUNG 21.12.2026 (Punkt 1+2): der EINE
+    /// Aktionsknopf ("Transit aus") ist der Panik-Knopf - er stoppt
+    /// SOFORT und ohne Dialog. Die Radio-Erinnerung ("Nach Radar
+    /// erinnern") bleibt deshalb beim bewussten Verlassen mit
+    /// "Radar stoppen" - dort und nur dort bietet sie die App an.
     Future<void> startenUndStoppen(WidgetTester tester) async {
       await radarStarten(tester);
-      await knopfTippen(tester, L10n.tWithoutContext('transit.stop'));
+      // Verlassen anstoßen: der PopScope fragt nach, weil das Radar
+      // läuft (canPop: !active).
+      final navigator = tester.state<NavigatorState>(
+        find.byType(Navigator).first,
+      );
+      await navigator.maybePop();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      // Im Verlassen-Dialog bewusst "Radar stoppen" wählen.
+      await tester.tap(
+        find.widgetWithText(
+          FilledButton,
+          L10n.tWithoutContext('transit.exitStop'),
+        ),
+      );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(

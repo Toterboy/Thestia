@@ -151,9 +151,24 @@ void main() {
         await aufbauen(tester, container, router);
         await radarStarten(tester);
 
-        // Der Radar läuft - jetzt stoppen. Danach fragt die App, ob
-        // Bluetooth/Standort ausgeschaltet werden sollen.
-        await knopfTippen(tester, L10n.tWithoutContext('transit.stop'));
+        // Der Radar läuft - jetzt über den Verlassen-Dialog stoppen.
+        //
+        // NUTZERRUECKMELDUNG 21.12.2026 (Punkt 1+2): der EINE Knopf
+        // "Transit aus" ist der Panik-Knopf - er stoppt SOFORT und
+        // ohne Dialog. Die Erinnerung ("Nach Radar erinnern") bleibt
+        // beim bewussten Verlassen mit "Radar stoppen".
+        final navigator = tester.state<NavigatorState>(
+          find.byType(Navigator).first,
+        );
+        await navigator.maybePop();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.tap(
+          find.widgetWithText(
+            FilledButton,
+            L10n.tWithoutContext('transit.exitStop'),
+          ),
+        );
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
 
