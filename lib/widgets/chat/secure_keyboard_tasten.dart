@@ -82,7 +82,14 @@ class _KeyCap extends StatefulWidget {
 
   /// Die Farben der Tastatur (kommen von oben - die Tastatur hängt
   /// sich nicht selbst um).
-  final _TastaturFarben Function(BuildContext context) farben;
+  ///
+  /// PERFORMANCE (NUTZERBEFUND 21.12.2026): "die Tastatur reagiert
+  /// teilweise ein bisschen langsam" - vorher bekam jede Taste eine
+  /// RECHENFUNKTION, die ihre Farben bei jedem Aufbau neu aus dem
+  /// Theme holte (rund 50 Theme-Aufrufe und 50 Objekte je Aufbau).
+  /// Jetzt wird die Palette einmal pro Aufbau der Tastatur gerechnet
+  /// und als fertiges Objekt durchgereicht.
+  final _TastaturFarben farben;
 
   /// Die Höhe dieser Taste (0.11.0 ziehbar über den Griff - Standard
   /// 46 Pixel wie die Systemtastatur).
@@ -155,7 +162,7 @@ class _KeyCapState extends State<_KeyCap> {
 
   @override
   Widget build(BuildContext context) {
-    final palette = widget.farben(context);
+    final palette = widget.farben;
     // AUDIT 4 (#9): eine Taste OHNE Aktion (z. B. Enter ohne onEnter)
     // wird als inaktiv gezeigt - vorher sah sie aus wie eine aktive
     // (nur ohne Wellen-Effekt). Das Dokumentierte gilt jetzt auch.

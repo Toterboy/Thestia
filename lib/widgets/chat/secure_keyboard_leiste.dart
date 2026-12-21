@@ -15,6 +15,20 @@
 // über der Grenze von 1000 Zeilen läge (test/code_datei_groessen_test.dart).
 part of 'secure_keyboard.dart';
 
+/// Die Höhe der Werkzeugleiste oben (0.12.1).
+///
+/// TOUCH-ZIEL (Audit 4, #11): 48 Pixel - die Leiste ist auch der Griff
+/// zum Verstellen. Die Zahl ist zugleich Teil der Kastenhöhe
+/// (test/chat/tastatur_ebenen_test.dart hält die Gesamthöhe fest).
+const double _werkzeugHoehe = 48;
+
+/// Die Höhe der Einklappen-Leiste unten OHNE Systemrand (0.12.1).
+///
+/// Die Taste selbst ist 48 Pixel hoch (Touch-Ziel, Audit 4, #11); der
+/// Systemrand darunter wird von [_EinklappLeiste] zusätzlich
+/// aufgenommen. Die Zahl ist Teil der Kastenhöhe.
+const double _einklappHoehe = 48;
+
 /// Die Werkzeugleiste über den Tasten (0.12.0).
 ///
 /// VON OBEN NACH UNTEN ist sie die ERSTE Reihe der Tastatur:
@@ -84,7 +98,7 @@ class _Werkzeugleiste extends StatelessWidget {
     return SizedBox(
       // TOUCH-ZIEL (Audit 4, #11): 48 Pixel hoch - die Leiste ist auch
       // der Griff zum Verstellen der Tastatur.
-      height: 48,
+      height: _werkzeugHoehe,
       child: Row(
         children: [
           // DER UMSCHALTER LINKS (NUTZERWUNSCH 19.12.2026): im
@@ -149,7 +163,11 @@ class _Werkzeugleiste extends StatelessWidget {
 /// bleibt die gewohnten 48 Pixel oben links; der Streifen darunter
 /// gehört zu ihrer Trefferfläche und ist kein toter Platz mehr.
 class _EinklappLeiste extends StatelessWidget {
-  const _EinklappLeiste({required this.farben, required this.onTap});
+  const _EinklappLeiste({
+    required this.farben,
+    required this.onTap,
+    required this.systemRand,
+  });
 
   /// Die Farben der Tastatur.
   final _TastaturFarben farben;
@@ -157,17 +175,24 @@ class _EinklappLeiste extends StatelessWidget {
   /// Die Tastatur einklappen (null = keine Taste, dann keine Leiste).
   final VoidCallback? onTap;
 
+  /// Der Systemrand unten (Navi-Leiste), den die Leiste aufnimmt.
+  ///
+  /// AUSGEZEICHNET (21.12.2026): der Wert kommt von oben, nicht mehr
+  /// aus der MediaQuery dieser Leiste - die Tastatur rechnet ihn
+  /// zusammen mit dem versteckten Anteil aus (siehe
+  /// [_TastaturKasten]), und nur so füllt der Kasten den Platz nach
+  /// unten auch dann, wenn die Einbettung den Systemrand versteckt
+  /// (NUTZERBEFUND 21.12.2026: "nach unten den Platz füllen").
+  final double systemRand;
+
   @override
   Widget build(BuildContext context) {
     if (onTap == null) return const SizedBox.shrink();
-    // DER SYSTEMRAND UNTEN: bei Navi-Leiste oder Home-Indikator liegt
-    // unter der Taste noch eine Reserve - die wird Teil der Taste.
-    final systemRand = MediaQuery.viewPaddingOf(context).bottom;
     return SizedBox(
       // TOUCH-ZIEL (Audit 4, #11): 48 Pixel - die Taste darin hat ihre
       // volle Trefferfläche, und der Systemrand darunter schließt
       // direkt an.
-      height: 48 + systemRand,
+      height: _einklappHoehe + systemRand,
       child: Align(
         alignment: Alignment.topLeft,
         child: Column(

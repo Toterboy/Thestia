@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+// Für das Render-OBJEKT des Kastens (RenderBox, RenderObjectWithChildMixin,
+// BoxParentData) - die Widgets-Bibliothek exportiert nur einen Teil davon.
+import 'package:flutter/rendering.dart';
 
 import 'package:thestia/l10n/app_strings.dart';
 import 'package:thestia/models/settings/tastatur_einstellungen.dart';
@@ -18,6 +21,10 @@ part 'secure_keyboard_leiste.dart';
 // Die Belegungen (Buchstaben, beide Symbolseiten, Zahlenreihe, Emoji,
 // Langdruck-Alternativen) liegen im eigenen Teil - aus demselben Grund.
 part 'secure_keyboard_belegung.dart';
+
+// Der Kasten (Rundung, Ausdehnung bis fast an den Bildschirmrand und
+// nach unten) liegt im eigenen Teil - aus demselben Grund.
+part 'secure_keyboard_kasten.dart';
 
 /// Die eigene Bildschirmtastatur der App (v0.10.1).
 ///
@@ -475,8 +482,22 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
   static String _gross(String zeichen) =>
       zeichen == 'ß' ? 'ß' : zeichen.toUpperCase();
 
-  List<List<String>> _grossZeilen(List<List<String>> zeilen) =>
-      zeilen.map((zeile) => zeile.map(_gross).toList()).toList();
+  /// Die Großschreibung der Buchstabenreihen.
+  ///
+  /// PERFORMANCE (NUTZERBEFUND 21.12.2026): gerechnet wird nur noch
+  /// dann neu, wenn sich die Belegung ändert (ihre Listen sind Konstanten
+  /// - der Vergleich geht über die Identität). Vorher entstanden bei
+  /// eingeschalteter Umschaltung bei JEDEM Aufbau 33 neue Listen.
+  List<List<String>>? _grossZwischen;
+  List<List<String>>? _grossZwischenQuelle;
+
+  List<List<String>> _grossZeilen(List<List<String>> zeilen) {
+    if (identical(_grossZwischenQuelle, zeilen)) return _grossZwischen!;
+    final neu = zeilen.map((zeile) => zeile.map(_gross).toList()).toList();
+    _grossZwischenQuelle = zeilen;
+    _grossZwischen = neu;
+    return neu;
+  }
 
   /// Tippt ein Zeichen - mit Umschaltung und Auto-Großschreibung.
   ///
@@ -521,25 +542,22 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
   /// Inhalt, die Buchstabenzeilen waren höher als die Symbolzeilen und
   /// die Tastatur wirkte unruhig. Der Zeilenabstand wächst von 2 auf 3
   /// (die Tasten stehen jetzt ohnehin auf fester Höhe).
+  ///
+  /// VOLLE BREITE (NUTZERBEFUND 21.12.2026): jede Reihe füllt die
+  /// Breite des Kastens VOLL aus - die Tasten einer Reihe teilen sie
+  /// sich gleichmäßig (die Funktionstasten bekommen zwei Anteile).
+  /// Vorher glichen kurze Reihen ihre Länge mit leeren Spalten aus:
+  /// "links/rechts sind oft Lücken (wirkt unvollständig)".
   Widget _row(List<Widget> children) => Padding(
     padding: const EdgeInsets.symmetric(vertical: _zeilenLuft),
     child: Row(children: children),
   );
 
-  /// Eine leere Spalte zum Ausgleich der Reihenlängen (Audit 4, #12).
-  Widget _leer(int flex) => flex <= 0
-      ? const SizedBox.shrink()
-      : Expanded(flex: flex, child: const SizedBox.shrink());
-
-  /// Die Breiteneinheit, die alle Reihen bekommen (die breiteste gewinnt).
-  static int _zielBreite(List<int> breiten) =>
-      breiten.isEmpty ? 0 : breiten.reduce((a, b) => a > b ? a : b);
-
-  Widget _charCap(String c) {
+  Widget _charCap(_TastaturFarben palette, String c) {
     final alts = _alternativenFuer(c);
     return _KeyCap(
       label: c,
-      farben: _farben,
+      farben: palette,
       hoehe: _tastenHoehe,
       onTap: () => _tippeZeichen(c),
       // Langdruck zeigt die Alternativ-Zeichen (ä, é, ß, ...) - nur wo
@@ -564,13 +582,14 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
           // wirkten neben den Buchstaben winzig.
           fontSize: 24,
           fontWeight: FontWeight.w400,
-          color: _farben(context).text,
+          color: palette.text,
         ),
       ),
     );
   }
 
   Widget _actionCap({
+    required _TastaturFarben palette,
     required IconData icon,
     required String label,
     required VoidCallback? onTap,
@@ -579,10 +598,9 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
     bool repeat = false,
     int flex = 1,
   }) {
-    final palette = _farben(context);
     return _KeyCap(
       label: label,
-      farben: _farben,
+      farben: palette,
       hoehe: _tastenHoehe,
       flex: flex,
       onTap: onTap,
@@ -624,7 +642,11 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
   Widget _emojiPanel(BuildContext context) => SizedBox(
     height: _feldHoehe,
     child: GridView.builder(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
+      // RANDLOS (NUTZERBEFUND 21.12.2026): dieselbe Randbreite wie
+      // die Tastenreihen (1 Pixel) - vorher standen 4 Pixel Luft am
+      // Rand, die Emoji-Auswahl nutzte die Breite schlechter als die
+      // Tasten.
+      padding: const EdgeInsets.symmetric(horizontal: 1),
       physics: const ClampingScrollPhysics(),
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 6,
@@ -662,15 +684,14 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
   /// untersten Reihe; oben in der Werkzeugleiste bleiben nur noch der
   /// Smiley und die Zwischenablage. Die Taste zeigt, WOHIN sie führt:
   /// "#" öffnet die Zeichenebene, "ABC" führt zurück zu den Buchstaben.
-  Widget _ebenenTaste(BuildContext context) {
-    final palette = _farben(context);
+  Widget _ebenenTaste(BuildContext context, _TastaturFarben palette) {
     final anzeige = _symbols ? 'ABC' : '#';
     return _KeyCap(
       flex: 2,
       label: _symbols
           ? L10n.t(context, 'keyboard.letters')
           : L10n.t(context, 'keyboard.symbols'),
-      farben: _farben,
+      farben: palette,
       hoehe: _tastenHoehe,
       // Wie die Funktionstasten (Umschaltung, Löschen) gefärbt.
       aktion: true,
@@ -698,14 +719,16 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
   /// die Umschalt-Taste der Buchstabenebene (links in der letzten
   /// Reihe) und blättert vor und zurück: "→" führt zu Seite 2, "←"
   /// zurück zu Seite 1.
-  Widget _seitenTaste(BuildContext context) => _actionCap(
-    icon: _symbolSeite == 0 ? Icons.arrow_forward : Icons.arrow_back,
-    label: _symbolSeite == 0
-        ? L10n.t(context, 'keyboard.symbolPage2')
-        : L10n.t(context, 'keyboard.symbolPage1'),
-    onTap: () => setState(() => _symbolSeite = _symbolSeite == 0 ? 1 : 0),
-    flex: 2,
-  );
+  Widget _seitenTaste(BuildContext context, _TastaturFarben palette) =>
+      _actionCap(
+        palette: palette,
+        icon: _symbolSeite == 0 ? Icons.arrow_forward : Icons.arrow_back,
+        label: _symbolSeite == 0
+            ? L10n.t(context, 'keyboard.symbolPage2')
+            : L10n.t(context, 'keyboard.symbolPage1'),
+        onTap: () => setState(() => _symbolSeite = _symbolSeite == 0 ? 1 : 0),
+        flex: 2,
+      );
 
   /// Die untere Tastenreihe: "#/ABC", Komma, Leertaste, Punkt, Enter.
   ///
@@ -713,49 +736,72 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
   /// die frühere Lücke links ("da ist ja jetzt gerade eine Lücke"), und
   /// "Komma und Punkt neben der Leertaste können weniger breit sein,
   /// dadurch bekommt Enter rechts ein bisschen mehr Platz". Die
-  /// BREITENVERTEILUNG auf elf Einheiten (wie jede Tastenreihe):
+  /// BREITENVERTEILUNG auf elf Anteile (wie jede Tastenreihe):
   /// Umschalter 2, Komma 1, Leertaste 5, Punkt 1, Enter 2. BETREIBER-
   /// WUNSCH (07.12.2026): "die Leertaste soll mittig sein" - links und
-  /// rechts davon stehen je drei Breiteneinheiten, ihre Mitte ist also
-  /// die Mitte der Tastatur. [ziel] ist die Breiteneinheit der
-  /// Tastenreihen - die Leertaste füllt, was Umschalter, Komma, Punkt
-  /// und Enter übrig lassen, damit die Reihe zu allen anderen passt.
+  /// rechts davon stehen je drei Anteile, ihre Mitte ist also die Mitte
+  /// der Tastatur. Die Reihe füllt die Breite wie alle anderen
+  /// vollständig aus (NUTZERBEFUND 21.12.2026).
   ///
   /// Gilt für die Buchstaben- UND beide Zeichenseiten. Im Emoji-Modus
   /// gibt es diese Reihe bewusst NICHT (NUTZERWUNSCH 19.12.2026:
   /// "wenn man bei den Emojis ist, sind unten die Buttons ein Problem.
   /// Die müssen da eigentlich nicht sein.").
-  Widget _untereReihe(BuildContext context, int ziel) => _row(<Widget>[
-    _ebenenTaste(context),
-    _charCap(','),
-    _KeyCap(
-      flex: ziel - 6,
-      label: L10n.t(context, 'keyboard.space'),
-      farben: _farben,
-      hoehe: _tastenHoehe,
-      onTap: () => _tippeZeichen(' '),
-      // SICHTBAR LEER wie beim System (02.12.2026): Auf der breitesten
-      // Taste stand das Wort "Leertaste" gedruckt - die Systemtastatur
-      // lässt sie blank. Der Name für den Screenreader bleibt
-      // (Semantics-Label über [_KeyCap]).
-      child: const SizedBox.shrink(),
-    ),
-    _charCap('.'),
-    _actionCap(
-      icon: Icons.keyboard_return,
-      label: L10n.t(context, 'keyboard.enter'),
-      onTap: widget.onEnter,
-      // DIE EINGABETASTE: Sie ist die Akzentfarbe - wie bei der
-      // Tastatur des Systems (27.11.2026). BREITER (20.12.2026):
-      // "dadurch bekommt Enter rechts ein bisschen mehr Platz".
-      enter: true,
-      flex: 2,
-    ),
-  ]);
+  Widget _untereReihe(BuildContext context, _TastaturFarben palette) =>
+      _row(<Widget>[
+        _ebenenTaste(context, palette),
+        _charCap(palette, ','),
+        _KeyCap(
+          flex: 5,
+          label: L10n.t(context, 'keyboard.space'),
+          farben: palette,
+          hoehe: _tastenHoehe,
+          onTap: () => _tippeZeichen(' '),
+          // SICHTBAR LEER wie beim System (02.12.2026): Auf der breitesten
+          // Taste stand das Wort "Leertaste" gedruckt - die Systemtastatur
+          // lässt sie blank. Der Name für den Screenreader bleibt
+          // (Semantics-Label über [_KeyCap]).
+          child: const SizedBox.shrink(),
+        ),
+        _charCap(palette, '.'),
+        _actionCap(
+          palette: palette,
+          icon: Icons.keyboard_return,
+          label: L10n.t(context, 'keyboard.enter'),
+          onTap: widget.onEnter,
+          // DIE EINGABETASTE: Sie ist die Akzentfarbe - wie bei der
+          // Tastatur des Systems (27.11.2026). BREITER (20.12.2026):
+          // "dadurch bekommt Enter rechts ein bisschen mehr Platz".
+          enter: true,
+          flex: 2,
+        ),
+      ]);
 
   @override
   Widget build(BuildContext context) {
     final rows = <Widget>[];
+
+    // DIE FARBEN (PERFORMANCE, NUTZERBEFUND 21.12.2026): "die Tastatur
+    // reagiert teilweise ein bisschen langsam" - vorher rechnete JEDE
+    // Taste ihre Farben selbst aus dem Theme (rund 50 Theme-Aufrufe
+    // und 50 Objekte je Aufbau). Jetzt wird die Palette EINMAL hier
+    // gerechnet und an alles durchgereicht.
+    final palette = _farben(context);
+
+    // DER SYSTEMRAND (NUTZERBEFUND 21.12.2026): "links, rechts UND
+    // unterhalb der Tastatur ist noch Luft ... nach unten den Platz
+    // füllen". Zwei Werte zählen: der sichtbare Systemrand (den die
+    // Einklappen-Leiste aufnimmt) und der echte des Geräts. Werden sie
+    // auseinandergezogen, hat die Einbettung den Rand versteckt (so im
+    // Reflexions-Chat) - der versteckte Anteil wird dann vom Kasten
+    // aufgefüllt (secure_keyboard_kasten.dart).
+    final sichtbarerRand = MediaQuery.viewPaddingOf(context).bottom;
+    final echterRand = MediaQueryData.fromView(View.of(context))
+        .viewPadding
+        .bottom;
+    final versteckterRand = echterRand > sichtbarerRand
+        ? echterRand - sichtbarerRand
+        : 0.0;
 
     // Die Belegung: entweder die der Einstellung oder - wie bisher -
     // die der Sprache der App (Deutsch -> QWERTZ, Englisch -> QWERTY).
@@ -780,39 +826,19 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
           : (_upperCase
                 ? _grossZeilen(belegung.buchstaben)
                 : belegung.buchstaben);
-      // AUSGLEICH (Audit 4, #12): jede Reihe bekommt dieselbe
-      // Breiteneinheit - damit die Tasten überall gleich breit sind und
-      // die Kanten fluchten. GERECHNET ÜBER ALLE EBENEN (0.12.0): so
-      // behält die Zahlenreihe ihre Breite, wenn die Tastatur zwischen
-      // Buchstaben und Zeichen wechselt (kein Geruckel). Dabei zählen
-      // die Funktionstasten der letzten Reihe mit (Umschalten bzw.
-      // Blättern und Löschen je zwei Einheiten) - und die untere Reihe
-      // bekommt dieselbe Breiteneinheit wie alle anderen.
-      final ziel = _zielBreite(<int>[
-        _ziffern.length,
-        for (var i = 0; i < belegung.buchstaben.length; i++)
-          belegung.buchstaben[i].length +
-              (i == belegung.buchstaben.length - 1 ? 4 : 0),
-        for (final seite in <List<List<String>>>[
-          belegung.zeichen,
-          belegung.zeichen2,
-        ])
-          for (var i = 0; i < seite.length; i++)
-            seite[i].length + (i == seite.length - 1 ? 4 : 0),
-      ]);
-
       // DIE ZAHLENREIHE (NUTZERBEFUND 19.12.2026): "die Zahlen von 1
       // bis 0 ... oben über die Buchstabenzeile noch drüber" - sie
       // steht in BEIDEN Ebenen und auf beiden Symbolseiten an
       // derselben Stelle.
-      final ziffernRest = ziel - _ziffern.length;
-      rows.add(
-        _row(<Widget>[
-          _leer(ziffernRest ~/ 2),
-          for (final z in _ziffern) _charCap(z),
-          _leer(ziffernRest - ziffernRest ~/ 2),
-        ]),
-      );
+      //
+      // VOLLE BREITE (NUTZERBEFUND 21.12.2026): "bei 1-0 bleibt rechts
+      // ein Platz frei - die Zahlen sollen den Platz VOLL nutzen
+      // (linker Rand bis rechter Rand wie die Buchstaben darunter).
+      // Zahlen ebenfalls breiter/gleich verteilt." Vorher glichen zwei
+      // leere Spalten die kürzere Reihe aus - jetzt teilen sich die
+      // zehn Ziffern die VOLLE Breite gleichmäßig und sind dadurch
+      // breiter als die Buchstabentasten.
+      rows.add(_row(<Widget>[for (final z in _ziffern) _charCap(palette, z)]));
 
       // DIE DREI TASTENREIHEN. ISO-DE (Betreiberwunsch 07.12.2026):
       // die Umlaute stehen am Reihenende (ü oben rechts, ö/ä in der
@@ -822,34 +848,38 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
       // die letzte Reihe an derselben Stelle. Beide Funktionstasten
       // sind BREITER als eine Buchstabentaste (08.12.2026, Betreiber:
       // "Shift und Löschen größer").
+      //
+      // KEINE LÜCKEN (NUTZERBEFUND 21.12.2026): "links/rechts sind oft
+      // Lücken (wirkt unvollständig)". Jede Reihe füllt die Breite
+      // vollständig aus - was eine kürzere Reihe an Platz hat, teilen
+      // sich ihre Tasten (statt leerer Spalten am Rand).
       for (var i = 0; i < reihen.length; i++) {
         final letzte = i == reihen.length - 1;
-        final rest = ziel - (reihen[i].length + (letzte ? 4 : 0));
         rows.add(
           _row(<Widget>[
-            _leer(rest ~/ 2),
             if (letzte)
               _symbols
-                  ? _seitenTaste(context)
+                  ? _seitenTaste(context, palette)
                   : _actionCap(
+                      palette: palette,
                       icon: Icons.arrow_upward,
                       label: L10n.t(context, 'keyboard.shift'),
                       active: _upperCase,
                       onTap: () => setState(() => _upperCase = !_upperCase),
                       flex: 2,
                     ),
-            for (final z in reihen[i]) _charCap(z),
+            for (final z in reihen[i]) _charCap(palette, z),
             // Das Löschen sitzt am rechten Rand der letzten Reihe -
             // wie bei der Systemtastatur.
             if (letzte)
               _actionCap(
+                palette: palette,
                 icon: Icons.backspace_outlined,
                 label: L10n.t(context, 'keyboard.backspace'),
                 onTap: widget.onBackspace,
                 repeat: true,
                 flex: 2,
               ),
-            _leer(rest - rest ~/ 2),
           ]),
         );
       }
@@ -857,7 +887,7 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
       // DIE UNTERE REIHE ("#/ABC", Komma, Leertaste, Punkt, Enter) -
       // im Emoji-Modus gibt es sie bewusst nicht (NUTZERWUNSCH
       // 19.12.2026).
-      rows.add(_untereReihe(context, ziel));
+      rows.add(_untereReihe(context, palette));
     }
 
     // AUDIT 4 (#2): Große Systemschrift skalierte die Beschriftungen
@@ -865,10 +895,19 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
     // Tastenhöhen selbst wuchsen nicht - die Labels wurden abgeschnitten.
     // Die Tastatur bleibt deshalb bei 1,3 stehen: lesbar, aber nie
     // überlaufend (Emoji-Kacheln und Popup ebenso).
-    return MediaQuery.withClampedTextScaling(
+    final inhalt = MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.3,
       child: Material(
-        color: _farben(context).hintergrund,
+        color: palette.hintergrund,
+        // RUNDUNGEN (NUTZERBEFUND 21.12.2026): "der Hintergrund der
+        // Tastatur ist ein eckiger Kasten - ABGERUNDET machen (Radius
+        // im Stil der App, weiche Karten)" - der Radius entspricht den
+        // Karten des Themas, abgeschnitten wird, was in den Ecken liegt
+        // (die Randtasten bekommen so weiche Ecken wie der Kasten).
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(_kastenRadius),
+        ),
+        clipBehavior: Clip.antiAlias,
         child: SafeArea(
           top: false,
           // DER UNTERE RAND (NUTZERBEFUND 20.12.2026): "nach unten ist
@@ -885,7 +924,7 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
             // kommt die engere Luft zwischen den Tasten (2 auf 1, siehe
             // secure_keyboard_tasten.dart). Die erste Taste beginnt
             // damit 1 Pixel vom Rand entfernt (vorher 7, dann 4).
-            padding: const EdgeInsets.fromLTRB(0, 2, 0, 0),
+            padding: const EdgeInsets.fromLTRB(0, _kastenRandOben, 0, 0),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -897,7 +936,7 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
                 // "#/ABC" in ihrer Lücke links - und ganz unten links
                 // der Einklappen-Knopf (Android-Style).
                 _Werkzeugleiste(
-                  farben: _farben(context),
+                  farben: palette,
                   emoji: _emoji,
                   onEmoji: () => setState(() {
                     _emoji = !_emoji;
@@ -914,12 +953,38 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
                   onZuruecksetzen: _hoeheZuruecksetzen,
                 ),
                 ...rows,
-                _EinklappLeiste(farben: _farben(context), onTap: widget.onHide),
+                // Die Einklappen-Leiste nimmt den sichtbaren UND den
+                // versteckten Systemrand auf - der Kasten endet damit
+                // am unteren Rand des Bildschirms ("nach unten den
+                // Platz füllen", 21.12.2026).
+                _EinklappLeiste(
+                  farben: palette,
+                  onTap: widget.onHide,
+                  systemRand: sichtbarerRand + versteckterRand,
+                ),
               ],
             ),
           ),
         ),
       ),
+    );
+
+    // DER KASTEN: rund, bis fast an den Bildschirmrand und nach unten
+    // den Platz füllend (NUTZERBEFUND 21.12.2026). Die gemeldete
+    // Größe der Tastatur bleibt die ihres Platzes - die Höhe springt
+    // in keinem Modus (siehe test/chat/tastatur_ebenen_test.dart).
+    return _TastaturKasten(
+      inhalt: inhalt,
+      platzHoehe:
+          _kastenRandOben +
+          _werkzeugHoehe +
+          _feldHoehe +
+          // Ohne Einklappen-Knopf (onHide == null) gibt es auch keine
+          // Leiste unter den Tasten - dann bleibt die Tastatur so
+          // dicht wie ihr Inhalt.
+          (widget.onHide == null ? 0 : _einklappHoehe + sichtbarerRand),
+      zusatzHoehe: versteckterRand,
+      bildschirmBreite: MediaQuery.sizeOf(context).width,
     );
   }
 }

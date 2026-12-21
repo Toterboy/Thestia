@@ -49,7 +49,7 @@ const List<String> _ziffern = <String>[
   '0',
 ];
 
-/// Die zweite Symbolseite für BEIDE Belegungen (0.12.0).
+/// Die zweite Symbolseite für BEIDE Belegungen (0.12.1).
 ///
 /// NUTZERBEFUND (20.12.2026): "Wurzelzeichen fehlt", "die Zeichen-Ebene
 /// braucht die übliche VOLLSTÄNDIGE Symbolauswahl ... inkl. < > √ und
@@ -58,10 +58,21 @@ const List<String> _ziffern = <String>[
 /// sie für QWERTZ wie für QWERTY: Anführungszeichen und Klammern auf der
 /// einen, das volle Rechenzeichen-Set (√ × ÷ ± ≤ ≥ ≠ ≈ ∞) auf der
 /// anderen Reihe.
+///
+/// VOLLSTÄNDIG (NUTZERBEFUND 21.12.2026): "links/rechts sind oft
+/// Lücken (wirkt unvollständig) - entweder fehlende Zeichen ergänzen
+/// (vermisste Beispiele: mehr mathematische/Interunktions-Zeichen, wie
+/// bei Systemtastaturen)". Die Reihen sind jetzt vollständig: zur
+/// Mathematik-Reihe kommen die Potenzzeichen ² und ³ (wie bei der
+/// deutschen Systemtastatur, AltGr+2/3), zur Zitat-Reihe die einfachen
+/// Guillemets ‹ › und zur Klammer-Reihe das Rautenzeichen "#" - es war
+/// überhaupt nicht tippbar (die Umschalter-Taste "#/ABC" zeigt es nur
+/// an). Jede Reihe füllt die Breite der Tastatur gleichmäßig aus
+/// (keine Lücken mehr links oder rechts).
 const List<List<String>> _symbole2 = <List<String>>[
-  <String>['√', '×', '÷', '±', '≤', '≥', '≠', '≈', '∞'],
-  <String>['„', '“', '”', '«', '»', '‘', '’', '•', '…'],
-  <String>['{', '}', '[', ']', '©', '®', '™'],
+  <String>['√', '×', '÷', '±', '≤', '≥', '≠', '≈', '∞', '²', '³'],
+  <String>['„', '“', '”', '«', '»', '‘', '’', '•', '…', '‹', '›'],
+  <String>['{', '}', '[', ']', '©', '®', '™', '#'],
 ];
 
 /// Deutsche QWERTZ-Belegung: das "y" steht unten, das "z" oben.
@@ -71,6 +82,15 @@ const List<List<String>> _symbole2 = <List<String>>[
 /// Sonderzeichen-Menü. Die Symbolseite 1 folgt der Systemtastatur
 /// (Satz- und Währungszeichen) und ergänzt die bislang fehlenden
 /// Zeichen "<", ">" und die zweite Reihe der Striche.
+///
+/// VOLLSTÄNDIG (NUTZERBEFUND 21.12.2026): "entweder fehlende Zeichen
+/// ergänzen ... (mehr mathematische/Interunktions-Zeichen, wie bei
+/// Systemtastaturen)". Neu auf dieser Seite: das Apostroph "'" und das
+/// Auslassungszeichen "…" (beide Interpunktion, im Chat vermisst) und
+/// das Promille-Zeichen "‰" neben den Rechenzeichen - drei Zeichen, die
+/// vorher nicht tippbar waren. Jede Reihe füllt die Breite jetzt
+/// gleichmäßig aus (elf Tasten wie die Buchstabenreihen - keine Lücken
+/// links oder rechts).
 const _Belegung _qwertz = _Belegung(
   buchstaben: <List<String>>[
     <String>['q', 'w', 'e', 'r', 't', 'z', 'u', 'i', 'o', 'p', 'ü'],
@@ -78,14 +98,20 @@ const _Belegung _qwertz = _Belegung(
     <String>['y', 'x', 'c', 'v', 'b', 'n', 'm'],
   ],
   zeichen: <List<String>>[
-    <String>['!', '"', '§', r'$', '%', '&', '/', '(', ')', '='],
-    <String>['?', '@', '€', '+', '-', '*', '_', '<', '>'],
+    <String>['!', '"', '§', r'$', '%', '&', '/', '(', ')', '=', '…'],
+    <String>['?', '@', '€', '+', '-', '*', '_', '<', '>', "'", '‰'],
     <String>[':', ';', '~', '^', '°', '|', '\\'],
   ],
   zeichen2: _symbole2,
 );
 
 /// Englische QWERTY-Belegung: das "z" steht unten, das "y" oben.
+///
+/// Die Symbolseite 1 folgt der englischen Systemtastatur und bekommt
+/// zum Schluss das Yen-Zeichen "¥" neben dem Pfund "£" - die dritte
+/// Reihe hat damit acht Zeichen wie die dritte Buchstabenreihe (acht
+/// Zeichen plus Löschen und Blättern), und auch hier füllt jede Reihe
+/// die Breite gleichmäßig aus (NUTZERBEFUND 21.12.2026).
 const _Belegung _qwerty = _Belegung(
   buchstaben: <List<String>>[
     <String>['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
@@ -95,7 +121,7 @@ const _Belegung _qwerty = _Belegung(
   zeichen: <List<String>>[
     <String>['!', '"', '#', r'$', '%', '&', "'", '(', ')', '*'],
     <String>['+', '_', ':', ';', '=', '?', '@', '\\', '|', '~'],
-    <String>['<', '>', '°', '^', '§', '€', '£'],
+    <String>['<', '>', '°', '^', '§', '€', '£', '¥'],
   ],
   zeichen2: _symbole2,
 );
