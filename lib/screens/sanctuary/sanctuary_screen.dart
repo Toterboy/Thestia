@@ -188,6 +188,12 @@ class _SanctuaryScreenState extends ConsumerState<SanctuaryScreen> {
                   L10n.t(context, 'sanctuary.modellImportHinweis'),
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
+                // DER ALLGEMEINE HINWEIS (NUTZERWUNSCH 21.12.2026,
+                // I.4): "DIE AUSSAGE GILT FÜR ALLE Modelle (auch Gemma
+                // ist ungeprüft!)" - der Haftungssatz steht jetzt ein
+                // Mal über dem ganzen Bereich und nicht mehr auf der
+                // Einzelkarte fremder Modelle.
+                const SanctuaryVorschlaegeHinweis(),
               ],
             ),
             const SizedBox(height: 24),
@@ -289,11 +295,14 @@ class _ModellKarte extends StatelessWidget {
                 'mb': '${modell.groesseMb}',
               }),
             ),
-            // DER HINWEIS: Ein fremdes Modell ist ungeprüft - das muss man
-            // wissen, bevor man es benutzt.
+            // DER HINWEIS: Ein fremdes Modell wird eingeordnet - mehr
+            // nicht. Die AUSSAGE ZUR PRÜFUNG GILT FÜR ALLE MODELLE
+            // (NUTZERWUNSCH 21.12.2026, I.4: "auch Gemma ist ungeprüft!")
+            // und steht deshalb als allgemeiner Hinweis über dem
+            // Bereich (SanctuaryVorschlaegeHinweis), nicht mehr hier.
             if (empfehlung == null)
               Text(
-                L10n.t(context, 'sanctuary.modellFremd'),
+                L10n.t(context, 'sanctuary.modellFremdEinordnung'),
                 style: thema.textTheme.bodySmall?.copyWith(
                   color: thema.colorScheme.error,
                 ),

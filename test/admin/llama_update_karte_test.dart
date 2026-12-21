@@ -230,6 +230,94 @@ void main() {
         findsOneWidget,
       );
     });
+
+    testWidgets('ein ÄLTERES Release täuscht kein Update vor', (tester) async {
+      // PRÜFAUFGABE 9 (21.12.2026): "funktioniert er (Anzeige/Wechsel
+      // auf Update vorhanden)?" - der Vergleich geht nach den Zahlen
+      // der Tags: ein ALTERES offizielles Release ist kein Update.
+      LlamaUpdateCheck.clientFactory = github('b13000');
+
+      await baueKarte(tester);
+      await suche(tester);
+
+      expect(tester.takeException(), isNull);
+      expect(
+        find.text(text('admin.llamaAktuell', {'tag': llamaCppTag})),
+        findsOneWidget,
+        reason:
+            'b13000 ist kleiner als das eingebaute $llamaCppTag - '
+            'die Karte darf da kein Update erfinden.',
+      );
+    });
+
+    testWidgets('der Wechsel auf "Update vorhanden" ist sichtbar', (
+      tester,
+    ) async {
+      LlamaUpdateCheck.clientFactory = github('b13999');
+
+      await baueKarte(tester);
+      // VORHER: die eingebaute Version, ohne Behauptung über Releases.
+      expect(
+        find.text(text('admin.llamaEingebaut', {'tag': llamaCppTag})),
+        findsOneWidget,
+        reason: 'Vor der Suche steht die eingebaute Version.',
+      );
+
+      await suche(tester);
+
+      // NACHHER: die alte Zeile ist weg, der neue Tag steht da.
+      expect(
+        find.text(text('admin.llamaEingebaut', {'tag': llamaCppTag})),
+        findsNothing,
+      );
+      expect(
+        find.text(
+          text('admin.llamaUpdateVerfuegbar', {
+            'neu': 'b13999',
+            'tag': llamaCppTag,
+          }),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('die Statuszeile meldet das Ergebnis dem Screenreader', (
+      tester,
+    ) async {
+      // DER NUTZER IST BLIND: die Statuszeile ist eine Live-Region,
+      // damit der Screenreader das Such-Ergebnis ohne Nachfrage
+      // vorliest. Das gilt für BEIDE Anzeigen (vor und nach der Suche).
+      LlamaUpdateCheck.clientFactory = github('b13999');
+
+      /// Trägt der Text zu [key] eine Live-Region?
+      bool liveRegion(String key, Map<String, String> parameter) {
+        return tester
+            .widgetList<Semantics>(
+              find.ancestor(
+                of: find.text(text(key, parameter)),
+                matching: find.byType(Semantics),
+              ),
+            )
+            .any((s) => s.properties.liveRegion == true);
+      }
+
+      await baueKarte(tester);
+      expect(
+        liveRegion('admin.llamaEingebaut', {'tag': llamaCppTag}),
+        isTrue,
+        reason: 'Die Anzeige vor der Suche ist eine Live-Region.',
+      );
+
+      await suche(tester);
+      expect(
+        liveRegion('admin.llamaUpdateVerfuegbar', {
+          'neu': 'b13999',
+          'tag': llamaCppTag,
+        }),
+        isTrue,
+        reason: 'Das Such-Ergebnis wird vorgelesen.',
+      );
+    });
   });
 
   group('Der Admin-Screen', () {

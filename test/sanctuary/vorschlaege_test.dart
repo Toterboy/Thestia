@@ -34,6 +34,7 @@ import 'package:thestia/screens/sanctuary/sanctuary_screen.dart';
 import 'package:thestia/screens/sanctuary/vorschlaege_screen.dart';
 import 'package:thestia/services/sanctuary/sanctuary_modell_service.dart';
 import 'package:thestia/services/storage/local_storage.dart';
+import 'package:thestia/widgets/sanctuary/sanctuary_vorschlag_karte.dart';
 
 /// Der schnelle Zwischenspeicher für die Einstellungen.
 class _Speicher implements LocalStorage {
@@ -152,9 +153,9 @@ void main() {
       expect(find.text('Gemma 4 E2B'), findsOneWidget);
       expect(find.text('Spark-X2.5 1.7B'), findsOneWidget);
       // DER KLARE WEG: Gefällt mir -> herunterladen -> importieren.
-      expect(find.text('Gefällt mir'), findsNWidgets(2));
-      expect(find.text('Datei herunterladen'), findsNWidgets(2));
-      expect(find.text('Importieren'), findsNWidgets(2));
+      expect(find.text('Gefällt mir'), findsNWidgets(3));
+      expect(find.text('Datei herunterladen'), findsNWidgets(3));
+      expect(find.text('Importieren'), findsNWidgets(3));
       // UND DER ZUM ENTDECKEN: der eigene Screen ist einen Tipp
       // entfernt.
       expect(find.text('Vorschläge ansehen'), findsOneWidget);
@@ -197,7 +198,7 @@ void main() {
         screen: const SanctuaryVorschlaegeScreen(dateiWaehler: _waehler),
       );
 
-      // BEIDE STUFEN (alle fünf Modelle).
+      // BEIDE STUFEN (alle sechs Modelle).
       expect(find.text('Kompakt (für die meisten Geräte)'), findsOneWidget);
       expect(
         find.text('Gründlicher (braucht mehr RAM und Speicher)'),
@@ -206,6 +207,7 @@ void main() {
       for (final name in <String>[
         'Gemma 4 E2B',
         'Spark-X2.5 1.7B',
+        'LFM3-VL-2B',
         'Qwen 3.5 4B',
         'Gemma 4 E4B',
         'Spark-X2.5 4B',
@@ -219,7 +221,9 @@ void main() {
         findsWidgets,
       );
       expect(find.text('Herkunft: Google (Hugging Face)'), findsWidgets);
-      expect(find.text('Größe: ca. 1100 MB (Q4_K_M)'), findsOneWidget);
+      // 1100 MB (Q4_K_M) teilen sich zwei Modelle (Gemma 4 E2B und
+      // LFM3-VL-2B - beide Dateien rund 1,1 GB).
+      expect(find.text('Größe: ca. 1100 MB (Q4_K_M)'), findsNWidgets(2));
       expect(
         find.text('Lizenz: Apache-2.0 (vor dem Download prüfen)'),
         findsWidgets,
@@ -241,14 +245,14 @@ void main() {
 
       // DIE DREI SCHRITTE je Karte (ein Ziel, wenige Schritte).
       await scrolleZu(tester, find.text('Gefällt mir'));
-      expect(find.text('Gefällt mir'), findsNWidgets(5));
-      expect(find.text('Datei herunterladen'), findsNWidgets(5));
-      expect(find.text('Importieren'), findsNWidgets(5));
+      expect(find.text('Gefällt mir'), findsNWidgets(6));
+      expect(find.text('Datei herunterladen'), findsNWidgets(6));
+      expect(find.text('Importieren'), findsNWidgets(6));
 
       // SCHRITT 1: "Gefällt mir" merkt sich das Modell (die Karte
       // springt dabei nicht - gemessen in layout_stabilitaet_test).
       // Sichtbar wird das gefüllte Herz.
-      expect(find.byIcon(Icons.favorite_outline), findsNWidgets(5));
+      expect(find.byIcon(Icons.favorite_outline), findsNWidgets(6));
       await tester.tap(find.text('Gefällt mir').first);
       await tester.pump();
       expect(find.byIcon(Icons.favorite), findsOneWidget);
@@ -273,6 +277,153 @@ void main() {
         '/downloads/gemma-4-e2b-it-q4_k_m.gguf',
       ]);
       expect(find.text('Das Modell ist importiert.'), findsOneWidget);
+    });
+  });
+
+  group('Die ehrlichen Merkmale und die Markierung', () {
+    testWidgets('jede Karte sagt ehrlich, was das Modell kann', (tester) async {
+      await baue(
+        tester,
+        screen: const SanctuaryVorschlaegeScreen(dateiWaehler: _waehler),
+      );
+      await scrolleZu(tester, find.text('Nachdenken: nein'));
+
+      // PUNKT F UND I.3 (NUTZERWUNSCH 21.12.2026): "Info
+      // 'unterstützt Nachdenken ja/nein' auf den Vorschlags-Karten"
+      // und "die Vorschlags-Karten sollen ehrlich sagen
+      // 'Bild-Unterstützung: ja/nein - in der App folgt später'."
+      //
+      // BELEGT (Recherche 21.12.2026): LFM3-VL-2B denkt nach ("it
+      // reasons step by step before it answers") und sieht Bilder
+      // (VL = Vision-Language, dazu braucht es die mmproj-Datei);
+      // Gemma 4 hat KEINEN Denk-Modus, sieht aber Bilder; Spark-X2.5
+      // denkt, ist aber reines Text-Modell; Qwen 3.5 kann beides.
+      expect(find.text('Nachdenken: ja'), findsNWidgets(4));
+      expect(find.text('Nachdenken: nein'), findsNWidgets(2));
+      expect(
+        find.text(
+          'Bild-Unterstützung: ja - die App kann heute noch keine '
+          'Bilder (folgt mit v0.12)',
+        ),
+        findsNWidgets(4),
+      );
+      expect(
+        find.text('Bild-Unterstützung: nein - nur Text'),
+        findsNWidgets(2),
+      );
+
+      // UND DIE MMPROJ-LEHRE FLIESST IN DEN KATALOG (Punkt F): die
+      // Karte von LFM3-VL-2B nennt die kleine Hilfsdatei, die Bilder
+      // später brauchen.
+      expect(find.textContaining('mmproj'), findsOneWidget);
+    });
+
+    testWidgets('der allgemeine Hinweis gilt für ALLE Modelle', (tester) async {
+      await baue(
+        tester,
+        screen: const SanctuaryVorschlaegeScreen(dateiWaehler: _waehler),
+      );
+      await scrolleZu(tester, find.textContaining('Vorschläge sind Beispiele'));
+
+      // PUNKT I.4 (NUTZERWUNSCH 21.12.2026): "DIE AUSSAGE GILT FÜR
+      // ALLE Modelle (auch Gemma ist ungeprüft!)" - der Haftungssatz
+      // steht als allgemeiner Hinweis über dem Bereich.
+      expect(
+        find.text(
+          'Vorschläge sind Beispiele - die Modelle sind ungeprüft, ich '
+          'kann nicht für ihr Verhalten garantieren.',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('"Gefällt mir" markiert die Karte STARK erkennbar', (
+      tester,
+    ) async {
+      await baue(
+        tester,
+        screen: const SanctuaryVorschlaegeScreen(dateiWaehler: _waehler),
+      );
+      await scrolleZu(tester, find.text('Gefällt mir'));
+
+      /// Die Karte zur ersten Vorschlag-Karte.
+      Card karte() => tester.widget<Card>(
+        find
+            .descendant(
+              of: find.byType(SanctuaryVorschlagKarte).first,
+              matching: find.byType(Card),
+            )
+            .first,
+      );
+
+      final thema = Theme.of(
+        tester.element(find.byType(SanctuaryVorschlagKarte).first),
+      );
+      final vorher = karte();
+      await tester.tap(find.text('Gefällt mir').first);
+      await tester.pump();
+      final nachher = karte();
+
+      // PUNKT I.1 (NUTZERWUNSCH 21.12.2026): "aktuell nur Herz-
+      // Färbung - ZU DEZENT. Stärker markieren (z.B. umrandete
+      // Karte/Akzent-Hintergrund + Herz gefüllt), damit ich es
+      // erkennen kann (Kontrast!)."
+      //
+      // ERKENNBARKEIT: gefülltes Herz PLUS Akzent-Rahmung PLUS
+      // angedunkelter Hintergrund - drei Signale statt einem.
+      expect(find.byIcon(Icons.favorite), findsOneWidget);
+
+      final rahmen = nachher.shape as RoundedRectangleBorder;
+      expect(
+        rahmen.side.width,
+        greaterThan(2),
+        reason: 'Die gemerkte Karte bekommt eine fette Akzent-Rahmung.',
+      );
+      expect(
+        rahmen.side.color,
+        thema.colorScheme.primary,
+        reason: 'Die Rahmung trägt die Akzentfarbe.',
+      );
+      expect(
+        nachher.color,
+        isNot(vorher.color),
+        reason: 'Auch der Hintergrund ändert sich - das zweite Signal.',
+      );
+
+      // UND ZURÜCK: beim Abwählen verschwindet die Markierung wieder.
+      await tester.tap(find.text('Gefällt mir').first);
+      await tester.pump();
+      final zurueck = karte();
+      expect(
+        (zurueck.shape as RoundedRectangleBorder).side.width,
+        lessThan(2),
+        reason: 'Ohne Merkzeichen bleibt die Karte unauffällig.',
+      );
+    });
+
+    testWidgets('Gefällt-mir- und Import-Knopf sind kleiner geworden', (
+      tester,
+    ) async {
+      await baue(
+        tester,
+        screen: const SanctuaryVorschlaegeScreen(dateiWaehler: _waehler),
+      );
+      await scrolleZu(tester, find.text('Gefällt mir'));
+
+      // PUNKT I.2 (NUTZERWUNSCH 21.12.2026): "Importieren-Knopf UND
+      // Gefällt-mir-Knopf kleiner (beide 'überdimensioniert')." Der
+      // übliche Theme-Knopf ist 48+ hoch - die Karten-Knöpfe sind
+      // gedrungener und bleiben über der Treffer-Untergrenze.
+      final gefallt = tester.getSize(
+        find.widgetWithText(OutlinedButton, 'Gefällt mir').first,
+      );
+      final importieren = tester.getSize(
+        find.widgetWithText(FilledButton, 'Importieren').first,
+      );
+      expect(gefallt.height, lessThanOrEqualTo(44));
+      expect(importieren.height, lessThanOrEqualTo(44));
+      expect(gefallt.height, greaterThanOrEqualTo(36));
+      expect(importieren.height, greaterThanOrEqualTo(36));
     });
   });
 }

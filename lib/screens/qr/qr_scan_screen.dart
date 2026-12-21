@@ -307,44 +307,44 @@ class _QrScanScreenState extends ConsumerState<QrScanScreen> {
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 24),
-                Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.qr_code_2),
-                    title: Text(L10n.t(context, 'qr.showMine')),
-                    subtitle: Text(L10n.t(context, 'qr.shareSub')),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => context.push(AppRoutes.qrProfile),
-                  ),
+                // DESIGN-GLEICHZUG (NUTZERWUNSCH 21.12.2026, Punkte K.5
+                // und K.7): "wirkt ohne Rahmen halbfertig -> Berandung/
+                // abgerundete Kästen wie überall" und "Symbole BEIDE
+                // FARBIG (App-weit ist farbig der Stil)". Jedes Feld ist
+                // jetzt ein abgerundeter Kasten MIT sichtbarer Berandung
+                // und trägt sein Symbol in einem angetönten Farbkästchen
+                // - so wie "Find your Spark" und die App-Symbole in
+                // "Mit anderen verbinden" (Kontaktdaten) es längst tun.
+                _WahlFeld(
+                  icon: Icons.qr_code_2,
+                  farbe: const Color(0xFFE9457B),
+                  title: L10n.t(context, 'qr.showMine'),
+                  subtitle: L10n.t(context, 'qr.shareSub'),
+                  onTap: () => context.push(AppRoutes.qrProfile),
                 ),
-                const SizedBox(height: 8),
-                Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.contact_phone_outlined),
-                    title: Text(L10n.t(context, 'contactShare.qrCardTitle')),
-                    subtitle: Text(L10n.t(context, 'contactShare.qrCardSub')),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => context.push(AppRoutes.qrContacts),
-                  ),
+                const SizedBox(height: 12),
+                _WahlFeld(
+                  icon: Icons.contact_phone_outlined,
+                  farbe: const Color(0xFF2E7D32),
+                  title: L10n.t(context, 'contactShare.qrCardTitle'),
+                  subtitle: L10n.t(context, 'contactShare.qrCardSub'),
+                  onTap: () => context.push(AppRoutes.qrContacts),
                 ),
-                const SizedBox(height: 8),
-                Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.qr_code_scanner),
-                    title: Text(L10n.t(context, 'qr.scanTitle')),
-                    subtitle: Text(L10n.t(context, 'qr.scanSub')),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => setState(() => _mode = _QrMode.camera),
-                  ),
+                const SizedBox(height: 12),
+                _WahlFeld(
+                  icon: Icons.qr_code_scanner,
+                  farbe: const Color(0xFF42A5F5),
+                  title: L10n.t(context, 'qr.scanTitle'),
+                  subtitle: L10n.t(context, 'qr.scanSub'),
+                  onTap: () => setState(() => _mode = _QrMode.camera),
                 ),
-                const SizedBox(height: 8),
-                Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.keyboard),
-                    title: Text(L10n.t(context, 'qr.enterCode')),
-                    subtitle: Text(L10n.t(context, 'qr.enterCodeSub')),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => setState(() => _mode = _QrMode.manual),
-                  ),
+                const SizedBox(height: 12),
+                _WahlFeld(
+                  icon: Icons.keyboard,
+                  farbe: const Color(0xFFE0A800),
+                  title: L10n.t(context, 'qr.enterCode'),
+                  subtitle: L10n.t(context, 'qr.enterCodeSub'),
+                  onTap: () => setState(() => _mode = _QrMode.manual),
                 ),
               ],
             ),
@@ -519,6 +519,69 @@ class _QrScanScreenState extends ConsumerState<QrScanScreen> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Ein Auswahl-Feld von "Mit anderen verbinden".
+///
+/// DESIGN-GLEICHZUG (NUTZERWUNSCH 21.12.2026, K.5/K.7): ein
+/// abgerundeter Kasten MIT sichtbarer Berandung (die Felder wirkten
+/// "ohne Rahmen halbfertig") und ein farbiges Symbol in einem
+/// angetönten Kästchen ("Symbole BEIDE FARBIG - App-weit ist farbig
+/// der Stil"). Der Aufbau des Symbols folgt den App-Symbolen in
+/// "Mit anderen verbinden" (Kontaktdaten): 36x36, Radius 11, angetönter
+/// Hintergrund, Symbol in der Feldfarbe.
+class _WahlFeld extends StatelessWidget {
+  const _WahlFeld({
+    required this.icon,
+    required this.farbe,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  /// Das Symbol des Feldes.
+  final IconData icon;
+
+  /// Die Farbe des Symbols (je Feld eine eigene).
+  final Color farbe;
+
+  /// Der Titel des Feldes.
+  final String title;
+
+  /// Die Erklärung unter dem Titel.
+  final String subtitle;
+
+  /// Der Weg, den das Feld öffnet.
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final thema = Theme.of(context);
+    return Card(
+      // DIE BERANDUNG: bewusst sichtbar gezeichnet - der Rahmen war
+      // vorher nur über den Schatten der Karte da und wirkte auf
+      // hellen Geräten "ohne Rahmen halbfertig".
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(24),
+        side: BorderSide(color: thema.colorScheme.outlineVariant, width: 1.5),
+      ),
+      child: ListTile(
+        leading: Container(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(
+            color: farbe.withValues(alpha: 0.14),
+            borderRadius: BorderRadius.circular(11),
+          ),
+          child: Icon(icon, size: 20, color: farbe),
+        ),
+        title: Text(title),
+        subtitle: Text(subtitle),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: onTap,
       ),
     );
   }

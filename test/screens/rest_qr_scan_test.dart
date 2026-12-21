@@ -418,6 +418,44 @@ void main() {
       expect(find.text('KONTAKTE'), findsOneWidget);
     });
 
+    testWidgets('die vier Felder sind gerahmte Kästen mit farbigen '
+        'Symbolen', (tester) async {
+      // DESIGN-GLEICHZUG (NUTZERWUNSCH 21.12.2026, Punkte K.5 und
+      // K.7): "wirkt ohne Rahmen halbfertig -> Berandung/abgerundete
+      // Kästen wie überall" und "Symbole BEIDE FARBIG (App-weit ist
+      // farbig der Stil)".
+      await zeigeScreen(tester);
+
+      // RAHMEN: jedes der vier Felder sitzt in einer Karte mit
+      // sichtbarer Berandung und runden Ecken.
+      final karten = find.descendant(
+        of: find.byType(QrScanScreen),
+        matching: find.byType(Card),
+      );
+      expect(karten, findsNWidgets(4), reason: 'Genau die vier Felder.');
+      for (final karte in tester.widgetList<Card>(karten)) {
+        final rahmen = karte.shape! as RoundedRectangleBorder;
+        expect(
+          rahmen.side.width,
+          greaterThan(0),
+          reason: 'Jedes Feld trägt eine sichtbare Berandung.',
+        );
+        expect(rahmen.borderRadius, isNotNull);
+      }
+
+      // FARBE: keines der vier Symbole bleibt im schlichten Grau -
+      // jedes steckt in seinem Farbkästchen.
+      for (final icon in <IconData>[
+        Icons.qr_code_2,
+        Icons.contact_phone_outlined,
+        Icons.qr_code_scanner,
+        Icons.keyboard,
+      ]) {
+        final symbol = tester.widget<Icon>(find.byIcon(icon));
+        expect(symbol.color, isNotNull, reason: '$icon muss farbig sein.');
+      }
+    });
+
     testWidgets('die Kamera lässt sich verlassen', (tester) async {
       await kameraOeffnen(tester);
 

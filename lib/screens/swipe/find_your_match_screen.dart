@@ -242,6 +242,7 @@ class _FindYourMatchScreenState extends ConsumerState<FindYourMatchScreen> {
 
   /// Die Wahl: Zufallsvorstellung oder nach Kategorie stöbern.
   Widget _wahl(BuildContext context) {
+    final thema = Theme.of(context);
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -251,20 +252,45 @@ class _FindYourMatchScreenState extends ConsumerState<FindYourMatchScreen> {
           // Interessen fehlt die Basis fürs Paaren (Scoring) und die
           // Kategorien-Ansicht findet nichts. Kontextbezogen nachziehen -
           // nicht in der Einrichtung abfragen.
-          if (ref.watch(profileProvider).interests.isEmpty)
+          if (ref.watch(profileProvider).interests.isEmpty) ...[
             Card(
               child: ListTile(
-                leading: const Icon(Icons.interests_outlined),
+                leading: Icon(
+                  Icons.interests_outlined,
+                  color: thema.colorScheme.primary,
+                ),
                 title: Text(L10n.t(context, 'fymb.interestsHintTitle')),
                 subtitle: Text(L10n.t(context, 'fymb.interestsHintBody')),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => context.push(AppRoutes.profileEdit),
               ),
             ),
-          Text(
-            L10n.t(context, 'fymb.choiceTitle'),
-            style: Theme.of(context).textTheme.titleLarge,
-            textAlign: TextAlign.center,
+            const SizedBox(height: 12),
+          ],
+          // DER GEPFLEGTE KOPF (NUTZERWUNSCH 21.12.2026, K.6): "oben
+          // wirkt es ein bisschen halbfertig -> polieren
+          // (Abstände/Rahmen)." Die Überschrift sitzt jetzt in einem
+          // abgerundeten, angetönten Kasten mit sichtbarer Berandung -
+          // wie die Karten darunter - und die Abstände sind überall
+          // gleich (12/16).
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            decoration: BoxDecoration(
+              color: thema.colorScheme.secondaryContainer,
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(
+                color: thema.colorScheme.primary.withValues(alpha: 0.30),
+                width: 1.5,
+              ),
+            ),
+            child: Text(
+              L10n.t(context, 'fymb.choiceTitle'),
+              style: thema.textTheme.titleLarge?.copyWith(
+                color: thema.colorScheme.onSecondaryContainer,
+                fontWeight: FontWeight.bold,
+              ),
+              textAlign: TextAlign.center,
+            ),
           ),
           const SizedBox(height: 16),
           _WahlKarte(

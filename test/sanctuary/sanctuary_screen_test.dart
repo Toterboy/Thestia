@@ -237,9 +237,14 @@ void main() {
   ///
   /// DER WEG: Das erste Scrollable ist die Liste (das Textfeld hat ein
   /// eigenes - das kommt später im Baum).
+  ///
+  /// ZIEL ALS ERSTES TREFFER-EXEMPLAR: seit dem Katalog-Eintrag
+  /// LFM3-VL-2B (21.12.2026) teilen sich zwei Modelle die Zeile
+  /// "Größe: ca. 1100 MB (Q4_K_M)" - ein Ziel-Finder mit zwei
+  /// Treffern ließ scrollUntilVisible scheitern ("Too many elements").
   Future<void> scrolleZu(WidgetTester tester, Finder ziel) async {
     await tester.scrollUntilVisible(
-      ziel,
+      ziel.first,
       300,
       scrollable: find.byType(Scrollable).first,
     );
@@ -259,6 +264,12 @@ void main() {
   /// ist, tragen die Vorschlag-Karten den Weg zum Import (Schritt 3
   /// "Importieren") - der Knopf "Modell importieren" steht erst, wenn
   /// schon Modelle da sind.
+  ///
+  /// RUHIG AUSKOMMEN: nach dem Import wird die Liste KÜRZER (drei
+  /// Vorschlag-Karten werden zu einer Modell-Karte) - die träge Liste
+  /// braucht einen Moment, bis sie ihre Kinder neu gebaut und die
+  /// Scroll-Position berichtigt hat. Erst wenn alles ruht, darf
+  /// gesucht werden (sonst sieht ein Finder im leeren Fenster nichts).
   Future<void> importSchrittTippen(WidgetTester tester) async {
     final knopf = find.descendant(
       of: find.byType(SanctuaryVorschlagKarte).first,
@@ -266,7 +277,7 @@ void main() {
     );
     await scrolleZu(tester, knopf);
     await tester.tap(knopf);
-    await tester.pump();
+    await tester.pumpAndSettle();
   }
 
   testWidgets('zeigt das Pflichtbanner', (tester) async {
@@ -325,8 +336,9 @@ void main() {
     await baueVorschlaege(tester);
     await scrolleZu(tester, find.text('Größe: ca. 1100 MB (Q4_K_M)'));
 
-    // Größe mit der Quantisierung, für die die Zahl gilt.
-    expect(find.text('Größe: ca. 1100 MB (Q4_K_M)'), findsOneWidget);
+    // Größe mit der Quantisierung, für die die Zahl gilt. 1100 MB
+    // (Q4_K_M) teilen sich zwei Modelle (Gemma 4 E2B und LFM3-VL-2B).
+    expect(find.text('Größe: ca. 1100 MB (Q4_K_M)'), findsNWidgets(2));
     // Name, Kurzbeschreibung, Herkunft und die Lizenz (eine Zeile).
     expect(find.text('Gemma 4 E2B'), findsOneWidget);
     expect(
@@ -406,7 +418,10 @@ void main() {
       reason: 'Die Vorbereitung mit ihrem Start-Knopf gibt es nicht mehr.',
     );
     expect(find.byType(SwitchListTile), findsNothing);
-    expect(find.text('Reflexions-Chat'), findsOneWidget);
+    // AM ANFANG zeigt die Kopfzeile den Platzhalter (NUTZERWUNSCH
+    // 21.12.2026): "Modell und Rolle wählen" - erst nach der Auswahl
+    // stehen die Werte dort.
+    expect(find.text('Modell und Rolle wählen'), findsOneWidget);
   });
 
   testWidgets('ohne Modell stehen die Vorschläge direkt auf dem Sanctuary', (
@@ -419,19 +434,31 @@ void main() {
     await baueScreen(tester);
 
     expect(find.text('Noch kein Modell importiert.'), findsOneWidget);
-    // Die zwei Vorschläge der Stufe 1 als eigene Karten.
-    expect(find.byType(SanctuaryVorschlagKarte), findsNWidgets(2));
+    // Die drei Vorschläge der Stufe 1 als eigene Karten.
+    expect(find.byType(SanctuaryVorschlagKarte), findsNWidgets(3));
     expect(find.text('Gemma 4 E2B'), findsOneWidget);
     expect(find.text('Spark-X2.5 1.7B'), findsOneWidget);
+    expect(find.text('LFM3-VL-2B'), findsOneWidget);
     // Die Angaben stehen auch hier (Herkunft, Größe MIT Quantisierung).
     expect(find.text('Herkunft: Google (Hugging Face)'), findsWidgets);
-    expect(find.text('Größe: ca. 1100 MB (Q4_K_M)'), findsOneWidget);
+    expect(find.text('Größe: ca. 1100 MB (Q4_K_M)'), findsNWidgets(2));
 
     // DER KLARE WEG: drei Schritte pro Karte.
     await scrolleZu(tester, find.text('Importieren').first);
-    expect(find.text('Gefällt mir'), findsNWidgets(2));
-    expect(find.text('Datei herunterladen'), findsNWidgets(2));
-    expect(find.text('Importieren'), findsNWidgets(2));
+    expect(find.text('Gefällt mir'), findsNWidgets(3));
+    expect(find.text('Datei herunterladen'), findsNWidgets(3));
+    expect(find.text('Importieren'), findsNWidgets(3));
+
+    // DER ALLGEMEINE HINWEIS (NUTZERWUNSCH 21.12.2026, I.4): die
+    // Haftungs-Aussage gilt für ALLE Modelle des Bereichs.
+    await scrolleZu(tester, find.textContaining('Vorschläge sind Beispiele'));
+    expect(
+      find.text(
+        'Vorschläge sind Beispiele - die Modelle sind ungeprüft, ich '
+        'kann nicht für ihr Verhalten garantieren.',
+      ),
+      findsOneWidget,
+    );
 
     // Und der Weg zum ganzen Katalog.
     await scrolleZu(tester, find.text('Vorschläge ansehen'));
@@ -534,13 +561,14 @@ void main() {
       waehler: () async => '/geraet/Downloads/altes-modell.gguf',
     );
     await importSchrittTippen(tester);
-    await scrolleZu(tester, find.text('altes-modell.gguf'));
-    expect(find.text('altes-modell.gguf'), findsOneWidget);
+    // (21.12.2026): der Name ist gekürzt - "Lange Dateinamen kürzen".
+    await scrolleZu(tester, find.text('altes-modell'));
+    expect(find.text('altes-modell'), findsOneWidget);
 
     await tester.tap(find.byIcon(Icons.delete_outline));
     await tester.pumpAndSettle();
 
-    expect(find.text('altes-modell.gguf'), findsNothing);
+    expect(find.text('altes-modell'), findsNothing);
     expect(find.text('Noch kein Modell importiert.'), findsOneWidget);
     await meldungWeg(tester);
   });

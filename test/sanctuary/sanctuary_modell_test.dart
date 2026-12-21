@@ -23,6 +23,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:thestia/models/sanctuary/sanctuary_empfehlung.dart';
 import 'package:thestia/providers/sanctuary/sanctuary_provider.dart';
 import 'package:thestia/services/sanctuary/sanctuary_modell_service.dart';
+import 'package:thestia/services/storage/local_storage.dart';
 
 void main() {
   late Directory temp;
@@ -156,6 +157,58 @@ void main() {
     });
   });
 
+  group('Die Merkmale aus der Forschung (21.12.2026)', () {
+    // PUNKT F (NUTZERWUNSCH 21.12.2026): "Eigentlich sollte Gemma 4
+    // E2B doch multimodal sein und Bilder unterstützen?" - ja, und
+    // die Karten sagen es jetzt ehrlich, zusammen mit dem, was das
+    // Modell NICHT kann. BELEGT (Web-/Modell-Doku, Quellen im
+    // Bericht):
+    //   * Gemma 4 (E2B/E4B): Bilder JA (ViT-Bildencoder, braucht wie
+    //     alle llama.cpp-Vision-Modelle die mmproj-Projektionsdatei),
+    //     Denk-Modus NEIN (kein enable_thinking, keine Gedankenblöcke),
+    //   * LFM3-VL-2B: Bilder JA (VL = Vision-Language, dazu braucht es
+    //     die mmproj-Datei), Denken JA ("it reasons step by step
+    //     before it answers"),
+    //   * Spark-X2.5: Denken JA (Thinking-Modus standardmäßig an),
+    //     Bilder NEIN (reines Text-Modell),
+    //   * Qwen 3.5 4B: Bilder JA (Text/Bild/Video), Denken JA
+    //     (standardmäßig an).
+    test('jedes Modell trägt seine Merkmale', () {
+      final merkmale = <String, (bool, bool)>{
+        'gemma4e2b': (false, true),
+        'spark25': (true, false),
+        'lfm3vl2b': (true, true),
+        'qwen35': (true, true),
+        'gemma4e4b': (false, true),
+        'spark25gross': (true, false),
+      };
+      expect(
+        merkmale.keys.toSet(),
+        SanctuaryKatalog.alle.map((e) => e.id).toSet(),
+        reason: 'Jedes Modell des Katalogs hat diese Merkmale.',
+      );
+      for (final eintrag in merkmale.entries) {
+        final e = SanctuaryKatalog.nachId(eintrag.key)!;
+        expect(e.kannDenken, eintrag.value.$1, reason: '${e.name}: Nachdenken');
+        expect(e.kannBilder, eintrag.value.$2, reason: '${e.name}: Bilder');
+      }
+    });
+
+    test('LFM3-VL-2B ist als Vorschlag dabei und wird erkannt', () {
+      // PUNKT F: "was BRAUCHT es dafür (mmproj)?" - die Antwort steht
+      // auf der Karte, dazu muss das Modell IM Katalog sein.
+      final e = SanctuaryKatalog.nachId('lfm3vl2b');
+      expect(e, isNotNull, reason: 'Die mmproj-Lehre braucht eine Karte.');
+      expect(e!.kannBilder, isTrue);
+      expect(e.kannDenken, isTrue);
+      expect(
+        SanctuaryKatalog.passendZu('LFM3-VL-2B-QAD-Q4_0.gguf')?.id,
+        'lfm3vl2b',
+        reason: 'Der echte Dateiname muss zur Empfehlung passen.',
+      );
+    });
+  });
+
   group('Der Import', () {
     test('nimmt eine GGUF-Datei an', () async {
       final quelle = schreibeDatei('gemma4e2b-q4.gguf');
@@ -246,6 +299,9 @@ void main() {
       final container = ProviderContainer(
         overrides: <Override>[
           sanctuaryModellServiceProvider.overrideWithValue(_KaputterDienst()),
+          // Der Provider merkt sich inzwischen auch den letzten
+          // Lade-Unfall im lokalen Speicher - im Test ein RAM-Speicher.
+          localStorageProvider.overrideWithValue(_Speicher()),
         ],
       );
       addTearDown(container.dispose);
@@ -266,4 +322,35 @@ class _KaputterDienst extends SanctuaryModellService {
   Future<SanctuaryImportErgebnis> importieren(String pfad) async {
     throw StateError('Der Speicher ist voll.');
   }
+}
+
+/// Der schnelle Zwischenspeicher im RAM (für den Provider-Test).
+class _Speicher implements LocalStorage {
+  final Map<String, String> _daten = <String, String>{};
+
+  @override
+  Future<void> saveString(String key, String value) async =>
+      _daten[key] = value;
+
+  @override
+  Future<String?> getString(String key) async => _daten[key];
+
+  @override
+  Future<void> saveBool(String key, bool value) async =>
+      _daten[key] = value.toString();
+
+  @override
+  Future<bool?> getBool(String key) async =>
+      _daten[key] == null ? null : _daten[key] == 'true';
+
+  @override
+  Future<void> remove(String key) async => _daten.remove(key);
+
+  @override
+  Future<void> saveInt(String key, int value) async =>
+      _daten[key] = value.toString();
+
+  @override
+  Future<int?> getInt(String key) async =>
+      _daten[key] == null ? null : int.tryParse(_daten[key]!);
 }

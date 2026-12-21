@@ -263,16 +263,42 @@ void main() {
   });
 
   group('Die Modelle', () {
-    testWidgets('ein fremdes Modell wird als ungeprüft gekennzeichnet', (
+    testWidgets('ein fremdes Modell wird als Fremdmodell eingeordnet', (
       tester,
     ) async {
       dienst.modelle.add(modell('unbekanntes-modell.gguf'));
       await baueScreen(tester);
 
+      // NUTZERWUNSCH (21.12.2026, I.4): "Die Einzelkarte darf
+      // 'Fremdmodell' als Einordnung behalten, aber der Haftungssatz
+      // muss als ALLGEMEINER Hinweis erscheinen (und nicht so tun, als
+      // wäre Gemma geprüft)." Die Karte ordnet ein - der Hinweis zur
+      // Prüfung gilt für ALLE Modelle.
+      expect(
+        find.text(L10n.tWithoutContext('sanctuary.modellFremdEinordnung')),
+        findsOneWidget,
+        reason: 'Ein Modell ohne Eintrag muss als Fremdmodell erkennbar sein.',
+      );
+      // Der alte Haftungssatz steht NICHT mehr auf der Einzelkarte.
       expect(
         find.text(L10n.tWithoutContext('sanctuary.modellFremd')),
+        findsNothing,
+        reason:
+            'Die Haftungs-Aussage gilt für alle Modelle - sie darf die '
+            'Einzelkarte nicht so tun lassen, als wären die Vorschläge '
+            'geprüft.',
+      );
+      // Und der ALLGEMEINE Hinweis ist da.
+      await tester.scrollUntilVisible(
+        find.textContaining('Vorschläge sind Beispiele'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pump();
+      expect(
+        find.text(L10n.tWithoutContext('sanctuary.vorschlaegeHaftung')),
         findsOneWidget,
-        reason: 'Ein Modell ohne Prüfung muss als solches erkennbar sein.',
+        reason: 'Der Haftungssatz muss über dem ganzen Bereich stehen.',
       );
     });
 

@@ -208,6 +208,34 @@ void main() {
       );
     });
 
+    testWidgets('der Kopf der Wahl ist ein gerahmter, angetönter Kasten', (
+      tester,
+    ) async {
+      // DESIGN-GLEICHZUG (NUTZERWUNSCH 21.12.2026, Punkt K.6): "Find
+      // your Spark: oben wirkt es ein bisschen halbfertig -> polieren
+      // (Abstände/Rahmen)." Die Überschrift steht jetzt in einem
+      // abgerundeten Kasten mit sichtbarer Berandung wie die Karten
+      // darunter.
+      await zeigeScreen(tester);
+
+      final kasten = tester
+          .widgetList<Container>(
+            find.ancestor(
+              of: find.text(L10n.tWithoutContext('fymb.choiceTitle')),
+              matching: find.byType(Container),
+            ),
+          )
+          .firstWhere((c) => c.decoration is BoxDecoration);
+      final box = kasten.decoration! as BoxDecoration;
+      expect(box.border, isNotNull, reason: 'Der Kopf trägt eine Berandung.');
+      expect(box.borderRadius, isNotNull, reason: 'Und er ist abgerundet.');
+      expect(
+        box.color,
+        isNotNull,
+        reason: 'Der Kopf ist angetönt - er wirkt nicht mehr halbfertig.',
+      );
+    });
+
     testWidgets('ohne Kandidaten steht der Leerzustand', (tester) async {
       server.rpcAntworten['get_find_match_candidates'] = <dynamic>[];
       await zeigeScreen(tester);

@@ -83,6 +83,10 @@ class _SanctuaryVorschlaegeScreenState
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
+          // DER ALLGEMEINE HINWEIS (NUTZERWUNSCH 21.12.2026, I.4): die
+          // Haftungs-Aussage gilt für ALLE Modelle dieses Bereichs -
+          // auch die Vorschläge sind ungeprüft.
+          const SanctuaryVorschlaegeHinweis(),
           const SizedBox(height: 16),
           _Stufe(
             titel: L10n.t(context, 'sanctuary.stufe1'),
