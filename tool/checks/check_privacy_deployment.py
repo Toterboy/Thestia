@@ -49,6 +49,7 @@ import os
 import re
 import pathlib
 import sys
+import time
 import urllib.error
 import urllib.request
 
@@ -142,12 +143,33 @@ def norm(text: str) -> str:
             ' '.join(sorted(verweise)))
 
 
+# ZEITBUDGET FÜR ALLE NETZABRUFE (21.12.2026, BEFUND: der CI-Lauf 799
+# wurde abgebrochen, weil dieser Prüfer bei trägem Server in das
+# Job-Limit von 15 Minuten lief - die Datei-Abgleiche laden ganze
+# Bildseiten einzeln herunter). Jeder Abruf hat seine eigene Grenze
+# (ZUGRIFF_S) und zusammen gibt es ein Gesamt-Budget (ZEITBUDGET_S).
+# Ist es erschöpft, wird nicht mehr gefragt - die Ausgabe sagt es
+# ehrlich ("Zeitbudget erschöpft"), und nichts wird als Fund
+# gewertet, was gar nicht geprüft wurde.
+ZEITBUDGET_S = 180
+ZUGRIFF_S = 12
+_BUDGET_ENDE: float | None = None
+_UEBERSPRUNGEN = 0
+
+
 def hole(url: str):
-    """Holt eine URL. Liefert (status, bytes)."""
+    """Holt eine URL. Liefert (status, bytes).
+
+    -1 = Netzwerkfehler, -2 = Zeitbudget erschöpft (nicht gefragt).
+    """
+    global _UEBERSPRUNGEN
+    if _BUDGET_ENDE is not None and time.monotonic() > _BUDGET_ENDE:
+        _UEBERSPRUNGEN += 1
+        return -2, b''
     try:
         req = urllib.request.Request(
             url, headers={'User-Agent': 'thesia-privacy-check/1.0'})
-        with urllib.request.urlopen(req, timeout=25) as res:
+        with urllib.request.urlopen(req, timeout=ZUGRIFF_S) as res:
             return res.status, res.read()
     except urllib.error.HTTPError as e:
         return e.code, b''
@@ -194,12 +216,17 @@ def tote_verweise(basis: str) -> list:
             if os.path.exists(os.path.join(ASSETS, datei)):
                 continue
             code, _ = hole(f'{basis}/{datei}')
+            if code == -2:
+                # Zeitbudget erschöpft - nicht gefragt, also kein Fund.
+                continue
             if code != 200:
                 tote.append(f'{pfad}: {ziel}')
     return tote
 
 
 def main() -> int:
+    global _BUDGET_ENDE
+    _BUDGET_ENDE = time.monotonic() + ZEITBUDGET_S
     url = os.environ.get('THESTIA_PRIVACY_URL', DEFAULT_URL)
     basis = os.environ.get('THESTIA_SITE_URL', BASIS_DEFAULT)
     # Der öffentliche Host (für die indexierbare robots.txt).
@@ -226,6 +253,7 @@ def main() -> int:
     nur_formatierung = []
     nicht_live = []
     nicht_erreichbar = []
+    uebersprungen = []
 
     print(f'{"Datei":<34} {"Repo":>9} {"live":>9}  Status')
     print('-' * 74)
@@ -244,6 +272,11 @@ def main() -> int:
             ziel_basis = basis
         code, live = hole(f'{ziel_basis}/{rel}')
 
+        if code == -2:
+            uebersprungen.append(rel)
+            print(f'{rel:<34} {len(lokal):>9} {"-":>9}  '
+                  f'Zeitbudget erschöpft - nicht geprüft')
+            continue
         if code == -1:
             nicht_erreichbar.append(rel)
             print(f'{rel:<34} {len(lokal):>9} {"-":>9}  live nicht erreichbar')
@@ -327,6 +360,9 @@ def main() -> int:
     print('2) Live:')
     for datei, was in PFLICHTSEITEN:
         code, inhalt_bytes = hole(f'{basis}/{datei}')
+        if code == -2:
+            print(f'   --    {was}: Zeitbudget erschöpft - nicht geprüft')
+            continue
         if code != 200:
             print(f'   FEHLT {was}: nicht erreichbar (HTTP {code})')
             fehler += 1
@@ -404,6 +440,13 @@ def main() -> int:
         for d in nicht_live:
             print('   ', d)
 
+    if uebersprungen:
+        print()
+        print(f'Zeitbudget erschöpft: {len(uebersprungen)} Datei(en) wurden')
+        print('nicht geprüft - die Prüfung ist damit unvollständig:')
+        for d in uebersprungen:
+            print('   ', d)
+
     print()
     print('Konfigurationsdateien (Netlify liest sie beim Deploy, sie')
     print('werden nicht ausgeliefert):')
@@ -425,6 +468,9 @@ def main() -> int:
     print()
     print('OK  der Publish-Ordner ist live identisch. Es muss nichts')
     print('hochgeladen werden.')
+    if _UEBERSPRUNGEN:
+        print(f'(Achtung: {_UEBERSPRUNGEN} Abruf(e) liefen ins Zeitbudget -')
+        print(' der Abgleich ist nicht vollständig gewesen.)')
     return 0
 
 

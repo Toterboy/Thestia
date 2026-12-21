@@ -266,7 +266,12 @@ jobs:
   # ---------------------------------------------------------------
   dependency-audit:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # 25 statt 15 (21.12.2026, BEFUND Lauf 799): die Job-Zeit ist über
+    # die Monate gewachsen (Pin-Audit, Audit-Regression, ...). Ein
+    # träger Netzabruf im Datenschutz-Abgleich riss das alte Limit und
+    # brach den GANZEN Job ab ("cancelled"). Die Einzelschritte haben
+    # jetzt eigene Grenzen - hier bleibt nur noch Luft für die Audits.
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
 
@@ -372,6 +377,11 @@ jobs:
       # gemeldet - und der Schritt endet mit 0.
       - name: "Datenschutzerklaerung: Repo vs. live"
         continue-on-error: true
+        # Eigene Zeitgrenze (21.12.2026): dieser Schritt fragt den
+        # Live-Server ab. Hängt das Netz, darf er höchstens fünf
+        # Minuten kosten - der Prüfer selbst hat ein Zeitbudget und
+        # meldet ehrlich, wenn er nicht alles prüfen konnte.
+        timeout-minutes: 5
         run: |
           set +e
           python tool/checks/check_privacy_deployment.py > /tmp/privacy-deploy.txt 2>&1
