@@ -206,11 +206,57 @@ const Map<String, Map<String, String>> stringsSanctuary = {
     'sanctuary.trotzdemWarnung':
         'Die App ist beim letzten Laden abgestürzt - nochmal versuchen?',
     'sanctuary.trotzdemWarnungTitel': 'Nochmal versuchen?',
-    'sanctuary.verwerfen': 'Antwort verwerfen',
     'sanctuary.vorschlaegeOeffnen': 'Vorschläge ansehen',
     'sanctuary.vorschlaegeWeg':
         'Ein Ziel, drei Schritte: Gefällt mir, herunterladen, importieren.',
     'sanctuary.title': 'Sanctuary',
+    // NUTZERWUNSCH 21.12.2026 (Punkte F und I), ANGEHÄNGT weil der
+    // Chat-Arbeitsgang parallel in dieser Datei schreibt: die
+    // ehrlichen Merkmale der Vorschlags-Karten ("Nachdenken",
+    // "Bild-Unterstützung - die App kann heute noch keine Bilder"),
+    // der allgemeine Hinweis über den Vorschläge-Bereich (die
+    // Haftungs-Aussage gilt für ALLE Modelle, nicht nur für fremde)
+    // und die Einordnung der neuen Katalog-Empfehlung LFM3-VL-2B.
+    'sanctuary.merkmalNachdenken': 'Nachdenken',
+    'sanctuary.merkmalBilder': 'Bild-Unterstützung',
+    'sanctuary.merkmalJa': 'ja',
+    'sanctuary.merkmalNein': 'nein',
+    'sanctuary.merkmalBilderFolgt':
+        'ja - die App kann heute noch keine Bilder (folgt mit v0.12)',
+    'sanctuary.merkmalBilderNein': 'nein - nur Text',
+    'sanctuary.model.lfm3vl2b':
+        'Klein, sieht Bilder und denkt vor der Antwort nach. Für die '
+        'Bild-Funktion kommt später eine kleine Hilfsdatei (mmproj) dazu.',
+    'sanctuary.lizenz.lfm3vl2b': 'LFM Open License (vor dem Download prüfen)',
+    'sanctuary.modellFremdEinordnung':
+        'Fremdmodell (nicht unter den Vorschlägen).',
+    'sanctuary.vorschlaegeHaftung':
+        'Vorschläge sind Beispiele - die Modelle sind ungeprüft, ich '
+        'kann nicht für ihr Verhalten garantieren.',
+    // REFLEXIONS-CHAT (NUTZERWUNSCH 21.12.2026, Punkte A, B, C, E, G),
+    // ANGEHÄNGT weil der Vorschläge-Arbeitsgang parallel in dieser
+    // Datei schreibt: die Platzhalter-Kopfzeile, die Modell-Namen
+    // (kürzen und umbenennen), "Nachgedacht für X Sekunden", das
+    // Plus-Menü in der Textblase und die Antwort-Aktionen (Kopieren,
+    // Neu generieren, Löschen).
+    'sanctuary.antwortKopieren': 'Antwort kopieren',
+    'sanctuary.antwortLoeschen': 'Antwort löschen',
+    'sanctuary.antwortNeu': 'Neu generieren',
+    'sanctuary.dateinameZeile': 'Datei: {datei}',
+    'sanctuary.gedankengangFertig': 'Nachgedacht für {sek} Sekunden',
+    'sanctuary.gedankengangFertig1': 'Nachgedacht für 1 Sekunde',
+    'sanctuary.kopfPlatzhalter': 'Modell und Rolle wählen',
+    'sanctuary.kopfPlatzhalterUnter': 'Tippen öffnet die Auswahl',
+    'sanctuary.kopiert': 'Antwort kopiert.',
+    'sanctuary.plusDenkenAn': 'Nachdenken: an',
+    'sanctuary.plusDenkenAus': 'Nachdenken: aus',
+    'sanctuary.plusMenue': 'Weitere Eingaben',
+    'sanctuary.umbenennen': 'Modell umbenennen',
+    'sanctuary.umbenennenFeld': 'Eigener Name',
+    'sanctuary.umbenennenSpeichern': 'Speichern',
+    'sanctuary.umbenennenTitel': 'Modell umbenennen',
+    'sanctuary.autoEntladenHinweis':
+        'Das Modell wird beim Verlassen des Chats automatisch entladen.',
   },
   'en': {
     'sanctuary.abbrechen': 'Stop',
@@ -378,10 +424,48 @@ const Map<String, Map<String, String>> stringsSanctuary = {
     'sanctuary.trotzdemWarnung':
         'The app crashed the last time the model was loaded - try again?',
     'sanctuary.trotzdemWarnungTitel': 'Try again?',
-    'sanctuary.verwerfen': 'Discard the answer',
     'sanctuary.vorschlaegeOeffnen': 'See the suggestions',
     'sanctuary.vorschlaegeWeg':
         'One goal, three steps: like it, download it, import it.',
     'sanctuary.title': 'Sanctuary',
+    'sanctuary.merkmalNachdenken': 'Thinking',
+    'sanctuary.merkmalBilder': 'Image support',
+    'sanctuary.merkmalJa': 'yes',
+    'sanctuary.merkmalNein': 'no',
+    'sanctuary.merkmalBilderFolgt':
+        'yes - the app cannot read images yet (comes with v0.12)',
+    'sanctuary.merkmalBilderNein': 'no - text only',
+    'sanctuary.model.lfm3vl2b':
+        'Small, sees images and thinks before answering. The image '
+        'feature will later need a small helper file (mmproj).',
+    'sanctuary.lizenz.lfm3vl2b': 'LFM Open License (check before downloading)',
+    'sanctuary.modellFremdEinordnung':
+        'Third-party model (not among the suggestions).',
+    'sanctuary.vorschlaegeHaftung':
+        'The suggestions are examples - the models are untested, I '
+        'cannot guarantee how they behave.',
+    // Reflection chat (21.12.2026, points A, B, C, E, G), appended
+    // because the suggestions workstream writes in this file in
+    // parallel: the placeholder header, the model names (shorten and
+    // rename), "Thought for X seconds", the plus menu in the text
+    // bubble and the answer actions (copy, regenerate, delete).
+    'sanctuary.antwortKopieren': 'Copy the answer',
+    'sanctuary.antwortLoeschen': 'Delete the answer',
+    'sanctuary.antwortNeu': 'Regenerate',
+    'sanctuary.dateinameZeile': 'File: {datei}',
+    'sanctuary.gedankengangFertig': 'Thought for {sek} seconds',
+    'sanctuary.gedankengangFertig1': 'Thought for 1 second',
+    'sanctuary.kopfPlatzhalter': 'Choose a model and a role',
+    'sanctuary.kopfPlatzhalterUnter': 'Tap to choose',
+    'sanctuary.kopiert': 'Answer copied.',
+    'sanctuary.plusDenkenAn': 'Thinking: on',
+    'sanctuary.plusDenkenAus': 'Thinking: off',
+    'sanctuary.plusMenue': 'More input options',
+    'sanctuary.umbenennen': 'Rename the model',
+    'sanctuary.umbenennenFeld': 'Own name',
+    'sanctuary.umbenennenSpeichern': 'Save',
+    'sanctuary.umbenennenTitel': 'Rename the model',
+    'sanctuary.autoEntladenHinweis':
+        'The model is unloaded automatically when you leave the chat.',
   },
 };

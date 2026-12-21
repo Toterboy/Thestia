@@ -25,6 +25,87 @@ import 'package:path_provider/path_provider.dart';
 import 'package:thestia/models/sanctuary/sanctuary_empfehlung.dart';
 import 'package:thestia/utils/common/best_effort.dart';
 
+/// Der Kurz-Name eines Modells aus seinem Dateinamen.
+///
+/// NUTZERWUNSCH (21.12.2026): "Lange Dateinamen KÜRZEN - für ALLE
+/// importierten Modelle: 'LFM3-VL-2B-Q4_K_M.bin.gguf' -> 'LFM3-VL-2B'
+/// (Quantisierung, Dateienden, Unterstriche-Punkte raus)." Und:
+/// "Minus-Zeichen im Namen dürfen bleiben (nicht zu sehr
+/// modifizieren)."
+///
+/// DIE REGEL (in dieser Reihenfolge):
+///   1. Der reine Dateiname (ohne Verzeichnis).
+///   2. Die DATEIENDUNGEN fallen weg - auch doppelt
+///      (".bin.gguf", ".gguf", ".bin").
+///   3. Ab der ersten QUANTISIERUNGS-Marke wird abgeschnitten: Muster
+///      wie Q4_K_M, Q8_0, Q3_K_S, IQ3_XXS, IQ4_XS, F16, BF16, FP32
+///      (egal ob groß, klein oder gemischt) - samt einem vorgelagerten
+///      "UD-" (Unsloth-Ausgaben) und einem hinteren "GGUF"-Rest.
+///   4. Die übrigen Trennzeichen werden gesprochen freundlich
+///      vereinheitlicht: Unterstrich, Punkt und Leerzeichen werden zum
+///      Bindestrich (EIN Bindestrich, Ränder abgeschnitten). Ein Punkt
+///      zwischen zwei Ziffern bleibt (Versionsnummern wie "3.2" oder
+///      "2.5" - "nicht zu sehr modifizieren"), und die Minus-Zeichen
+///      des Namens bleiben ohnehin stehen.
+///   5. BLIEBE NICHTS ÜBRIG (eine reine Quantisierungs-Datei), gilt
+///      der Name ohne Dateiendungen.
+String sanctuaryKurzName(String dateiname) {
+  var name = dateiname.split(RegExp(r'[/\\]')).last;
+  // 2. DIE DATEIENDUNGEN (auch doppelt: "x.bin.gguf").
+  while (true) {
+    final gekuerzt = name.replaceFirst(
+      RegExp(r'\.(gguf|bin)$', caseSensitive: false),
+      '',
+    );
+    if (gekuerzt == name) break;
+    name = gekuerzt;
+  }
+  final notName = name;
+  // 3. AB DER QUANTISIERUNG: das Muster sitzt zwischen Trennzeichen
+  // (oder am Rand) - Q4_K_M, IQ3_XXS, Q8_0, F16, BF16, FP32 ...
+  final quant = RegExp(
+    r'(?:^|[-_.\s])(?:ud[-_.\s]+)?'
+    r'(?:iq[0-8](?:[_\-.][a-z0-9]+){0,3}|q[0-8](?:[_\-.][a-z0-9]+){0,3}|'
+    r'bf16|fp16|fp32|f16|f32)(?=$|[-_.\s])',
+    caseSensitive: false,
+  );
+  final treffer = quant.firstMatch(name);
+  var kurz = treffer == null ? name : name.substring(0, treffer.start);
+  // Ein hinterer "GGUF"-Rest bleibt manchmal stehen (z. B.
+  // "modell-gguf.gguf").
+  kurz = kurz.replaceFirst(RegExp(r'[-_.\s]+gguf$', caseSensitive: false), '');
+  // 4. DIE TRENZEICHEN: Unterstrich, Punkt und Leerzeichen werden zum
+  // Bindestrich - der Punkt zwischen zwei Ziffern bleibt (Versionen).
+  final text = StringBuffer();
+  for (var i = 0; i < kurz.length; i++) {
+    final zeichen = kurz[i];
+    final punktZwischenZiffern =
+        zeichen == '.' &&
+        i > 0 &&
+        i + 1 < kurz.length &&
+        _istZiffer(kurz[i - 1]) &&
+        _istZiffer(kurz[i + 1]);
+    if (zeichen == '_' ||
+        zeichen == ' ' ||
+        (zeichen == '.' && !punktZwischenZiffern)) {
+      text.write('-');
+    } else {
+      text.write(zeichen);
+    }
+  }
+  var sauber = text
+      .toString()
+      .replaceAll(RegExp(r'-{2,}'), '-')
+      .replaceAll(RegExp(r'^-+|-+$'), '');
+  // 5. DER NOTFALL: nichts übrig (eine reine Quantisierungs-Datei).
+  if (sauber.isEmpty) sauber = notName;
+  return sauber;
+}
+
+/// Ist das Zeichen eine Ziffer (für den Punkt in Versionsnummern)?
+bool _istZiffer(String zeichen) =>
+    zeichen.codeUnitAt(0) >= 48 && zeichen.codeUnitAt(0) <= 57;
+
 /// Kann ein Modell mit diesem Namen nachdenken (Denkstufe)?
 ///
 /// NUTZERWUNSCH (20.12.2026): "NUR anzeigen bei Modellen, die Reasoning
@@ -62,6 +143,7 @@ class SanctuaryModell {
     required this.groesseBytes,
     required this.importiertAm,
     this.empfehlungId,
+    this.eigenerName,
   });
 
   /// Der Pfad der Datei (im App-Verzeichnis).
@@ -75,6 +157,14 @@ class SanctuaryModell {
 
   /// Die Empfehlung, zu der es gehört (null = ein fremdes Modell).
   final String? empfehlungId;
+
+  /// Der eigene Name des Modells (NUTZERWUNSCH 21.12.2026).
+  ///
+  /// "MODELL UMBENENNEN: kleines STIFT-SYMBOL … der eigene Name ersetzt
+  /// den Dateinamen in der Anzeige (und bleibt gespeichert, pro
+  /// Modell/Datei)." Null = nicht umbenannt, dann gilt die Regel aus
+  /// Dateiname und Katalog (siehe [anzeigeName]).
+  final String? eigenerName;
 
   /// Der Name (der Dateiname).
   ///
@@ -104,12 +194,33 @@ class SanctuaryModell {
   /// der Knopf versteckt, bis dieses Merkmal wahr ist.
   bool get multimodal => sanctuaryIstMultimodal(name);
 
-  /// Der Anzeige-Name (der Katalog-Name, sonst der Dateiname).
+  /// Der Anzeige-Name des Modells.
   ///
   /// NUTZERWUNSCH (20.12.2026): "Die Modell-Antworten sollen das MODELL
   /// ALS ABSENDER zeigen" - im Gespräch heißt eine Blase dann "Gemma 4
   /// E2B" und nicht "gemma-4-e2b-it-q4_k_m.gguf".
-  String get anzeigeName => SanctuaryKatalog.passendZu(name)?.name ?? name;
+  ///
+  /// NUTZERWUNSCH (21.12.2026): "Lange Dateinamen KÜRZEN" und
+  /// "MODELL UMBENENNEN" - die Reihenfolge ist:
+  ///   1. der EIGENE Name (gespeichert, pro Modell/Datei),
+  ///   2. der Katalog-Name (wiedererkannte Empfehlung, z. B. "Gemma 4
+  ///      E2B"),
+  ///   3. der gekürzte Dateiname (siehe [sanctuaryKurzName], z. B.
+  ///      "LFM3-VL-2B" statt "LFM3-VL-2B-Q4_K_M.bin.gguf").
+  String get anzeigeName {
+    final eigen = eigenerName?.trim();
+    if (eigen != null && eigen.isNotEmpty) return eigen;
+    return SanctuaryKatalog.passendZu(name)?.name ?? sanctuaryKurzName(name);
+  }
+
+  /// Dasselbe Modell mit einem eigenen Namen (null = zurücksetzen).
+  SanctuaryModell mitName(String? name) => SanctuaryModell(
+    pfad: pfad,
+    groesseBytes: groesseBytes,
+    importiertAm: importiertAm,
+    empfehlungId: empfehlungId,
+    eigenerName: name,
+  );
 
   /// Passt das Modell zu einer Empfehlung?
   ///

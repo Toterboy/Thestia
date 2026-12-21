@@ -377,12 +377,15 @@ void main() {
         isFalse,
         reason: 'Die Vorgabe ist "nicht gespeichert" (Inkognito an).',
       );
-      expect(find.byIcon(Icons.visibility_off), findsOneWidget);
-      expect(find.byIcon(Icons.visibility_off_outlined), findsNothing);
+      // DER GEIST (NUTZERWUNSCH 21.12.2026): gefüllt = Inkognito an.
+      final geist = tester.widget<SanctuaryGeistSymbol>(
+        find.byType(SanctuaryGeistSymbol),
+      );
+      expect(geist.gefuellt, isTrue);
       expect(
-        find.text('Inkognito an: Dieses Gespräch wird nicht gespeichert.'),
+        find.byTooltip('Inkognito an: Dieses Gespräch wird nicht gespeichert.'),
         findsOneWidget,
-        reason: 'Der Kopf sagt den Zustand in ganzen Sätzen.',
+        reason: 'Der Knopf sagt den Zustand in ganzen Sätzen.',
       );
       expect(
         container.read(sanctuaryGespraecheProvider.notifier).wirdAufbewahrt,
@@ -411,18 +414,31 @@ void main() {
       await tester.pump();
 
       expect(
-        find.text(
+        find.byTooltip(
           'Inkognito aus: Dieses Gespräch wird auf dem Gerät gespeichert.',
         ),
         findsOneWidget,
+      );
+      // DIE TEXTZEILE IN DER KOPFZEILE IST WEG (NUTZERWUNSCH
+      // 21.12.2026): "der Geist-Button deckt es ab, selbsterklaerend".
+      expect(
+        find.text(
+          'Inkognito aus: Dieses Gespräch wird auf dem Gerät gespeichert.',
+        ),
+        findsNothing,
       );
       expect(
         find.text('Inkognito an: Dieses Gespräch wird nicht gespeichert.'),
         findsNothing,
       );
-      // Der Zustand ist grafisch sichtbar (umrandetes Symbol) ...
-      expect(find.byIcon(Icons.visibility_off_outlined), findsOneWidget);
-      expect(find.byIcon(Icons.visibility_off), findsNothing);
+      // Der Zustand ist grafisch sichtbar (der Geist ist nur noch eine
+      // Kontur) ...
+      expect(
+        tester
+            .widget<SanctuaryGeistSymbol>(find.byType(SanctuaryGeistSymbol))
+            .gefuellt,
+        isFalse,
+      );
       expect(
         tester
             .widget<SanctuaryInkognitoKnopf>(
@@ -442,8 +458,14 @@ void main() {
       await tester.tap(find.byType(SanctuaryInkognitoKnopf));
       await tester.pump();
       expect(
-        find.text('Inkognito an: Dieses Gespräch wird nicht gespeichert.'),
+        find.byTooltip('Inkognito an: Dieses Gespräch wird nicht gespeichert.'),
         findsOneWidget,
+      );
+      expect(
+        tester
+            .widget<SanctuaryGeistSymbol>(find.byType(SanctuaryGeistSymbol))
+            .gefuellt,
+        isTrue,
       );
       expect(
         container.read(sanctuaryGespraecheProvider.notifier).wirdAufbewahrt,
@@ -461,7 +483,7 @@ void main() {
       await tester.tap(find.byType(SanctuaryInkognitoKnopf));
       await tester.pump();
       expect(
-        find.text(
+        find.byTooltip(
           'Inkognito aus: Dieses Gespräch wird auf dem Gerät gespeichert.',
         ),
         findsOneWidget,

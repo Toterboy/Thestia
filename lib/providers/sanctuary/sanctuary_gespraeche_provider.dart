@@ -28,6 +28,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive/hive.dart' show Box;
 
 import 'package:thestia/services/sanctuary/sanctuary_engine.dart';
+import 'package:thestia/services/sanctuary/sanctuary_gedankengang.dart';
 import 'package:thestia/services/sanctuary/sanctuary_prompt.dart';
 import 'package:thestia/services/storage/secure_hive.dart';
 import 'package:thestia/utils/common/best_effort.dart';
@@ -47,9 +48,10 @@ class SanctuaryGespraech {
   ///
   /// NUTZERWUNSCH (20.12.2026): "Auch in gespeicherten Gesprächen soll
   /// der Gedankengang mit wiederhergestellt werden." Die KI-Nachrichten
-  /// tragen deshalb ihren Gedankengang ([gedanke]) und ihren Absender
-  /// ([modell], das schreibende Modell) mit - alte Einträge ohne diese
-  /// Felder bleiben gültig (dann ohne Gedankengang).
+  /// tragen deshalb ihren Gedankengang ([gedanke]), ihre Dauer
+  /// ([gedankeDauer]) und ihren Absender ([modell], das schreibende
+  /// Modell) mit - alte Einträge ohne diese Felder bleiben gültig
+  /// (dann ohne Gedankengang).
   static SanctuaryGespraech? ausJson(String roh) {
     try {
       final daten = jsonDecode(roh) as Map<String, dynamic>;
@@ -57,13 +59,19 @@ class SanctuaryGespraech {
       for (final eintrag in (daten['nachrichten'] as List<dynamic>? ?? [])) {
         final karte = eintrag as Map<String, dynamic>;
         final text = karte['text'] as String? ?? '';
-        if (text.isEmpty) continue;
+        final gedanke = karte['gedanke'] as String?;
+        // EINE REINE DENK-NACHRICHT (abgebrochener Lauf) hat Text ''
+        // und darf trotzdem nicht verloren gehen.
+        if (text.isEmpty && (gedanke == null || gedanke.trim().isEmpty)) {
+          continue;
+        }
         nachrichten.add(
           karte['nutzer'] == true
               ? SanctuaryChatNachricht.nutzer(text)
-              : SanctuaryChatNachricht.ki(
+              : _kiAusSpeicher(
                   text,
-                  gedanke: karte['gedanke'] as String?,
+                  gedanke: gedanke,
+                  gedankeDauer: karte['gedankeDauer'] as int?,
                   absender: karte['modell'] as String?,
                 ),
         );
@@ -88,6 +96,33 @@ class SanctuaryGespraech {
 
   /// Der eindeutige Schlüssel (für Speichern und Löschen).
   final String id;
+
+  /// Baut eine KI-Nachricht aus dem Speicher - MIT Trennung.
+  ///
+  /// NUTZERWUNSCH (21.12.2026): "Auch wiederhergestellte Gespräche
+  /// zeigen den Gedankengang korrekt getrennt." ALTE Einträge tragen
+  /// den Denk-Text noch IM Antwort-Text (mit Marke, aus der Zeit vor
+  /// dem Fix der Trennung) - hier wird auch für sie getrennt. Bereits
+  /// getrennte Nachrichten bleiben unverändert (ohne Marke ändert die
+  /// Zerlegung nichts).
+  static SanctuaryChatNachricht _kiAusSpeicher(
+    String text, {
+    String? gedanke,
+    int? gedankeDauer,
+    String? absender,
+  }) {
+    final teile = sanctuaryTrenneAntwort(text);
+    final trennung = <String>[
+      if (gedanke != null && gedanke.trim().isNotEmpty) gedanke.trim(),
+      if (teile.gedanke.trim().isNotEmpty) teile.gedanke.trim(),
+    ];
+    return SanctuaryChatNachricht.ki(
+      teile.antwort,
+      gedanke: trennung.isEmpty ? null : trennung.join('\n'),
+      gedankeDauer: gedankeDauer,
+      absender: absender,
+    );
+  }
 
   /// Der Name in der Liste (die erste eigene Nachricht).
   final String titel;
@@ -124,6 +159,7 @@ class SanctuaryGespraech {
           'text': n.text,
           'nutzer': n.istNutzer,
           if (n.gedanke != null) 'gedanke': n.gedanke,
+          if (n.gedankeDauer != null) 'gedankeDauer': n.gedankeDauer,
           if (n.absender != null) 'modell': n.absender,
         },
     ],

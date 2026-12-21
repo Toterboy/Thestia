@@ -61,6 +61,7 @@ class SanctuaryInferenz {
     this.phase = InferenzPhase.ruht,
     this.antwort = '',
     this.gedankengang = '',
+    this.gedankDauer,
     this.absender,
     this.fehler,
     this.modellGeladen = false,
@@ -85,6 +86,12 @@ class SanctuaryInferenz {
   /// Er wächst live mit und bleibt von der Antwort getrennt (siehe
   /// sanctuaryTrenneAntwort).
   final String gedankengang;
+
+  /// Wie lange der Gedankengang gedauert hat (in Sekunden).
+  ///
+  /// NUTZERWUNSCH (21.12.2026): "Nachgedacht für X Sekunden" - gemessen
+  /// ab Lade-/Antwortstart. Gesetzt, sobald der Lauf fertig ist.
+  final int? gedankDauer;
 
   /// Der Anzeige-Name des Modells, das die aktuelle Antwort schreibt
   /// (null, wenn noch nichts geschrieben wird).
@@ -191,6 +198,12 @@ class SanctuaryInferenzNotifier extends StateNotifier<SanctuaryInferenz> {
   /// in denselben Zustand.
   int _laufId = 0;
 
+  /// Der Start des laufenden Laufs (für die Dauer des Gedankengangs).
+  ///
+  /// NUTZERWUNSCH (21.12.2026): "Nachgedacht für X Sekunden (gemessen
+  /// ab Lade-/Antwortstart)" - gemessen wird ab dem Start des Laufs.
+  DateTime? _denkStart;
+
   bool _gestoppt(int id) => _laufId != id;
 
   /// Der Lauf, der gerade am Zug ist (null = keiner).
@@ -229,6 +242,7 @@ class SanctuaryInferenzNotifier extends StateNotifier<SanctuaryInferenz> {
     InferenzPhase phase, {
     String antwort = '',
     String? gedankengang,
+    Object? gedankeDauer = _unveraendert,
     String? absender,
     String? fehler,
     List<SanctuaryChatNachricht>? verlauf,
@@ -244,6 +258,11 @@ class SanctuaryInferenzNotifier extends StateNotifier<SanctuaryInferenz> {
       // unverändert durch - wer sie ändert, sagt es ausdrücklich (ein
       // leerer String ist eine echte Änderung, kein "unverändert").
       gedankengang: gedankengang ?? state.gedankengang,
+      // Die Dauer gehört zum Gedankengang: ein neuer Lauf setzt beide
+      // zurück (explizites null), sonst bleibt der Wert stehen.
+      gedankDauer: identical(gedankeDauer, _unveraendert)
+          ? state.gedankDauer
+          : gedankeDauer as int?,
       absender: absender ?? state.absender,
       fehler: fehler,
       modellGeladen: _engine.istGeladen,
@@ -314,17 +333,11 @@ class SanctuaryInferenzNotifier extends StateNotifier<SanctuaryInferenz> {
       ...state.verlauf,
       // Die abgebrochene oder gelesene Antwort bleibt im Gespräch -
       // wie in einem echten Chat, wo nichts einfach verschwindet.
-      // (Mit ihrem Gedankengang und ihrem Absender, NUTZERWUNSCH
-      // 20.12.2026.)
+      // (Mit ihrem Gedankengang, ihrer Dauer und ihrem Absender,
+      // NUTZERWUNSCH 20.12.2026 und 21.12.2026.)
       if (state.antwort.trim().isNotEmpty ||
           state.gedankengang.trim().isNotEmpty)
-        SanctuaryChatNachricht.ki(
-          state.antwort,
-          gedanke: state.gedankengang.trim().isEmpty
-              ? null
-              : state.gedankengang,
-          absender: state.absender,
-        ),
+        _antwortAlsNachricht(),
       SanctuaryChatNachricht.nutzer(nutzertext),
     ];
     await _ablauf(
@@ -371,13 +384,7 @@ class SanctuaryInferenzNotifier extends StateNotifier<SanctuaryInferenz> {
       // NEUE Nutzernachricht kommt nicht dazu.
       if (state.antwort.trim().isNotEmpty ||
           state.gedankengang.trim().isNotEmpty)
-        SanctuaryChatNachricht.ki(
-          state.antwort,
-          gedanke: state.gedankengang.trim().isEmpty
-              ? null
-              : state.gedankengang,
-          absender: state.absender,
-        ),
+        _antwortAlsNachricht(),
     ];
     await _ablauf(
       verlauf,
@@ -387,6 +394,56 @@ class SanctuaryInferenzNotifier extends StateNotifier<SanctuaryInferenz> {
       trotzdem: true,
     );
   }
+
+  /// Lässt die Antwort auf die letzte Nachricht NEU erzeugen.
+  ///
+  /// NUTZERWUNSCH (21.12.2026): "NEU GENERIEREN (Wiederholungspfeile,
+  /// runder Kreis - lässt die Antwort neu erzeugen)." Der Weg ist wie
+  /// bei "Trotzdem versuchen" gelöst (NUTZERWUNSCH 21.12.2026: "keine
+  /// doppelten Blasen"): die letzte Nutzernachricht steht schon im
+  /// Verlauf, die alte Antwort wird VERWORFEN (sie wandert nicht als
+  /// Blase hinein) und der Lauf startet mit demselben Gespräch neu.
+  Future<void> neuGenerieren({
+    required String modellPfad,
+    int? modellGroesse,
+    String? modellName,
+  }) async {
+    if (_laufLebt) return;
+    if (state.verlauf.isEmpty) return;
+    await _ablauf(
+      List<SanctuaryChatNachricht>.of(state.verlauf),
+      modellPfad: modellPfad,
+      modellGroesse: modellGroesse,
+      modellName: modellName ?? state.absender,
+    );
+  }
+
+  /// Löscht die sichtbare Antwort (der Mülleimer an der Antwort).
+  ///
+  /// NUTZERWUNSCH (21.12.2026): "Löschen (Mülleimer)" - die Antwort
+  /// der Modells verschwindet (sie ist noch nicht ins Gespräch
+  /// übernommen). Das GESPRÄCH bleibt erhalten, und das geladene
+  /// Modell bleibt im Speicher (anders als beim alten "Antwort
+  /// verwerfen" - hier wird nur die Antwort entfernt, nicht alles
+  /// zurückgesetzt).
+  void antwortLoeschen() {
+    if (_laufLebt) return;
+    state = _mitStatus(
+      state.phase,
+      antwort: '',
+      gedankengang: '',
+      gedankeDauer: null,
+    );
+  }
+
+  /// Die laufende oder eben fertige Antwort als Blase für den Verlauf
+  /// (mit Gedankengang, Dauer und Absender).
+  SanctuaryChatNachricht _antwortAlsNachricht() => SanctuaryChatNachricht.ki(
+    state.antwort,
+    gedanke: state.gedankengang.trim().isEmpty ? null : state.gedankengang,
+    gedankeDauer: state.gedankDauer,
+    absender: state.absender,
+  );
 
   /// Der gemeinsame Lauf: Modell laden, dann erzeugen (siehe [starte]).
   ///
@@ -412,6 +469,10 @@ class SanctuaryInferenzNotifier extends StateNotifier<SanctuaryInferenz> {
     final id = ++_laufId;
     _aktiverLauf = id;
     final denkstufeLauf = state.denkstufe && sanctuaryKannDenken(modellPfad);
+    // DIE DAUER (NUTZERWUNSCH 21.12.2026): "Nachgedacht für X
+    // Sekunden (gemessen ab Lade-/Antwortstart)" - die Uhr läuft also
+    // ab dem Start des Laufs (inklusive Laden).
+    _denkStart = DateTime.now();
     if (trotzdem) {
       // EINMALIG FREIGEGEBEN: der Eintrag des Merkers geht weg - die
       // Engine legt ihn vor dem Laden ohnehin wieder an. Stirbt die
@@ -423,8 +484,10 @@ class SanctuaryInferenzNotifier extends StateNotifier<SanctuaryInferenz> {
       InferenzPhase.laedt,
       verlauf: verlauf,
       // Ein neuer Lauf beginnt ohne Gedankengang - der vorige gehört
-      // zur vorigen Antwort (die als Blase im Verlauf liegt).
+      // zur vorigen Antwort (die als Blase im Verlauf liegt). Auch die
+      // Dauer gehört dorthin und beginnt neu.
       gedankengang: '',
+      gedankeDauer: null,
       absender: modellName,
       // Mit dem Knopf ist die Warnzeile abgeräumt: sie gehört zum
       // Merker, und der ist für diesen Versuch gegangen.
@@ -480,29 +543,51 @@ class SanctuaryInferenzNotifier extends StateNotifier<SanctuaryInferenz> {
     }
   }
 
-  /// Ein Schritt der laufenden Antwort: der rohe Text wird (bei
-  /// eingeschalteter Denkstufe) in Gedankengang und Antwort getrennt.
+  /// Ein Schritt der laufenden Antwort: der rohe Text wird in
+  /// Gedankengang und Antwort getrennt.
   ///
   /// NUTZERWUNSCH (20.12.2026): "die Trennung muss auch bei
   /// Teil-Antworten stabil sein" - deshalb wird bei JEDEM Stückchen der
   /// ganze Text bis hierher neu zerlegt (siehe sanctuaryTrenneAntwort).
+  ///
+  /// NUTZERWUNSCH (21.12.2026, "die Blase enthält NUR die eigentliche
+  /// Antwort"): getrennt wird IMMER - auch bei ausgeschalteter
+  /// Denkstufe darf kein Denk-Text in der Blase landen ("die
+  /// Verarbeitung muss auf beide Fälle vorbereitet sein"). Bei
+  /// eingeschalteter Denkstufe hat die Chat-Vorlage den Block schon
+  /// geöffnet ([blockOffen] in der Zerlegung).
   SanctuaryInferenz _antwortschritt(
     String roh,
     bool denkstufeLauf, {
     bool fertig = false,
   }) {
-    if (!denkstufeLauf) {
-      return _mitStatus(
-        fertig ? InferenzPhase.fertig : InferenzPhase.laeuft,
-        antwort: roh,
-      );
-    }
-    final teile = sanctuaryTrenneAntwort(roh);
+    final teile = sanctuaryTrenneAntwort(
+      roh,
+      blockOffen: denkstufeLauf,
+      abgeschlossen: fertig,
+    );
+    // DIE DAUER: erst mit dem Ende des Laufs steht sie fest
+    // (NUTZERWUNSCH 21.12.2026: "Nachgedacht für X Sekunden"). Ohne
+    // Gedankengang gibt es auch keine Dauer.
+    final dauer = fertig && teile.gedanke.trim().isNotEmpty
+        ? _denkDauerSekunden()
+        : _unveraendert;
     return _mitStatus(
       fertig ? InferenzPhase.fertig : InferenzPhase.laeuft,
       antwort: teile.antwort,
       gedankengang: teile.gedanke,
+      gedankeDauer: dauer,
     );
+  }
+
+  /// Die Dauer seit dem Start des Laufs in vollen Sekunden (mindestens
+  /// eine, null wenn kein Start bekannt).
+  int? _denkDauerSekunden() {
+    final start = _denkStart;
+    if (start == null) return null;
+    final sek = DateTime.now().difference(start).inMilliseconds / 1000;
+    final gerundet = sek.round();
+    return gerundet < 1 ? 1 : gerundet;
   }
 
   /// Lädt das gewählte Modell - OHNE eine Reflexion zu starten.
@@ -633,7 +718,11 @@ class SanctuaryInferenzNotifier extends StateNotifier<SanctuaryInferenz> {
   Future<void> zuruecksetzen() async {
     _laufId++;
     await _engine.aufraeumen();
-    state = _mitStatus(InferenzPhase.ruht, gedankengang: '');
+    state = _mitStatus(
+      InferenzPhase.ruht,
+      gedankengang: '',
+      gedankeDauer: null,
+    );
   }
 
   /// Wählt die Gesprächsrolle (der System-Prompt des nächsten Laufs).
@@ -675,16 +764,13 @@ class SanctuaryInferenzNotifier extends StateNotifier<SanctuaryInferenz> {
   /// Verlassen gebraucht - die laufende Antwort gehört dazu (wie im
   /// Verlauf verschwindet nichts einfach), samt Gedankengang und
   /// Absender (NUTZERWUNSCH 20.12.2026).
-  List<SanctuaryChatNachricht>
-  get verlaufFuerGespraech => <SanctuaryChatNachricht>[
-    ...state.verlauf,
-    if (state.antwort.trim().isNotEmpty || state.gedankengang.trim().isNotEmpty)
-      SanctuaryChatNachricht.ki(
-        state.antwort,
-        gedanke: state.gedankengang.trim().isEmpty ? null : state.gedankengang,
-        absender: state.absender,
-      ),
-  ];
+  List<SanctuaryChatNachricht> get verlaufFuerGespraech =>
+      <SanctuaryChatNachricht>[
+        ...state.verlauf,
+        if (state.antwort.trim().isNotEmpty ||
+            state.gedankengang.trim().isNotEmpty)
+          _antwortAlsNachricht(),
+      ];
 
   /// Die gewählte Rolle für die Gesprächs-Verwaltung.
   SanctuaryGespraechsrolle get rolleFuerGespraech => state.rolle;
@@ -712,13 +798,19 @@ class SanctuaryInferenzNotifier extends StateNotifier<SanctuaryInferenz> {
       rolle: rolle,
       denkstufe: denkstufe,
       gedankengang: '',
+      gedankeDauer: null,
     );
   }
 
   /// Leert das Gespräch (der nächste Besuch beginnt neu).
   void gespraechLeeren() {
     if (!mounted) return;
-    state = _mitStatus(InferenzPhase.ruht, verlauf: const [], gedankengang: '');
+    state = _mitStatus(
+      InferenzPhase.ruht,
+      verlauf: const [],
+      gedankengang: '',
+      gedankeDauer: null,
+    );
   }
 
   /// Gibt das Modell frei, OHNE den Zustand anzufassen (Audit 4, H1).

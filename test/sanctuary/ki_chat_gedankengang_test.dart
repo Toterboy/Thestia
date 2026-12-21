@@ -1,5 +1,6 @@
 // Der Gedankengang im Gespräch: Trennung von Denken und Antwort, das
-// aufklappbare Element und sein Live-Wachstum (NUTZERWUNSCH 20.12.2026).
+// aufklappbare Element und sein Live-Wachstum (NUTZERWUNSCH 20.12.2026,
+// erweitert 21.12.2026).
 //
 // DER NUTZERWUNSCH: "Wenn die Denkstufe AN ist und das Modell nachdenkt,
 // soll der Gedankengang IM GESPRÄCH sichtbar sein - aber aufgeräumt:
@@ -10,27 +11,40 @@
 // Fake-Ausgaben (Denk-Block + Antwort gemischt, nur Antwort,
 // unterbrochener Denk-Block)."
 //
+// NUTZERWUNSCH (21.12.2026): "Der Denk-Text steht aktuell IN DER
+// ANTWORT (mit Marke und allem). MUSS getrennt werden: die BLASE
+// enthält NUR die eigentliche Antwort. Während des Laufs: ein
+// aufklappbares Element 'Denkt nach ...', nach Abschluss: 'Nachgedacht
+// für X Sekunden' (Standard ZUGEKLAPPT, Tippen klappt auf/zu)."
+//
 // WAS HIER GEPRÜFT WIRD:
-//   * die Trennung (reine Logik): gemischt, nur Antwort, unterbrochener
-//     Denk-Block, mehrere Blöcke, Stück-für-Stück stabil,
+//   * die Trennung (reine Logik): gemischt, nur Antwort,
+//     unterbrochener Denk-Block, mehrere Blöcke, Stück-für-Stück
+//     stabil - und BEIDE FÄLLE der echten Ausgabe: mit öffnender
+//     Marke (das Modell schreibt den Block selbst) und OHNE (die
+//     Chat-Vorlage hat ihn schon geöffnet, dann fehlt oft nur die
+//     schließende Marke),
 //   * das Element: aufklappen, zuklappen, Inhalt, "Denkt nach…" beim
-//     Lauf,
+//     Lauf, danach "Nachgedacht für X Sekunden",
 //   * im Gespräch: die Blase trägt NUR die Antwort, der Gedankengang
-//     steht darüber (aufklappbar), bei ausgeschalteter Denkstufe gibt
-//     es kein Element,
+//     steht darüber (aufklappbar) - auch bei ausgeschalteter Denkstufe
+//     darf kein Denk-Text in die Blase,
 //   * Live-Wachstum: der Gedankengang wächst während des Laufs sichtbar.
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:thestia/providers/sanctuary/sanctuary_gespraeche_provider.dart';
 import 'package:thestia/providers/sanctuary/sanctuary_inferenz_provider.dart';
 import 'package:thestia/providers/sanctuary/sanctuary_provider.dart';
 import 'package:thestia/screens/sanctuary/ki_chat_screen.dart';
 import 'package:thestia/services/sanctuary/sanctuary_engine.dart';
 import 'package:thestia/services/sanctuary/sanctuary_gedankengang.dart';
 import 'package:thestia/services/sanctuary/sanctuary_modell_service.dart';
+import 'package:thestia/services/sanctuary/sanctuary_prompt.dart';
 import 'package:thestia/services/storage/local_storage.dart';
 import 'package:thestia/widgets/sanctuary/sanctuary_gedankengang.dart';
 
@@ -226,6 +240,121 @@ void main() {
         expect(teile.gedanke, erwartung[i].$2, reason: 'Zustand $i');
       }
     });
+
+    test('BEIDE FÄLLE 1: mit öffnender Marke (das Modell schreibt sie)', () {
+      // Die Ausgabe mit VOLLSTÄNDIGEM Block (auf … zu im Text) - beide
+      // Marken sind da.
+      final roh = '${denkBlock('Erst denken.')} Die Antwort.';
+      final teile = sanctuaryTrenneAntwort(roh);
+
+      expect(teile.gedanke, 'Erst denken.');
+      expect(teile.antwort, 'Die Antwort.');
+    });
+
+    test('BEIDE FÄLLE 2: OHNE öffnende Marke (die Vorlage hat geöffnet)', () {
+      // DAS IST DER HAUPTFEHLER (NUTZERBEFUND 21.12.2026): bei
+      // eingeschalteter Denkstufe endet das Sendeprompt mit einem
+      // GEÖFFNETEN Denk-Block - die Modell-Ausgabe beginnt mitten
+      // darin und bringt oft nur die SCHLIESSENDE Marke. Ohne diese
+      // Zerlegung landete der ganze Denk-Text in der Blase.
+      final roh = 'Erst denken. $sanctuaryDenkMarkeZu Die Antwort.';
+      final teile = sanctuaryTrenneAntwort(roh, blockOffen: true);
+
+      expect(teile.gedanke, 'Erst denken.');
+      expect(teile.antwort, 'Die Antwort.');
+    });
+
+    test('ohne Marke und ohne offenen Block bleibt alles Antwort', () {
+      final teile = sanctuaryTrenneAntwort('Einfach die Antwort.');
+
+      expect(teile.antwort, 'Einfach die Antwort.');
+      expect(teile.gedanke, isEmpty);
+    });
+
+    test('SCHLUSS-PRÜFUNG: kein schließendes Tag heißt direkte Antwort', () {
+      // Die Vorlage lässt den Block offen, das Modell antwortet aber
+      // einfach (ohne je zu schließen) - dann ist der Text die
+      // ANTWORT und kein Gedankengang.
+      final teile = sanctuaryTrenneAntwort(
+        'Die Antwort.',
+        blockOffen: true,
+        abgeschlossen: true,
+      );
+
+      expect(teile.antwort, 'Die Antwort.');
+      expect(teile.gedanke, isEmpty);
+    });
+
+    test('Streaming: der Fall OHNE öffnende Marke bleibt stabil', () {
+      // TEIL-AUSGABEN im Fall der Vorlage: der Text wächst im offenen
+      // Block, dann kommt die schließende Marke und die Antwort.
+      const roh = 'erst denken';
+      final zustand = <String>[
+        roh,
+        '$roh noch mehr',
+        '$roh noch mehr $sanctuaryDenkMarkeZu',
+        '$roh noch mehr $sanctuaryDenkMarkeZu Die Antwort.',
+      ];
+      final erwartung = <(String, String)>[
+        ('', 'erst denken'),
+        ('', 'erst denken noch mehr'),
+        ('', 'erst denken noch mehr'),
+        ('Die Antwort.', 'erst denken noch mehr'),
+      ];
+      for (var i = 0; i < zustand.length; i++) {
+        final teile = sanctuaryTrenneAntwort(zustand[i], blockOffen: true);
+        expect(teile.antwort, erwartung[i].$1, reason: 'Zustand $i');
+        expect(teile.gedanke, erwartung[i].$2, reason: 'Zustand $i');
+      }
+    });
+
+    test('WIEDERHERGESTELLTE Gespräche werden auch getrennt', () {
+      // NUTZERWUNSCH (21.12.2026): "Auch wiederhergestellte
+      // Gespräche zeigen den Gedankengang korrekt getrennt." ALTE
+      // Einträge tragen den Denk-Text noch IM Antwort-Text (mit
+      // Marke, aus der Zeit vor dem Fix) - beim Lesen wird getrennt.
+      final alt = jsonEncode(<String, dynamic>{
+        'id': 'alt-1',
+        'titel': 'Hallo',
+        'geaendert': 1,
+        'rolle': 'unterstuetzung',
+        'denkstufe': true,
+        'nachrichten': <dynamic>[
+          <String, dynamic>{'text': 'Hallo', 'nutzer': true},
+          <String, dynamic>{
+            'text': '${denkBlock('Erst denken.')} Die Antwort.',
+            'nutzer': false,
+            'modell': 'Gemma 4 E2B',
+          },
+        ],
+      });
+      final gespraech = SanctuaryGespraech.ausJson(alt)!;
+      final nachricht = gespraech.nachrichten[1];
+
+      expect(nachricht.text, 'Die Antwort.');
+      expect(nachricht.gedanke, 'Erst denken.');
+
+      // UND NEUE: die Dauer des Gedankengangs reist mit (NUTZERWUNSCH
+      // 21.12.2026: "Nachgedacht für X Sekunden").
+      final neu = SanctuaryGespraech(
+        id: 'neu-1',
+        geaendertAm: DateTime(2026, 12, 21),
+        rolle: SanctuaryGespraechsrolle.nachdenken,
+        nachrichten: const <SanctuaryChatNachricht>[
+          SanctuaryChatNachricht.nutzer('Hallo'),
+          SanctuaryChatNachricht.ki(
+            'Die Antwort.',
+            gedanke: 'Erst denken.',
+            gedankeDauer: 7,
+            absender: 'LFM3-VL-2B',
+          ),
+        ],
+      );
+      final wieder = SanctuaryGespraech.ausJson(neu.alsJson)!;
+      expect(wieder.nachrichten[1].gedanke, 'Erst denken.');
+      expect(wieder.nachrichten[1].gedankeDauer, 7);
+      expect(wieder.nachrichten[1].absender, 'LFM3-VL-2B');
+    });
   });
 
   group('Das aufklappbare Element', () {
@@ -260,7 +389,17 @@ void main() {
         ),
       );
 
+      // DER LAUF: das Element steht AUF ("das Fenster darf GROSS sein,
+      // der Text darf wachsen") - der Text ist sichtbar und wächst mit.
       expect(find.text('Denkt nach …'), findsOneWidget);
+      expect(find.text('erst'), findsOneWidget);
+
+      // TIPPEN KLAPPT ZU ...
+      await tester.tap(find.text('Denkt nach …'));
+      await tester.pumpAndSettle();
+      expect(find.text('erst'), findsNothing);
+
+      // ... UND WIEDER AUF.
       await tester.tap(find.text('Denkt nach …'));
       await tester.pumpAndSettle();
       expect(find.text('erst'), findsOneWidget);
@@ -275,6 +414,66 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('erst noch mehr'), findsOneWidget);
+    });
+
+    testWidgets('nach Abschluss: "Nachgedacht für X Sekunden", ZUGEKLAPPT', (
+      tester,
+    ) async {
+      // DER NUTZERWUNSCH (21.12.2026): "nach Abschluss: 'Nachgedacht
+      // für X Sekunden' (Standard ZUGEKLAPPT, Tippen klappt auf/zu)."
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: SanctuaryGedankengang(text: 'Erst denken.', dauer: 12),
+          ),
+        ),
+      );
+
+      // ZUGEKLAPPT (der Standard nach dem Abschluss) ...
+      expect(find.text('Nachgedacht für 12 Sekunden'), findsOneWidget);
+      expect(find.text('Erst denken.'), findsNothing);
+
+      // ... Tippen klappt auf.
+      await tester.tap(find.text('Nachgedacht für 12 Sekunden'));
+      await tester.pumpAndSettle();
+      expect(find.text('Erst denken.'), findsOneWidget);
+    });
+
+    testWidgets('eine Sekunde steht im EINZELN', (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: SanctuaryGedankengang(text: 'Denken.', dauer: 1),
+          ),
+        ),
+      );
+
+      expect(find.text('Nachgedacht für 1 Sekunde'), findsOneWidget);
+    });
+
+    testWidgets('DER ÜBERGANG: mit dem Ende des Laufs klappt es zu', (
+      tester,
+    ) async {
+      // Dieselbe Stelle im Gespräch - erst läuft der Lauf (auf), dann
+      // ist er vorbei (zu, mit Dauer).
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: SanctuaryGedankengang(text: 'Denkt.', laeuft: true),
+          ),
+        ),
+      );
+      expect(find.text('Denkt.'), findsOneWidget);
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(body: SanctuaryGedankengang(text: 'Denkt.', dauer: 3)),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Nachgedacht für 3 Sekunden'), findsOneWidget);
+      expect(find.text('Denkt.'), findsNothing);
     });
   });
 
@@ -299,8 +498,11 @@ void main() {
       );
       await tester.pump();
       if (denkstufeAn) {
-        await tester.tap(find.byIcon(Icons.lightbulb_outline));
-        await tester.pump();
+        // DIE DENKSTUFE (21.12.2026): das Plus-Menü in der Textblase.
+        await tester.tap(find.byIcon(Icons.add));
+        await tester.pumpAndSettle();
+        await tester.tap(find.textContaining('Nachdenken:'));
+        await tester.pumpAndSettle();
       }
       await tester.tap(find.byIcon(Icons.keyboard_outlined));
       await tester.pump(const Duration(milliseconds: 200));
@@ -333,26 +535,41 @@ void main() {
         // NUR DIE ANTWORT in der Blase (NUTZERWUNSCH 20.12.2026).
         expect(find.text('Die Antwort.'), findsOneWidget);
         expect(find.textContaining('Erst denken'), findsNothing);
-        // Der Gedankengang steht als aufklappbares Element darüber.
-        expect(find.text('Gedankengang'), findsOneWidget);
-        await tester.tap(find.text('Gedankengang'));
+        // Der Gedankengang steht als aufklappbares Element darüber -
+        // nach dem Abschluss ZUGEKLAPPT und mit der DAUER (21.12.2026:
+        // "Nachgedacht für X Sekunden").
+        expect(find.textContaining('Nachgedacht für'), findsOneWidget);
+        expect(find.text('Erst denken.'), findsNothing);
+        await tester.tap(find.textContaining('Nachgedacht für'));
         await tester.pumpAndSettle();
         expect(find.text('Erst denken.'), findsOneWidget);
       },
     );
 
-    testWidgets('bei ausgeschalteter Denkstufe gibt es kein Element', (
+    testWidgets('auch OHNE Denkstufe bleibt die Blase frei von Denk-Text', (
       tester,
     ) async {
+      // BEIDE FÄLLE (NUTZERWUNSCH 21.12.2026): "die Verarbeitung muss
+      // auf beide Faelle vorbereitet sein." Manche Modelle schreiben
+      // Denk-Blöcke, egal wie die Denkstufe steht - dann MUSS die
+      // Trennung trotzdem greifen (der Hauptfehler: der Denk-Text
+      // stand mit Marke und allem mitten in der Antwort).
       final engine = _FakeEngine(
         stuecke: <String>[denkBlock('Erst denken.'), ' Die Antwort.'],
       );
       await baueUndSende(tester, engine: engine, denkstufeAn: false);
+      // DER LAUF ENDET: sonst stünde das Element noch offen.
+      await engine.offen.close();
+      await tester.runAsync(() async {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      });
+      await tester.pump(const Duration(milliseconds: 120));
 
-      // KEIN Anzeige-Element (NUTZERWUNSCH 20.12.2026: "Bei Denkstufe
-      // AUS bleibt alles wie besprochen … keine Anzeige").
-      expect(find.text('Gedankengang'), findsNothing);
-      expect(find.text('Denkt nach …'), findsNothing);
+      // Die Blase trägt NUR die Antwort ...
+      expect(find.text('Die Antwort.'), findsOneWidget);
+      expect(find.textContaining('Erst denken'), findsNothing);
+      // ... und der Gedankengang steht getrennt darüber.
+      expect(find.textContaining('Nachgedacht für'), findsOneWidget);
     });
 
     testWidgets('während des Laufs wächst der Gedankengang sichtbar', (
@@ -361,16 +578,14 @@ void main() {
       final engine = _FakeEngine();
       await baueUndSende(tester, engine: engine, denkstufeAn: true);
 
-      // DER LAUF: der Gedankengang läuft Stück für Stück ein.
+      // DER LAUF: der Gedankengang läuft Stück für Stück ein - und
+      // steht AUF (der Text darf wachsen).
       engine.offen.add('${sanctuaryDenkMarkeAuf}erst');
       await tester.runAsync(() async {
         await Future<void>.delayed(const Duration(milliseconds: 50));
       });
       await tester.pump(const Duration(milliseconds: 120));
       expect(find.text('Denkt nach …'), findsOneWidget);
-
-      await tester.tap(find.text('Denkt nach …'));
-      await tester.pumpAndSettle();
       expect(find.text('erst'), findsOneWidget);
 
       engine.offen.add(' noch mehr');
@@ -382,7 +597,7 @@ void main() {
       expect(find.text('erst noch mehr'), findsOneWidget);
 
       // UND DER SCHLUSS: die Antwort kommt, das Element heißt
-      // "Gedankengang".
+      // "Nachgedacht für X Sekunden" und klappt zu.
       engine.offen.add('$sanctuaryDenkMarkeZu Die Antwort.');
       await engine.offen.close();
       await tester.runAsync(() async {
@@ -390,7 +605,8 @@ void main() {
       });
       await tester.pump(const Duration(milliseconds: 120));
       expect(find.text('Die Antwort.'), findsOneWidget);
-      expect(find.text('Gedankengang'), findsOneWidget);
+      expect(find.textContaining('Nachgedacht für'), findsOneWidget);
+      expect(find.text('erst noch mehr'), findsNothing);
     });
   });
 }

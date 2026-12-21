@@ -8,24 +8,35 @@
 //
 //   * DIE KOPFZEILE zeigt das gewählte Modell und die Rolle und ist
 //     ANTIPPBAR - ein Blatt zum Wechseln beider (Modell: alle
-//     importierten, mit "Entladen"; Rolle: die drei Rollen mit ihren
-//     Erläuterungen). Während die KI schreibt, ist der Modellwechsel
-//     gesperrt (mit klarem Hinweis).
+//     importierten, mit "Entladen" und einem Stift zum Umbenennen;
+//     Rolle: die drei Rollen mit ihren Erläuterungen). Sie sitzt in
+//     einem abgerundeten Rahmen im App-Design (NUTZERWUNSCH
+//     21.12.2026). AM ANFANG, solange kein Modell gewählt und kein
+//     Gespräch offen ist, steht dort der Platzhalter "Modell und Rolle
+//     wählen" - erst nach der Auswahl stehen die Werte dort.
 //   * DAS MODELL WIRD NICHT VORGELADEN: es lädt AUTOMATISCH beim
 //     Senden der ersten Nachricht (sichtbar als "Modell wird geladen").
 //     Der Lade-Merker ("Trotzdem versuchen") gilt weiter - gegen eine
 //     Endlosschleife nach einem Absturz.
-//   * DIE GLÜHBIRNE neben der Eingabe schaltet die Denkstufe um (AN =
-//     das Modell überlegt sichtbar, AUS = direkte Antwort). Sie
-//     erscheint nur bei Modellen, die Reasoning unterstützen (LFM3-
-//     Familie). Der Gedankengang läuft als aufklappbares Element im
-//     Gespräch, die Blasen tragen nur die Antwort.
+//   * DAS PLUS LINKS IN DER TEXTBLASE (NUTZERWUNSCH 21.12.2026)
+//     öffnet ein kleines Menü: "Nachdenken an/aus" (Zustand sichtbar)
+//     und "Bild anhängen" (nur bei multimodalen Modellen). Die alte
+//     Glühbirne-Leiste ist damit weg - die Eingabe beginnt einzeilig
+//     und wächst beim Schreiben bis vier Zeilen.
+//   * DER GEDANKENGANG steht getrennt von der Antwort: die Blase
+//     trägt NUR die Antwort, darüber das aufklappbare Element ("Denkt
+//     nach …" während des Laufs, danach "Nachgedacht für X Sekunden",
+//     siehe sanctuary_gedankengang.dart).
 //   * DER ABSENDER: jede Modell-Antwort zeigt das Modell als Person
 //     ("Gemma 4 E2B" über der Blase), die eigene Seite bleibt "Du".
-//   * INKOGNITO OBEN RECHTS: die Vorgabe ist "wird nicht gespeichert"
-//     (Datenschutz-Vorgabe vom 19.12.2026) - ein Druck schaltet auf
-//     "wird gespeichert" und zurück (zweizuständiges Symbol mit klarem
-//     Hinweis im Kopfbereich).
+//     Unten links an der Antwort stehen die kleinen Aktionen
+//     Kopieren, Neu generieren und Löschen (NUTZERWUNSCH 21.12.2026).
+//   * INKOGNITO OBEN RECHTS: ein GEIST, zweizuständig - gefüllt =
+//     "wird nicht gespeichert" (die Vorgabe, Datenschutz-Vorgabe vom
+//     19.12.2026), nur Kontur = "wird gespeichert". Solange Inkognito
+//     aktiv ist, rahmt ein dezent, abgerundeter Rand den ganzen
+//     Bildschirm ein ("das ist ein vorübergehender Chat") - er wird
+//     nur gemalt und stört die Bedienung nicht.
 //   * DIE FUSSZEILE ist eine knappe Zeile ("KI kann Fehler machen …"),
 //     wie bei üblichen Chatbots.
 //
@@ -35,11 +46,12 @@
 // Verlauf-Wiederherstellung.
 //
 // STABILITÄT: das Eingabefeld wohnt weiter im SecureComposer (eigene
-// Tastatur der App, Senden-Taste rechts im Feld) - die Glühbirne und
-// der künftige Bild-Anhang liegen als eigene Tasten davor.
+// Tastatur der App, Senden-Taste rechts im Feld) - das Plus-Menü sitzt
+// links IN der Textblase, der künftige Bild-Anhang steckt darin.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -51,14 +63,17 @@ import 'package:thestia/providers/settings/settings_provider.dart';
 import 'package:thestia/routing/app_router.dart';
 import 'package:thestia/services/sanctuary/sanctuary_krise.dart';
 import 'package:thestia/services/sanctuary/sanctuary_modell_service.dart';
+import 'package:thestia/utils/common/best_effort.dart';
 import 'package:thestia/widgets/chat/secure_composer.dart';
 import 'package:thestia/widgets/common/buttons.dart';
+import 'package:thestia/widgets/sanctuary/sanctuary_antwort_karte.dart';
 import 'package:thestia/widgets/sanctuary/sanctuary_auswahl_sheet.dart';
 import 'package:thestia/widgets/sanctuary/sanctuary_chat_blase.dart';
 import 'package:thestia/widgets/sanctuary/sanctuary_gedankengang.dart';
 import 'package:thestia/widgets/sanctuary/sanctuary_hinweise.dart';
 import 'package:thestia/widgets/sanctuary/sanctuary_inkognito.dart';
 import 'package:thestia/widgets/sanctuary/sanctuary_krise_banner.dart';
+import 'package:thestia/widgets/sanctuary/sanctuary_plus_menue.dart';
 import 'package:thestia/widgets/sanctuary/sanctuary_rollen.dart';
 import 'package:thestia/widgets/sanctuary/sanctuary_trotzdem_dialog.dart';
 
@@ -155,23 +170,33 @@ class _KiChatScreenState extends ConsumerState<KiChatScreen> {
     // löscht." Die Wahl steckt im Inkognito-Symbol (NUTZERWUNSCH
     // 20.12.2026, Vorgabe "nicht speichern").
     //
-    // DER WEG: Der Stand wird vorher gemerkt (Lesen schadet nicht) und
-    // erst NACH dem Ablösen des Elements abgeschlossen - ein
-    // Zustands-Schreiben im dispose selbst läuft auf ein totes Element
-    // (Audit 4, H1). Danach beginnt der nächste Besuch mit einem neuen
-    // Gespräch. Die Denkstufe bleibt pro Gespräch gespeichert
-    // (NUTZERWUNSCH 20.12.2026).
-    final stand = _inferenz.verlaufFuerGespraech;
-    final rolle = _inferenz.rolleFuerGespraech;
-    final denkstufe = _inferenz.denkstufeFuerGespraech;
-    scheduleMicrotask(() async {
-      await _gespraeche.gespraechBeenden(
-        nachrichten: stand,
-        rolle: rolle,
-        denkstufe: denkstufe,
-      );
-      _inferenz.gespraechLeeren();
-    });
+    // DER WEG: Der Stand wird vorher gemerkt (Lesen) und erst NACH
+    // dem Ablösen des Elements abgeschlossen - ein Zustands-Schreiben
+    // im dispose selbst läuft auf ein totes Element (Audit 4, H1).
+    // Danach beginnt der nächste Besuch mit einem neuen Gespräch. Die
+    // Denkstufe bleibt pro Gespräch gespeichert (NUTZERWUNSCH
+    // 20.12.2026).
+    //
+    // DER ZUGRIFF DARF NICHT WERFEN (21.12.2026, im Test gesehen:
+    // "Tried to use SanctuaryInferenzNotifier after dispose"): ist
+    // der Container schon abgebaut (das Ende des Tests), bleibt das
+    // Gespräch ungeschrieben - der Bildschirm geht trotzdem sauber
+    // weg. Der Grund wird gemeldet, nicht verschluckt.
+    try {
+      final stand = _inferenz.verlaufFuerGespraech;
+      final rolle = _inferenz.rolleFuerGespraech;
+      final denkstufe = _inferenz.denkstufeFuerGespraech;
+      scheduleMicrotask(() async {
+        await _gespraeche.gespraechBeenden(
+          nachrichten: stand,
+          rolle: rolle,
+          denkstufe: denkstufe,
+        );
+        _inferenz.gespraechLeeren();
+      });
+    } on StateError catch (fehler) {
+      debugPrint('[KiChatScreen] Gesprächsstand nicht lesbar: $fehler');
+    }
     // AUDIT 4 (H1): ein geladenes Modell belegt 1-3 GB RAM. Der
     // Bildschirm gibt es hier frei - OHNE Zustands-Schreiben: beim
     // Weggehen ist das Element schon abgebaut (siehe modellFreigeben).
@@ -206,13 +231,27 @@ class _KiChatScreenState extends ConsumerState<KiChatScreen> {
     _nachUnten();
   }
 
+  /// Der letzte Stand der Bedingung "es ist Text da".
+  ///
+  /// ÜBERGABE DES TASTATUR-ARBEITSGANGS (21.12.2026): "die
+  /// Chat-Oberfläche baut pro Textänderung um" - ab jetzt wird nur
+  /// noch gebaut, wenn sich WIRKLICH etwas ändert. Die Eingabe selbst
+  /// zählt ihre Zeilen und Zeichen selbst (sie hängt am Controller),
+  /// und der Senden-Knopf fragt nur "ist Text da?" - leer oder nicht
+  /// leer. Ein zweites, drittes Zeichen löst also keinen Umbau mehr
+  /// aus; die Krisen-Prüfung bei jedem Tastendruck bleibt unverändert
+  /// (sie schreibt ihren eigenen Zustand und meldet sich nur bei
+  /// einer Änderung).
+  bool _textDa = false;
+
   /// Prüft den Text und merkt sich das Ergebnis (in der Oberfläche).
   void _pruefe() {
     ref.read(sanctuaryKriseProvider.notifier).pruefe(_feld.text);
-    // DER WEG: Der Knopf richtet sich danach, ob ein Text da ist
-    // (ohne Text startet keine Reflexion). Ohne dieses setState bliebe
-    // der Knopf stehen, bis sich etwas anderes änderte.
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    final textDa = _feld.text.trim().isNotEmpty;
+    if (textDa == _textDa) return;
+    _textDa = textDa;
+    setState(() {});
   }
 
   /// Startet die Reflexion (das Modell antwortet).
@@ -258,16 +297,57 @@ class _KiChatScreenState extends ConsumerState<KiChatScreen> {
     ref.read(sanctuaryInferenzProvider.notifier).abbrechen();
   }
 
-  /// Verwirft die Antwort (der Weg zurück zum leeren Feld).
+  /// Kopiert die Antwort in die Zwischenablage.
   ///
-  /// DER WEG: Wie bisher gibt das Verwerfen auch das Modell frei. Das
-  /// GESPRÄCH bleibt als Verlauf erhalten (verworfen wird die Antwort,
-  /// wie der Knopf sagt).
-  Future<void> _verwerfen() async {
-    await ref.read(sanctuaryInferenzProvider.notifier).zuruecksetzen();
-    if (mounted) {
-      ref.read(sanctuaryKriseProvider.notifier).pruefe(_feld.text);
-    }
+  /// NUTZERWUNSCH (21.12.2026): "KOPIEREN (Zwischenablage, kurze
+  /// Meldung)" - nach dem Kopieren meldet sich eine kurze Zeile.
+  ///
+  /// DER WEG: Das Schreiben in die Zwischenablage läuft über
+  /// [bestEffortOr] - ein Gerät, das sich dort querstellt, darf weder
+  /// den Knopf noch die Meldung kaputt machen (gemeldet wird der
+  /// Fehler ins Log).
+  Future<void> _kopieren() async {
+    final antwort = ref.read(sanctuaryInferenzProvider).antwort;
+    if (antwort.trim().isEmpty) return;
+    await bestEffortOr<bool>('sanctuary.kopieren', () async {
+      await Clipboard.setData(ClipboardData(text: antwort));
+      return true;
+    }, false);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(L10n.t(context, 'sanctuary.kopiert')),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  /// Lässt die Antwort auf die letzte Nachricht neu erzeugen.
+  ///
+  /// NUTZERWUNSCH (21.12.2026): "NEU GENERIEREN … lässt die Antwort
+  /// neu erzeugen." Der Weg ist wie bei "Trotzdem versuchen" gelöst
+  /// (keine doppelten Blasen): die Nutzernachricht steht schon im
+  /// Gespräch, die alte Antwort wird verworfen und der Lauf startet
+  /// mit demselben Verlauf neu (siehe
+  /// [SanctuaryInferenzNotifier.neuGenerieren]).
+  Future<void> _neuGenerieren() async {
+    final modell = _modellFuer(ref.read(sanctuaryModelleProvider));
+    if (modell == null) return;
+    await ref
+        .read(sanctuaryInferenzProvider.notifier)
+        .neuGenerieren(
+          modellPfad: modell.pfad,
+          modellGroesse: modell.groesseBytes,
+          modellName: modell.anzeigeName,
+        );
+  }
+
+  /// Löscht die sichtbare Antwort (der Mülleimer an der Antwort).
+  ///
+  /// NUTZERWUNSCH (21.12.2026): "LöSCHEN (Mueleimer)" - die Antwort
+  /// verschwindet, das Gespräch bleibt.
+  void _loeschen() {
+    ref.read(sanctuaryInferenzProvider.notifier).antwortLoeschen();
   }
 
   /// Der Knopf "Trotzdem versuchen" im Chat - einmalig gegen die
@@ -408,455 +488,400 @@ class _KiChatScreenState extends ConsumerState<KiChatScreen> {
         inferenz.antwort.isEmpty &&
         inferenz.gedankengang.isEmpty;
 
-    // DIE GLÜHBIRNE (NUTZERWUNSCH 20.12.2026): NUR anzeigen bei
-    // Modellen, die Reasoning unterstützen (LFM3-Familie) - Gemma 4
-    // E2B kann es z. B. nicht, dort bleibt die Glühbirne weg.
-    final denkstufeMoeglich = gewaehlt?.kannDenken ?? false;
+    // DAS PLUS IN DER BLASE (NUTZERWUNSCH 21.12.2026): "Nachdenken
+    // an/aus" und "Bild anhängen" (nur bei multimodalen Modellen) -
+    // die alte Glühbirne-Leiste ist damit weg. Die Denkstufe bleibt
+    // eine Gesprächs-Einstellung: sichtbar im Menü, wirksam auf den
+    // nächsten Lauf bei Modellen, die nachdenken können.
 
-    // DER KOPF (NUTZERWUNSCH 20.12.2026): Modell UND Rolle, antippbar
-    // zur Auswahl - dazu der kurze Hinweis zum Inkognito-Zustand.
-    final kopfName =
-        gewaehlt?.anzeigeName ?? L10n.t(context, 'sanctuary.kiChatTitel');
+    // DER KOPF (NUTZERWUNSCH 20.12.2026 und 21.12.2026): Modell UND
+    // Rolle, antippbar zur Auswahl - in einem abgerundeten Rahmen im
+    // App-Design (hervorgehoben). AM CHAT-ANFANG (solange kein Modell
+    // gewählt und kein Gespräch offen ist) steht dort der Platzhalter
+    // "Modell und Rolle wählen" - erst nach der Auswahl stehen die
+    // Werte dort.
+    final explizitGewaehlt = ref.watch(gewaehltesModellProvider) != null;
+    final ohneWahl = !explizitGewaehlt && inferenz.verlauf.isEmpty;
+    final kopfName = ohneWahl
+        ? L10n.t(context, 'sanctuary.kopfPlatzhalter')
+        : (gewaehlt?.anzeigeName ?? L10n.t(context, 'sanctuary.kiChatTitel'));
+    final kopfUnter = ohneWahl
+        ? L10n.t(context, 'sanctuary.kopfPlatzhalterUnter')
+        : L10n.tf(context, 'sanctuary.rolleAktiv', {
+            'rolle': sanctuaryRolleName(context, inferenz.rolle),
+          });
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Semantics(
-          button: true,
-          child: Tooltip(
-            message: L10n.t(context, 'sanctuary.kopfOeffnen'),
-            child: InkWell(
-              onTap: _oeffneAuswahl,
-              borderRadius: BorderRadius.circular(12),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+    return SanctuaryInkognitoRahmen(
+      // DER RAHMEN (NUTZERWUNSCH 21.12.2026): solange Inkognito aktiv
+      // ist ("wird nicht gespeichert"), rahmt ein dezent, abgerundeter
+      // Rand den ganzen Bildschirm ein - nur gemalt, ohne Einfluss auf
+      // Layout und Bedienung (siehe SanctuaryInkognitoRahmen).
+      aktiv: !_behalten,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Semantics(
+            button: true,
+            child: Tooltip(
+              message: L10n.t(context, 'sanctuary.kopfOeffnen'),
+              child: InkWell(
+                onTap: _oeffneAuswahl,
+                borderRadius: BorderRadius.circular(12),
+                // DIE KOPFZEILE IM RAHMEN (NUTZERWUNSCH 21.12.2026):
+                // "bekommt einen abgerundeten Rahmen im App-Design
+                // (hervorgehoben, ansprechend)".
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surfaceContainerLow,
+                    border: Border.all(
+                      color: Theme.of(context).colorScheme.outlineVariant,
+                    ),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Column(
                     mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Flexible(
-                        child: Text(
-                          kopfName,
-                          style: Theme.of(context).textTheme.titleSmall
-                              ?.copyWith(fontWeight: FontWeight.bold),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              kopfName,
+                              style: Theme.of(context).textTheme.titleSmall
+                                  ?.copyWith(fontWeight: FontWeight.bold),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          const Icon(Icons.expand_more, size: 18),
+                        ],
                       ),
-                      const SizedBox(width: 4),
-                      const Icon(Icons.expand_more, size: 18),
+                      Text(
+                        kopfUnter,
+                        style: Theme.of(context).textTheme.labelSmall,
+                      ),
                     ],
                   ),
-                  Text(
-                    L10n.tf(context, 'sanctuary.rolleAktiv', {
-                      'rolle': sanctuaryRolleName(context, inferenz.rolle),
-                    }),
-                    style: Theme.of(context).textTheme.labelSmall,
-                  ),
-                  // DER KURZE HINWEIS IM KOPFBEREICH (NUTZERWUNSCH
-                  // 20.12.2026): der Modus muss grafisch sichtbar sein -
-                  // hier als klare Zeile, dazu der Symbol-Zustand rechts.
-                  Text(
-                    sanctuaryInkognitoText(context, _behalten),
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: _behalten
-                          ? Theme.of(context).colorScheme.onSurfaceVariant
-                          : Theme.of(context).colorScheme.primary,
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           ),
-        ),
-        actions: [
-          // INKOGNITO OBEN RECHTS (NUTZERWUNSCH 20.12.2026): ersetzt
-          // den Schalter "Dieses Gespräch auf dem Gerät behalten".
-          SanctuaryInkognitoKnopf(
-            wirdBehalten: _behalten,
-            onToggle: _inkognitoWechseln,
-          ),
-          // DER KNOPF BLEIBT: Auch wenn der Hinweis weggetippt wurde,
-          // ist die Hilfe einen Fingertipp entfernt.
-          // NUTZERWUNSCH (14.12.2026): "komme ich nicht unbedingt
-          // darauf, dass mir das Herz helfen kann" - ein nacktes
-          // Herz-Symbol wird nicht als Hilfe gelesen. Jetzt mit
-          // sichtbarem Text.
-          if (krise == null)
-            TextButton.icon(
-              icon: const Icon(Icons.favorite_outline),
-              label: Text(L10n.t(context, 'sanctuary.kriseHilfeKnopf')),
-              onPressed: () => _zeigeHilfe(context),
+          actions: [
+            // INKOGNITO OBEN RECHTS (NUTZERWUNSCH 21.12.2026): ein
+            // GEIST - gefüllt = Inkognito an (wird nicht gespeichert),
+            // nur Kontur = wird gespeichert. Die kurze Textzeile ist
+            // dafür entfallen: der Knopf nennt seinen Zustand selbst
+            // (Tooltip und Screenreader).
+            SanctuaryInkognitoKnopf(
+              wirdBehalten: _behalten,
+              onToggle: _inkognitoWechseln,
             ),
-        ],
-      ),
-      body: Column(
-        children: [
-          Expanded(
-            child: ListView(
-              controller: _liste,
-              padding: const EdgeInsets.all(16),
-              children: [
-                if (!kiExtras) ...[
-                  // Der Regler in den Einstellungen ist zu: nur die
-                  // Extras sind weg, das Pflichtbanner bleibt.
-                  const SanctuaryKiAusHinweis(),
-                  const SizedBox(height: 8),
-                  // AUCH OHNE EXTRAS BLEIBT DER HINWEIS (Plan
-                  // 0.11.0: "gehört zu jedem Blick auf den
-                  // Sanctuary").
-                  const SanctuaryPflichtbannerKompakt(),
-                ] else ...[
-                  // OHNE MODELL: ein kurzer Hinweis mit dem Weg zu den
-                  // Vorschlägen (NUTZERWUNSCH 20.12.2026, "einfacher
-                  // werden für Leute, die nicht im Thema sind").
-                  if (modelle.isEmpty) ...[
-                    Text(
-                      L10n.t(context, 'sanctuary.keinModell'),
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
+            // DER KNOPF BLEIBT: Auch wenn der Hinweis weggetippt wurde,
+            // ist die Hilfe einen Fingertipp entfernt.
+            // NUTZERWUNSCH (14.12.2026): "komme ich nicht unbedingt
+            // darauf, dass mir das Herz helfen kann" - ein nacktes
+            // Herz-Symbol wird nicht als Hilfe gelesen. Jetzt mit
+            // sichtbarem Text.
+            if (krise == null)
+              TextButton.icon(
+                icon: const Icon(Icons.favorite_outline),
+                label: Text(L10n.t(context, 'sanctuary.kriseHilfeKnopf')),
+                onPressed: () => _zeigeHilfe(context),
+              ),
+          ],
+        ),
+        body: Column(
+          children: [
+            Expanded(
+              child: ListView(
+                controller: _liste,
+                padding: const EdgeInsets.all(16),
+                children: [
+                  if (!kiExtras) ...[
+                    // Der Regler in den Einstellungen ist zu: nur die
+                    // Extras sind weg, das Pflichtbanner bleibt.
+                    const SanctuaryKiAusHinweis(),
                     const SizedBox(height: 8),
-                    SecondaryButton(
-                      label: L10n.t(context, 'sanctuary.vorschlaegeOeffnen'),
-                      onPressed: () =>
-                          context.push(AppRoutes.sanctuaryVorschlaege),
-                    ),
-                  ],
-                  // DER VERLAUF ALS BLASEN (NUTZERWUNSCH 18.12.2026):
-                  // "Der Chat soll mehr wie der Chat mit anderen echten
-                  // Personen aufgebaut sein." Eigene Nachrichten rechts
-                  // und dunkel, die der KI links und hell - jede mit
-                  // ihrem Absender (NUTZERWUNSCH 20.12.2026).
-                  for (final nachricht in inferenz.verlauf)
-                    SanctuaryChatBlase(
-                      text: nachricht.text,
-                      istNutzer: nachricht.istNutzer,
-                      absender: nachricht.absender,
-                      gedanke: nachricht.gedanke,
-                    ),
-                  if (zeigtSchreibt) ...[
-                    const SizedBox(height: 4),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: Container(
-                        margin: const EdgeInsets.symmetric(vertical: 4),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 10,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Theme.of(context)
-                              .colorScheme
-                              .surfaceContainerHighest,
-                          borderRadius: BorderRadius.circular(18),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            SizedBox(
-                              width: 12,
-                              height: 12,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onSurfaceVariant,
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            // DER TEXT BRICHT UM: die Zeile bleibt
-                            // schmal (mainAxisSize min), ein zu langer
-                            // Lade-Text darf aber umbrechen statt über
-                            // den Rand zu laufen.
-                            Flexible(
-                              child: Text(
-                                inferenz.phase == InferenzPhase.laedt
-                                    ? L10n.t(context, 'sanctuary.kiLaedt')
-                                    : L10n.t(context, 'sanctuary.kiSchreibt'),
-                                style: TextStyle(
+                    // AUCH OHNE EXTRAS BLEIBT DER HINWEIS (Plan
+                    // 0.11.0: "gehört zu jedem Blick auf den
+                    // Sanctuary").
+                    const SanctuaryPflichtbannerKompakt(),
+                  ] else ...[
+                    // OHNE MODELL: ein kurzer Hinweis mit dem Weg zu den
+                    // Vorschlägen (NUTZERWUNSCH 20.12.2026, "einfacher
+                    // werden für Leute, die nicht im Thema sind").
+                    if (modelle.isEmpty) ...[
+                      Text(
+                        L10n.t(context, 'sanctuary.keinModell'),
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                      const SizedBox(height: 8),
+                      SecondaryButton(
+                        label: L10n.t(context, 'sanctuary.vorschlaegeOeffnen'),
+                        onPressed: () =>
+                            context.push(AppRoutes.sanctuaryVorschlaege),
+                      ),
+                    ],
+                    // DER VERLAUF ALS BLASEN (NUTZERWUNSCH 18.12.2026):
+                    // "Der Chat soll mehr wie der Chat mit anderen echten
+                    // Personen aufgebaut sein." Eigene Nachrichten rechts
+                    // und dunkel, die der KI links und hell - jede mit
+                    // ihrem Absender (NUTZERWUNSCH 20.12.2026).
+                    for (final nachricht in inferenz.verlauf)
+                      SanctuaryChatBlase(
+                        text: nachricht.text,
+                        istNutzer: nachricht.istNutzer,
+                        absender: nachricht.absender,
+                        gedanke: nachricht.gedanke,
+                        gedankeDauer: nachricht.gedankeDauer,
+                      ),
+                    if (zeigtSchreibt) ...[
+                      const SizedBox(height: 4),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Container(
+                          margin: const EdgeInsets.symmetric(vertical: 4),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 10,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .surfaceContainerHighest,
+                            borderRadius: BorderRadius.circular(18),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              SizedBox(
+                                width: 12,
+                                height: 12,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
                                   color: Theme.of(context)
                                       .colorScheme
                                       .onSurfaceVariant,
                                 ),
                               ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                  // DER GEDANKENGANG DER LAUFENDEN ANTWORT
-                  // (NUTZERWUNSCH 20.12.2026): "als AUFKLAPPBARES
-                  // Element ('Denkt nach…' während des Laufs)" - er
-                  // wächst sichtbar mit, die Blase darunter bleibt die
-                  // reine Antwort.
-                  if (inferenz.gedankengang.isNotEmpty) ...[
-                    SanctuaryGedankengang(
-                      text: inferenz.gedankengang,
-                      laeuft: inferenz.laeuft,
-                    ),
-                  ],
-                  // DIE ANTWORT-KARTE: die jüngste Antwort - links wie
-                  // eine Blase der KI, mit ihrem Absender (dem Modell)
-                  // und dem Weg zurück ("Antwort verwerfen"). Der
-                  // KRISENHINWEIS bleibt: wird in der Antwort eine
-                  // Krise erkannt, erscheint das Banner (unter dem
-                  // Modell, Plan 0.11.0) - sichtbar über dem
-                  // Eingabefeld.
-                  if (inferenz.antwort.isNotEmpty) ...[
-                    const SizedBox(height: 8),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(
-                          maxWidth: MediaQuery.sizeOf(context).width * 0.78,
-                        ),
-                        child: Card(
-                          margin: const EdgeInsets.symmetric(vertical: 4),
-                          color: Theme.of(context)
-                              .colorScheme
-                              .surfaceContainerHighest,
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(18),
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                // DER ABSENDER UND DIE BLASE - wie der
-                                // Absendername im Personen-Chat
-                                // (NUTZERWUNSCH 20.12.2026: "das MODELL
-                                // ALS ABSENDER"). FÜR SCREENREADER:
-                                // der Name ist der Absender, klar
-                                // vorlesbar ("Gemma 4 E2B schreibt: …").
-                                Semantics(
-                                  // EIGENER KNOTEN (container): die
-                                  // Beschriftung bleibt genau dieser
-                                  // Blase zugeordnet.
-                                  container: true,
-                                  label:
-                                      '${inferenz.absender?.trim().isNotEmpty ?? false ? inferenz.absender! : L10n.t(context, 'sanctuary.kiAbsender')} '
-                                      '${L10n.t(context, 'sanctuary.absenderSchreibt')}: ${inferenz.antwort}',
-                                  child: ExcludeSemantics(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          inferenz.absender
-                                                      ?.trim()
-                                                      .isNotEmpty ??
-                                                  false
-                                              ? inferenz.absender!
-                                              : L10n.t(
-                                                  context,
-                                                  'sanctuary.kiAbsender',
-                                                ),
-                                          style: Theme.of(context)
-                                              .textTheme
-                                              .labelSmall
-                                              ?.copyWith(
-                                                fontWeight: FontWeight.bold,
-                                                color: Theme.of(context)
-                                                    .colorScheme
-                                                    .primary,
-                                              ),
-                                        ),
-                                        const SizedBox(height: 4),
-                                        Text(
-                                          inferenz.antwort,
-                                          style: TextStyle(
-                                            color: Theme.of(context)
-                                                .colorScheme
-                                                .onSurfaceVariant,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
+                              const SizedBox(width: 8),
+                              // DER TEXT BRICHT UM: die Zeile bleibt
+                              // schmal (mainAxisSize min), ein zu langer
+                              // Lade-Text darf aber umbrechen statt über
+                              // den Rand zu laufen.
+                              Flexible(
+                                child: Text(
+                                  inferenz.phase == InferenzPhase.laedt
+                                      ? L10n.t(context, 'sanctuary.kiLaedt')
+                                      : L10n.t(context, 'sanctuary.kiSchreibt'),
+                                  style: TextStyle(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
                                   ),
                                 ),
-                                // Während die Antwort noch kommt, gibt
-                                // es nichts zu verwerfen - der Weg
-                                // heißt dann "Abbrechen".
-                                if (!inferenz.laeuft)
-                                  Align(
-                                    alignment: Alignment.centerRight,
-                                    child: TextButton(
-                                      onPressed: _verwerfen,
-                                      child: Text(
-                                        L10n.t(context, 'sanctuary.verwerfen'),
-                                      ),
-                                    ),
-                                  ),
-                              ],
-                            ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
-                    ),
-                  ],
-                  const SizedBox(height: 24),
-                ],
-              ],
-            ),
-          ),
-          // DAS EINGABEFELD BLEIBT UNTEN (NUTZERWUNSCH 18.12.2026):
-          // wie in einem echten Chat steht das Schreiben fest am
-          // unteren Rand - der Verlauf darüber ist das Gespräch.
-          if (kiExtras)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // DER KRISENHINWEIS: er gehört beim Schreiben SOFORT
-                  // ins Auge - deshalb steht er hier über dem Feld und
-                  // nicht im scrollenden Verlauf.
-                  if (krise != null) ...[
-                    SanctuaryKriseBanner(
-                      krise: krise,
-                      aufGedrueckt: notifier.verbergen,
-                    ),
-                    const SizedBox(height: 8),
-                  ],
-                  // Ein gescheiterter Lauf wird hier gemeldet - knapp
-                  // über der Eingabe, nicht im Verlauf.
-                  if (inferenz.fehler != null) ...[
-                    Text(
-                      inferenz.fehler!,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.error,
+                    ],
+                    // DER GEDANKENGANG DER LAUFENDEN ANTWORT
+                    // (NUTZERWUNSCH 20.12.2026): "als AUFKLAPPBARES
+                    // Element ('Denkt nach…' während des Laufs)" - er
+                    // wächst sichtbar mit, die Blase darunter bleibt die
+                    // reine Antwort.
+                    if (inferenz.gedankengang.isNotEmpty) ...[
+                      SanctuaryGedankengang(
+                        text: inferenz.gedankengang,
+                        laeuft: inferenz.laeuft,
+                        dauer: inferenz.gedankDauer,
                       ),
-                    ),
-                    const SizedBox(height: 8),
-                  ],
-                  // DER AUSWEG AUS DER SPERRE (20.12.2026): Das Modell
-                  // wird über das SENDEN geladen - die Sperre nach
-                  // einem Absturz braucht deshalb auch hier einen
-                  // Ausweg. Der Knopf steht, wenn der Merker dieses
-                  // Modell sperrt; die Zeile darüber (oder die
-                  // Fehlermeldung) sagt, warum. OHNE Fehlermeldung
-                  // steht die Warnzeile selbst hier.
-                  if (gewaehlt != null &&
-                      inferenz.ladeUnfallFuer(gewaehlt.pfad) &&
-                      !inferenz.laeuft) ...[
-                    if (inferenz.fehler == null)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: Text(
-                          L10n.tf(context, 'sanctuary.ladeUnfall', {
-                            'modell': gewaehlt.pfad
-                                .split(RegExp(r'[/\\]'))
-                                .last,
-                          }),
-                          style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(
-                                color: Theme.of(context).colorScheme.error,
-                              ),
-                        ),
+                    ],
+                    // DIE ANTWORT-KARTE: die jüngste Antwort - links
+                    // wie eine Blase der KI, mit ihrem Absender (dem
+                    // Modell) und den kleinen AKTIONEN unten links:
+                    // Kopieren, Neu generieren, Löschen (NUTZERWUNSCH
+                    // 21.12.2026 - "Antwort verwerfen" ist damit weg,
+                    // Daumen gibt es bewusst nicht). Der KRISENHINWEIS
+                    // bleibt: wird in der Antwort eine Krise erkannt,
+                    // erscheint das Banner (unter dem Modell, Plan
+                    // 0.11.0) - sichtbar über dem Eingabefeld.
+                    if (inferenz.antwort.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      SanctuaryAntwortKarte(
+                        text: inferenz.antwort,
+                        absender: inferenz.absender?.trim().isNotEmpty ?? false
+                            ? inferenz.absender!
+                            : L10n.t(context, 'sanctuary.kiAbsender'),
+                        laeuft: inferenz.laeuft,
+                        onKopieren: () => unawaited(_kopieren()),
+                        onNeuGenerieren: () => unawaited(_neuGenerieren()),
+                        onLoeschen: _loeschen,
                       ),
-                    SecondaryButton(
-                      label: L10n.t(context, 'sanctuary.trotzdemVersuchen'),
-                      onPressed: _trotzdemVersuchen,
-                    ),
-                    const SizedBox(height: 8),
+                    ],
+                    const SizedBox(height: 24),
                   ],
-                  MediaQuery.removePadding(
-                    context: context,
-                    removeBottom: true,
-                    child: SecureComposer(
-                      controller: _feld,
-                      hintText: L10n.t(context, 'sanctuary.reflexionFeld'),
-                      // KLEINER ANFANG (NUTZERWUNSCH 19.12.2026): "dieser
-                      // Bereich ein bisschen kleiner" - das Feld beginnt
-                      // einzeilig und wächst nur mit dem Text.
-                      minLines: 1,
-                      maxLines: 4,
-                      // ENGER AN DER FUSSZEILE: statt des allseitigen
-                      // Standard-Abstands bleibt unter der Eingabezeile
-                      // nur noch ein Rest.
-                      padding: const EdgeInsets.fromLTRB(12, 8, 12, 2),
-                      // DIE GLÜHBIRNE UND DER BILD-ANHANG: eigene
-                      // Tasten auf der Ebene des Chatfelds, neben der
-                      // Eingabe (NUTZERWUNSCH 20.12.2026).
-                      leading: [
-                        if (denkstufeMoeglich)
-                          Semantics(
-                            // EIGENER KNOTEN (container): der Zustand
-                            // bleibt genau diesem Knopf zugeordnet.
-                            container: true,
-                            button: true,
-                            toggled: inferenz.denkstufe,
-                            label: L10n.t(
-                              context,
-                              inferenz.denkstufe
-                                  ? 'sanctuary.denkstufeAn'
-                                  : 'sanctuary.denkstufeAus',
-                            ),
-                            child: ExcludeSemantics(
-                              child: IconButton(
-                                icon: Icon(
-                                  inferenz.denkstufe
-                                      ? Icons.lightbulb
-                                      : Icons.lightbulb_outline,
-                                ),
-                                // AN = leuchtet (Primärfarbe), AUS =
-                                // nicht leuchtet (neutral).
-                                color: inferenz.denkstufe
-                                    ? Theme.of(context).colorScheme.primary
-                                    : null,
-                                tooltip: L10n.t(
-                                  context,
-                                  inferenz.denkstufe
-                                      ? 'sanctuary.denkstufeAn'
-                                      : 'sanctuary.denkstufeAus',
-                                ),
-                                onPressed: _denkstufeWechseln,
-                              ),
-                            ),
-                          ),
-                        // DER BILD-ANHANG (v0.12): nur sichtbar bei
-                        // multimodalen Modellen - die Halterung ist
-                        // fertig, solche Modelle gibt es noch nicht.
-                        if (gewaehlt?.multimodal ?? false)
-                          IconButton(
-                            icon: const Icon(
-                              Icons.add_photo_alternate_outlined,
-                            ),
-                            tooltip: L10n.t(context, 'sanctuary.bildAnhaengen'),
-                            onPressed: _bildAnhaengen,
-                          ),
-                      ],
-                      // Die Senden-Taste rechts im Feld - während etwas
-                      // läuft, wird sie zum Abbruch-Knopf.
-                      onSend: inferenz.laeuft
-                          ? _abbrechen
-                          : () => unawaited(_starten()),
-                      sendIcon: inferenz.laeuft ? Icons.stop : Icons.send,
-                      sendEnabled: kannStarten || inferenz.laeuft,
-                      sendTooltip: L10n.t(
-                        context,
-                        inferenz.laeuft
-                            ? 'sanctuary.abbrechen'
-                            : 'sanctuary.starten',
-                      ),
-                      // DIE KURZE FUSSZEILE (NUTZERWUNSCH 20.12.2026):
-                      // "KI kann Fehler machen" + kurzer Zusatz als
-                      // EINE knappe Zeile, wie bei üblichen Chatbots.
-                      footer: const SanctuaryPflichtbannerKompakt(),
-                    ),
-                  ),
-                  // DER RAUM FÜR DIE SYSTEM-LEISTE: er gehört UNTER die
-                  // Eingabeleiste (siehe oben) - die Fußzeile bleibt
-                  // darüber.
-                  SizedBox(height: MediaQuery.paddingOf(context).bottom),
                 ],
               ),
             ),
-        ],
+            // DAS EINGABEFELD BLEIBT UNTEN (NUTZERWUNSCH 18.12.2026):
+            // wie in einem echten Chat steht das Schreiben fest am
+            // unteren Rand - der Verlauf darüber ist das Gespräch.
+            //
+            // ENGE EINBETTUNG (ÜBERGABE DES TASTATUR-ARBEITSGANGS
+            // 21.12.2026): "die äußersten ~9 px der Randtasten nicht
+            // direkt tippbar" - die Polsterung links/rechts um Tastatur
+            // und Eingabe ist deshalb auf 4 px gesenkt (vorher 12), und
+            // der eigene Streifen unter der Tastatur ist weg: die
+            // Tastatur deckt den Systemrand inzwischen SELBST ab (ihr
+            // Kasten reicht bis an den Bildschirmrand).
+            if (kiExtras)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // DER KRISENHINWEIS: er gehört beim Schreiben SOFORT
+                    // ins Auge - deshalb steht er hier über dem Feld und
+                    // nicht im scrollenden Verlauf.
+                    if (krise != null) ...[
+                      SanctuaryKriseBanner(
+                        krise: krise,
+                        aufGedrueckt: notifier.verbergen,
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+                    // Ein gescheiterter Lauf wird hier gemeldet - knapp
+                    // über der Eingabe, nicht im Verlauf.
+                    if (inferenz.fehler != null) ...[
+                      Text(
+                        inferenz.fehler!,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+                    // DER AUSWEG AUS DER SPERRE (20.12.2026): Das Modell
+                    // wird über das SENDEN geladen - die Sperre nach
+                    // einem Absturz braucht deshalb auch hier einen
+                    // Ausweg. Der Knopf steht, wenn der Merker dieses
+                    // Modell sperrt; die Zeile darüber (oder die
+                    // Fehlermeldung) sagt, warum. OHNE Fehlermeldung
+                    // steht die Warnzeile selbst hier.
+                    if (gewaehlt != null &&
+                        inferenz.ladeUnfallFuer(gewaehlt.pfad) &&
+                        !inferenz.laeuft) ...[
+                      if (inferenz.fehler == null)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Text(
+                            L10n.tf(context, 'sanctuary.ladeUnfall', {
+                              'modell': gewaehlt.pfad
+                                  .split(RegExp(r'[/\\]'))
+                                  .last,
+                            }),
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(
+                                  color: Theme.of(context).colorScheme.error,
+                                ),
+                          ),
+                        ),
+                      SecondaryButton(
+                        label: L10n.t(context, 'sanctuary.trotzdemVersuchen'),
+                        onPressed: _trotzdemVersuchen,
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+                    MediaQuery.removePadding(
+                      context: context,
+                      removeBottom: true,
+                      child: SecureComposer(
+                        controller: _feld,
+                        hintText: L10n.t(context, 'sanctuary.reflexionFeld'),
+                        // KLEINER ANFANG (NUTZERWUNSCH 19.12.2026): "dieser
+                        // Bereich ein bisschen kleiner" - das Feld beginnt
+                        // einzeilig und wächst nur mit dem Text.
+                        minLines: 1,
+                        maxLines: 4,
+                        // ENGER AN DER FUSSZEILE: statt des allseitigen
+                        // Standard-Abstands bleibt unter der Eingabezeile
+                        // nur noch ein Rest. Und KNAPPER INNEN (21.12.2026,
+                        // "SOLL: standardmäßig 1 ZEILE"): das leere Feld
+                        // ist nur so hoch wie eine Zeile und wächst beim
+                        // Schreiben bis maxLines. Die Polsterung
+                        // links/rechts ist zugunsten der Randtasten auf
+                        // 4 px gesenkt (Übergabe des Tastatur-
+                        // Arbeitsgangs) - die Blase wird dadurch breiter
+                        // (NUTZERWUNSCH 21.12.2026).
+                        padding: const EdgeInsets.fromLTRB(4, 8, 4, 2),
+                        innenabstand: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        // EINZEILIG AUCH FÜR DEN PLATZHALTER: sein
+                        // Umbruch war der Grund für das hohe Feld
+                        // ("aktuell 3 Zeilen hoch", NUTZERWUNSCH
+                        // 21.12.2026).
+                        hinweisMaxZeilen: 1,
+                        // DAS PLUS LINKS IN DER TEXTBLASE (NUTZERWUNSCH
+                        // 21.12.2026): "design-mäßig integriert, der Text
+                        // läuft NICHT darüber". Es öffnet ein kleines
+                        // Menü - "Nachdenken an/aus" (Zustand sichtbar)
+                        // und "Bild anhängen" (nur bei multimodalen
+                        // Modellen, die Halterung ist fertig).
+                        knopfInBubble: SanctuaryPlusKnopf(
+                          denkstufe: inferenz.denkstufe,
+                          multimodal: gewaehlt?.multimodal ?? false,
+                          onDenkstufe: _denkstufeWechseln,
+                          onBild: _bildAnhaengen,
+                        ),
+                        // Die Senden-Taste rechts im Feld - während etwas
+                        // läuft, wird sie zum Abbruch-Knopf.
+                        onSend: inferenz.laeuft
+                            ? _abbrechen
+                            : () => unawaited(_starten()),
+                        sendIcon: inferenz.laeuft ? Icons.stop : Icons.send,
+                        sendEnabled: kannStarten || inferenz.laeuft,
+                        sendTooltip: L10n.t(
+                          context,
+                          inferenz.laeuft
+                              ? 'sanctuary.abbrechen'
+                              : 'sanctuary.starten',
+                        ),
+                        // DIE KURZE FUSSZEILE (NUTZERWUNSCH 20.12.2026):
+                        // "KI kann Fehler machen" + kurzer Zusatz als
+                        // EINE knappe Zeile, wie bei üblichen Chatbots.
+                        footer: const SanctuaryPflichtbannerKompakt(),
+                        // DER SYSTEMRAND UNTEN (ÜBERGABE DES TASTATUR-
+                        // ARBEITSGANGS 21.12.2026): der Streifen unter
+                        // der Tastatur ist weg - die Fußzeile bekommt
+                        // ihren Abstand zur System-Leiste stattdessen
+                        // hier (außerhalb der Umhüllung, die ihn
+                        // verbirgt), und nur, solange keine Tastatur
+                        // offen ist.
+                        systemRandUnten: MediaQuery.viewPaddingOf(context)
+                            .bottom,
+                      ),
+                    ),
+                    // DER STREIFEN FÜR DIE SYSTEM-LEISTE IST WEG
+                    // (ÜBERGABE DES TASTATUR-ARBEITSGANGS 21.12.2026):
+                    // "ein eigener Streifen unter der Tastatur" war
+                    // Teil der gemeldeten Luft - die Tastatur deckt den
+                    // Systemrand inzwischen SELBST ab (ihr Kasten reicht
+                    // bis an den Bildschirmrand).
+                  ],
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

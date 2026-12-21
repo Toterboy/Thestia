@@ -269,7 +269,7 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.text('zweites-modell.gguf'), findsNWidgets(2));
+      expect(find.text('zweites-modell'), findsNWidgets(2));
       expect(find.text('Erste Antwort.'), findsOneWidget);
       expect(find.text('Zweite Antwort.'), findsOneWidget);
     });

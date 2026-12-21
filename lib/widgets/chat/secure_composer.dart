@@ -112,6 +112,7 @@ class SecureComposer extends ConsumerStatefulWidget {
     required this.onSend,
     this.hintText,
     this.leading = const <Widget>[],
+    this.knopfInBubble,
     this.sendIcon = Icons.send,
     this.sendEnabled = true,
     this.showSendSpinner = false,
@@ -122,11 +123,14 @@ class SecureComposer extends ConsumerStatefulWidget {
     this.minLines = 2,
     this.enterSends = false,
     this.padding = const EdgeInsets.all(12),
+    this.innenabstand,
+    this.hinweisMaxZeilen,
     this.layout,
     this.stil,
     this.farbe,
     this.footer,
     this.sendTooltip,
+    this.systemRandUnten,
     super.key,
   });
 
@@ -157,6 +161,34 @@ class SecureComposer extends ConsumerStatefulWidget {
 
   /// Tasten vor dem Eingabefeld (Bild, Mikrofon, ...).
   final List<Widget> leading;
+
+  /// Ein Knopf LINKS IN der Textblase (NUTZERWUNSCH 21.12.2026).
+  ///
+  /// "NEU gibt es einen PLUS-KNOPF LINKS IN DER TEXTBUBBLE
+  /// (design-mäßig integriert, der Text läuft NICHT darüber)." Er
+  /// sitzt als Präfix des Feldes - der Text beginnt rechts daneben
+  /// und läuft nicht darüber. Null = keiner (die anderen Chats mit
+  /// dieser Eingabeleiste bleiben unverändert).
+  final Widget? knopfInBubble;
+
+  /// Der Innenabstand des Eingabefeldes.
+  ///
+  /// NUTZERWUNSCH (21.12.2026): "SOLL: standardmäßig 1 ZEILE" - der
+  /// Reflexions-Chat gibt einen knapperen Abstand, damit das leere
+  /// Feld nur so hoch wie eine Zeile ist und beim Schreiben bis
+  /// [maxLines] wächst. Null = der alte, großzügigere Abstand.
+  final EdgeInsets? innenabstand;
+
+  /// Wie viele Zeilen der Platzhalter-Hinweis einnehmen darf.
+  ///
+  /// NUTZERWUNSCH (21.12.2026): "Die Eingabe ist aktuell 3 Zeilen
+  /// hoch - SOLL: standardmässig 1 ZEILE." Die Ursache war der
+  /// PLATZHALTER-TEXT: er bricht bei großer Schrift auf zwei bis drei
+  /// Zeilen um und macht das leere Feld so hoch. Ein Wert wie 1 hält
+  /// den Hinweis auf EINE Zeile (mit Auslassungspunkten) - das Feld
+  /// bleibt einzeilig, egal wie groß die Schrift des Geräts ist.
+  /// Null = der Hinweis bricht um, wie bisher.
+  final int? hinweisMaxZeilen;
 
   /// Symbol der Senden-Taste.
   final IconData sendIcon;
@@ -193,6 +225,18 @@ class SecureComposer extends ConsumerStatefulWidget {
   /// Reflexions-Chat den Knopf "Reflexion starten" - ohne Namen wäre
   /// sie für blinde Nutzer nur "Knopf".
   final String? sendTooltip;
+
+  /// Die Höhe der System-Leiste unten (für die Fußzeile).
+  ///
+  /// ÜBERGABE DES TASTATUR-ARBEITSGANGS (21.12.2026): der frühere
+  /// Streifen unter der Tastatur ist weg - die Tastatur deckt den
+  /// Systemrand selbst ab. Die FUSSZEILE hält ihren Abstand zur
+  /// System-Leiste aber, solange keine Tastatur offen ist. Der Wert
+  /// kommt von AUSSERHALB (dort ist der Systemrand noch sichtbar -
+  /// die Umhüllung mit `MediaQuery.removePadding` verbirgt ihn hier).
+  /// Null = kein Abstand (wie bisher bei allen anderen Nutzern dieser
+  /// Eingabeleiste).
+  final double? systemRandUnten;
 
   @override
   ConsumerState<SecureComposer> createState() => _SecureComposerState();
@@ -409,14 +453,31 @@ class _SecureComposerState extends ConsumerState<SecureComposer> {
                       textInputAction: TextInputAction.newline,
                       decoration: InputDecoration(
                         hintText: widget.hintText,
+                        // DER PLATZHALTER BLEIBT EINZEILIG (NUTZERWUNSCH
+                        // 21.12.2026): sonst macht sein Umbruch das
+                        // leere Feld zwei bis drei Zeilen hoch.
+                        hintMaxLines: widget.hinweisMaxZeilen,
                         counterText: '',
+                        // DER KNOPF IN DER BLASE (NUTZERWUNSCH
+                        // 21.12.2026): als Präfix sitzt er INNERHALB
+                        // des Rahmens, der Text beginnt neben ihm.
+                        prefixIcon: widget.knopfInBubble,
+                        prefixIconConstraints: widget.knopfInBubble == null
+                            ? null
+                            : const BoxConstraints(
+                                minWidth: 40,
+                                maxWidth: 52,
+                                minHeight: 0,
+                              ),
                         border: const OutlineInputBorder(
                           borderRadius: BorderRadius.all(Radius.circular(24)),
                         ),
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 14,
-                        ),
+                        contentPadding:
+                            widget.innenabstand ??
+                            const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 14,
+                            ),
                       ),
                       onTap: () {
                         _focus.requestFocus();
@@ -437,7 +498,23 @@ class _SecureComposerState extends ConsumerState<SecureComposer> {
         // sie VOR ihr steht und nicht darunter.
         if (widget.footer != null)
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            // DIE SYSTEM-LEISTE (ÜBERGABE DES TASTATUR-ARBEITSGANGS
+            // 21.12.2026): der frühere Streifen GANZ unten ist weg -
+            // die Tastatur deckt den Systemrand selbst ab. Die
+            // Fußzeile hält ihren Abstand zur System-Leiste aber,
+            // solange KEINE Tastatur offen ist (sonst läge sie darin).
+            // Ist eine Tastatur da (die eigene oder die des Systems),
+            // sitzt sie direkt darüber - ohne Luft.
+            padding: EdgeInsets.fromLTRB(
+              16,
+              0,
+              16,
+              8 +
+                  ((_keyboardOpen ||
+                          MediaQuery.viewInsetsOf(context).bottom > 0)
+                      ? 0
+                      : (widget.systemRandUnten ?? 0)),
+            ),
             child: widget.footer,
           ),
         // DIE EINFUG-ANIMATION (27.11.2026): Die Tastatur fährt von

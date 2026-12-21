@@ -352,7 +352,10 @@ void main() {
   /// DER WEG: Der feste Häkchen-Slot sitzt in der Zeile - die Auswahl
   /// ist deshalb dort sichtbar, wo sie hingehört.
   Finder haekchenUnter(WidgetTester tester, String name) => find.descendant(
-    of: find.ancestor(of: find.text(name), matching: find.byType(Card)),
+    of: find.ancestor(
+      of: find.textContaining(name),
+      matching: find.byType(Card),
+    ),
     matching: find.byIcon(Icons.check_circle),
   );
 
@@ -368,7 +371,7 @@ void main() {
       expect(find.textContaining('eins.gguf'), findsWidgets);
       expect(haekchenUnter(tester, 'eins.gguf'), findsOneWidget);
 
-      await tester.tap(find.text('zwei.gguf'));
+      await tester.tap(find.textContaining('zwei.gguf'));
       await tester.pump();
 
       expect(tester.takeException(), isNull);
@@ -399,7 +402,7 @@ void main() {
       final engine = _FakeEngine(stuecke: <String>['ok'], haeltOffen: false);
       final container = await baueBlatt(tester, engine: engine);
 
-      await tester.tap(find.text('zwei.gguf'));
+      await tester.tap(find.textContaining('zwei.gguf'));
       await tester.pump();
       expect(
         container.read(gewaehltesModellProvider)?.pfad,
@@ -415,7 +418,7 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(
-        find.text('zwei.gguf'),
+        find.textContaining('zwei.gguf'),
         findsNothing,
         reason: 'Die gelöschte Datei taucht nicht mehr auf.',
       );
@@ -486,7 +489,7 @@ void main() {
             of: find.text(L10n.tWithoutContext('sanctuary.geladenKurz')),
             matching: find.byType(Card),
           ),
-          matching: find.text('gemma.gguf'),
+          matching: find.textContaining('gemma.gguf'),
         ),
         findsOneWidget,
         reason: 'Der Hinweis "geladen" steht beim Modell im Speicher.',
@@ -542,7 +545,7 @@ void main() {
       dienst.modelle.add(modell('gemma.gguf'));
       await baueBlatt(tester);
 
-      expect(find.text('gemma.gguf'), findsOneWidget);
+      expect(find.textContaining('gemma.gguf'), findsOneWidget);
       expect(
         find.text(L10n.tWithoutContext('sanctuary.geladenKurz')),
         findsNothing,
@@ -674,7 +677,7 @@ void main() {
         tester
             .widget<InkWell>(
               find.ancestor(
-                of: find.text('zwei.gguf'),
+                of: find.textContaining('zwei.gguf'),
                 matching: find.byType(InkWell),
               ),
             )
@@ -682,7 +685,7 @@ void main() {
         isNull,
         reason: 'Die Modell-Zeilen sind während des Laufs nicht antippbar.',
       );
-      await tester.tap(find.text('zwei.gguf'));
+      await tester.tap(find.textContaining('zwei.gguf'));
       await tester.pump();
       expect(
         container.read(gewaehltesModellProvider),
@@ -709,7 +712,7 @@ void main() {
         find.text(L10n.tWithoutContext('sanctuary.modellWechselGesperrt')),
         findsNothing,
       );
-      await tester.tap(find.text('zwei.gguf'));
+      await tester.tap(find.textContaining('zwei.gguf'));
       await tester.pump();
       expect(
         container.read(gewaehltesModellProvider)?.pfad,

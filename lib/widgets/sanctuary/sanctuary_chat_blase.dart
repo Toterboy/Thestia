@@ -36,6 +36,7 @@ class SanctuaryChatBlase extends StatelessWidget {
     required this.istNutzer,
     this.absender,
     this.gedanke,
+    this.gedankeDauer,
   });
 
   /// Der Text der Nachricht.
@@ -50,6 +51,12 @@ class SanctuaryChatBlase extends StatelessWidget {
 
   /// Der Gedankengang zur Nachricht (Denkstufe an, sonst null).
   final String? gedanke;
+
+  /// Wie lange das Modell nachgedacht hat (in Sekunden, sonst null).
+  ///
+  /// NUTZERWUNSCH (21.12.2026): "Nachgedacht für X Sekunden" - die
+  /// Dauer steht im aufklappbaren Gedankengang-Element.
+  final int? gedankeDauer;
 
   /// Der Name über der Blase (für Anzeige und Screenreader).
   String _name(BuildContext context) {
@@ -73,6 +80,9 @@ class SanctuaryChatBlase extends StatelessWidget {
         : Theme.of(context).colorScheme.onSurfaceVariant;
     final name = _name(context);
     final gedankeText = gedanke?.trim() ?? '';
+    // EINE REINE DENK-NACHRICHT (abgebrochener Lauf): dann gibt es nur
+    // das Gedankengang-Element und KEINE leere Blase.
+    final hatText = text.trim().isNotEmpty;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -80,60 +90,65 @@ class SanctuaryChatBlase extends StatelessWidget {
         // DER GEDANKENGANG: aufklappbar über der Blase (nur KI-Nachrichten
         // und nur, wenn es einen gibt).
         if (!istNutzer && gedankeText.isNotEmpty)
-          SanctuaryGedankengang(text: gedankeText),
+          SanctuaryGedankengang(text: gedankeText, dauer: gedankeDauer),
         // DER ABSENDER UND DIE BLASE: der Name steht wie im Personen-
         // Chat über seiner Blase.
-        Semantics(
-          // FÜR SCREENREADER: der Name ist der Absender, nicht nur eine
-          // Überschrift (NUTZERWUNSCH 20.12.2026) - deshalb lesen die
-          // Hilfsmittel "Gemma 4 E2B schreibt: …" als ein Ganzes.
-          // EIGENER KNOTEN (container): die Beschriftung bleibt genau
-          // dieser Blase zugeordnet.
-          container: true,
-          label:
-              '$name ${L10n.t(context, 'sanctuary.absenderSchreibt')}: $text',
-          child: ExcludeSemantics(
-            child: Align(
-              alignment: istNutzer
-                  ? Alignment.centerRight
-                  : Alignment.centerLeft,
-              child: Column(
-                crossAxisAlignment: istNutzer
-                    ? CrossAxisAlignment.end
-                    : CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(left: 12, right: 12, top: 4),
-                    child: Text(
-                      name,
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        fontWeight: FontWeight.bold,
+        if (hatText)
+          Semantics(
+            // FÜR SCREENREADER: der Name ist der Absender, nicht nur eine
+            // Überschrift (NUTZERWUNSCH 20.12.2026) - deshalb lesen die
+            // Hilfsmittel "Gemma 4 E2B schreibt: …" als ein Ganzes.
+            // EIGENER KNOTEN (container): die Beschriftung bleibt genau
+            // dieser Blase zugeordnet.
+            container: true,
+            label:
+                '$name ${L10n.t(context, 'sanctuary.absenderSchreibt')}: $text',
+            child: ExcludeSemantics(
+              child: Align(
+                alignment: istNutzer
+                    ? Alignment.centerRight
+                    : Alignment.centerLeft,
+                child: Column(
+                  crossAxisAlignment: istNutzer
+                      ? CrossAxisAlignment.end
+                      : CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(
+                        left: 12,
+                        right: 12,
+                        top: 4,
+                      ),
+                      child: Text(
+                        name,
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
-                  ),
-                  Container(
-                    margin: const EdgeInsets.symmetric(vertical: 2),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 10,
+                    Container(
+                      margin: const EdgeInsets.symmetric(vertical: 2),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                      // Nicht die ganze Breite - wie in einem echten Chat
+                      // bleibt die Blase am Rand stehen.
+                      constraints: BoxConstraints(
+                        maxWidth: MediaQuery.sizeOf(context).width * 0.78,
+                      ),
+                      decoration: BoxDecoration(
+                        color: color,
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                      child: Text(text, style: TextStyle(color: textColor)),
                     ),
-                    // Nicht die ganze Breite - wie in einem echten Chat
-                    // bleibt die Blase am Rand stehen.
-                    constraints: BoxConstraints(
-                      maxWidth: MediaQuery.sizeOf(context).width * 0.78,
-                    ),
-                    decoration: BoxDecoration(
-                      color: color,
-                      borderRadius: BorderRadius.circular(18),
-                    ),
-                    child: Text(text, style: TextStyle(color: textColor)),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
-        ),
       ],
     );
   }

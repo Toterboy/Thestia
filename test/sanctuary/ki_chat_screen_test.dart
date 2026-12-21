@@ -541,15 +541,21 @@ void main() {
 
     // DIE VORGABE IST "NICHT SPEICHERN" (NUTZERWUNSCH 20.12.2026):
     // "VORGABE IST 'NICHT SPEICHERN' … der Nutzer schaltet aktiv auf
-    // 'behalten'." - sichtbar am gefüllten Symbol und am Text im
-    // Kopfbereich. Der Kopf trägt dazu den Bildschirm-Titel (ohne
-    // Modell heißt er "Reflexions-Chat").
-    expect(find.text('Reflexions-Chat'), findsOneWidget);
-    expect(find.byIcon(Icons.visibility_off), findsOneWidget);
+    // 'behalten'." - sichtbar am gefüllten GEIST (NUTZERWUNSCH
+    // 21.12.2026: "gefüllter Geist = Inkognito an"). Der Kopf trägt
+    // am Anfang den Platzhalter "Modell und Rolle wählen" (NUTZERWUNSCH
+    // 21.12.2026).
+    expect(find.text('Modell und Rolle wählen'), findsOneWidget);
     expect(
-      find.text(L10n.tWithoutContext('sanctuary.inkognitoAn')),
+      tester
+          .widget<SanctuaryGeistSymbol>(find.byType(SanctuaryGeistSymbol))
+          .gefuellt,
+      isTrue,
+    );
+    expect(
+      find.byTooltip(L10n.tWithoutContext('sanctuary.inkognitoAn')),
       findsOneWidget,
-      reason: 'Der Kopf sagt den Zustand in ganzen Sätzen.',
+      reason: 'Der Knopf sagt den Zustand in ganzen Sätzen.',
     );
 
     // DIE REIHENFOLGE: erst das Inkognito-Symbol, dann die Hilfe.
@@ -565,13 +571,18 @@ void main() {
       reason: 'Erst das Inkognito-Symbol, dann der Hilfe-Knopf.',
     );
 
-    // EIN DRUCK SCHALTET UM: "wird gespeichert" heißt umrandetes
-    // Symbol - und der Kopf sagt es wieder in ganzen Sätzen.
-    await tester.tap(find.byIcon(Icons.visibility_off));
+    // EIN DRUCK SCHALTET UM: "wird gespeichert" heißt, der Geist ist
+    // nur noch eine Kontur - und der Knopf sagt es in ganzen Sätzen.
+    await tester.tap(find.byType(SanctuaryInkognitoKnopf));
     await tester.pump();
-    expect(find.byIcon(Icons.visibility_off_outlined), findsOneWidget);
     expect(
-      find.text(L10n.tWithoutContext('sanctuary.inkognitoAus')),
+      tester
+          .widget<SanctuaryGeistSymbol>(find.byType(SanctuaryGeistSymbol))
+          .gefuellt,
+      isFalse,
+    );
+    expect(
+      find.byTooltip(L10n.tWithoutContext('sanctuary.inkognitoAus')),
       findsOneWidget,
     );
   });
@@ -663,7 +674,7 @@ void main() {
       );
     });
 
-    testWidgets('die Antwort lässt sich verwerfen', (tester) async {
+    testWidgets('die Antwort lässt sich löschen', (tester) async {
       dienst.modelle.add(modell('gemma.gguf'));
       final engine = _FakeEngine(
         stuecke: <String>['Das klingt schwer.'],
@@ -672,9 +683,14 @@ void main() {
       await baueScreen(tester, engine: engine);
       await reflexion(tester, 'Mir geht es schlecht.');
 
-      // DIE ANTWORT steht als Karte da - mit einem Weg zurück.
+      // DIE ANTWORT steht als Karte da - mit den kleinen Aktionen
+      // unten links (NUTZERWUNSCH 21.12.2026: "Antwort verwerfen"
+      // ENTFERNEN, stattdessen Kopieren, Neu generieren, Löschen).
       expect(find.text('Das klingt schwer.'), findsOneWidget);
-      await tester.tap(find.text(L10n.tWithoutContext('sanctuary.verwerfen')));
+      expect(find.byTooltip('Antwort kopieren'), findsOneWidget);
+      expect(find.byTooltip('Neu generieren'), findsOneWidget);
+      expect(find.byTooltip('Antwort löschen'), findsOneWidget);
+      await tester.tap(find.byTooltip('Antwort löschen'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
@@ -683,7 +699,7 @@ void main() {
         find.text('Das klingt schwer.'),
         findsNothing,
         reason:
-            'Nach dem Verwerfen ist die Antwort weg - der Nutzer ist '
+            'Nach dem Löschen ist die Antwort weg - der Nutzer ist '
             'wieder beim leeren Feld.',
       );
     });

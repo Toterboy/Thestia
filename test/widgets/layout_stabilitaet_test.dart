@@ -393,14 +393,16 @@ void main() {
 
       // STABIL (NUTZERWUNSCH 20.12.2026): die Modell-Zeilen haben
       // einen festen Häkchen-Slot wie die Rollen-Karten - beim
-      // Auswählen ändert sich nur die Farbe.
+      // Auswählen ändert sich nur die Farbe. (21.12.2026: die Zeile
+      // zeigt den gekürzten Namen "eins", die Datei bleibt als kleine
+      // Zusatzzeile - gemessen wird an dieser Zeile.)
       final ziele = <String, Finder>{
         'Zeile eins': find.ancestor(
-          of: find.text('eins.gguf'),
+          of: find.textContaining('eins.gguf'),
           matching: find.byType(Card),
         ),
         'Zeile zwei': find.ancestor(
-          of: find.text('zwei.gguf'),
+          of: find.textContaining('zwei.gguf'),
           matching: find.byType(Card),
         ),
         'Wahlzeile': find.text('Modell für die Reflexion'),
@@ -410,7 +412,7 @@ void main() {
 
       // DIE ZUSTANDSÄNDERUNG: das andere Modell antippen (vorher
       // wuchs dabei der Haken des Chips, und der Wrap brach um).
-      await tester.tap(find.text('zwei.gguf'));
+      await tester.tap(find.textContaining('zwei.gguf'));
       final nachher = await missStabil(tester, ziele);
 
       erwarteGleicheLage(

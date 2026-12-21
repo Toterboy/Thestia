@@ -206,10 +206,29 @@ void main() {
   }
 
   group('Die Kopfzeile zeigt Modell und Rolle', () {
+    testWidgets('am Anfang steht der Platzhalter "Modell und Rolle wählen"', (
+      tester,
+    ) async {
+      await baueChat(tester, engine: _FakeEngine());
+
+      // NUTZERWUNSCH (21.12.2026): "AM CHAT-ANFANG (solange kein
+      // Modell gewählt/kein Gespräch): die Kopfzeile zeigt 'Modell
+      // wahlen und Rolle wahlen' (oder ähnlich) als Platzhalter -
+      // erst nach der Auswahl stehen die Werte dort."
+      expect(find.text('Modell und Rolle wählen'), findsOneWidget);
+      expect(find.text('Tippen öffnet die Auswahl'), findsOneWidget);
+      expect(find.text('Rolle: Unterstützung'), findsNothing);
+    });
+
     testWidgets('das gewählte Modell und die Rolle stehen im Kopf', (
       tester,
     ) async {
       await baueChat(tester, engine: _FakeEngine());
+
+      // ERST NACH DER AUSWAHL stehen die Werte dort (siehe oben).
+      await oeffneBlatt(tester);
+      await tester.tap(find.text('Gemma 4 E2B'));
+      await tester.pumpAndSettle();
 
       // DER NUTZERWUNSCH: "zeigt DAS GEWÄHLTE MODELL UND DIE ROLLE".
       expect(find.text('Gemma 4 E2B'), findsWidgets);
@@ -221,9 +240,12 @@ void main() {
       await oeffneBlatt(tester);
 
       expect(find.text('Modell und Rolle'), findsOneWidget);
-      // Alle importierten Modelle sind wählbar.
+      // Alle importierten Modelle sind wählbar (mit ihrem gekürzten
+      // Namen, NUTZERWUNSCH 21.12.2026 - die Datei bleibt als kleine
+      // Zusatzzeile sichtbar).
       expect(find.text('Gemma 4 E2B'), findsWidgets);
-      expect(find.text('zweites-modell.gguf'), findsWidgets);
+      expect(find.text('zweites-modell'), findsWidgets);
+      expect(find.textContaining('zweites-modell.gguf'), findsWidgets);
       // Die drei Rollen MIT ihren Erläuterungen (NUTZERWUNSCH 20.12.2026:
       // "die drei Rollen 'Unterhalten/Unterstützung/Nachdenken' mit
       // ihren Erläuterungen").
@@ -242,6 +264,14 @@ void main() {
   group('Das Wechseln wirkt sofort', () {
     testWidgets('eine andere Rolle erscheint in der Kopfzeile', (tester) async {
       await baueChat(tester, engine: _FakeEngine());
+      // ZUERST DAS MODELL WÄHLEN: erst nach der Auswahl stehen die
+      // Werte im Kopf (der Platzhalter siehe oben).
+      await oeffneBlatt(tester);
+      await tester.tap(find.text('Gemma 4 E2B'));
+      await tester.pumpAndSettle();
+      // DAS BLATT SCHLIESSEN (ein Tipp auf die Abdeckung darüber).
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
       await oeffneBlatt(tester);
 
       await tester.tap(find.text('Nachdenken'));
@@ -263,13 +293,13 @@ void main() {
       await baueChat(tester, engine: _FakeEngine());
       await oeffneBlatt(tester);
 
-      await tester.tap(find.text('zweites-modell.gguf'));
+      await tester.tap(find.text('zweites-modell'));
       await tester.pumpAndSettle();
 
       // Die Kopfzeile zeigt jetzt das neue Modell (oben im Kopf).
       final kopf = find.descendant(
         of: find.byType(AppBar),
-        matching: find.text('zweites-modell.gguf'),
+        matching: find.text('zweites-modell'),
       );
       expect(kopf, findsOneWidget);
     });
@@ -305,7 +335,7 @@ void main() {
         findsOneWidget,
       );
       // Das andere Modell lässt sich NICHT wählen.
-      await tester.tap(find.text('zweites-modell.gguf'), warnIfMissed: false);
+      await tester.tap(find.text('zweites-modell'), warnIfMissed: false);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 200));
       final container = ProviderScope.containerOf(
@@ -375,7 +405,7 @@ void main() {
         ),
         findsNothing,
       );
-      await tester.tap(find.text('zweites-modell.gguf'));
+      await tester.tap(find.text('zweites-modell'));
       await tester.pumpAndSettle();
       final container = ProviderScope.containerOf(
         tester.element(find.byType(KiChatScreen)),

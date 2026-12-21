@@ -29,6 +29,7 @@ import 'package:thestia/services/sanctuary/sanctuary_modell_service.dart';
 import 'package:thestia/services/sanctuary/sanctuary_prompt.dart';
 import 'package:thestia/widgets/common/buttons.dart';
 import 'package:thestia/widgets/sanctuary/sanctuary_rollen.dart';
+import 'package:thestia/widgets/sanctuary/sanctuary_umbenennen.dart';
 
 /// Der Inhalt des Auswahl-Blatts (Modell und Rolle).
 ///
@@ -91,6 +92,17 @@ class SanctuaryAuswahlSheet extends ConsumerWidget {
                   onTap: () =>
                       ref.read(gewaehltesModellProvider.notifier).state =
                           modell,
+                  // MODELL UMBENENNEN (NUTZERWUNSCH 21.12.2026): das
+                  // Stift-Symbol an der Zeile öffnet den Dialog, der
+                  // eigene Name bleibt pro Modell/Datei gespeichert.
+                  // Der Notifier wird VOR dem Warten geholt (nach dem
+                  // Warten darf das Element schon weg sein).
+                  onUmbenennen: () async {
+                    final merker = ref.read(sanctuaryModelleProvider.notifier);
+                    final name = await zeigeUmbenennenDialog(context, modell);
+                    if (name == null) return;
+                    await merker.umbenennen(modell, name);
+                  },
                 ),
             if (wechselGesperrt) ...[
               const SizedBox(height: 4),
@@ -129,6 +141,19 @@ class SanctuaryAuswahlSheet extends ConsumerWidget {
                 ),
               ],
             ],
+            // AUTO-ENTLADEN (NUTZERWUNSCH 21.12.2026, Punkt H): "KI wird
+            // beim Verlassen des Chats automatisch entladen -
+            // bestätigen/dokumentieren, das wäre auch gut zu wissen".
+            // BESTÄTIGT: ki_chat_screen.dispose() ruft modellFreigeben()
+            // -> engine.aufraeumen() -> Modell verlässt den Speicher.
+            // Hier steht es dem Nutzer.
+            const SizedBox(height: 4),
+            Text(
+              L10n.t(context, 'sanctuary.autoEntladenHinweis'),
+              style: thema.textTheme.bodySmall?.copyWith(
+                color: thema.colorScheme.onSurfaceVariant,
+              ),
+            ),
             const SizedBox(height: 16),
             // DER ROLLEN-TEIL (NUTZERWUNSCH 20.12.2026): die drei
             // Rollen wandern mit ihren Erläuterungen hierher.
@@ -168,6 +193,7 @@ class _ModellZeile extends StatelessWidget {
     required this.geladen,
     required this.gesperrt,
     required this.onTap,
+    required this.onUmbenennen,
   });
 
   final SanctuaryModell modell;
@@ -178,10 +204,18 @@ class _ModellZeile extends StatelessWidget {
   final bool gesperrt;
   final VoidCallback onTap;
 
+  /// Öffnet den Eingabe-Dialog zum Umbenennen (NUTZERWUNSCH
+  /// 21.12.2026: "kleines STIFT-SYMBOL in der Modelauswahl").
+  final VoidCallback onUmbenennen;
+
   @override
   Widget build(BuildContext context) {
     final thema = Theme.of(context);
     final scheme = thema.colorScheme;
+    // DER DATEINAME BLEIBT SICHTBAR (NUTZERWUNSCH 21.12.2026): als
+    // kleine Zusatzzeile unter dem Anzeige-Namen - "Hilfe beim
+    // Wiedererkennen" (und nur, wenn er überhaupt abweicht).
+    final zeigtDateiname = modell.anzeigeName != modell.name;
     return Semantics(
       selected: gewaehlt,
       button: !gesperrt,
@@ -235,6 +269,15 @@ class _ModellZeile extends StatelessWidget {
                           modell.anzeigeName,
                           style: thema.textTheme.titleSmall,
                         ),
+                        if (zeigtDateiname)
+                          Text(
+                            L10n.tf(context, 'sanctuary.dateinameZeile', {
+                              'datei': modell.name,
+                            }),
+                            style: thema.textTheme.bodySmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
                         if (geladen)
                           Text(
                             L10n.t(context, 'sanctuary.geladenKurz'),
@@ -243,6 +286,23 @@ class _ModellZeile extends StatelessWidget {
                             ),
                           ),
                       ],
+                    ),
+                  ),
+                  // DAS STIFT-SYMBOL (NUTZERWUNSCH 21.12.2026):
+                  // "Tippen öffnen Eingabe-Dialog". Immer sichtbar -
+                  // wer nichts umbenennt, lässt den Namen einfach
+                  // stehen.
+                  Semantics(
+                    container: true,
+                    button: true,
+                    label: L10n.t(context, 'sanctuary.umbenennen'),
+                    child: ExcludeSemantics(
+                      child: IconButton(
+                        icon: const Icon(Icons.edit_outlined, size: 20),
+                        visualDensity: VisualDensity.compact,
+                        tooltip: L10n.t(context, 'sanctuary.umbenennen'),
+                        onPressed: onUmbenennen,
+                      ),
                     ),
                   ),
                 ],

@@ -41,6 +41,7 @@ import 'package:thestia/services/sanctuary/sanctuary_engine.dart';
 import 'package:thestia/services/sanctuary/sanctuary_lade_merker.dart';
 import 'package:thestia/services/sanctuary/sanctuary_llama_engine.dart';
 import 'package:thestia/services/sanctuary/sanctuary_modell_service.dart';
+import 'package:thestia/services/storage/local_storage.dart';
 
 /// Der nachgebaute Controller (ohne llama.cpp).
 ///
@@ -146,6 +147,37 @@ class _UnfallEngine implements SanctuaryEngine {
     sperreAufgehoben = true;
     unfallPfad = null;
   }
+}
+
+/// Der schnelle Zwischenspeicher für die eigenen Modell-Namen.
+class _Speicher implements LocalStorage {
+  final Map<String, String> _daten = <String, String>{};
+
+  @override
+  Future<void> saveString(String key, String value) async =>
+      _daten[key] = value;
+
+  @override
+  Future<String?> getString(String key) async => _daten[key];
+
+  @override
+  Future<void> saveBool(String key, bool value) async =>
+      _daten[key] = value.toString();
+
+  @override
+  Future<bool?> getBool(String key) async =>
+      _daten[key] == null ? null : _daten[key] == 'true';
+
+  @override
+  Future<void> remove(String key) async => _daten.remove(key);
+
+  @override
+  Future<void> saveInt(String key, int value) async =>
+      _daten[key] = value.toString();
+
+  @override
+  Future<int?> getInt(String key) async =>
+      _daten[key] == null ? null : int.tryParse(_daten[key]!);
 }
 
 void main() {
@@ -366,7 +398,7 @@ void main() {
       await merker.setzen('${temp.path}/a.gguf');
 
       final service = SanctuaryModellService(basis: temp);
-      final notifier = SanctuaryModelleNotifier(service, merker);
+      final notifier = SanctuaryModelleNotifier(service, merker, _Speicher());
       await notifier.laden();
 
       await notifier.loeschen('${temp.path}/a.gguf');
@@ -375,8 +407,10 @@ void main() {
       // GEWARTET WIRD AUF DEN WERT, nicht auf eine feste Zahl von
       // Schleifendurchläufen: die Datei-I/O braucht je nach Rechner
       // mal länger, mal kürzer (20.12.2026 unter Last gesehen: die
-      // Schleife war schneller als die Platte).
-      for (var i = 0; i < 50; i++) {
+      // Schleife war schneller als die Platte - deshalb ist die
+      // OBERGRENZE großzügig: 300 Durchgänge à 20 ms, ein Wert-Fund
+      // bricht sie ohnehin ab).
+      for (var i = 0; i < 300; i++) {
         if (await merker.auslesen() == null) break;
         await Future<void>.delayed(const Duration(milliseconds: 20));
       }

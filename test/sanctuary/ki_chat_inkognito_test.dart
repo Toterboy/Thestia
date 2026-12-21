@@ -1,4 +1,5 @@
-// Inkognito und Fußzeile im Reflexions-Chat (NUTZERWUNSCH 20.12.2026).
+// Inkognito und Fußzeile im Reflexions-Chat (NUTZERWUNSCH 20.12.2026,
+// überarbeitet 21.12.2026).
 //
 // DER NUTZERWUNSCH: "INKOGNITO OBEN RECHTS: 'Dieses Gespräch auf dem
 // Gerät behalten' wird zum INKOGNITO-SYMBOL oben rechts im Chat.
@@ -12,11 +13,21 @@
 // als EINE knappe Zeile … 'Dein Text bleibt auf diesem Gerät' wird
 // ENTFERNT."
 //
+// NUTZERWUNSCH (21.12.2026): "Das Inkognito-Symbol 'Auge' weg ->
+// GEIST. ZWEI Zustände, DEUTLICH unterscheidbar: gefüllter Geist =
+// Inkognito an (wird nicht gespeichert), nur Kontur/leicht = normal
+// (wird gespeichert)." Und: "Die Textzeile 'Inkognito an/aus ...' in
+// der Kopfzeile ENTFERNEN (der Geist-Button deckt es ab -
+// selbsterklaerend)."
+//
 // WAS HIER GEPRÜFT WIRD:
-//   * die Vorgabe ist "wird nicht gespeichert" (Inkognito an, Symbol
-//     gefüllt, Hinweis im Kopf),
-//   * ein Druck schaltet auf "wird gespeichert" und zurück (Symbol
-//     umrandet/neutral, Hinweis wechselt - auch für Screenreader),
+//   * die Vorgabe ist "wird nicht gespeichert" (Inkognito an, der
+//     Geist ist GEFÜLLT, kein Rahmen? doch - siehe
+//     ki_chat_geist_test.dart),
+//   * ein Druck schaltet auf "wird gespeichert" und zurück (Geist nur
+//     Kontur, Zustand weiter klar benannt - auch für Screenreader),
+//   * die Textzeile in der Kopfzeile ist WEG (der Knopf trägt den
+//     Zustand selbst),
 //   * ohne Behalten wird beim Verlassen NICHTS gespeichert, mit
 //     Behalten bleibt das Gespräch (wie gewünscht),
 //   * die Fußzeile ist EINE knappe Zeile - "bleibt auf diesem Gerät"
@@ -34,6 +45,7 @@ import 'package:thestia/screens/sanctuary/ki_chat_screen.dart';
 import 'package:thestia/services/sanctuary/sanctuary_engine.dart';
 import 'package:thestia/services/sanctuary/sanctuary_modell_service.dart';
 import 'package:thestia/services/storage/local_storage.dart';
+import 'package:thestia/widgets/sanctuary/sanctuary_inkognito.dart';
 
 /// Der schnelle Zwischenspeicher für die Einstellungen.
 class _Speicher implements LocalStorage {
@@ -230,29 +242,43 @@ void main() {
     }
   }
 
+  /// Ist der Geist gefüllt (Inkognito an = wird nicht gespeichert)?
+  ///
+  /// NUTZERWUNSCH (21.12.2026): "ZWEI Zustände, DEUTLICH
+  /// unterscheidbar: gefüllter Geist = Inkognito an, nur Kontur =
+  /// normal."
+  bool geistGefuellt(WidgetTester tester) => tester
+      .widget<SanctuaryGeistSymbol>(find.byType(SanctuaryGeistSymbol))
+      .gefuellt;
+
   group('Die Vorgabe ist "nicht gespeichert"', () {
-    testWidgets('Inkognito am Anfang AN: Symbol gefüllt, Hinweis im Kopf', (
+    testWidgets('Inkognito am Anfang AN: der Geist ist gefüllt', (
       tester,
     ) async {
       final semantics = tester.ensureSemantics();
       await baueChat(tester, speicher: _FakeGespraecheSpeicher());
 
       // DER NUTZERWUNSCH: "VORGABE IST 'NICHT SPEICHERN'". Der Modus
-      // ist grafisch sichtbar (gefülltes Symbol) UND als kurzer Hinweis
-      // im Kopfbereich.
-      expect(find.byIcon(Icons.visibility_off), findsOneWidget);
-      expect(find.byIcon(Icons.visibility_off_outlined), findsNothing);
+      // ist grafisch sichtbar: der gefüllte Geist (Inkognito an).
+      expect(geistGefuellt(tester), isTrue);
       expect(
-        find.text('Inkognito an: Dieses Gespräch wird nicht gespeichert.'),
+        find.byTooltip('Inkognito an: Dieses Gespräch wird nicht gespeichert.'),
         findsOneWidget,
       );
-      // FÜR SCREENREADER: der Zustand ist klar benannt (der Knopf UND
-      // die Hinweiszeile tragen ihn).
+      // FÜR SCREENREADER: der Zustand ist klar benannt (am Knopf).
       expect(
         find.bySemanticsLabel(
           'Inkognito an: Dieses Gespräch wird nicht gespeichert.',
         ),
         findsWidgets,
+      );
+      // DIE TEXTZEILE IST WEG (NUTZERWUNSCH 21.12.2026): "Die
+      // Textzeile 'Inkognito an/aus ...' in der Kopfzeile ENTFERNEN
+      // (der Geist-Button deckt es ab)." Sichtbar ist der Zustand nur
+      // noch am Symbol (und als Beschreibung für Screenreader).
+      expect(
+        find.text('Inkognito an: Dieses Gespräch wird nicht gespeichert.'),
+        findsNothing,
       );
       // Der Semantics-Handle geht am Ende des Tests zurück - sonst
       // meckert das Test-Gerüst über die offene Prüfung.
@@ -265,15 +291,14 @@ void main() {
       final semantics = tester.ensureSemantics();
       await baueChat(tester, speicher: _FakeGespraecheSpeicher());
 
-      await tester.tap(find.byIcon(Icons.visibility_off));
+      await tester.tap(find.byType(SanctuaryInkognitoKnopf));
       await tester.pump();
 
-      // INKOGNITO AUS = das Gespräch wird bewusst behalten (Symbol
-      // umrandet, Hinweis im Kopf wechselt).
-      expect(find.byIcon(Icons.visibility_off_outlined), findsOneWidget);
-      expect(find.byIcon(Icons.visibility_off), findsNothing);
+      // INKOGNITO AUS = das Gespräch wird bewusst behalten (der Geist
+      // ist nur noch eine Kontur, der Zustand ist benannt).
+      expect(geistGefuellt(tester), isFalse);
       expect(
-        find.text(
+        find.byTooltip(
           'Inkognito aus: Dieses Gespräch wird auf dem Gerät gespeichert.',
         ),
         findsOneWidget,
@@ -284,13 +309,19 @@ void main() {
         ),
         findsWidgets,
       );
+      expect(
+        find.text(
+          'Inkognito aus: Dieses Gespräch wird auf dem Gerät gespeichert.',
+        ),
+        findsNothing,
+      );
 
-      await tester.tap(find.byIcon(Icons.visibility_off_outlined));
+      await tester.tap(find.byType(SanctuaryInkognitoKnopf));
       await tester.pump();
 
       // ZURÜCK geht es genauso (zweizuständig, wie im Nutzerwunsch
       // vorgeschlagen).
-      expect(find.byIcon(Icons.visibility_off), findsOneWidget);
+      expect(geistGefuellt(tester), isTrue);
       semantics.dispose();
     });
   });
@@ -317,7 +348,7 @@ void main() {
       final speicher = _FakeGespraecheSpeicher();
       final container = await baueChat(tester, speicher: speicher);
       await sende(tester, 'Ein Gedanke');
-      await tester.tap(find.byIcon(Icons.visibility_off));
+      await tester.tap(find.byType(SanctuaryInkognitoKnopf));
       await tester.pump();
 
       await verlasseChat(tester, container);

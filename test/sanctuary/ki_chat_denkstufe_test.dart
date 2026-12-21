@@ -1,22 +1,27 @@
-// Die Denkstufe im Reflexions-Chat: die Glühbirne neben der Eingabe
-// (NUTZERWUNSCH 20.12.2026).
+// Die Denkstufe im Reflexions-Chat: das PLUS-MENÜ in der Textblase
+// (NUTZERWUNSCH 20.12.2026, überarbeitet 21.12.2026).
 //
-// DER NUTZERWUNSCH: "DENKSTUFE (REASONING): ein-/ausschaltbar, als
-// GLÜHBIRNE auf der Ebene des Chatfelds (neben der Eingabe) - AN =
-// leuchtet, AUS = nicht leuchtet. Semantik: AN = das Modell überlegt
-// sichtbar/ausführlich (LFM3-Familie kann das), AUS = direkte Antwort.
-// NUR anzeigen bei Modellen, die Reasoning unterstützen (LFM3
-// erkennbar am Namen/Metadaten; Gemma 4 E2B kann es z. B. nicht - dort
-// bleibt die Glühbirne weg). Die Einstellung wirkt auf den nächsten
-// Lade-/Antwortlauf und bleibt pro Gespräch gespeichert." Und: "die
-// Umsetzung soll die Denkstufe an die Engine durchreichen."
+// DER NUTZERWUNSCH (20.12.2026): "DENKSTUFE (REASONING): ein-/aus-
+// schaltbar … AN = das Modell überlegt sichtbar/ausführlich (LFM3-
+// Familie kann das), AUS = direkte Antwort. … Die Einstellung wirkt
+// auf den nächsten Lade-/Antwortlauf und bleibt pro Gespräch
+// gespeichert." Und: "die Umsetzung soll die Denkstufe an die Engine
+// durchreichen."
+//
+// NUTZERWUNSCH (21.12.2026): "Die Symbole über der Eingabe
+// (Gluehbirne etc.) nehmen Platz weg: NEU gibt es einen PLUS-KNOPF
+// LINKS IN DER TEXTBUBBLE … Das Plus öffnen ein kleines Menü mit:
+// (a) 'Nachdenken an/aus' (Zustand sichtbar), (b) 'Bild hinzufügen'
+// (NUR bei multimodalen Modellen sichtbar)." Die Glühbirne ist damit
+// weg - die Denkstufe lebt im Plus-Menü.
 //
 // WAS HIER GEPRÜFT WIRD:
-//   * die Glühbirne erscheint NUR bei Modellen mit Reasoning-Unterstützung
-//     (LFM3-Familie am Namen) - bei Gemma bleibt sie weg,
-//   * AN = leuchtet (gefüllt, Primärfarbe), AUS = nicht leuchtet -
-//     der Zustand ist für Screenreader benannt,
+//   * der Menüpunkt "Nachdenken" ist da und zeigt seinen Zustand
+//     (Text "an"/"aus" und Häkchen - auch für Screenreader),
 //   * die Weiche geht an die Engine durch (erzeuge bekommt denkstufe),
+//   * bei Modellen OHNE Reasoning-Unterstützung bleibt die Weiche zu
+//     (die Engine bekommt denkstufe = false, egal wie der Schalter
+//     steht - Gemma 4 E2B kann es z. B. nicht),
 //   * die Einstellung bleibt pro Gespräch gespeichert und kommt beim
 //     Öffnen eines gespeicherten Gesprächs zurück.
 import 'dart:async';
@@ -33,6 +38,7 @@ import 'package:thestia/services/sanctuary/sanctuary_engine.dart';
 import 'package:thestia/services/sanctuary/sanctuary_modell_service.dart';
 import 'package:thestia/services/sanctuary/sanctuary_prompt.dart';
 import 'package:thestia/services/storage/local_storage.dart';
+import 'package:thestia/widgets/sanctuary/sanctuary_inkognito.dart';
 
 /// Der schnelle Zwischenspeicher für die Einstellungen.
 class _Speicher implements LocalStorage {
@@ -252,38 +258,24 @@ void main() {
     }
   }
 
-  group('Die Glühbirne erscheint nur bei passenden Modellen', () {
-    testWidgets('LFM3-Familie: die Glühbirne ist da', (tester) async {
-      await baueChat(
-        tester,
-        engine: _FakeEngine(),
-        modellName: 'lfm3-mini-it-q4_k_m.gguf',
-      );
+  /// Öffnet das Plus-Menü in der Textblase.
+  ///
+  /// NUTZERWUNSCH (21.12.2026): "Das Plus öffnen ein kleines Menü"
+  /// - der Knopf sitzt links in der Textblase.
+  Future<void> oeffnePlusMenue(WidgetTester tester) async {
+    await tester.tap(find.byIcon(Icons.add));
+    await tester.pumpAndSettle();
+  }
 
-      // AUS am Anfang: nicht leuchtet.
-      expect(find.byIcon(Icons.lightbulb_outline), findsOneWidget);
-      expect(find.byIcon(Icons.lightbulb), findsNothing);
-    });
+  /// Schaltet die Denkstufe über das Plus-Menü um.
+  Future<void> denkstufeWechseln(WidgetTester tester) async {
+    await oeffnePlusMenue(tester);
+    await tester.tap(find.textContaining('Nachdenken:'));
+    await tester.pumpAndSettle();
+  }
 
-    testWidgets('Gemma 4 E2B kann nicht nachdenken: keine Glühbirne', (
-      tester,
-    ) async {
-      await baueChat(
-        tester,
-        engine: _FakeEngine(),
-        modellName: 'gemma-4-e2b-it-q4_k_m.gguf',
-      );
-
-      expect(find.byIcon(Icons.lightbulb_outline), findsNothing);
-      expect(find.byIcon(Icons.lightbulb), findsNothing);
-    });
-  });
-
-  group('Die Glühbirne schaltet um', () {
-    testWidgets('AN = leuchtet, AUS = nicht leuchtet (auch für Screenreader)', (
-      tester,
-    ) async {
-      // FÜR SCREENREADER: die Beschriftung nennt den Zustand klar.
+  group('Das Plus-Menü zeigt Nachdenken mit seinem Zustand', () {
+    testWidgets('am Anfang steht "Nachdenken: aus"', (tester) async {
       final semantics = tester.ensureSemantics();
       await baueChat(
         tester,
@@ -291,30 +283,59 @@ void main() {
         modellName: 'lfm3-mini-it-q4_k_m.gguf',
       );
 
-      expect(
-        find.bySemanticsLabel('Denkstufe aus: das Modell antwortet direkt'),
-        findsOneWidget,
-      );
-      await tester.tap(find.byIcon(Icons.lightbulb_outline));
-      await tester.pump();
+      // AUS am Anfang: der Zustand steht im Menü (Text UND Häkchen).
+      await oeffnePlusMenue(tester);
+      expect(find.text('Nachdenken: aus'), findsOneWidget);
+      expect(find.text('Nachdenken: an'), findsNothing);
+      semantics.dispose();
+    });
 
-      // AN: das Symbol leuchtet (gefüllt, Primärfarbe) und der Zustand
-      // ist benannt.
-      expect(find.byIcon(Icons.lightbulb), findsOneWidget);
-      expect(find.byIcon(Icons.lightbulb_outline), findsNothing);
-      expect(
-        find.bySemanticsLabel('Denkstufe an: das Modell überlegt sichtbar'),
-        findsOneWidget,
+    testWidgets('Gemma 4 E2B kann nicht nachdenken: die Weiche bleibt zu', (
+      tester,
+    ) async {
+      // NUTZERWUNSCH (20.12.2026): "NUR … Modelle, die Reasoning
+      // unterstützen (LFM3 erkennbar am Namen/Metadaten; Gemma 4 E2B
+      // kann es z. B. nicht)." Der Menüpunkt bleibt eine
+      // Gesprächs-Einstellung (sie wirkt, sobald ein Modell kann) -
+      // die WEICHE zur Engine bleibt bei Gemma aber zu: der Lauf
+      // bekommt denkstufe = false.
+      final engine = _FakeEngine();
+      await baueChat(
+        tester,
+        engine: engine,
+        modellName: 'gemma-4-e2b-it-q4_k_m.gguf',
       );
 
-      await tester.tap(find.byIcon(Icons.lightbulb));
-      await tester.pump();
+      await denkstufeWechseln(tester);
+      await sende(tester, 'Hallo');
 
-      expect(find.byIcon(Icons.lightbulb_outline), findsOneWidget);
-      expect(
-        find.bySemanticsLabel('Denkstufe aus: das Modell antwortet direkt'),
-        findsOneWidget,
+      expect(engine.denkstufen, <bool>[false]);
+    });
+  });
+
+  group('Die Denkstufe schaltet um', () {
+    testWidgets('an = "Nachdenken: an", aus = "Nachdenken: aus" (auch für '
+        'Screenreader)', (tester) async {
+      // FÜR SCREENREADER: der Menüpunkt nennt den Zustand klar
+      // (Text und Häkchen).
+      final semantics = tester.ensureSemantics();
+      await baueChat(
+        tester,
+        engine: _FakeEngine(),
+        modellName: 'lfm3-mini-it-q4_k_m.gguf',
       );
+
+      await denkstufeWechseln(tester);
+
+      // AN: der Zustand steht so im Menü.
+      await oeffnePlusMenue(tester);
+      expect(find.text('Nachdenken: an'), findsOneWidget);
+      await tester.tap(find.text('Nachdenken: an'));
+      await tester.pumpAndSettle();
+
+      // AUS: wieder zurück.
+      await oeffnePlusMenue(tester);
+      expect(find.text('Nachdenken: aus'), findsOneWidget);
       // Der Semantics-Handle geht am Ende des Tests zurück - sonst
       // meckert das Test-Gerüst über die offene Prüfung.
       semantics.dispose();
@@ -334,8 +355,7 @@ void main() {
 
       // AN: der NÄCHSTE Lauf bekommt denkstufe = true (die Einstellung
       // wirkt auf den nächsten Lade-/Antwortlauf).
-      await tester.tap(find.byIcon(Icons.lightbulb_outline));
-      await tester.pump();
+      await denkstufeWechseln(tester);
       await sende(tester, 'Und weiter');
       expect(engine.denkstufen, <bool>[false, true]);
     });
@@ -367,8 +387,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // DIE WIEDERHERSTELLUNG: die Glühbirne leuchtet wieder.
-      expect(find.byIcon(Icons.lightbulb), findsOneWidget);
+      // DIE WIEDERHERSTELLUNG: die Denkstufe steht wieder auf "an".
+      await oeffnePlusMenue(tester);
+      expect(find.text('Nachdenken: an'), findsOneWidget);
     });
 
     testWidgets('beim Verlassen wird die Denkstufe mitgeschrieben', (
@@ -381,13 +402,12 @@ void main() {
         modellName: 'lfm3-mini-it-q4_k_m.gguf',
         speicher: speicher,
       );
-      await tester.tap(find.byIcon(Icons.lightbulb_outline));
-      await tester.pump();
+      await denkstufeWechseln(tester);
       await sende(tester, 'Hallo');
 
       // INKOGNITO AUS = "wird gespeichert" (die Vorgabe ist "nicht
       // speichern" - behalten heißt hier bewusst einschalten).
-      await tester.tap(find.byIcon(Icons.visibility_off));
+      await tester.tap(find.byType(SanctuaryInkognitoKnopf));
       await tester.pump();
 
       // Das Gespräch endet mit dem Bildschirm.

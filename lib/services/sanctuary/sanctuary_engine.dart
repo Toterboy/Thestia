@@ -48,16 +48,19 @@ enum SanctuaryChatRolle {
 /// ([absender]) - beim Modellwechsel mitten im Gespräch bleibt der
 /// Verlauf stimmig.
 ///
-/// Und (20.12.2026, Gedankengang): Bei eingeschalteter Denkstufe trennt
-/// die Antwort-Verarbeitung `<thinking>...</thinking>` vom Antwort-Text -
-/// der Gedanken-gang steht gesondert ([gedanke]) und wird als
-/// aufklappbares Element gezeigt, die Blase trägt nur die eigentliche
-/// Antwort.
+/// Und (20.12.2026, Gedankengang): die Antwort-Verarbeitung trennt den
+/// Denk-Block (die Marken "think" auf/zu der LFM3-Familie, siehe
+/// sanctuaryTrenneAntwort) vom Antwort-Text - der Gedankengang steht
+/// gesondert ([gedanke]) und wird als aufklappbares Element gezeigt,
+/// die Blase trägt nur die eigentliche Antwort. [gedankeDauer] merkt
+/// dazu, wie lange das Modell nachgedacht hat (NUTZERWUNSCH
+/// 21.12.2026: "Nachgedacht für X Sekunden").
 class SanctuaryChatNachricht {
   const SanctuaryChatNachricht({
     required this.rolle,
     required this.text,
     this.gedanke,
+    this.gedankeDauer,
     this.absender,
   });
 
@@ -65,14 +68,20 @@ class SanctuaryChatNachricht {
   const SanctuaryChatNachricht.nutzer(this.text)
     : rolle = SanctuaryChatRolle.nutzer,
       gedanke = null,
+      gedankeDauer = null,
       absender = null;
 
   /// Eine Nachricht des Modells.
   ///
   /// [absender] ist der Anzeige-Name des schreibenden Modells,
-  /// [gedanke] der abgetrennte Gedankengang (Denkstufe an).
-  const SanctuaryChatNachricht.ki(this.text, {this.gedanke, this.absender})
-    : rolle = SanctuaryChatRolle.ki;
+  /// [gedanke] der abgetrennte Gedankengang und [gedankeDauer] die
+  /// Dauer der Denkpause in Sekunden.
+  const SanctuaryChatNachricht.ki(
+    this.text, {
+    this.gedanke,
+    this.gedankeDauer,
+    this.absender,
+  }) : rolle = SanctuaryChatRolle.ki;
 
   /// Wer geschrieben hat.
   final SanctuaryChatRolle rolle;
@@ -82,6 +91,14 @@ class SanctuaryChatNachricht {
 
   /// Der Gedankengang zum Text (Denkstufe an, sonst null).
   final String? gedanke;
+
+  /// Wie lange das Modell für den Gedankengang gebraucht hat (in
+  /// Sekunden, null = nicht gemessen, z. B. bei alten Gesprächen).
+  ///
+  /// NUTZERWUNSCH (21.12.2026): "Nachgedacht für X Sekunden" - die
+  /// Dauer reist mit der Nachricht, damit sie auch im wiederher-
+  /// gestellten Gespräch steht.
+  final int? gedankeDauer;
 
   /// Der Anzeige-Name des Modells, das diese Nachricht geschrieben hat
   /// (bei Nachrichten des Menschen null).

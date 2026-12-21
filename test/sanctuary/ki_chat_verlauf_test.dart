@@ -406,15 +406,17 @@ void main() {
             of: find.text('Das klingt schwer.'),
             matching: find.byType(Card),
           ),
-          matching: find.text('gemma.gguf'),
+          matching: find.text('gemma'),
         ),
         findsOneWidget,
         reason: 'Die Antwort zeigt das Modell als Person über der Blase.',
       );
-      expect(
-        find.text(L10n.tWithoutContext('sanctuary.verwerfen')),
-        findsOneWidget,
-      );
+      // DIE AKTIONEN (NUTZERWUNSCH 21.12.2026): statt "Antwort
+      // verwerfen" gibt es kleine Symbole links unten an der Antwort -
+      // Kopieren, Neu generieren, Löschen.
+      expect(find.byTooltip('Antwort kopieren'), findsOneWidget);
+      expect(find.byTooltip('Neu generieren'), findsOneWidget);
+      expect(find.byTooltip('Antwort löschen'), findsOneWidget);
     });
 
     testWidgets('das Gespräch wächst zu einem Blasen-Verlauf', (tester) async {
@@ -440,7 +442,7 @@ void main() {
       expect(blaseSeite(tester, 'Erste Antwort.'), Alignment.centerLeft);
       expect(
         blase(tester, 'Erste Antwort.').absender,
-        'gemma.gguf',
+        'gemma',
         reason:
             'Die KI-Blase zeigt das Modell als Absender - beim '
             'Modellwechsel mitten im Gespräch bleibt jede Blase beim '
@@ -475,7 +477,7 @@ void main() {
       await tester.pump();
     });
 
-    testWidgets('das Verwerfen nimmt die Antwort, das Gespräch bleibt', (
+    testWidgets('das Löschen nimmt die Antwort, das Gespräch bleibt', (
       tester,
     ) async {
       final engine = _FakeEngine(
@@ -486,7 +488,9 @@ void main() {
       await baueScreen(tester, engine: engine);
 
       await reflexion(tester, 'Mir geht es schlecht.');
-      await tester.tap(find.text(L10n.tWithoutContext('sanctuary.verwerfen')));
+      // DER MÜLLEIMER (NUTZERWUNSCH 21.12.2026): "LöSCHEN (Mueleimer)"
+      // ersetzt "Antwort verwerfen".
+      await tester.tap(find.byTooltip('Antwort löschen'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
@@ -554,6 +558,15 @@ void main() {
     testWidgets('der Chat zeigt die Rolle als Hinweis, die Auswahl lebt '
         'im Blatt', (tester) async {
       await baueScreen(tester);
+      // ERST NACH DER AUSWAHL stehen die Werte in der Kopfzeile (am
+      // Anfang zeigt sie den Platzhalter "Modell und Rolle wählen",
+      // NUTZERWUNSCH 21.12.2026).
+      await oeffneBlatt(tester);
+      await tester.tap(find.text('gemma'));
+      await tester.pumpAndSettle();
+      // DAS BLATT SCHLIESSEN (ein Tipp auf die Abdeckung darüber).
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
 
       // DIE KOPFZEILE nennt die gewählte Rolle (der Anfangsstand ist
       // die ruhige Standardrolle).

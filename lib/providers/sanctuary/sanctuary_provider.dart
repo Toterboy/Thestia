@@ -16,6 +16,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:thestia/services/sanctuary/sanctuary_krise.dart';
 import 'package:thestia/services/sanctuary/sanctuary_lade_merker.dart';
 import 'package:thestia/services/sanctuary/sanctuary_modell_service.dart';
+import 'package:thestia/services/storage/local_storage.dart';
 import 'package:thestia/utils/common/best_effort.dart';
 
 /// Der Dienst, der die Modelle verwaltet.
@@ -39,7 +40,7 @@ final sanctuaryLadeMerkerProvider = Provider<SanctuaryLadeMerker>((ref) {
 
 /// Die importierten Modelle (die Oberfläche zeigt sie als Liste).
 class SanctuaryModelleNotifier extends StateNotifier<List<SanctuaryModell>> {
-  SanctuaryModelleNotifier(this._service, this._merker)
+  SanctuaryModelleNotifier(this._service, this._merker, this._speicher)
     : super(const <SanctuaryModell>[]) {
     laden();
   }
@@ -49,11 +50,34 @@ class SanctuaryModelleNotifier extends StateNotifier<List<SanctuaryModell>> {
   /// Der Lade-Merker (wird beim Löschen mitgeräumt).
   final SanctuaryLadeMerker _merker;
 
-  /// Lädt die Liste neu (nach dem Import oder dem Löschen).
+  /// Der Ort, an dem die EIGENEN Modell-Namen liegen
+  /// (NUTZERWUNSCH 21.12.2026: "bleibt gespeichert, pro Modell/Datei").
+  final LocalStorage _speicher;
+
+  /// Der Schlüssel eines eigenen Namens (pro Dateiname).
+  ///
+  /// DER WEG: Der Dateiname ist die Kennung des Modells (die Datei
+  /// wird beim Import nie umbenannt) - der eigene Name hängt deshalb
+  /// an ihm und überlebt das Neuladen der Liste.
+  static String _nameSchluessel(String dateiname) =>
+      'sanctuary.modellName.$dateiname';
+
+  /// Lädt die Liste neu (nach dem Import, Löschen oder Umbenennen).
   Future<void> laden() async {
     await bestEffort('sanctuary.modelle laden', () async {
       final modelle = await _service.importierteModelle();
-      if (mounted) state = modelle;
+      // DIE EIGENEN NAMEN (NUTZERWUNSCH 21.12.2026): pro Modell/Datei
+      // gespeichert - sie ersetzen den Dateinamen in der Anzeige.
+      final mitNamen = <SanctuaryModell>[];
+      for (final modell in modelle) {
+        final eigen = await _speicher.getString(_nameSchluessel(modell.name));
+        mitNamen.add(
+          eigen == null || eigen.trim().isEmpty
+              ? modell
+              : modell.mitName(eigen),
+        );
+      }
+      if (mounted) state = mitNamen;
     });
   }
 
@@ -89,6 +113,31 @@ class SanctuaryModelleNotifier extends StateNotifier<List<SanctuaryModell>> {
     unawaited(_merker.loesenWenn(pfad));
     await laden();
   }
+
+  /// Gibt einem Modell einen eigenen Namen (NUTZERWUNSCH 21.12.2026).
+  ///
+  /// "MODELL UMBENENNEN: kleines STIFT-SYMBOL … Tippen öffnet
+  /// Eingabe-Dialog - der eigene Name ersetzt den Dateinamen in der
+  /// Anzeige (und bleibt gespeichert, pro Modell/Datei)." Ein leerer
+  /// Name setzt zurück auf die Anzeige aus Katalog und Dateiname.
+  Future<void> umbenennen(SanctuaryModell modell, String? name) async {
+    final eigen = name?.trim();
+    if (eigen == null || eigen.isEmpty) {
+      await bestEffort(
+        'sanctuary.modellName loeschen',
+        () => _speicher.remove(_nameSchluessel(modell.name)),
+      );
+    } else {
+      await bestEffort(
+        'sanctuary.modellName schreiben',
+        () => _speicher.saveString(_nameSchluessel(modell.name), eigen),
+      );
+    }
+    if (!mounted) return;
+    state = [
+      for (final m in state) m.pfad == modell.pfad ? m.mitName(eigen) : m,
+    ];
+  }
 }
 
 /// Die importierten Modelle.
@@ -99,6 +148,7 @@ final sanctuaryModelleProvider =
       return SanctuaryModelleNotifier(
         ref.watch(sanctuaryModellServiceProvider),
         ref.watch(sanctuaryLadeMerkerProvider),
+        ref.watch(localStorageProvider),
       );
     });
 
@@ -120,12 +170,18 @@ final gewaehltesModellProvider = StateProvider<SanctuaryModell?>((ref) {
 /// AUDIT 4 (H2): eine Auswahl, die es nicht mehr gibt (gelöscht), wird
 /// ignoriert - sonst hieße es weiter "Für diese Reflexion: X" und der
 /// Start lief gegen eine gelöschte Datei.
+///
+/// NUTZERWUNSCH (21.12.2026): zurück kommt der EINTRAG DER LISTE und
+/// nicht die gemerkte Auswahl - nach einem Umbenennen zeigt sonst die
+/// Kopfzeile noch den alten Namen.
 SanctuaryModell? sanctuaryModellFuer(
   List<SanctuaryModell> modelle,
   SanctuaryModell? gewaehlt,
 ) {
-  if (gewaehlt != null && modelle.any((m) => m.pfad == gewaehlt.pfad)) {
-    return gewaehlt;
+  if (gewaehlt != null) {
+    for (final modell in modelle) {
+      if (modell.pfad == gewaehlt.pfad) return modell;
+    }
   }
   return modelle.isEmpty ? null : modelle.first;
 }
