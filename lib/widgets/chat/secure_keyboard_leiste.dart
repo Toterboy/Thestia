@@ -178,11 +178,15 @@ class _EinklappLeiste extends StatelessWidget {
   /// Der Systemrand unten (Navi-Leiste), den die Leiste aufnimmt.
   ///
   /// AUSGEZEICHNET (21.12.2026): der Wert kommt von oben, nicht mehr
-  /// aus der MediaQuery dieser Leiste - die Tastatur rechnet ihn
-  /// zusammen mit dem versteckten Anteil aus (siehe
-  /// [_TastaturKasten]), und nur so füllt der Kasten den Platz nach
-  /// unten auch dann, wenn die Einbettung den Systemrand versteckt
-  /// (NUTZERBEFUND 21.12.2026: "nach unten den Platz füllen").
+  /// aus der MediaQuery dieser Leiste - die Tastatur rechnet ihn in
+  /// ihre feste Höhe ein (siehe [_TastaturKasten]), und nur so füllt
+  /// der Kasten den Platz nach unten aus ("nach unten den Platz
+  /// füllen", NUTZERBEFUND 21.12.2026).
+  ///
+  /// A1 (22.12.2026): der "versteckte" Anteil einer Einbettung, die
+  /// den Systemrand unterschlägt, zählt nicht mehr - er wurde über den
+  /// gemeldeten Rahmen hinaus gezeichnet und lag ohnehin hinter dem
+  /// Bildschirmrand. Inhalt und Rahmen der Tastatur sind gleich hoch.
   final double systemRand;
 
   @override

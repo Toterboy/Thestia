@@ -74,6 +74,7 @@ class SecureKeyboard extends StatefulWidget {
     this.layout,
     this.stil,
     this.farbe,
+    this.randZuRand = false,
     this.hoehe = 46,
     super.key,
   });
@@ -147,6 +148,23 @@ class SecureKeyboard extends StatefulWidget {
   /// über die gespeicherte Höhe wieder herein.
   final ValueChanged<double>? onResize;
 
+  /// "Bis zum Rand" als Option (A1, 22.12.2026).
+  ///
+  /// NUTZERBEFUND (21.12.2026): "die Tastatur soll die Breite besser
+  /// nutzen (bis fast an den Rand)". Das gilt dort, wo die Tastatur am
+  /// Bildschirmrand steht: der Composer setzt diesen Schalter, und die
+  /// Tastatur füllt ihren Platz von Rand zu Rand aus (2 Pixel Luft zur
+  /// Bildschirmkante, siehe [_kastenRand]).
+  ///
+  /// Im Dialog "Nachricht überdenken" bleibt der Schalter AUS: dort
+  /// zählt allein der Platz des Dialogs. Der BEFUND A1
+  /// (Sparsamkeits-Prüfung 22.12.2026): die Tastatur rechnete mit der
+  /// BILDSCHIRM-Breite und legte ihre Tasten breiter aus als ihren
+  /// Platz - im Dialog ragten die äußeren Tasten 38 Pixel über den
+  /// Dialog hinaus, waren nicht antippbar und schlossen über die
+  /// Barriere den Dialog.
+  final bool randZuRand;
+
   /// Der Text BIS ZUM CURSOR (für die Großschreibung).
   ///
   /// BETREIBERWUNSCH (07.12.2026): "nach Punkt und Leerzeichen den
@@ -174,23 +192,6 @@ class SecureKeyboard extends StatefulWidget {
   @override
   State<SecureKeyboard> createState() => _SecureKeyboardState();
 }
-
-/// Die Belegung der eigenen Tastatur.
-///
-/// Deutsch hat QWERTZ (das "y" und das "z" sind vertauscht) und vier
-/// Umlaut-Tasten; Englisch hat QWERTY. Die Belegung folgt der Sprache
-/// der App - wer die App auf Englisch stellt, bekommt die englische
-/// Tastatur.
-enum SecureKeyboardLayout {
-  /// Deutsch: QWERTZ mit ä, ö, ü auf eigenen Tasten - das ß kommt nur
-  /// über den Langdruck auf "s" (Betreiber 08.12.2026).
-  qwertz,
-
-  /// Englisch: QWERTY.
-  qwerty,
-}
-
-/// Die Tasten einer Belegung liegen in secure_keyboard_belegung.dart.
 
 class _SecureKeyboardState extends State<SecureKeyboard> {
   /// Groß-/Kleinschreibung (nur in der Buchstabenebene).
@@ -788,20 +789,16 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
     // gerechnet und an alles durchgereicht.
     final palette = _farben(context);
 
-    // DER SYSTEMRAND (NUTZERBEFUND 21.12.2026): "links, rechts UND
-    // unterhalb der Tastatur ist noch Luft ... nach unten den Platz
-    // füllen". Zwei Werte zählen: der sichtbare Systemrand (den die
-    // Einklappen-Leiste aufnimmt) und der echte des Geräts. Werden sie
-    // auseinandergezogen, hat die Einbettung den Rand versteckt (so im
-    // Reflexions-Chat) - der versteckte Anteil wird dann vom Kasten
-    // aufgefüllt (secure_keyboard_kasten.dart).
+    // DER SYSTEMRAND (NUTZERBEFUND 21.12.2026): "nach unten den Platz
+    // füllen" - den Systemrand unten (Navi-Leiste) nimmt die
+    // Einklappen-Leiste selbst auf (siehe secure_keyboard_leiste.dart).
+    // A1 (22.12.2026): der "versteckte" Anteil einer Einbettung, die
+    // den Rand über `MediaQuery.removePadding` unterschlägt, zählt
+    // NICHT mehr - er wurde bisher über den gemeldeten Rahmen hinaus
+    // gezeichnet und lag in der App-Einbettung ohnehin hinter dem
+    // Bildschirmrand (gemessen: Kasten bis y=868 auf einem Bildschirm,
+    // der bei y=844 endet). Inhalt und Rahmen sind jetzt gleich hoch.
     final sichtbarerRand = MediaQuery.viewPaddingOf(context).bottom;
-    final echterRand = MediaQueryData.fromView(View.of(context))
-        .viewPadding
-        .bottom;
-    final versteckterRand = echterRand > sichtbarerRand
-        ? echterRand - sichtbarerRand
-        : 0.0;
 
     // Die Belegung: entweder die der Einstellung oder - wie bisher -
     // die der Sprache der App (Deutsch -> QWERTZ, Englisch -> QWERTY).
@@ -953,14 +950,15 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
                   onZuruecksetzen: _hoeheZuruecksetzen,
                 ),
                 ...rows,
-                // Die Einklappen-Leiste nimmt den sichtbaren UND den
-                // versteckten Systemrand auf - der Kasten endet damit
-                // am unteren Rand des Bildschirms ("nach unten den
-                // Platz füllen", 21.12.2026).
+                // Die Einklappen-Leiste nimmt den sichtbaren Systemrand
+                // auf - der Kasten endet damit am unteren Rand seines
+                // Platzes ("nach unten den Platz füllen", 21.12.2026).
+                // A1: der versteckte Anteil zählt nicht mehr (er lag
+                // hinter dem Bildschirmrand, siehe oben).
                 _EinklappLeiste(
                   farben: palette,
                   onTap: widget.onHide,
-                  systemRand: sichtbarerRand + versteckterRand,
+                  systemRand: sichtbarerRand,
                 ),
               ],
             ),
@@ -969,8 +967,11 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
       ),
     );
 
-    // DER KASTEN: rund, bis fast an den Bildschirmrand und nach unten
-    // den Platz füllend (NUTZERBEFUND 21.12.2026). Die gemeldete
+    // DER KASTEN: rund, in seinem Platz bis an die Ränder reichend und
+    // nach unten den Platz füllend (NUTZERBEFUND 21.12.2026). A1
+    // (22.12.2026): die Größe kommt aus dem PLATZ, nicht aus dem
+    // Bildschirm - "bis zum Rand" nur als Option [randZuRand] dort, wo
+    // der Platz bis zum Rand reicht (der Composer). Die gemeldete
     // Größe der Tastatur bleibt die ihres Platzes - die Höhe springt
     // in keinem Modus (siehe test/chat/tastatur_ebenen_test.dart).
     return _TastaturKasten(
@@ -983,7 +984,7 @@ class _SecureKeyboardState extends State<SecureKeyboard> {
           // Leiste unter den Tasten - dann bleibt die Tastatur so
           // dicht wie ihr Inhalt.
           (widget.onHide == null ? 0 : _einklappHoehe + sichtbarerRand),
-      zusatzHoehe: versteckterRand,
+      randZuRand: widget.randZuRand,
       bildschirmBreite: MediaQuery.sizeOf(context).width,
     );
   }

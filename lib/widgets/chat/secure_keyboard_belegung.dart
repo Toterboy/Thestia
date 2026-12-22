@@ -7,6 +7,25 @@
 // Alternativ-Zeichen des Langdrucks.
 part of 'secure_keyboard.dart';
 
+/// Die Belegung der eigenen Tastatur.
+///
+/// Deutsch hat QWERTZ (das "y" und das "z" sind vertauscht) und vier
+/// Umlaut-Tasten; Englisch hat QWERTY. Die Belegung folgt der Sprache
+/// der App - wer die App auf Englisch stellt, bekommt die englische
+/// Tastatur.
+///
+/// (A1, 22.12.2026: hierher verschoben aus der Hauptdatei - die hält
+/// sonst die Grenze von 1000 Zeilen nicht, siehe
+/// test/code_datei_groessen_test.dart.)
+enum SecureKeyboardLayout {
+  /// Deutsch: QWERTZ mit ä, ö, ü auf eigenen Tasten - das ß kommt nur
+  /// über den Langdruck auf "s" (Betreiber 08.12.2026).
+  qwertz,
+
+  /// Englisch: QWERTY.
+  qwerty,
+}
+
 /// Die Tasten einer Belegung.
 class _Belegung {
   const _Belegung({

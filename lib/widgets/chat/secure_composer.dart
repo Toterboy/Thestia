@@ -536,6 +536,13 @@ class _SecureComposerState extends ConsumerState<SecureComposer> {
               layout: layout,
               stil: stil,
               farbe: farbe,
+              // "BIS ZUM RAND" ALS OPTION (A1, 22.12.2026): hier endet
+              // der Platz der Tastatur am Bildschirmrand - sie füllt
+              // ihn von Rand zu Rand aus (NUTZERWUNSCH 21.12.2026:
+              // "die Tastatur soll die Breite besser nutzen (bis fast
+              // an den Rand)"). Im Dialog "Nachricht überdenken" bleibt
+              // der Schalter aus: dort zählt der Platz des Dialogs.
+              randZuRand: true,
               // Die Tastenhöhe (0.11.0): ziehbar über den Griff,
               // gespeichert in den Einstellungen.
               hoehe:

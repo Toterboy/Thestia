@@ -27,11 +27,15 @@
 //       der Dekoration und am Radius (festgehalten),
 //   (d) jede Reihe jeder Ebene füllt die Breite aus (gemessene
 //       Reihen-Breiten, keine Lücken links oder rechts),
-//   (e) in der Einbettung des Reflexions-Chats (12 Pixel Rand links/
-//       rechts, der Systemrand der Tastatur versteckt, Streifen für
-//       die Systemleiste darunter) reicht der Kasten bis fast an den
-//       Bildschirmrand und nach unten bis zum Rand - die gemeldete
-//       Höhe der Tastatur bleibt dabei unverändert.
+//   (e) am unteren Bildschirmrand reicht die Tastatur bis fast an den
+//       Rand (2 Pixel Luft wie gewohnt) und endet nach unten am
+//       Bildschirmrand - und in der Einbettung des Reflexions-Chats
+//       (4 Pixel Polsterung, der Systemrand über
+//       MediaQuery.removePadding versteckt) füllt sie ihren Platz
+//       vollständig aus, OHNE über die gemeldete Box hinauszuwachsen
+//       (A1, Sparsamkeits-Prüfung 22.12.2026: vorher wurde auf
+//       BILDSCHIRM-Breite gebaut, nicht auf die des Platzes). Die
+//       gemeldete Höhe bleibt dabei unverändert (358).
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -336,17 +340,116 @@ void main() {
     });
   });
 
-  group('Die Einbettung wie im Reflexions-Chat', () {
-    testWidgets('der Kasten füllt den Rand und den Platz nach unten', (
+  group('Die Einbettung am unteren Bildschirmrand', () {
+    testWidgets('der Composer gibt die volle Breite - bis fast an den Rand', (
       tester,
     ) async {
-      // DIE EINBETTUNG (lib/screens/sanctuary/ki_chat_screen.dart):
-      // 12 Pixel Luft links und rechts um Eingabezeile und Tastatur,
-      // der Systemrand wird der Tastatur über
-      // MediaQuery.removePadding(removeBottom: true) versteckt und
-      // liegt als eigener Streifen unter ihr. Genau das war der
-      // NUTZERBEFUND 21.12.2026: "links, rechts UND unterhalb der
-      // Tastatur ist noch Luft".
+      // DER COMPOSER (lib/widgets/chat/secure_composer.dart) setzt
+      // randZuRand: true - "bis zum Rand" ist damit eine Option, die
+      // nur dort gilt, wo der Platz der Tastatur bis zum Bildschirmrand
+      // reicht (A1, 22.12.2026). Der Kasten hält wie gewohnt 2 Pixel
+      // Luft zur Kante (NUTZERBEFUND 21.12.2026: "die Tastatur soll die
+      // Breite besser nutzen (bis fast an den Rand)") und wächst NICHT
+      // über seinen Platz hinaus - vorher rechnete er mit der
+      // Bildschirmbreite und legte den Inhalt breiter aus als die Box,
+      // die er meldete.
+      tester.view.devicePixelRatio = 1.0;
+      tester.view.physicalSize = _flaeche;
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      await tester.binding.setSurfaceSize(_flaeche);
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(useMaterial3: true),
+          home: Scaffold(
+            body: Align(
+              alignment: Alignment.bottomCenter,
+              child: SecureKeyboard(
+                layout: TastaturBelegung.deutsch,
+                randZuRand: true,
+                onCharacter: (_) {},
+                onBackspace: () {},
+                onHide: () {},
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      // DIE GEMELDETE HÖHE BLEIBT (358) - die Tastatur springt in
+      // keinem Modus und keiner Einbettung.
+      final tastatur = tester.getRect(find.byType(SecureKeyboard));
+      expect(
+        tastatur.height,
+        closeTo(358, 0.5),
+        reason:
+            'NUTZERBEFUND 20.12.2026: die Höhe steht fest - und sie '
+            'ändert sich auch mit der Einbettung nicht (A1).',
+      );
+
+      // DER KASTEN reicht bis fast an den Bildschirmrand ...
+      final kasten = kastenRect(tester);
+      expect(
+        kasten.left,
+        closeTo(2, 1),
+        reason:
+            'NUTZERBEFUND 21.12.2026: "bis fast an den Rand" - die '
+            'zwei Pixel Luft zum Rand wie gewohnt (gemessen: '
+            '${kasten.left.toStringAsFixed(1)} Pixel).',
+      );
+      expect(
+        _flaeche.width - kasten.right,
+        closeTo(2, 1),
+        reason:
+            'Rechts gilt dasselbe wie links (gemessen: '
+            '${(_flaeche.width - kasten.right).toStringAsFixed(1)} '
+            'Pixel).',
+      );
+
+      // ... endet nach unten am Bildschirmrand ...
+      expect(
+        kasten.bottom,
+        closeTo(_flaeche.height, 1),
+        reason:
+            'NUTZERBEFUND 21.12.2026: "nach unten den Platz füllen" '
+            '(gemessenes Kasten-Ende: ${kasten.bottom.toStringAsFixed(1)} '
+            'von 844 Pixeln).',
+      );
+
+      // ... und liegt in seiner gemeldeten Box (A1, 22.12.2026): kein
+      // Kind zeichnet über den Rahmen hinaus, den die Tastatur meldet.
+      expect(kasten.left, greaterThanOrEqualTo(tastatur.left));
+      expect(kasten.right, lessThanOrEqualTo(tastatur.right));
+      expect(kasten.top, greaterThanOrEqualTo(tastatur.top));
+      expect(kasten.bottom, lessThanOrEqualTo(tastatur.bottom));
+
+      // UND DIE ZAHLENREIHE erreicht beide Ränder.
+      final zahlen = reihen(tasten(tester, SecureKeyboard.standardTasteHoehe))
+          .first;
+      expect(zahlen.first.left, lessThanOrEqualTo(5));
+      expect(_flaeche.width - zahlen.last.right, lessThanOrEqualTo(5));
+    });
+
+    testWidgets('im Reflexions-Chat füllt die Tastatur ihren Platz', (
+      tester,
+    ) async {
+      // DIE EINBETTUNG (lib/screens/sanctuary/ki_chat_screen.dart,
+      // Stand 22.12.2026): 4 Pixel Luft links und rechts um
+      // Eingabezeile und Tastatur, der Systemrand wird der Tastatur
+      // über MediaQuery.removePadding(removeBottom: true) versteckt,
+      // und der frühere Streifen für die Systemleiste unter der
+      // Tastatur ist weg ("Übergabe des Tastatur-Arbeitsgangs"
+      // 21.12.2026 - die Tastatur deckt den Systemrand selbst ab).
+      //
+      // A1 (22.12.2026): die Tastatur rechnet mit ihrem Platz (382
+      // Pixel) statt mit der Bildschirmbreite. Vorher wuchs der Kasten
+      // auf 386 Pixel (2..388) - 2 Pixel über seinen Platz hinaus -
+      // und zusätzlich 24 Pixel unter den Bildschirmrand (gemessen:
+      // Kasten-Ende y=868 bei einem Bildschirm, der bei y=844 endet -
+      // unsichtbar hinter der Systemleiste).
       tester.view.devicePixelRatio = 1.0;
       tester.view.physicalSize = _flaeche;
       tester.view.viewPadding = const FakeViewPadding(bottom: 24);
@@ -370,20 +473,18 @@ void main() {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                    padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
                     child: MediaQuery(
                       data: daten.removePadding(removeBottom: true),
                       child: SecureKeyboard(
                         layout: TastaturBelegung.deutsch,
+                        randZuRand: true,
                         onCharacter: (_) {},
                         onBackspace: () {},
                         onHide: () {},
                       ),
                     ),
                   ),
-                  // DER RAUM FÜR DIE SYSTEM-LEISTE wie im
-                  // Reflexions-Chat - er liegt unter der Tastatur.
-                  SizedBox(height: daten.padding.bottom),
                 ],
               ),
             ),
@@ -398,47 +499,55 @@ void main() {
       expect(
         tastatur.height,
         closeTo(358, 0.5),
-        reason:
-            'Die Tastatur meldet weiter die Höhe ihres Platzes - nur '
-            'ihr Kasten liegt darüber hinaus.',
+        reason: 'Die Höhe kommt aus dem Inhalt, nicht aus dem Bildschirm.',
       );
 
-      // DER KASTEN reicht bis fast an den Bildschirmrand ...
+      // DER KASTEN füllt seinen Platz vollständig aus (4 bis 386) ...
       final kasten = kastenRect(tester);
       expect(
         kasten.left,
-        lessThanOrEqualTo(3),
+        closeTo(4, 1),
         reason:
-            'NUTZERBEFUND 21.12.2026: "die Tastatur soll die Breite '
-            'besser nutzen (bis fast an den Rand)" - vorher ließ die '
-            'Einbettung 12 Pixel Luft links (gemessen: '
+            'A1: der Kasten ist sein Platz - die 4 Pixel Polsterung der '
+            'Einbettung sind die einzige Luft (gemessen: '
             '${kasten.left.toStringAsFixed(1)} Pixel).',
       );
       expect(
         _flaeche.width - kasten.right,
-        lessThanOrEqualTo(3),
+        closeTo(4, 1),
         reason:
             'Rechts gilt dasselbe wie links (gemessen: '
             '${(_flaeche.width - kasten.right).toStringAsFixed(1)} '
             'Pixel).',
       );
 
-      // ... und nach unten bis zum Rand des Bildschirms.
+      // ... endet nach unten am Bildschirmrand ...
       expect(
         kasten.bottom,
         closeTo(_flaeche.height, 1),
         reason:
-            'NUTZERBEFUND 21.12.2026: "nach unten den Platz füllen" - '
-            'vorher blieb der Streifen für die Systemleiste leer unter '
-            'der Tastatur (gemessenes Kasten-Ende: '
-            '${kasten.bottom.toStringAsFixed(1)} von 844 Pixeln).',
+            'NUTZERBEFUND 21.12.2026: "nach unten den Platz füllen" '
+            '(gemessenes Kasten-Ende: ${kasten.bottom.toStringAsFixed(1)} '
+            'von 844 Pixeln) - vorher lief der Kasten 24 Pixel darüber '
+            'hinaus, unsichtbar.',
       );
 
-      // UND DIE ZAHLENREIHE erreicht auch hier beide Ränder.
+      // ... und liegt exakt in seiner gemeldeten Box (A1).
+      expect(kasten.left, greaterThanOrEqualTo(tastatur.left));
+      expect(kasten.right, lessThanOrEqualTo(tastatur.right));
+      expect(kasten.top, greaterThanOrEqualTo(tastatur.top));
+      expect(kasten.bottom, lessThanOrEqualTo(tastatur.bottom));
+      expect(
+        tastatur.width,
+        closeTo(382, 0.5),
+        reason: 'Die Breite des Platzes (390 minus 4 Pixel Polsterung).',
+      );
+
+      // UND DIE ZAHLENREIHE füllt die Breite des Platzes aus.
       final zahlen = reihen(tasten(tester, SecureKeyboard.standardTasteHoehe))
           .first;
-      expect(zahlen.first.left, lessThanOrEqualTo(5));
-      expect(_flaeche.width - zahlen.last.right, lessThanOrEqualTo(5));
+      expect(zahlen.first.left, lessThanOrEqualTo(6));
+      expect(_flaeche.width - zahlen.last.right, lessThanOrEqualTo(6));
     });
   });
 }

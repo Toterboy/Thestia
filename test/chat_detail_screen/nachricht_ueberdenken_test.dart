@@ -4,7 +4,8 @@
 //   * ohne Einstellung geht die Nachricht sofort raus (kein Dialog),
 //   * bei "immer" fragt die App nach der Deutung - und die Nachricht
 //     geht NICHT raus, solange der Nutzer nicht bestätigt hat,
-//   * nach der Deutung geht sie raus,
+//   * nach der Deutung geht sie raus - und mit "Zurück zum Text"
+//     bleibt sie beim Text (frageNachrichtNach liefert false),
 //   * bei "ab Zeichen" fragt die App erst ab der Schwelle,
 //   * die Ausnahme für den Kontakt schlägt den globalen Wert,
 //   * das Drei-Punkte-Menü führt zu den Einstellungen,
@@ -180,6 +181,44 @@ void main() {
       expect(
         chat.notifier.messagesFor(chat.match.id).any((m) => m.text == 'hi'),
         isTrue,
+      );
+
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('mit "Zurück zum Text" wird abgebrochen - nichts geht raus', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final chat = chatMitNachricht();
+      await chatDetailScreenPump(
+        tester,
+        ChatDetailScreen(matchId: chat.match.id),
+        chat.notifier,
+        settings: <String, dynamic>{'nachrichtPruefModus': 'immer'},
+      );
+
+      await tippeText(tester, 'hi');
+      await tester.tap(find.byIcon(Icons.send));
+      await tester.pumpAndSettle();
+      expect(find.byType(NachrichtPruefDialog), findsOneWidget);
+
+      // AUCH MIT DEUTUNG bleibt der Ausweg: die Rückgabe von
+      // frageNachrichtNach ist false, die Nachricht bleibt beim Text.
+      await tippeDialog(tester, 'nochmal');
+      await tester.pump();
+      await tester.tap(find.text('Zurück zum Text'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(NachrichtPruefDialog), findsNothing);
+      expect(
+        chat.notifier.messagesFor(chat.match.id).any((m) => m.text == 'hi'),
+        isFalse,
+        reason:
+            'Der Abbruch hält die Nachricht zurück - frageNachrichtNach '
+            'liefert false zurück, nichts wird gesendet.',
       );
 
       await tester.pumpWidget(const SizedBox());

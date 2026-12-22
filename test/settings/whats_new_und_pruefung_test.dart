@@ -9,9 +9,23 @@
 //
 // WAS HIER GEPRÜFT WIRD:
 //   * der Dialog sperrt "Senden", solange die Deutung fehlt,
-//   * mit Deutung bestätigt er (true), mit "Zurück geht er zurück",
 //   * nach dem Update auf Build 77 stehen die v0.11-Punkte VORN und
 //     die alten Punkte kommen nicht mehr dran (die Liste ist voll).
+//
+// A2 (Sparsamkeits-Prüfung 22.12.2026): der alte Test "mit Deutung
+// wird bestätigt, mit Zurück abgebrochen" war eine ATTRAPPE und ist
+// GELÖSCHT. Er tippte über die eigene Tastatur des Dialogs (auf der
+// Testfläche 800x600 trafen nur 2 von 7 Taps ihre Taste - die
+// übrigen landeten auf der Dialog-Barriere, weil die Tastatur auf
+// BILDSCHIRM-Breite gebaut war, siehe A1), prüfte am Ende nur "der
+// Dialog ist weg" statt "die Nachricht wurde gesendet" und testete
+// den Abbruch ("Zurück") überhaupt nicht. Die Funktion ist in
+// test/chat_detail_screen/nachricht_ueberdenken_test.dart sauber
+// abgedeckt (390x844): die Deutung wird mit der eigenen Tastatur
+// getippt, und für BEIDE Wege wird das Ergebnis geprüft - "So
+// senden" schickt die Nachricht wirklich raus, "Zurück zum Text"
+// hält sie zurück (frageNachrichtNach liefert false). Dort löst kein
+// Test tap()-Warnungen mehr aus.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -20,8 +34,6 @@ import 'package:thestia/l10n/app_strings.dart';
 import 'package:thestia/services/server/whats_new_service.dart';
 import 'package:thestia/services/storage/local_storage.dart';
 import 'package:thestia/widgets/chat/nachricht_ueberdenken.dart';
-
-import '../support/eigene_tastatur_tippen.dart';
 
 /// Der schnelle Zwischenspeicher (der Dialog fragt die Tastatur-
 /// Einstellungen ab).
@@ -105,38 +117,6 @@ void main() {
             'Ohne eingegebene Deutung geht nichts raus - das ist der '
             'Punkt der Funktion.',
       );
-    });
-
-    testWidgets('mit Deutung wird bestätigt, mit Zurück abgebrochen', (
-      tester,
-    ) async {
-      await zeigeDialog(tester);
-
-      // Getippt wird über die EIGENE Tastatur des Dialogs (Audit 4,
-      // #6) - readOnly-Felder lassen kein enterText zu.
-      await tippeMitEigenerTastatur(
-        tester,
-        find.byType(NachrichtPruefDialog),
-        'grantig',
-      );
-      await tester.pump();
-      final senden = tester.widget<FilledButton>(
-        find.widgetWithText(
-          FilledButton,
-          L10n.tWithoutContext('chat.nachrichtPruefSenden'),
-        ),
-      );
-      expect(senden.onPressed, isNotNull, reason: 'Mit Deutung geht es los.');
-
-      await tester.tap(
-        find.widgetWithText(
-          FilledButton,
-          L10n.tWithoutContext('chat.nachrichtPruefSenden'),
-        ),
-      );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(find.byType(NachrichtPruefDialog), findsNothing);
     });
   });
 

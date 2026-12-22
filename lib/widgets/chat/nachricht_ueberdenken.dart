@@ -58,10 +58,16 @@ class _NachrichtPruefDialogState extends ConsumerState<NachrichtPruefDialog> {
     final farbe = settings.tastaturFarbe;
 
     return AlertDialog(
-      // scrollable: Bei großer Systemschrift ist der Dialog (Text +
-      // Feld + Knöpfe) höher als der Bildschirm. Ohne Scrollview läuft
-      // die Column unten über und die Knöpfe sind nicht erreichbar.
-      scrollable: true,
+      // scrollable: true bewusst NICHT (A1, 22.12.2026). Dort liegt
+      // die Tastatur IM rollenden Inhalt und wird bei einer kurzen
+      // Fensterfläche abgeschnitten: bei 600 Pixel Höhe war die untere
+      // Hälfte der Tastatur hinter der Falte - auch dort waren die
+      // äußersten Tasten nicht antippbar. Jetzt rollt nur der TEXT
+      // über der Tastatur, die Tastatur selbst steht immer vollständig
+      // im Dialog ("kein Inhaltsteil ragt über den Dialog-Rahmen
+      // hinaus"). Der alte Kommentar "scrollable: Bei großer
+      // Systemschrift ist der Dialog höher als der Bildschirm" gilt
+      // weiter - dafür rollt jetzt der eigene Scrollbereich.
       title: Text(L10n.t(context, 'chat.nachrichtPruefTitle')),
       content: SizedBox(
         width: double.maxFinite,
@@ -69,53 +75,77 @@ class _NachrichtPruefDialogState extends ConsumerState<NachrichtPruefDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Die Nachricht selbst - sie muss sichtbar sein, sonst
-            // beantwortet der Nutzer eine Frage, die er nicht liest.
-            Container(
-              width: double.maxFinite,
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(12),
+            // DER TEXT ROLLT, WENN ER NICHT PASST - die Nachricht, die
+            // Frage, das Feld und der Hinweis. Die Knöpfe und die
+            // Tastatur bleiben immer erreichbar (A1).
+            Flexible(
+              fit: FlexFit.loose,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Die Nachricht selbst - sie muss sichtbar sein, sonst
+                    // beantwortet der Nutzer eine Frage, die er nicht liest.
+                    Container(
+                      width: double.maxFinite,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Theme.of(context)
+                            .colorScheme
+                            .surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: SelectableText(
+                        widget.text,
+                        style: const TextStyle(fontSize: 14),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      L10n.t(context, 'chat.nachrichtPruefFrage'),
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _feld,
+                      maxLines: 3,
+                      minLines: 1,
+                      autofocus: true,
+                      // DIE EIGENE TASTATUR (Audit 4, #6): readOnly - bei einem
+                      // solchen Feld entsteht keine Eingabeverbindung, die
+                      // Systemtastatur wird gar nicht erst geöffnet. Getippt
+                      // wird mit [SecureKeyboard] unten.
+                      readOnly: true,
+                      keyboardType: TextInputType.none,
+                      enableIMEPersonalizedLearning: false,
+                      enableSuggestions: false,
+                      autocorrect: false,
+                      onTap: () => setState(() => _tastaturOffen = true),
+                      decoration: InputDecoration(
+                        hintText: L10n.t(context, 'chat.nachrichtPruefFeld'),
+                        border: const OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      L10n.t(context, 'chat.nachrichtPruefHinweis'),
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  ],
+                ),
               ),
-              child: SelectableText(
-                widget.text,
-                style: const TextStyle(fontSize: 14),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              L10n.t(context, 'chat.nachrichtPruefFrage'),
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _feld,
-              maxLines: 3,
-              minLines: 1,
-              autofocus: true,
-              // DIE EIGENE TASTATUR (Audit 4, #6): readOnly - bei einem
-              // solchen Feld entsteht keine Eingabeverbindung, die
-              // Systemtastatur wird gar nicht erst geöffnet. Getippt
-              // wird mit [SecureKeyboard] unten.
-              readOnly: true,
-              keyboardType: TextInputType.none,
-              enableIMEPersonalizedLearning: false,
-              enableSuggestions: false,
-              autocorrect: false,
-              onTap: () => setState(() => _tastaturOffen = true),
-              decoration: InputDecoration(
-                hintText: L10n.t(context, 'chat.nachrichtPruefFeld'),
-                border: const OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              L10n.t(context, 'chat.nachrichtPruefHinweis'),
-              style: const TextStyle(fontSize: 12),
             ),
             // DIE EIGENE TASTATUR (Audit 4, #6): dieselbe wie im Chat -
             // gleiche Einstellungen, gleiche Wege (TextfeldEingabe).
+            //
+            // SIE BLEIBT IM DIALOG (A1, 22.12.2026): ohne den
+            // Schalter [SecureKeyboard.randZuRand] rechnet die
+            // Tastatur mit dem Platz des Dialogs, nicht mit der
+            // Bildschirmbreite. Vorher ragten die äußeren Tasten
+            // 38 Pixel über den Dialog hinaus - Taps dorthin trafen
+            // die Barriere und schlossen den Dialog ("Der
+            // Nachricht-überdenken-Button funktioniert nicht").
             AnimatedSize(
               duration: const Duration(milliseconds: 200),
               curve: Curves.easeOutCubic,
