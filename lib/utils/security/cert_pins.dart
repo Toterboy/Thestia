@@ -108,14 +108,20 @@ const Map<String, PinnedHost> kPinnedHosts = {
   // WICHTIG: Der Leaf wurde am 24.10.2026 erneuert. Der bis dahin
   // gepinnte Hash war ab dem 24.10.2026 veraltet - die App lief dadurch
   // ausschließlich über den Aussteller-Fallback.
+  //
+  // ROTATION 22.12.2026: der Leaf wurde erneuert (neu ausgestellt
+  // 15:16 UTC, gültig bis 20.02.2027). Der NEUE Hash steht oben, der
+  // alte bleibt als Backup-Pin stehen - so findet die App beide (der
+  // Aufräum-Lauf der Pin-Rotation entfernt den Alt-Pin später).
   'jftuigjbmmuvrckbchqo.supabase.co': PinnedHost(
     pins: <String>[
-      '6v9Fmtu620ZUy7m7Ps+XC68FFGxXMqy8cLMqf009Yq4=', // Leaf (Let's Encrypt)
+      'nfERa8Ql8UYe7nDoEDihzJQ9Gb909c3hOAFt5rsLMsM=', // Leaf (neu, 22.12.2026)
+      '6v9Fmtu620ZUy7m7Ps+XC68FFGxXMqy8cLMqf009Yq4=', // Leaf (alt, Backup)
       'HfwWBfutNY2LyET3bRUgP6ycpcGnn9SFf/ryhk++v5Y=', // Intermediate (WE1)
       'drJ7gKWAJ9w88dpo2sFwEO2TmX0LYD4vrb6FASSTtac=', // Root (GTS Root R4)
     ],
-    leafNotBeforeEpoch: 1792848156, // 24.10.2026 13:22:36 UTC
-    leafNotAfterEpoch: 1800627752, // 22.01.2027 14:22:32 UTC
+    leafNotBeforeEpoch: 1797952616, // 22.12.2026 15:16:56 UTC
+    leafNotAfterEpoch: 1803133013, // 20.02.2027 14:16:53 UTC
     // Leaf-Issuer: CN=WE1 / O=Google Trust Services (beides muss passen).
     issuer: <String>['cn=we1', 'o=google trust services'],
   ),

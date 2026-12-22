@@ -196,12 +196,16 @@ void main() {
 
     test('im Rotationsfenster fängt der Aussteller-Fallback', () {
       // DAS FENSTER: 45 Tage vor bis 14 Tage nach dem Ablauf des
-      // gepinnten Leafs (22.01.2027) - hier der 15.12.2026.
+      // gepinnten Leafs. Das Datum wird aus dem EINTRAG gerechnet -
+      // ein fest verdrahtetes Datum bricht bei jeder Rotation neu
+      // (22.12.2026 nach der Erneuerung genau das erlebt). Der
+      // Ablaufzeitpunkt selbst liegt sicher im Fenster.
+      final ablauf = CertPinning.pinnedLeafValidUntil(_host)!;
       final erg = CertPinning.verifyCertificate(
         expectedHost: _host,
         cert: fremdesZertifikat(),
         certHost: _host,
-        now: DateTime.utc(2026, 12, 15),
+        now: ablauf,
       );
 
       expect(
