@@ -8,7 +8,10 @@ keinen Build-Schritt, der einen Fehler meldet. Was nicht geprüft
 wird, landet live. Nach dem Upload sind die Dateien "da", aber:
 
   * eine Regel zeigt auf eine Datei, die es nicht gibt -> 404
-  * eine Seite ist durch noindex gesperrt -> nicht auffindbar
+  * eine öffentliche Seite trägt noindex -> nicht auffindbar;
+    eine Seite MIT Namen/Anschrift des Betreibers trägt KEIN noindex
+    -> die Person ist über die Suchmaschine findbar (22.12.2026,
+    Nutzerbefund: "unter meinem Namen findet man Thestia")
   * ein Link zeigt ins Leere -> toter Link auf einer Pflichtseite
   * die Sicherheits-Header fehlen -> Clickjacking möglich
 
@@ -21,8 +24,10 @@ Prüft:
   2. Jedes Ziel aus _redirects existiert
   3. Jeder Pfad aus _headers trifft eine Datei
   4. Die Sicherheits-Header (inkl. frame-ancestors im CSP)
-  5. canonical auf allen öffentlichen Seiten, noindex nur dort, wo
-     es richtig ist
+  5. canonical auf allen öffentlichen Seiten, noindex genau dort, wo
+     es hingehört: transiente Seiten (Token-URLs) und die Seiten mit
+     Namen/Anschrift des Betreibers tragen es PFLICHT, alle anderen
+     dürfen es nicht tragen
   6. Jeder interne Link und jedes Asset löst auf
   7. robots.txt sperrt nicht alles, die Sitemap existiert
   8. Keine Platzhalter (REPLACE_, TODO, ...) im sichtbaren Text
@@ -386,10 +391,20 @@ def main() -> int:
                      or "settings" in rel(p)
                      or rel(p).endswith("bestaetigt.html")
                      or rel(p).endswith("reset-password.html"))
-        if transient:
+        # PERSÖNLICHE DATEN DES BETREIBERS (22.12.2026): diese Seiten
+        # tragen Namen und/oder Anschrift - gesetzlich vorgeschrieben
+        # (§ 5 DDG, Art. 13 DSGVO), aber nicht für Suchmaschinen
+        # bestimmt. Sie MÜSSEN noindex tragen: sonst erscheint die
+        # Person unter ihrem Namen in der Suche (Nutzerbefund 22.12.2026).
+        # Erreichbar bleiben sie über die Fußzeile - das genügt dem Gesetz.
+        namentlich = rel(p).split("/")[-1] in (
+            "impressum.html", "datenschutz.html",
+            "daten-loeschen.html", "kinderschutz.html")
+        if transient or namentlich:
             if not n:
-                fehler.append("%s: noindex fehlt (Token-URL bzw. transient)"
-                              % rel(p))
+                art = ("Token-URL bzw. transient" if transient
+                       else "Namen/Anschrift des Betreibers")
+                fehler.append("%s: noindex fehlt (%s)" % (rel(p), art))
         else:
             if not m:
                 fehler.append("%s: canonical fehlt" % rel(p))

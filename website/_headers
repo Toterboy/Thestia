@@ -53,18 +53,24 @@ https://auth.thestia.de/*
 # Fünf Minuten Cache: wiederholte Besuche kosten nichts, eine Änderung
 # nach dem Hochladen bleibt nicht lange verdeckt.
 /datenschutz
+  X-Robots-Tag: noindex
   Cache-Control: public, max-age=300
 /datenschutz.html
+  X-Robots-Tag: noindex
   Cache-Control: public, max-age=300
 
 /impressum
+  X-Robots-Tag: noindex
   Cache-Control: public, max-age=300
 /impressum.html
+  X-Robots-Tag: noindex
   Cache-Control: public, max-age=300
 
 /kinderschutz
+  X-Robots-Tag: noindex
   Cache-Control: public, max-age=300
 /kinderschutz.html
+  X-Robots-Tag: noindex
   Cache-Control: public, max-age=300
 
 /konto-loeschen
@@ -78,12 +84,16 @@ https://auth.thestia.de/*
 /en/index.html
   Cache-Control: public, max-age=300
 /en/impressum
+  X-Robots-Tag: noindex
   Cache-Control: public, max-age=300
 /en/impressum.html
+  X-Robots-Tag: noindex
   Cache-Control: public, max-age=300
 /en/kinderschutz
+  X-Robots-Tag: noindex
   Cache-Control: public, max-age=300
 /en/kinderschutz.html
+  X-Robots-Tag: noindex
   Cache-Control: public, max-age=300
 /en/dating-sicherheit
   Cache-Control: public, max-age=300
@@ -94,12 +104,16 @@ https://auth.thestia.de/*
 /en/konto-loeschen.html
   Cache-Control: public, max-age=300
 /en/daten-loeschen
+  X-Robots-Tag: noindex
   Cache-Control: public, max-age=300
 /en/daten-loeschen.html
+  X-Robots-Tag: noindex
   Cache-Control: public, max-age=300
 /en/datenschutz
+  X-Robots-Tag: noindex
   Cache-Control: public, max-age=300
 /en/datenschutz.html
+  X-Robots-Tag: noindex
   Cache-Control: public, max-age=300
 /en/eltern
   Cache-Control: public, max-age=300
@@ -117,8 +131,10 @@ https://auth.thestia.de/*
 
 # Daten-Loeschung (Play-Anforderung)
 /daten-loeschen
+  X-Robots-Tag: noindex
   Cache-Control: public, max-age=300
 /daten-loeschen.html
+  X-Robots-Tag: noindex
   Cache-Control: public, max-age=300
 
 # Eltern-Bereich: die oeffentliche Seite und der persoenliche Bereich

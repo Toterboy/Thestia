@@ -161,27 +161,41 @@ Header always set Content-Type "text/html; charset=utf-8" env=thestia_pfad_2
 Header always set X-Robots-Tag "noindex" env=thestia_host_3
 Header always set Cache-Control "public, max-age=300" env=thestia_pfad_4
 Header always set Content-Type "text/html; charset=utf-8" env=thestia_pfad_4
+Header always set X-Robots-Tag "noindex" env=thestia_pfad_5
 Header always set Cache-Control "public, max-age=300" env=thestia_pfad_5
+Header always set X-Robots-Tag "noindex" env=thestia_pfad_6
 Header always set Cache-Control "public, max-age=300" env=thestia_pfad_6
+Header always set X-Robots-Tag "noindex" env=thestia_pfad_7
 Header always set Cache-Control "public, max-age=300" env=thestia_pfad_7
+Header always set X-Robots-Tag "noindex" env=thestia_pfad_8
 Header always set Cache-Control "public, max-age=300" env=thestia_pfad_8
+Header always set X-Robots-Tag "noindex" env=thestia_pfad_9
 Header always set Cache-Control "public, max-age=300" env=thestia_pfad_9
+Header always set X-Robots-Tag "noindex" env=thestia_pfad_10
 Header always set Cache-Control "public, max-age=300" env=thestia_pfad_10
 Header always set Cache-Control "public, max-age=300" env=thestia_pfad_11
 Header always set Cache-Control "public, max-age=300" env=thestia_pfad_12
 Header always set Cache-Control "public, max-age=300" env=thestia_pfad_13
 Header always set Cache-Control "public, max-age=300" env=thestia_pfad_14
+Header always set X-Robots-Tag "noindex" env=thestia_pfad_15
 Header always set Cache-Control "public, max-age=300" env=thestia_pfad_15
+Header always set X-Robots-Tag "noindex" env=thestia_pfad_16
 Header always set Cache-Control "public, max-age=300" env=thestia_pfad_16
+Header always set X-Robots-Tag "noindex" env=thestia_pfad_17
 Header always set Cache-Control "public, max-age=300" env=thestia_pfad_17
+Header always set X-Robots-Tag "noindex" env=thestia_pfad_18
 Header always set Cache-Control "public, max-age=300" env=thestia_pfad_18
 Header always set Cache-Control "public, max-age=300" env=thestia_pfad_19
 Header always set Cache-Control "public, max-age=300" env=thestia_pfad_20
 Header always set Cache-Control "public, max-age=300" env=thestia_pfad_21
 Header always set Cache-Control "public, max-age=300" env=thestia_pfad_22
+Header always set X-Robots-Tag "noindex" env=thestia_pfad_23
 Header always set Cache-Control "public, max-age=300" env=thestia_pfad_23
+Header always set X-Robots-Tag "noindex" env=thestia_pfad_24
 Header always set Cache-Control "public, max-age=300" env=thestia_pfad_24
+Header always set X-Robots-Tag "noindex" env=thestia_pfad_25
 Header always set Cache-Control "public, max-age=300" env=thestia_pfad_25
+Header always set X-Robots-Tag "noindex" env=thestia_pfad_26
 Header always set Cache-Control "public, max-age=300" env=thestia_pfad_26
 Header always set Cache-Control "public, max-age=300" env=thestia_pfad_27
 Header always set Cache-Control "public, max-age=300" env=thestia_pfad_28
@@ -191,7 +205,9 @@ Header always set Cache-Control "no-store" env=thestia_pfad_30
 Header always set Referrer-Policy "no-referrer" env=thestia_pfad_30
 Header always set Cache-Control "no-store" env=thestia_pfad_31
 Header always set Referrer-Policy "no-referrer" env=thestia_pfad_31
+Header always set X-Robots-Tag "noindex" env=thestia_pfad_32
 Header always set Cache-Control "public, max-age=300" env=thestia_pfad_32
+Header always set X-Robots-Tag "noindex" env=thestia_pfad_33
 Header always set Cache-Control "public, max-age=300" env=thestia_pfad_33
 Header always set Cache-Control "public, max-age=300" env=thestia_pfad_34
 Header always set Cache-Control "public, max-age=300" env=thestia_pfad_35

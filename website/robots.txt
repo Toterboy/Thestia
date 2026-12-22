@@ -1,6 +1,14 @@
 # robots.txt fuer THESTIA.DE (die oeffentliche Seite).
 # auth.thestia.de bekommt per Host-Rewrite eine eigene Sperre
 # (robots-auth.txt) - der Sicherheitscheck der App bleibt draussen.
+#
+# Warum hier NICHT gesperrt wird (22.12.2026): die Seiten mit
+# Namen/Anschrift des Betreibers (impressum, datenschutz,
+# daten-loeschen, kinderschutz, je DE und EN) tragen "noindex" im
+# Kopf und als X-Robots-Tag. Würden sie hier gesperrt stehen, dürfte
+# Google sie nicht anlesen - und sähe das noindex-Verbot nicht.
+# Erst nachdem Google sie abgeholt hat, verschwinden sie aus dem
+# Index; bis dahin helfen die Entfernungs-Werkzeuge (Suchkonsole).
 
 User-agent: *
 Allow: /
