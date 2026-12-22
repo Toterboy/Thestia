@@ -1304,17 +1304,26 @@ check(has('docs/recht/DATENSCHUTZ_EN.md',
       'WEB: Die englische Datenschutzerklaerung nennt 24 hours und die '
       'Loeschung der Eltern-Adresse')
 
-# --- Der Generator darf den Canonical nicht mehr verlieren ------------
+# --- Der Generator darf die Sperre nicht mehr verlieren ---------------
 # BEFUND 04.11.2026: Beim Neuerzeugen der Datenschutz-Seiten (etwa nach
 # einer Textänderung) verschwand die kanonische Adresse wieder. Die Seite
 # war danach "nicht auffindbar" für die Suchmaschine - und der Fehler
 # fiel nur auf, weil der Publish-Checker sie meldete.
+#
+# GEWENDET (22.12.2026, Nutzerbefund "unter meinem Namen findet man
+# Thestia"): die Seiten mit Namen/Anschrift des Betreibers tragen jetzt
+# NOINDEX - und der Generator muss DAS schreiben, sonst verschwindet
+# die Sperre beim Neuerzeugen (genau wie damals der canonical). Ein
+# canonical darf dabei nicht mitlaufen: noindex und canonical
+# widersprechen sich (die Ausgabe prüft check_web_pages).
 check(has('tool/web/make_privacy_policy.py',
-          "'canonical': 'https://thestia.de/datenschutz'",
-          "'canonical': 'https://thestia.de/en/datenschutz'",
-          '<link rel="canonical" href="%s">'),
+          '<meta name="robots" content="noindex, nofollow">',
+          'Nicht indexieren'),
       'TOOL: Der Generator der Datenschutz-Seiten schreibt die '
-      'kanonische Adresse mit (sonst verschwindet sie beim Neuerzeugen)')
+      'Noindex-Sperre mit (sonst verschwindet sie beim Neuerzeugen)')
+check('<link rel="canonical"' not in read(ROOT / 'tool/web/make_privacy_policy.py'),
+      'TOOL: Der Generator der Datenschutz-Seiten schreibt keinen '
+      'canonical (noindex-Seiten werden nicht kanonisiert)')
 
 # =====================================================================
 # 13) Die Website: gleiche Höhe, mittiger Text, englische Fassungen

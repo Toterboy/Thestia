@@ -97,7 +97,9 @@ RewriteRule ^bestaetigt/$ bestaetigt.html [L]
 RewriteRule ^en/bestaetigt$ en/bestaetigt.html [L]
 RewriteRule ^en/bestaetigt/$ en/bestaetigt.html [L]
 RewriteRule ^reset-password$ reset-password.html [L]
+RewriteRule ^reset-password/$ reset-password.html [L]
 RewriteRule ^en/reset-password$ en/reset-password.html [L]
+RewriteRule ^en/reset-password/$ en/reset-password.html [L]
 </IfModule>
 
 # --- 3) Die Bedingungen (aus _headers) ------------------

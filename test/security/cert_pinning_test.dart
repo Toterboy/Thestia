@@ -122,7 +122,7 @@ void main() {
       // (dauerhaft offenen) Aussteller-Fallback. Dieser Test verhindert,
       // dass das wieder passiert.
       //
-      // ZWEI ZUSTAENDE (22.12.2026): AUSSERHALB des Rotationsfensters
+      // ZWEI ZUSTÄNDE (22.12.2026): AUSSERHALB des Rotationsfensters
       // gilt der harte Stolperdraht - der Pin muss mehr als 30 Tage
       // tragen. INNERHALB des Fensters (die letzten 30 Tage vor dem
       // Leaf-Ablauf) übernimmt der automatische Lauf "Pin-Rotation":
