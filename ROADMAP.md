@@ -372,6 +372,12 @@ Wünsche stehen noch aus.
   serverseitig)
 - „Abschied in die Realität“: nach einem bestätigten Treffen ein
   sanfter, einmaliger Vorschlag zum direkten Kontaktaustausch
+- Vier-Tage-Notizen zur Person: alle vier Tage kann (optional) eine
+  verschlüsselte, lokale Notiz mit Leitfragen festgehalten werden
+  (was mag ich, was ist aufgefallen, was weniger gefällt, wo ist
+  Klärungsbedarf). Teilen bleibt bewusst manuell als Gesprächsanstoß
+  im Chat; die Abfrage kommt höchstens alle vier Tage und ist
+  abschaltbar (für alle Chats oder je Chat)
 
 ## Wo die Details stehen
 
