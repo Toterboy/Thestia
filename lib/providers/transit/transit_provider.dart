@@ -282,7 +282,7 @@ class TransitNotifier extends StateNotifier<TransitState>
           await SupabaseDatabaseService(SupabaseService.client)
               .transitPresenceHeartbeat(token);
         } catch (e) {
-          appLog('[Transit] Presence-Heartbeat fehlgeschlagen: ');
+          appLog('[Transit] Presence-Heartbeat fehlgeschlagen: $e');
         }
       }());
     }

@@ -217,7 +217,7 @@ extension _DatingHourSitzung on _DatingHourChatScreenState {
       // _loadSession wird unawaited aufgerufen und läuft im Timer. Ein
       // Postgrest-/Socket-Fehler ist KEIN DatingHourException und würde
       // sonst unhandled aus dem Timer fliegen - alle 10 s erneut.
-      appLog('[DatingHourChat] Session konnte nicht geladen werden: ');
+      appLog('[DatingHourChat] Session konnte nicht geladen werden: $e');
     }
   }
 

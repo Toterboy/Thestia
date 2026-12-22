@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -37,8 +38,41 @@ void main() {
     test('Hintergrund-Dateiname bleibt fixiert (Pfad-Injection)', () {
       // Die Umstellung des Painters darf die Datei-Prüfung nicht
       // aufweichen - ein manipulierter Datenimport darf keinen
-      // beliebigen Pfad als Hintergrund einschleusen.
-      expect(ChatBackgrounds.isOwnBackgroundFile, isNotNull);
+      // beliebigen Pfad als Hintergrund einschleusen. GEPRÜFT werden
+      // echte Pfade (22.12.2026: die frühere Prüfung war eine
+      // Methoden-Referenz - die ist nie null und bewies nichts).
+      ChatBackgrounds.bindAppDocsDir('/data/app/docs');
+      // Die eigene Datei DIREKT im Dokumentenverzeichnis: erlaubt.
+      expect(
+        ChatBackgrounds.isOwnBackgroundFile(
+          File('/data/app/docs/chat_bg_custom.jpg'),
+        ),
+        isTrue,
+      );
+      // Eingeschleuste Pfade: anderer Ordner, Unterordner, Umgehung
+      // mit Punkten, fremder Name - alles tabu.
+      expect(
+        ChatBackgrounds.isOwnBackgroundFile(
+          File('/data/evil/chat_bg_custom.jpg'),
+        ),
+        isFalse,
+      );
+      expect(
+        ChatBackgrounds.isOwnBackgroundFile(
+          File('/data/app/docs/sub/chat_bg_custom.jpg'),
+        ),
+        isFalse,
+      );
+      expect(
+        ChatBackgrounds.isOwnBackgroundFile(
+          File('/data/app/docs/../../etc/passwd'),
+        ),
+        isFalse,
+      );
+      expect(
+        ChatBackgrounds.isOwnBackgroundFile(File('/data/app/docs/other.jpg')),
+        isFalse,
+      );
     });
   });
 
