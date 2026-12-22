@@ -101,15 +101,12 @@ SPRACHEN = [
         # Der Sprachknopf zeigt auf die andere Fassung.
         'sprach_ziel': '/en/datenschutz',
         'sprach_label': 'EN',
-        # Die kanonische Adresse. Ohne sie ist die Seite bei mehreren
-        # Adressen erreichbar (/datenschutz und /datenschutz.html) -
-        # die Suchmaschine wählt dann eine davon aus.
-        #
-        # BEFUND 04.11.2026: Der Generator hat die Seite ohne canonical
-        # geschrieben. Beim Neuerzeugen (etwa nach einer Textänderung)
-        # verschwand die Angabe wieder - und die Seite war auf einmal
-        # "nicht auffindbar" für die Suchmaschine.
-        'canonical': 'https://thestia.de/datenschutz',
+        # CANONICAL FIELL WEG (22.12.2026): die Seite trägt noindex
+        # (Namen/Anschrift des Betreibers sollen nicht über die
+        # Suchmaschine auffindbar sein) - noindex + canonical
+        # widersprechen sich. Der BEFUND 04.11.2026 (canonical ging bei
+        # der Neuerzeugung verloren) ist damit gegenstandslos: die
+        # Seite soll gar nicht kanonisiert werden.
     },
     {
         'sprache': 'en',
@@ -129,7 +126,6 @@ SPRACHEN = [
             'tracker of the public project repository.'),
         'sprach_ziel': '/datenschutz',
         'sprach_label': 'DE',
-        'canonical': 'https://thestia.de/en/datenschutz',
     },
 ]
 
@@ -413,10 +409,19 @@ def render_html(blocks, sprache: dict):
            'href="/favicon.png">',
            '<link rel="icon" type="image/svg+xml" href="/favicon.svg">',
            '<link rel="apple-touch-icon" href="/favicon.png">',
-           # Die kanonische Adresse: die Seite ist unter zwei Adressen
-           # erreichbar (/datenschutz und /datenschutz.html). Ohne diese
-           # Angabe entscheidet die Suchmaschine, welche davon gilt.
-           '<link rel="canonical" href="%s">' % sprache['canonical'],
+           # NICHT INDEXIEREN (22.12.2026, Nutzerbefund "unter meinem
+           # Namen findet man Thestia"): die Datenschutzerklärung trägt
+           # Namen/Anschrift des Betreibers (Art. 13 DSGVO) - erreichbar
+           # über die Fußzeile bleibt sie, auffindbar über die Suchmaschine
+           # nicht. Ein canonical darf dabei NICHT mitlaufen: noindex und
+           # canonical widersprechen sich (siehe check_web_pages), und für
+           # nicht gelistete Seiten ist die Zwei-Hosts-Frage gegenstandslos.
+           '<!-- Nicht indexieren: diese Seite trägt Namen/Anschrift',
+           '     des Betreibers (gesetzlich vorgeschrieben). Erreichbar',
+           '     bleibt sie über die Fußzeile - über die Suchmaschine',
+           '     soll sie nicht auffindbar sein. NICHT in der robots.txt',
+           '     sperren: dann sieht Google dieses Verbot nicht. -->',
+           '<meta name="robots" content="noindex, nofollow">',
            '<style>%s</style>' % CSS,
            '</head>', '<body>',
            # Kopfzeile mit Marke, Umschalt-Knopf und Sprachknopf: reine

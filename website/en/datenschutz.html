@@ -3,18 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-  <!-- Nicht indexieren: diese Seite trägt Namen/Anschrift
-       des Betreibers (gesetzlich vorgeschrieben). Erreichbar
-       bleibt sie über die Fußzeile - über die Suchmaschine
-       soll sie nicht auffindbar sein. NICHT in der robots.txt
-       sperren: dann sieht Google dieses Verbot nicht. -->
-  <meta name="robots" content="noindex, nofollow">
 <title>Privacy policy for Thestia</title>
 <meta name="description" content="Privacy policy for Thestia: which data is processed, on what legal basis, how long it is stored and what rights you have.">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="192x192" href="/favicon.png">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="apple-touch-icon" href="/favicon.png">
+<!-- Nicht indexieren: diese Seite trägt Namen/Anschrift
+     des Betreibers (gesetzlich vorgeschrieben). Erreichbar
+     bleibt sie über die Fußzeile - über die Suchmaschine
+     soll sie nicht auffindbar sein. NICHT in der robots.txt
+     sperren: dann sieht Google dieses Verbot nicht. -->
+<meta name="robots" content="noindex, nofollow">
 <style>
     /* Web-Design (tool/helpers/web_theme.py) */
     /* Eine Quelle für alle Seiten. */
@@ -812,7 +812,7 @@
 <tr><td>18</td><td>2026&#8209;10</td><td><strong>Verification now also enforced server-side:</strong> The verification requirement for Find your Spark, Dating Hour and Transit Spark was previously only checked on the device - the server functions could be bypassed with a direct call. Now they enforce the verification themselves (migration 161). In addition, without an age entry an invented age of 26 years no longer applies; instead the age remains unknown and the 18+ block applies. The verification video is now also stored encrypted in the automatic release path - previously it was stored in plaintext in storage</td></tr>
 <tr><td>17</td><td>2026&#8209;10</td><td><strong>Local contact data and safety education:</strong> "Connect to others" stores phone number and handles voluntarily and exclusively encrypted on the device; no transmission to servers, no device sync. The new education before the setup stores answers and progress only locally. Complements section 3c and the public page `/en/dating-sicherheit`</td></tr>
 <tr><td>15</td><td>2026&#8209;10</td><td><strong>Retention periods implemented and contact channel added:</strong> The policy has announced the deletion of the verification video after 30 days since version 8 - but it was not implemented (there was no deletion job). The cron job `cleanup-verification-videos` (migration 160) now removes the ciphertext and the key after 30 days. In addition: the contact channel names a dedicated e-mail address, the data controller is named explicitly, and Spaceship is listed as a processor for the mail hosting. The sentence about the Transit Spark signals in section 7 was also broken</td></tr>
-<tr><td>16</td><td>2026&#8209;10</td><td><strong>Security check (CAPTCHA) described in more detail:</strong> The web view of the security check is only opened for this purpose and allows exclusively `auth.thestia.de` and Cloudflare's Turnstile services. Third-party cookies are <strong>not</strong> permitted there - therefore no session cookie from Cloudflare is stored, neither on the device nor in the app. In the error case the app shows the technical Turnstile code, so that an error can be assigned to a report instead of hiding it in a generic error message</td></tr>
+<tr><td>16</td><td>2026&#8209;10</td><td><strong>Security check (CAPTCHA) described in more detail:</strong> The web view of the security check is only opened for this purpose and allows exclusively `auth.thestia.de` and Cloudflare's Turnstile services. Third-party cookies are <strong>not</strong> permitted there - therefore no session cookie from Cloudflare is stored, neither on the device nor in the app. In the error case the app shows only a generic message - the technical error details are not displayed</td></tr>
 <tr><td>14</td><td>2026&#8209;10</td><td><strong>Child safety standards:</strong> Prohibition of child abuse (CSAE/CSAM) in the community standards, a dedicated report type in the app, a public child safety page with a named contact person and a reporting channel to the competent authorities. Required by Google Play for dating apps independently of an age restriction</td></tr>
 <tr><td>13</td><td>2026&#8209;10</td><td><strong>Deletion URL and contact channel:</strong> The deletion of the account is described on the web page <a href="https://auth.thestia.de/en/konto-loeschen">https://auth.thestia.de/en/konto-loeschen</a> (mandatory field in the Play Console) and the contact channel for access, rectification and erasure on request is named in section 1</td></tr>
 <tr><td>12</td><td>2026&#8209;10</td><td><strong>No TURN relay:</strong> For video and voice calls STUN continues to be used exclusively - there is currently no relay provider that would be usable without a credit card and without self-operation. TURN support is recorded as a task on the roadmap and will only be implemented together with a provider and an entry in the privacy policy</td></tr>
