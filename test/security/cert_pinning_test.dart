@@ -120,20 +120,38 @@ void main() {
       // BEFUND (Audit 16.11.2026): Der gepinnte Leaf-Pin war am
       // 24.10.2026 veraltet - die App lief nur noch über den
       // (dauerhaft offenen) Aussteller-Fallback. Dieser Test verhindert,
-      // dass das wieder passiert: läuft der Pin in unter 30 Tagen ab,
-      // muss er vor dem Release erneuert werden.
-      final bis = CertPinning.pinnedLeafValidUntil(
-        'jftuigjbmmuvrckbchqo.supabase.co',
-      );
+      // dass das wieder passiert.
+      //
+      // ZWEI ZUSTAENDE (22.12.2026): AUSSERHALB des Rotationsfensters
+      // gilt der harte Stolperdraht - der Pin muss mehr als 30 Tage
+      // tragen. INNERHALB des Fensters (die letzten 30 Tage vor dem
+      // Leaf-Ablauf) übernimmt der automatische Lauf "Pin-Rotation":
+      // täglich, mit Freigabe durch den Betreiber, Ausrollen der neuen
+      // Pins und Backup-Pins für den Übergang. Dort wird geprüft, dass
+      // der Pin nicht ABGELAUFEN ist - der Lauf meldet sich per Mail,
+      // sobald gehandelt werden muss (Vorab- und Freigabe-Mail).
+      const host = 'jftuigjbmmuvrckbchqo.supabase.co';
+      final bis = CertPinning.pinnedLeafValidUntil(host);
       expect(bis, isNotNull, reason: 'Der Leaf-Pin braucht ein Ablaufdatum.');
       final tage = bis!.difference(DateTime.now()).inDays;
-      expect(
-        tage,
-        greaterThan(30),
-        reason:
-            'Der gepinnte Leaf-Pin laeuft in nur $tage Tagen ab - bitte vor '
-            'dem Release erneuern (dart run tool/scripts/rotate_cert_pins.dart).',
-      );
+      if (CertPinning.pinMismatchAllowed(host: host)) {
+        expect(
+          tage,
+          greaterThan(0),
+          reason:
+              'Der gepinnte Leaf ist abgelaufen ($tage Tage) - selbst im '
+              'Rotationsfenster darf er nicht auslaufen, sonst steht die '
+              'App ohne Kontakt da.',
+        );
+      } else {
+        expect(
+          tage,
+          greaterThan(30),
+          reason:
+              'Der gepinnte Leaf-Pin laeuft in nur $tage Tagen ab - bitte vor '
+              'dem Release erneuern (dart run tool/scripts/rotate_cert_pins.dart).',
+        );
+      }
     });
   });
 }

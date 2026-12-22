@@ -404,18 +404,32 @@ def main() -> int:
     # (das Eltern-Portal mit dem Token) oder transient ist (die
     # Bestätigungsseite, die Passwort-Reset-Fallback-Seite - beide
     # tragen den Einmal-Code in der URL).
+    #
+    # NEU (22.12.2026, Nutzerbefund "unter meinem Namen findet man
+    # Thestia"): die Seiten mit Namen/Anschrift des Betreibers tragen
+    # jetzt AUCH noindex - gesetzlich vorgeschrieben ist der Inhalt
+    # (Par. 5 DDG, Art. 13 DSGVO), nicht die Auffindbarkeit. Für sie
+    # gilt deshalb wie für die transienten: noindex PFLICHT. Ein
+    # canonical wird dabei bewusst NICHT verlangt (und darf laut
+    # check_web_pages nicht dabeisein: noindex + canonical widerspricht
+    # sich).
     print('\n3b) canonical und noindex:')
     TRANSIENT = ('bestaetigt.html', 'einstellungen.html', 'reset-password.html')
+    NAMENTLICH = ('impressum.html', 'datenschutz.html',
+                  'daten-loeschen.html', 'kinderschutz.html')
     for seite in sorted(ASSETS.rglob('*.html')):
         rel = seite.relative_to(ASSETS).as_posix()
         inhalt = seite.read_text(encoding='utf-8')
         hat_canonical = 'rel="canonical"' in inhalt
         hat_noindex = 'name="robots"' in inhalt
         transient = any(m in rel for m in TRANSIENT)
-        if transient:
+        namentlich = rel.split('/')[-1] in NAMENTLICH
+        if transient or namentlich:
             if not hat_noindex:
-                flag('%s: noindex fehlt - die URL ist transient bzw. '
-                     'enthaelt den Token des Elternteils' % rel)
+                art = ('die URL ist transient bzw. enthaelt den Token '
+                       'des Elternteils' if transient
+                       else 'die Seite traegt Namen/Anschrift des Betreibers')
+                flag('%s: noindex fehlt - %s' % (rel, art))
         else:
             if not hat_canonical:
                 flag('%s: canonical fehlt - die Seite ist unter zwei '

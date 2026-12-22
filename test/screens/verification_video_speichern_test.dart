@@ -347,12 +347,21 @@ void main() {
       }
 
       expect(tester.takeException(), isNull);
+      // Der Rohfehler ("Die Aufnahme bricht ab") steht nicht mehr im
+      // Text - er geht ins interne appLog (Sicherheits-Runde). Geprüft
+      // wird der Schlüssel 'common.errorRetry': DER FEHLER IST SICHTBAR
+      // - ein Screen ohne Rückmeldung sieht wie ein Absturz aus.
       expect(
-        find.textContaining('Die Aufnahme bricht ab'),
+        find.textContaining(L10n.tWithoutContext('common.errorRetry')),
         findsOneWidget,
         reason:
-            'Der Nutzer muss erfahren, WARUM die Aufnahme nicht geklappt '
-            'hat - ein Screen ohne Rueckmeldung sieht wie ein Absturz aus.',
+            'Der Nutzer muss erfahren, dass das Stoppen fehlschlug - '
+            'sonst sieht der Screen nach einem Absturz aus.',
+      );
+      expect(
+        find.textContaining('Die Aufnahme bricht ab'),
+        findsNothing,
+        reason: 'Der Rohfehler gehört nicht auf den Bildschirm (appLog).',
       );
       expect(
         thumbnailAnfragen,

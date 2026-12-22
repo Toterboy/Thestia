@@ -74,12 +74,13 @@ PROBEN = [
      "</script>", "this is ( not valid javascript;</script>"),
     ("kein Theme-CSS", "impressum.html",
      "Web-Design (tool/helpers/web_theme.py)", "irgendwas"),
-    ("canonical fehlt", "impressum.html",
-     '<link rel="canonical" href="https://thestia.de/impressum">', ""),
-    ("canonical zeigt ins Falsche", "impressum.html",
-     'href="https://thestia.de/impressum"',
-     'href="https://example.com/falsch"'),
-    ("meta description fehlt", "impressum.html",
+    ("canonical fehlt", "nutzungsbedingungen.html",
+     '<link rel="canonical" href="https://thestia.de/nutzungsbedingungen">',
+     ""),
+    ("canonical zeigt ins Falsche", "nutzungsbedingungen.html",
+     '<link rel="canonical" href="https://thestia.de/nutzungsbedingungen">',
+     '<link rel="canonical" href="https://example.com/falsch">'),
+    ("meta description fehlt", "nutzungsbedingungen.html",
      '<meta name="description"', '<meta name="x-description"'),
     ("falsche Sprache", "impressum.html",
      '<html lang="de">', '<html lang="fr">'),
@@ -158,8 +159,10 @@ def main() -> int:
                 fehlgeschlagen.append((name, "nicht bemerkt"))
                 print("  FEHLT  %-38s -> NICHT bemerkt" % name)
 
-        # noindex auf einer öffentlichen Seite
-        ziel = basis / "impressum.html"
+        # noindex auf einer öffentlichen Seite (Seite, die öffentlich
+        # bleiben soll - impressum & Co. tragen seit 22.12.2026 selbst
+        # noindex und wären hier das falsche Ziel).
+        ziel = basis / "nutzungsbedingungen.html"
         original = ziel.read_text(encoding="utf-8")
         ziel.write_text(original.replace(
             "<head>", '<head>\n<meta name="robots" content="noindex">', 1),
