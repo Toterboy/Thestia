@@ -849,6 +849,10 @@ const List<PrivacyBlock> kPrivacyPolicyDe = <PrivacyBlock>[
     'p',
     '**Keine** Weitergabe an Werbenetzwerke, Datenbroker oder Analyse-Dienste. **Keine** Nutzung von Google Analytics, Crashlytics oder ähnlichen Produkten (Bug-Reports laufen über das In-App-Formular und enthalten nur die vom Nutzer geprüften Angaben).',
   ),
+  PrivacyBlock(
+    'p',
+    '**Internes Protokoll (freiwillig, v0.11.0):** Die App hält auf deinem Gerät ein kurzes, verschlüsseltes Diagnose-Protokoll der letzten technischen Abläufe fest (höchstens 200 Einträge, ältere als 14 Tage werden automatisch verworfen). Es enthält Zeitpunkte und technische Meldungen der App - **keine** Chat-Inhalte, **keine** Eingaben, bereinigt um E-Mail-Adressen und Zugangsschlüssel. Wenn du einen Bug-Report sendest, kannst du **freiwillig per Kästchen** einen Ausschnitt der letzten Einträge mitschicken (das Kästchen ist standardmäßig leer). Ohne dein Ankreuzen verlässt nichts davon das Gerät. Das Protokoll bleibt lokal, wird nie von selbst übertragen und verschwindet mit der Abmeldung und der Kontolöschung.',
+  ),
   PrivacyBlock('h2', '7. Speicherfristen und Kontolöschung'),
   PrivacyBlock(
     'p',
@@ -1063,6 +1067,15 @@ const List<PrivacyBlock> kPrivacyPolicyDe = <PrivacyBlock>[
       '25',
       '2026-12',
       '**Zwei weitere Kategorien im Datenkatalog ergänzt (Sicherheits-Review vom 20.12.2026):** die **Foto-Wiedererkennung** (SHA-256-Hashes von Profilbildern, 365 Tage, sofort mit Account-Löschung) und der **Alters-Änderungs-Nachweis** (180 Tage). Die Fristen galten bereits, fehlten aber in der Übersicht.',
+    ],
+  ),
+  PrivacyBlock(
+    'table',
+    '',
+    cells: <String>[
+      '25',
+      '2026-12',
+      '**Internes Protokoll (freiwillig) für Bug-Reports:** Die App hält lokal ein verschlüsseltes Diagnose-Protokoll der letzten technischen Abläufe fest (höchstens 200 Einträge, ältere als 14 Tage werden automatisch verworfen) - keine Chat-Inhalte, keine Eingaben, bereinigt um E-Mail-Adressen und Zugangsschlüssel. Beim Senden eines Bug-Reports kann freiwillig per Kästchen (standardmäßig leer) ein Ausschnitt der letzten Einträge mitgeschickt werden; ohne Ankreuzen verlässt nichts davon das Gerät. Das Protokoll bleibt lokal und verschwindet mit Abmeldung und Kontolöschung',
     ],
   ),
   PrivacyBlock(

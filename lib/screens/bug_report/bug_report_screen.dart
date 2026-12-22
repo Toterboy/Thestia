@@ -36,6 +36,15 @@ class _BugReportScreenState extends ConsumerState<BugReportScreen> {
   final List<Uint8List> _images = [];
   bool _isSubmitting = false;
 
+  /// EINVERSTÄHNIS für den Protokoll-Ausschnitt (22.12.2026,
+  /// Sparsamkeits-Prüfung Punkt A4).
+  ///
+  /// DATENSCHUTZ-REGEL DES PROJEKTS: Der Nutzer muss wissen, was geht.
+  /// Deshalb ist das eine bewusste Abfrage BEIM SENDEN, und sie ist
+  /// STANDARDMÄSSIG AUS - ohne den Haken verlässt kein Ausschnitt des
+  /// internen Protokolls das Gerät.
+  bool _diagnoseErlaubt = false;
+
   @override
   void initState() {
     super.initState();
@@ -247,6 +256,7 @@ class _BugReportScreenState extends ConsumerState<BugReportScreen> {
         summary: L10n.t(context, 'bugreport.defaultSummary'),
         description: _descriptionCtrl.text,
         base64Images: images.isEmpty ? null : images,
+        mitDiagnose: _diagnoseErlaubt,
       );
 
       if (!mounted) return;
@@ -431,6 +441,21 @@ class _BugReportScreenState extends ConsumerState<BugReportScreen> {
                     'text': '${BugReportLimits.maxDescriptionLength}',
                   }),
                   style: Theme.of(context).textTheme.bodySmall,
+                ),
+                const SizedBox(height: 8),
+                // EINVERSTÄHNIS-ABFRAGE (22.12.2026): klar benannt,
+                // STANDARD AUS. Der Ausschnitt des internen Protokolls
+                // ist für die Fehlersuche gedacht - er geht nur raus,
+                // wenn der Nutzer das hier beim Senden bestätigt.
+                CheckboxListTile(
+                  value: _diagnoseErlaubt,
+                  onChanged: (wert) {
+                    setState(() => _diagnoseErlaubt = wert ?? false);
+                  },
+                  title: Text(L10n.t(context, 'bug.diagnoseTitle')),
+                  subtitle: Text(L10n.t(context, 'bug.diagnoseBody')),
+                  controlAffinity: ListTileControlAffinity.leading,
+                  contentPadding: EdgeInsets.zero,
                 ),
                 const SizedBox(height: 16),
                 FilledButton(

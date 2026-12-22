@@ -12,13 +12,17 @@
 //   * eine zu lange Beschreibung wird abgelehnt (der Server würde sie
 //     ohnehin ablehnen - der Client soll es sofort sagen),
 //   * ein Serverfehler wird als "nicht gesendet" gemeldet (nicht als
-//     Erfolg).
+//     Erfolg),
+//   * der Ausschnitt des internen Protokolls geht NUR mit bestätigtem
+//     Einverständnis raus - ohne Einverständnis bleibt er draußen
+//     (Sparsamkeits-Prüfung 22.12.2026, Punkt A4).
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:thestia/services/profile/brevo_bug_report_service.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 import '../support/fake_supabase_server.dart';
 import '../support/plugin_mocks.dart';
@@ -58,6 +62,11 @@ void main() {
   setUp(() {
     server.funktionsAufrufe.clear();
     server.funktionsAntworten.clear();
+    // BEFUND (22.12.2026): Auch die Fehler-Antworten. Ein Test, der
+    // eine 500er-Antwort für den Versand registriert, ließ sie sonst
+    // stehen - der nächste Test bekam sie ab, und der Fake-Server
+    // zeichnete den Aufruf gar nicht erst auf.
+    server.fehlerAntworten.clear();
   });
 
   group('Der Bug-Report-Versand', () {
@@ -164,6 +173,71 @@ void main() {
             'Ein Fehler darf NICHT als Erfolg gemeldet werden - sonst '
             'glaubt der Nutzer, sein Report sei unterwegs.',
       );
+    });
+
+    test('der Protokoll-Auszchnitt geht NUR mit Einverständnis raus', () async {
+      // DER PUFFER: Eine interne Diagnose-Meldung, wie sie im Release
+      // über appLog anfällt (Sparsamkeits-Prüfung Punkt A4).
+      await DiagnosePuffer.setzeZurueck();
+      appLog('[TEST] interne Diagnose-Meldung');
+
+      await dienst.submitBugReport(
+        summary: 'Zusammenfassung',
+        description: 'Etwas ist kaputt.',
+      );
+      final ohne = server.funktionsAufrufe.firstWhere(
+        (c) => c['funktion'] == 'send-bug-report',
+      );
+      expect(
+        ohne['description'],
+        isNot(contains('Internes Protokoll')),
+        reason:
+            'Ohne bestätigtes Einverständnis verlässt kein Ausschnitt des '
+            'internen Protokolls das Gerät.',
+      );
+      expect(ohne['description'], isNot(contains('interne Diagnose-Meldung')));
+
+      server.funktionsAufrufe.clear();
+      await dienst.submitBugReport(
+        summary: 'Zusammenfassung',
+        description: 'Etwas ist kaputt.',
+        mitDiagnose: true,
+      );
+      final mit = server.funktionsAufrufe.firstWhere(
+        (c) => c['funktion'] == 'send-bug-report',
+      );
+      expect(
+        mit['description'],
+        contains('Internes Protokoll'),
+        reason:
+            'Mit bestätigtem Einverständnis geht der Ausschnitt als '
+            'abgesetzter Block mit.',
+      );
+      expect(mit['description'], contains('interne Diagnose-Meldung'));
+      await DiagnosePuffer.setzeZurueck();
+    });
+
+    test('der Ausschnitt kürzt die ältesten Zeilen, nie den Nutzertext', () {
+      final ausschnitt = [
+        for (var i = 0; i < 10; i++) '2026-12-22 10:0$i:00  Zeile $i',
+      ].join('\n');
+
+      final text = BrevoBugReportService.haengeDiagnoseAn(
+        'Der Nutzertext bleibt unangetastet.',
+        ausschnitt,
+        maxLaenge: 150,
+      );
+
+      expect(text, startsWith('Der Nutzertext bleibt unangetastet.'));
+      expect(
+        text,
+        isNot(contains('Zeile 0')),
+        reason:
+            'Die Ältesten fallen raus - die jüngsten Meldungen erklären '
+            'den Fehler. Die Grenze von 5000 Zeichen gilt für den '
+            'gesamten Text.',
+      );
+      expect(text, contains('Zeile 9'));
     });
   });
 }

@@ -1,3 +1,4 @@
+import 'package:thestia/utils/common/app_log.dart';
 import 'package:thestia/utils/common/best_effort.dart';
 
 import 'dart:async';
@@ -104,10 +105,11 @@ class CrashJournal {
   ///   * Dateipfade und Zeilennummern - ohne sie ist der Absturz
   ///     nicht zuzuordnen.
   ///
-  /// Die Funktion ist öffentlich, damit sie testbar ist: eine
-  /// Redigierregel, die nicht getestet wird, ist eine Regel, die
-  /// irgendwann nicht mehr greift.
-  @visibleForTesting
+  /// Die Funktion ist öffentlich aus zwei Gründen: damit sie testbar
+  /// ist (eine Redigierregel, die nicht getestet wird, ist eine Regel,
+  /// die irgendwann nicht mehr greift), und damit der Diagnose-Puffer
+  /// (lib/utils/common/app_log.dart) dieselbe Regel nutzen kann - zwei
+  /// Regeln wären zwei Stellen, die auseinanderlaufen können.
   static String redact(String text) => _redigiere(text);
 
   static String _redigiere(String text) {
@@ -155,11 +157,21 @@ class CrashJournal {
   static void markPromptShown() => _promptShownThisSession = true;
 
   /// Nach dem Behandeln aufräumen (bestätigt oder verworfen).
+  ///
+  /// MITGEZOGEN (22.12.2026, Sparsamkeits-Prüfung Punkt A4): Auch der
+  /// Diagnose-Puffer wird hier geleert. [clear] ist die Stelle, an der
+  /// Abmeldung und Kontolöschung das Gerät von Resten befreien
+  /// (lib/providers/auth/auth_provider.dart) - ohne diesen Mitzug
+  /// überlebten die Diagnose-Meldungen einer Sitzung den Kontowechsel
+  /// auf demselben Gerät. Wer [clear] künftig auch an anderer Stelle
+  /// aufruft (z.B. nach der Absturz-Nachfrage), muss diesen Mitzug
+  /// mitbedenken.
   static Future<void> clear() async {
     await bestEffort('remove', () async {
       final storage = await _speicher();
       await storage.remove(_key);
       await storage.remove('${_key}_stack');
     });
+    await bestEffort('DiagnosePuffer.leere', DiagnosePuffer.leere);
   }
 }

@@ -11,7 +11,11 @@
 //   * ein Bild, das kein Bild ist, wird abgewiesen,
 //   * ein Bild landet in der Vorschau,
 //   * der Versand geht an den Server und der Bildschirm meldet das
-//     Ergebnis (erst danach schließt er).
+//     Ergebnis (erst danach schließt er),
+//   * die Einverständnis-Abfrage für den Protokoll-Ausschnitt ist
+//     klar benannt und STANDARDMÄSSIG AUS - mit dem Haken geht der
+//     Ausschnitt mit, ohne Haken nicht (Sparsamkeits-Prüfung
+//     22.12.2026, Punkt A4).
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -28,6 +32,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
 import 'package:thestia/l10n/app_strings.dart';
 import 'package:thestia/screens/bug_report/bug_report_screen.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 import '../support/fake_supabase_server.dart';
 import '../support/plugin_mocks.dart';
@@ -227,6 +232,106 @@ void main() {
         server.funktionsAufrufe.any((c) => c['funktion'] == 'send-bug-report'),
         isTrue,
         reason: 'Der Report muss raus - sonst hat der Nutzer nichts davon.',
+      );
+    });
+  });
+
+  // SPARSAMKEITS-PRÜFUNG 22.12.2026 (Punkt A4): Die internen
+  // Diagnose-Meldungen dürfen den Bericht begleiten - aber NUR mit
+  // der ausdrücklichen Bestätigung des Nutzers beim Senden.
+  group('Einverständnis für das interne Protokoll', () {
+    // DER PUFFER: befüllt wird er AUSSERHALB der künstlichen
+    // Zeitachse des Widget-Tests (setUp läuft im echten Ablauf).
+    // Wartet man in testWidgets auf Puffer-Speicherungen, hängt der
+    // Test - und mit ihm alles, was danach noch auf Speicherungen
+    // wartet (BEFUND 22.12.2026, live gesehen).
+    setUp(() async {
+      await DiagnosePuffer.setzeZurueck();
+      appLog('[TEST] Feldfehler vor dem Bericht');
+      await DiagnosePuffer.warteAufSpeichern();
+    });
+
+    testWidgets('die Abfrage ist da und standardmäßig aus', (tester) async {
+      await zeige(tester);
+
+      final haken = find.byType(CheckboxListTile);
+      expect(
+        haken,
+        findsOneWidget,
+        reason:
+            'Ohne sichtbare Abfrage wüsste der Nutzer nicht, was mit '
+            'seinem Bericht geht.',
+      );
+      expect(
+        tester.widget<CheckboxListTile>(haken).value,
+        isFalse,
+        reason:
+            'STANDARD AUS: erst mit dem Haken gehen die Diagnose-Daten '
+            'raus.',
+      );
+      expect(
+        find.text(L10n.tWithoutContext('bug.diagnoseTitle')),
+        findsOneWidget,
+        reason: 'Die Abfrage muss klar benannt sein.',
+      );
+    });
+
+    testWidgets('mit Einverständnis geht der Ausschnitt mit', (tester) async {
+      await zeige(tester);
+      await tester.enterText(
+        find.byType(TextFormField),
+        'Die App zeigt beim Öffnen eine leere Liste.',
+      );
+      await tester.pump();
+      final haken = find.byType(CheckboxListTile);
+      await tester.ensureVisible(haken);
+      await tester.pump();
+      await tester.tap(haken);
+      await tester.pump();
+      await sende(tester);
+
+      final aufruf = server.funktionsAufrufe.firstWhere(
+        (c) => c['funktion'] == 'send-bug-report',
+        orElse: () => <String, dynamic>{},
+      );
+      expect(aufruf, isNotEmpty, reason: 'Der Bericht muss raus.');
+      expect(
+        aufruf['description'],
+        contains('Internes Protokoll'),
+        reason:
+            'Mit bestätigtem Einverständnis wird der Ausschnitt des '
+            'internen Protokolls mitgeschickt.',
+      );
+      expect(aufruf['description'], contains('Feldfehler vor dem Bericht'));
+    });
+
+    testWidgets('ohne Einverständnis bleibt der Ausschnitt draußen', (
+      tester,
+    ) async {
+      await zeige(tester);
+      await tester.enterText(
+        find.byType(TextFormField),
+        'Die App zeigt beim Öffnen eine leere Liste.',
+      );
+      await tester.pump();
+      await sende(tester);
+
+      final aufruf = server.funktionsAufrufe.firstWhere(
+        (c) => c['funktion'] == 'send-bug-report',
+        orElse: () => <String, dynamic>{},
+      );
+      expect(aufruf, isNotEmpty, reason: 'Der Bericht muss raus.');
+      expect(
+        aufruf['description'],
+        isNot(contains('Internes Protokoll')),
+        reason:
+            'Ohne Haken verlässt kein Ausschnitt das Gerät - die '
+            'Datenschutz-Regel des Projekts gilt: der Nutzer muss '
+            'wissen, was geht.',
+      );
+      expect(
+        aufruf['description'],
+        isNot(contains('Feldfehler vor dem Bericht')),
       );
     });
   });

@@ -507,6 +507,18 @@ Analyse-Dienste. **Keine** Nutzung von Google Analytics, Crashlytics oder
 ähnlichen Produkten (Bug-Reports laufen über das In-App-Formular und
 enthalten nur die vom Nutzer geprüften Angaben).
 
+**Internes Protokoll (freiwillig, v0.11.0):** Die App hält auf deinem
+Gerät ein kurzes, verschlüsseltes Diagnose-Protokoll der letzten
+technischen Abläufe fest (höchstens 200 Einträge, ältere als 14 Tage
+werden automatisch verworfen). Es enthält Zeitpunkte und technische
+Meldungen der App - **keine** Chat-Inhalte, **keine** Eingaben,
+bereinigt um E-Mail-Adressen und Zugangsschlüssel. Wenn du einen
+Bug-Report sendest, kannst du **freiwillig per Kästchen** einen
+Ausschnitt der letzten Einträge mitschicken (das Kästchen ist
+standardmäßig leer). Ohne dein Ankreuzen verlässt nichts davon das
+Gerät. Das Protokoll bleibt lokal, wird nie von selbst übertragen und
+verschwindet mit der Abmeldung und der Kontolöschung.
+
 ## 7. Speicherfristen und Kontolöschung
 
 Du hast jederzeit das Recht auf vollständige Löschung deines Kontos
@@ -766,6 +778,7 @@ Git-Historie nachvollziehbar.
 | Version | Datum | Änderung |
 |---|---|---|
 | 25 | 2026-12 | **Zwei weitere Kategorien im Datenkatalog ergänzt (Sicherheits-Review vom 20.12.2026):** die **Foto-Wiedererkennung** (SHA-256-Hashes von Profilbildern, 365 Tage, sofort mit Account-Löschung) und der **Alters-Änderungs-Nachweis** (180 Tage). Die Fristen galten bereits, fehlten aber in der Übersicht. |
+| 25 | 2026-12 | **Internes Protokoll (freiwillig) für Bug-Reports:** Die App hält lokal ein verschlüsseltes Diagnose-Protokoll der letzten technischen Abläufe fest (höchstens 200 Einträge, ältere als 14 Tage werden automatisch verworfen) - keine Chat-Inhalte, keine Eingaben, bereinigt um E-Mail-Adressen und Zugangsschlüssel. Beim Senden eines Bug-Reports kann freiwillig per Kästchen (standardmäßig leer) ein Ausschnitt der letzten Einträge mitgeschickt werden; ohne Ankreuzen verlässt nichts davon das Gerät. Das Protokoll bleibt lokal und verschwindet mit Abmeldung und Kontolöschung |
 | 24 | 2026-12 | **Aufbewahrungsfristen für Betriebsdaten festgelegt (Sicherheits-Review vom 20.12.2026):** Das **Sicherheits-Protokoll** (Anlass, Zeitpunkt, IP-Adresse) wird nach **30 Tagen** gelöscht, die **Rate-Limit-Zähler** nach **7 Tagen** (Cron-Jobs `cleanup-security-events` und `cleanup-rate-limit-hits`) - beide Angaben sind neu im Datenkatalog. Außerdem richtiggestellt: das **Merkzeichen gelöschter Konten** ist kein MD5-Hash und bleibt nicht dauerhaft bestehen - es ist ein mit einem servergeheimen Salt berechneter SHA-256-Hash und wird nach **365 Tagen** gelöscht (Migration 263). Und: die Löschung der Speicherobjekte (Verifikationsvideos, Klartext-Vorschauen, gemeldete Bilder) läuft seit Migration 259 über die vorgesehene Schnittstelle des Speichers, damit die Fristen aus Abschnitt 7 tatsächlich eingehalten werden. |
 | 23 | 2026-11 | **Falschaussagen korrigiert (Sicherheits-Review vom 13.11.2026):** Vier Angaben in dieser Erklärung stimmten nicht mit dem Code überein - sie sind jetzt richtiggestellt. (a) Das **Vorstellungs-Audio** liegt nicht clientseitig verschlüsselt auf dem Server, und es wird nicht erst bei einem Funke freigegeben: Im Kandidaten-Deck von „Find your Match" wird es schon vor dem Like abgespielt (das ist der Zweck des Modus). Neu aufgenommen als eigene Datenkategorie. (b) Die **Zeitzone** des Geräts wird bei jedem Start gemeldet (der Server rechnet damit den Geburtstag) - sie stand bisher nicht im Datenkatalog. (c) Beim **WebRTC-Verbindungsaufbau** (Sprach- und Videoanrufe) gehen SDP-Angebot und ICE-Kandidaten - mit der lokalen IP-Adresse - über Supabase Realtime; das stand bisher nicht in der Liste der Anbieter. (d) Das **Transit-Token** ist nicht „anonym" im Sinne von „der Server kennt die Person nicht" - es ist dem Konto zugeordnet, trägt aber keine Geräte-Identität. Außerdem präzisiert: die Gerätekennung ist eine app-erzeugte Kennung (keine Geräte-UUID), die Transit-Zuwinke verfallen nach 48 Stunden, und die eigene Tastatur liest nichts mit (Abschnitt 3b-5). |
 | 22 | 2026-11 | **Aufbewahrung des Verifikationsvideos auf die Freigabe umgestellt:** Die Frist lief bisher ab dem Upload - ein Video, das Wochen auf die Sichtung wartete, wurde am Tag der Freigabe schon gelöscht. Jetzt bleiben die Videos **30 Tage nach der Freigabe der Verifizierung**; bei einer Ablehnung 30 Tage ab der Einreichung, und als Sicherheitsnetz 90 Tage ohne Entscheidung (Migration 171). |

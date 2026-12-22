@@ -22,10 +22,19 @@ class BrevoBugReportService {
   /// [summary] wird nur verwendet, falls [description] leer ist.
   /// [base64Images] sind optionale, base64-kodierte Screenshots
   /// (maximal 5, serverseitig zusätzlich erzwungen).
+  ///
+  /// [mitDiagnose] hängt den Ausschnitt des internen Protokolls an
+  /// (DiagnosePuffer, lib/utils/common/app_log.dart). DATENSCHUTZ:
+  /// das passiert NUR, wenn der Nutzer es beim Senden ausdrücklich
+  /// bestätigt hat - der Bug-Report-Bildschirm reicht den Wert seiner
+  /// Einverständnis-Abfrage weiter (Standard: aus). Ohne diese
+  /// Bestätigung verlässt nichts von den internen Meldungen das
+  /// Gerät.
   Future<bool> submitBugReport({
     required String summary,
     String? description,
     List<String>? base64Images,
+    bool mitDiagnose = false,
   }) async {
     try {
       final desc = (description?.trim() ?? '').isNotEmpty
@@ -38,11 +47,25 @@ class BrevoBugReportService {
       }
       final images = base64Images?.take(5).toList() ?? const <String>[];
 
+      // DER PROTOKOLL-AUSSCHNITT (22.12.2026): nur mit bestätigtem
+      // Einverständnis - und nur, soweit in den Berichtstext noch Platz
+      // ist (die Grenze von 5000 Zeichen gilt für den GESAMTEN Text,
+      // serverseitig erzwungen).
+      var berichtText = desc;
+      if (mitDiagnose) {
+        final ausschnitt = await DiagnosePuffer.ausschnitt();
+        final mitAusschnitt = haengeDiagnoseAn(desc, ausschnitt);
+        if (mitAusschnitt == desc && ausschnitt.trim().isNotEmpty) {
+          appLog('[BREVO] Diagnose-Auszug ohne Platz - ohne ihn gesendet.');
+        }
+        berichtText = mitAusschnitt;
+      }
+
       final deviceInfo = await _collectDeviceInfo();
       final userId = SupabaseService.currentUser?.id;
 
       final body = <String, dynamic>{
-        'description': desc,
+        'description': berichtText,
         'deviceInfo': deviceInfo,
       };
 
@@ -77,6 +100,39 @@ class BrevoBugReportService {
       appLog('[BREVO] Bug-Report fehlgeschlagen: $e');
       return false;
     }
+  }
+
+  /// Der Trenner zwischen Nutzertext und Protokoll-Ausschnitt im
+  /// Berichtstext.
+  static const String diagnoseTrenner = '--- Internes Protokoll ---';
+
+  /// Hängt den Protokoll-Ausschnitt als abgesetzten Block an den Text.
+  ///
+  /// WARUM SO (22.12.2026): Der Bericht geht als EIN Text durch den
+  /// bestehenden Kanal (Edge Function `send-bug-report`): dieselbe
+  /// Nachricht landet in der Support-Mail und im Admin-Bildschirm,
+  /// ohne dass am Server etwas geändert werden muss. Die Grenze von
+  /// 5000 Zeichen (dort erzwungen) gilt für den GESAMTEN Text.
+  ///
+  /// DESHALB DIE REIHENFOLGE: Der Nutzertext bleibt unangetastet -
+  /// er ist das, was der Nutzer gesagt hat. Passt der Ausschnitt nicht
+  /// mehr daneben, fallen seine ÄLTESTEN Zeilen raus: die jüngsten
+  /// Meldungen erklären den Fehler. Passt gar nichts mehr, geht der
+  /// Bericht ohne Ausschnitt raus (das wird protokolliert).
+  @visibleForTesting
+  static String haengeDiagnoseAn(
+    String text,
+    String ausschnitt, {
+    int maxLaenge = 5000,
+  }) {
+    if (ausschnitt.trim().isEmpty) return text;
+    final kopf = '\n\n$diagnoseTrenner\n';
+    final zeilen = ausschnitt.split('\n');
+    String baue() => text + kopf + zeilen.join('\n');
+    while (zeilen.isNotEmpty && baue().length > maxLaenge) {
+      zeilen.removeAt(0);
+    }
+    return zeilen.isEmpty ? text : baue();
   }
 
   /// Sammelt grundlegende Geräteinformationen für den Report.

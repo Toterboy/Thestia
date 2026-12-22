@@ -52,6 +52,39 @@ void main() {
             'die Fehlersuche tot.',
       );
     });
+
+    test(
+      'im Stumm-Modus füllt die Meldung trotzdem den Diagnose-Puffer',
+      () async {
+        final protokoll = <String>[];
+        final vorher = debugPrint;
+        debugPrint = (nachricht, {wrapWidth}) {
+          if (nachricht != null) protokoll.add(nachricht);
+        };
+        addTearDown(() => debugPrint = vorher);
+
+        // DER RELEASE-FALL (Sparsamkeits-Prüfung Punkt A4): Die Ausgabe
+        // ist stumm - die Meldung darf aber nicht spurlos verschwinden.
+        // Sie geht in den Diagnose-Puffer, aus dem der Bug-Report einen
+        // Ausschnitt mitbestätigt mitschicken kann. Sonst ist ein
+        // Feldfehler doppelt unsichtbar (keine Ausgabe, kein Protokoll).
+        await DiagnosePuffer.setzeZurueck();
+        appLogStumm = true;
+        appLog('[Test] nur im Puffer');
+        appLogStumm = false;
+
+        expect(protokoll, isEmpty, reason: 'Stumm heißt: keine Ausgabe.');
+        final ausschnitt = await DiagnosePuffer.ausschnitt();
+        expect(
+          ausschnitt,
+          contains('nur im Puffer'),
+          reason:
+              'appLog schweigt beim Drucken, schreibt aber in den Puffer - '
+              'genau das macht den Ausweg aus der Diagnose-Sackgasse aus.',
+        );
+        await DiagnosePuffer.setzeZurueck();
+      },
+    );
   });
 
   group('lib/ hat keine rohen Ausgaben mehr', () {

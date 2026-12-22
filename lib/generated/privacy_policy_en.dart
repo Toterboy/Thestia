@@ -849,6 +849,10 @@ const List<PrivacyBlock> kPrivacyPolicyEn = <PrivacyBlock>[
     'p',
     '**No** disclosure to advertising networks, data brokers or analytics services. **No** use of Google Analytics, Crashlytics or similar products (bug reports run through the in-app form and contain only the information the user has checked).',
   ),
+  PrivacyBlock(
+    'p',
+    '**Internal log (voluntary, v0.11.0):** The app keeps a short, encrypted diagnostic log of the latest technical events on your device (at most 200 entries; entries older than 14 days are discarded automatically). It contains timestamps and technical messages of the app - **no** chat content, **no** inputs, scrubbed of e-mail addresses and access keys. When you send a bug report you can **voluntarily tick a box** to attach an excerpt of the latest entries (the box is empty by default). Without your tick, nothing of it leaves the device. The log stays local, is never transmitted on its own, and disappears with logout and account deletion.',
+  ),
   PrivacyBlock('h2', '7. Retention periods and account deletion'),
   PrivacyBlock(
     'p',
@@ -1056,6 +1060,15 @@ const List<PrivacyBlock> kPrivacyPolicyEn = <PrivacyBlock>[
       '25',
       '2026-12',
       '**Two more categories added to the data catalogue (security review of 20 December 2026):** **photo re-use detection** (SHA-256 hashes of profile photos, 365 days, immediately upon account deletion) and the **age change record** (180 days). The periods already applied, but were missing from the overview.',
+    ],
+  ),
+  PrivacyBlock(
+    'table',
+    '',
+    cells: <String>[
+      '25',
+      '2026-12',
+      '**Internal log (voluntary) for bug reports:** The app keeps an encrypted diagnostic log of the latest technical events locally (at most 200 entries; entries older than 14 days are discarded automatically) - no chat content, no inputs, scrubbed of e-mail addresses and access keys. When sending a bug report, an excerpt of the latest entries can be attached voluntarily via a tick box (empty by default); without the tick, nothing of it leaves the device. The log disappears with logout and account deletion',
     ],
   ),
   PrivacyBlock(

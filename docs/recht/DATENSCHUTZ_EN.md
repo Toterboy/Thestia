@@ -491,6 +491,17 @@ services. **No** use of Google Analytics, Crashlytics or similar products
 (bug reports run through the in-app form and contain only the
 information the user has checked).
 
+**Internal log (voluntary, v0.11.0):** The app keeps a short, encrypted
+diagnostic log of the latest technical events on your device (at most
+200 entries; entries older than 14 days are discarded automatically).
+It contains timestamps and technical messages of the app - **no** chat
+content, **no** inputs, scrubbed of e-mail addresses and access keys.
+When you send a bug report you can **voluntarily tick a box** to attach
+an excerpt of the latest entries (the box is empty by default). Without
+your tick, nothing of it leaves the device. The log stays local, is
+never transmitted on its own, and disappears with logout and account
+deletion.
+
 ## 7. Retention periods and account deletion
 
 You always have the right to the complete erasure of your account
@@ -735,6 +746,7 @@ the git history.
 | Version | Date | Change |
 |---|---|---|
 | 25 | 2026-12 | **Two more categories added to the data catalogue (security review of 20 December 2026):** **photo re-use detection** (SHA-256 hashes of profile photos, 365 days, immediately upon account deletion) and the **age change record** (180 days). The periods already applied, but were missing from the overview. |
+| 25 | 2026-12 | **Internal log (voluntary) for bug reports:** The app keeps an encrypted diagnostic log of the latest technical events locally (at most 200 entries; entries older than 14 days are discarded automatically) - no chat content, no inputs, scrubbed of e-mail addresses and access keys. When sending a bug report, an excerpt of the latest entries can be attached voluntarily via a tick box (empty by default); without the tick, nothing of it leaves the device. The log disappears with logout and account deletion |
 | 24 | 2026-12 | **Retention periods for operational data set (security review of 20 December 2026):** The **security log** (type of event, time, IP address) is deleted after **30 days**, the **rate-limit counters** after **7 days** (cron jobs `cleanup-security-events` and `cleanup-rate-limit-hits`) - both entries are new in the data catalogue. Also corrected: the **marker of a deleted account** is no longer an MD5 hash and does not persist permanently - it is a SHA-256 hash computed with a server-side secret salt and is deleted after **365 days** (migration 263). And: deleting the stored objects (verification videos, plaintext previews, reported images) now runs through the storage service's intended interface (migration 259), so that the periods in section 7 are actually met. |
 | 23 | 2026-11 | **False statements corrected (security review of 13 November 2026):** Four statements in this policy did not match the code - they are now correct. (a) The **introduction audio** is not stored client-side encrypted on the server, and it is not only released once there is a spark: in the candidate deck of "Find your Match" it is already played before the like (that is the point of the mode). It is now listed as a separate category of data. (b) The device's **time zone** is reported on every start (the server calculates the birthday with it) - it was not in the data catalogue before. (c) During the **WebRTC connection setup** (voice and video calls), the SDP offer and the ICE candidates - including the local IP address - travel through Supabase Realtime; that was not in the list of providers. (d) The **Transit token** is not "anonymous" in the sense of "the server does not know the person" - it is assigned to the account, but it carries no device identity. Also made more precise: the device identifier is an app-generated identifier (not a device UUID), Transit waves expire after 48 hours, and the app's own keyboard reads nothing (section 3b-5). |
 | 22 | 2026-11 | **Retention of the verification video moved to the approval:** The period previously started at the upload - a video that waited weeks for the review was already deleted on the day of the approval. The videos are now kept for **30 days after the approval of the verification**; on a rejection for 30 days from the submission, and as a safety net for 90 days without a decision (migration 171). |

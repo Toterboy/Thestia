@@ -12,6 +12,13 @@ const Map<String, Map<String, String>> stringsFehler = {
     'bug.descLong': 'Maximal {n} Zeichen erlaubt.',
     'bug.descMissing': 'Bitte gib eine kurze Beschreibung ein.',
     'bug.descShort': 'Beschreibung zu kurz.',
+    'bug.diagnoseBody':
+        'An den Bericht werden die letzten internen Diagnose-Meldungen '
+        'der App angehängt: Zeitpunkte und technische Abläufe, keine '
+        'Chat-Inhalte und keine Texteingaben. Bereinigt um '
+        'E-Mail-Adressen und Zugangsschlüssel. Standardmäßig bleibt das '
+        'aus - erst mit dem Haken werden diese Daten mitgesendet.',
+    'bug.diagnoseTitle': 'Internes Protokoll mitschicken (freiwillig)',
     'bug.gallery': 'Galerie',
     'bug.github': 'Bug auf GitHub melden',
     'bug.githubBody':
@@ -50,6 +57,13 @@ const Map<String, Map<String, String>> stringsFehler = {
     'bug.descLong': 'At most {n} characters allowed.',
     'bug.descMissing': 'Please enter a short description.',
     'bug.descShort': 'Description too short.',
+    'bug.diagnoseBody':
+        'The report will include the app\'s most recent internal '
+        'diagnostic messages: timestamps and technical events, no chat '
+        'content and no typed text. Scrubbed of email addresses and '
+        'access keys. This stays off by default - only with the check '
+        'are these data sent.',
+    'bug.diagnoseTitle': 'Include internal log (optional)',
     'bug.gallery': 'Gallery',
     'bug.github': 'Report bug on GitHub',
     'bug.githubBody':
