@@ -151,7 +151,7 @@ class _VoiceMessageState extends State<_VoiceMessage> {
         setState(() => _position = Duration.zero);
       }
     } catch (e) {
-      debugPrint('[VoiceMessage] Springen fehlgeschlagen: $e');
+      appLog('[VoiceMessage] Springen fehlgeschlagen: $e');
     }
   }
 
@@ -185,7 +185,7 @@ class _VoiceMessageState extends State<_VoiceMessage> {
       AudioWiedergabe.spielt(widget.msgId);
       if (mounted) setState(() => _playing = true);
     } catch (e) {
-      debugPrint('[VoiceMessage] Wiedergabe fehlgeschlagen: $e');
+      appLog('[VoiceMessage] Wiedergabe fehlgeschlagen: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(

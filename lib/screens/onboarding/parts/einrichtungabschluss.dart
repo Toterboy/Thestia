@@ -181,7 +181,7 @@ extension _EinrichtungAbschluss on _SettingsPrivacyOnceScreenState {
       if (!mounted) return;
       // SECURITY-AUDIT 08.12.2026 (L-22): Rohfehler nicht in die
       // Nutzeroberfläche - die Ursache bleibt im Log.
-      debugPrint('[Einrichtung] Standort fehlgeschlagen: $e');
+      appLog('[Einrichtung] Standort fehlgeschlagen: $e');
       _setzeState(() {
         _isDetectingLocation = false;
         _locationError = L10n.t(context, 'setup.locationError');
@@ -337,7 +337,7 @@ extension _EinrichtungAbschluss on _SettingsPrivacyOnceScreenState {
         'onboarding_done': settings.onboardingDone,
       });
     } catch (e) {
-      debugPrint('[SettingsPrivacyOnce] Server-Flags fehlgeschlagen: $e');
+      appLog('[SettingsPrivacyOnce] Server-Flags fehlgeschlagen: $e');
       return false;
     }
   }

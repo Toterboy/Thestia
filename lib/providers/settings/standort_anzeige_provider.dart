@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:thestia/services/auth/supabase_service.dart';
 import 'package:thestia/services/server/supabase_database_service.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Ob dem eigenen Konto auf dem Server eine Koordinatenzeile in
 /// `profile_locations` liegt.
@@ -24,7 +25,7 @@ final standortAufServerProvider = FutureProvider<bool?>((ref) async {
         .hasOwnLocation();
   } catch (e) {
     if (kDebugMode) {
-      debugPrint('[Standort] Pruefung fehlgeschlagen: $e');
+      appLog('[Standort] Pruefung fehlgeschlagen: $e');
     }
     return null;
   }

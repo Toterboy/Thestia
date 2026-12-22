@@ -7,6 +7,7 @@ import 'package:thestia/l10n/app_strings.dart';
 import 'package:thestia/services/dating_hour/find_your_match_service.dart';
 import 'package:thestia/utils/common/best_effort.dart';
 import 'package:thestia/utils/media/pinned_audio_loader.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Wiedergabe der Audio-Vorstellung eines Nutzers.
 ///
@@ -163,7 +164,7 @@ class _IntroAudioPlayerState extends ConsumerState<IntroAudioPlayer> {
         });
       }
     } on TimeoutException {
-      debugPrint('[IntroAudioPlayer] Zeitueberschreitung beim Laden.');
+      appLog('[IntroAudioPlayer] Zeitueberschreitung beim Laden.');
       if (mounted) {
         setState(() {
           _loading = false;
@@ -171,7 +172,7 @@ class _IntroAudioPlayerState extends ConsumerState<IntroAudioPlayer> {
         });
       }
     } catch (e) {
-      debugPrint('[IntroAudioPlayer] Fehler: $e');
+      appLog('[IntroAudioPlayer] Fehler: $e');
       if (mounted) {
         setState(() {
           _loading = false;

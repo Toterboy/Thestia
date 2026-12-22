@@ -1,11 +1,10 @@
 import 'dart:convert';
 import 'dart:math';
 
-import 'package:flutter/foundation.dart';
-
 import 'package:thestia/models/transit/transit_models.dart';
 import 'package:thestia/services/storage/local_storage.dart';
 import 'package:thestia/utils/common/best_effort.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Lokaler Encounter-Cache für Transit Spark (Phase 1).
 ///
@@ -164,7 +163,7 @@ class TransitEncounterService {
           .toList();
       await _storage.saveString(_key, jsonEncode(list));
     } catch (e) {
-      debugPrint('[TransitEncounter] Persist fehlgeschlagen: $e');
+      appLog('[TransitEncounter] Persist fehlgeschlagen: $e');
     }
   }
 
@@ -190,7 +189,7 @@ class TransitEncounterService {
       }
       _purgeExpired();
     } catch (e) {
-      debugPrint('[TransitEncounter] Laden fehlgeschlagen: $e');
+      appLog('[TransitEncounter] Laden fehlgeschlagen: $e');
     }
   }
 

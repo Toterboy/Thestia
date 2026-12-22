@@ -78,6 +78,9 @@ const Map<String, Map<String, String>> stringsDatenschutz = {
         'über einen Link in beiden Postfächern.',
     'privacy.accountSection': 'Account',
     'privacy.backupChoosePw': 'Backup-Passwort wählen',
+    'privacy.backupClipboardHint':
+        'Der kopierte Code wird nach kurzer Zeit automatisch aus der '
+        'Zwischenablage entfernt.',
     'privacy.backupCodeTitle': 'Dein Backup-Code',
     'privacy.backupCopied': 'Backup-Code kopiert.',
     'privacy.backupCreate': 'Backup erstellen',
@@ -159,6 +162,13 @@ const Map<String, Map<String, String>> stringsDatenschutz = {
     'privacy.exportPartial':
         'Export erstellt. Die Server-Daten konnten nicht mitgeholt '
         'werden ({grund}) - die Datei enthält die Geräte-Daten.',
+    'privacy.exportPlainBtn': 'Ohne Passwort fortfahren',
+    'privacy.exportProtectBody':
+        'Mit einem Passwort wird die Datei verschlüsselt (AES-256). '
+        'Ohne Passwort liegt alles als lesbare JSON-Datei vor - schütze '
+        'sie dann selbst beim Aufbewahren und Teilen.',
+    'privacy.exportProtectBtn': 'Mit Passwort exportieren',
+    'privacy.exportProtectTitle': 'Export schützen?',
     'privacy.exportReauthBody':
         'Für die Server-Daten musst du dich bestätigen: gib dein '
         'Passwort ein (wie bei der Konto-Löschung). Die Geräte-Daten '
@@ -219,6 +229,13 @@ const Map<String, Map<String, String>> stringsDatenschutz = {
         'sind nicht dabei - Fotos erscheinen nur als Pfade. Der Abschnitt '
         '"server" (deine Daten vom Server, auch Likes und Funken) wird '
         'beim Import nicht zurückgespielt.',
+    'privacy.importDecryptBody':
+        'Diese Export-Datei ist verschlüsselt. Gib das Passwort ein, '
+        'mit dem sie erstellt wurde.',
+    'privacy.importDecryptFailed':
+        'Die Datei konnte nicht entschlüsselt werden. Bitte prüfe das '
+        'Passwort.',
+    'privacy.importDecryptTitle': 'Verschlüsselte Datei',
     'privacy.importDone': 'Daten erfolgreich importiert.',
     'privacy.importFailed': 'Import fehlgeschlagen',
     'privacy.importHint': '{ ... JSON hier einfügen ... }',
@@ -472,6 +489,9 @@ const Map<String, Map<String, String>> stringsDatenschutz = {
         'both inboxes.',
     'privacy.accountSection': 'Account',
     'privacy.backupChoosePw': 'Choose backup password',
+    'privacy.backupClipboardHint':
+        'The copied code is removed from the clipboard automatically '
+        'after a short time.',
     'privacy.backupCodeTitle': 'Your backup code',
     'privacy.backupCopied': 'Backup code copied.',
     'privacy.backupCreate': 'Create backup',
@@ -550,6 +570,13 @@ const Map<String, Map<String, String>> stringsDatenschutz = {
     'privacy.exportPartial':
         'Export created. The server data could not be fetched ({grund}) '
         '- the file contains the device data.',
+    'privacy.exportPlainBtn': 'Continue without password',
+    'privacy.exportProtectBody':
+        'With a password the file is encrypted (AES-256). Without one '
+        'everything ends up as a readable JSON file - protect it '
+        'yourself when storing and sharing it.',
+    'privacy.exportProtectBtn': 'Export with password',
+    'privacy.exportProtectTitle': 'Protect export?',
     'privacy.exportReauthBody':
         'For the server data you have to confirm it is you: enter your '
         'password (as with account deletion). The device data is '
@@ -603,6 +630,12 @@ const Map<String, Map<String, String>> stringsDatenschutz = {
         'themselves are not included - photos appear as paths only. The '
         '"server" section (your data from the server, including likes '
         'and sparks) is not replayed on import.',
+    'privacy.importDecryptBody':
+        'This export file is encrypted. Enter the password it was '
+        'created with.',
+    'privacy.importDecryptFailed':
+        'The file could not be decrypted. Please check the password.',
+    'privacy.importDecryptTitle': 'Encrypted file',
     'privacy.importDone': 'Data imported successfully.',
     'privacy.importFailed': 'Import failed',
     'privacy.importHint': '{ ... paste JSON here ... }',

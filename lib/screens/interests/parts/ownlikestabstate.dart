@@ -58,7 +58,7 @@ class _OwnLikesTabState extends ConsumerState<_OwnLikesTab>
       final service = ref.read(findYourMatchServiceProvider);
       _likes = await service.listMyLikes();
     } catch (e) {
-      debugPrint('[Interessen] Eigene Likes fehlgeschlagen: $e');
+      appLog('[Interessen] Eigene Likes fehlgeschlagen: $e');
     } finally {
       if (mounted) {
         setState(() {
@@ -85,7 +85,7 @@ class _OwnLikesTabState extends ConsumerState<_OwnLikesTab>
         );
       }
     } catch (e) {
-      debugPrint('[Interessen] Like entfernen fehlgeschlagen: $e');
+      appLog('[Interessen] Like entfernen fehlgeschlagen: $e');
     }
   }
 

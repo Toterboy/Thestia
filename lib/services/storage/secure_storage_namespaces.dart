@@ -21,6 +21,7 @@ library;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Namespaces (je Store genau einer).
 class SecureNamespaces {
@@ -157,7 +158,7 @@ Future<void> migrateLegacyNamespaces({
     // Fail-closed: ohne den Legacy-Inhalt kann nichts verschoben
     // werden. Der Versuch wird beim nächsten Start wiederholt -
     // und die Werte bleiben unangetastet.
-    debugPrint('[SecureNamespaces] Legacy-Namespace nicht lesbar: $e');
+    appLog('[SecureNamespaces] Legacy-Namespace nicht lesbar: $e');
     return;
   }
 
@@ -221,13 +222,13 @@ Future<void> migrateLegacyNamespaces({
           iOptions: legacyIOS,
         );
         if (kDebugMode) {
-          debugPrint('[SecureNamespaces] $namespace/${eintrag.key} migriert');
+          appLog('[SecureNamespaces] $namespace/${eintrag.key} migriert');
         }
       }
     } catch (e) {
       // Fail-closed: kein Datenverlust. Der Legacy-Wert bleibt erhalten,
       // der Versuch wird beim nächsten Start wiederholt.
-      debugPrint('[SecureNamespaces] Migration $namespace fehlgeschlagen: $e');
+      appLog('[SecureNamespaces] Migration $namespace fehlgeschlagen: $e');
     }
   }
 }

@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Der Schlüssel des Schalters "App beim Öffnen entsperren".
 ///
@@ -87,7 +88,7 @@ class SecurePreferencesStorage implements LocalStorage {
     if (legacy != null && legacy.isNotEmpty) {
       await saveString(key, legacy);
       await prefs.remove(key);
-      if (kDebugMode) debugPrint('[SecurePrefs] "$key" migriert.');
+      if (kDebugMode) appLog('[SecurePrefs] "$key" migriert.');
     }
   }
 }

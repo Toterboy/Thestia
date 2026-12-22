@@ -335,12 +335,21 @@ void main() {
       await lassServerArbeiten(tester);
 
       expect(tester.takeException(), isNull);
+      // Der Grund ("Der Server ist weg.") steht nicht mehr im Text - er
+      // geht ins interne appLog (Sicherheits-Runde). Geprüft wird der
+      // Schlüssel 'common.errorRetry': DER FEHLER IST SICHTBAR - sonst
+      // denkt der Nutzer, die App ist kaputt.
       expect(
-        find.textContaining('Der Server ist weg.'),
+        find.textContaining(L10n.tWithoutContext('common.errorRetry')),
         findsWidgets,
         reason:
-            'Der Nutzer muss erfahren, warum die Entscheidung nicht '
+            'Der Nutzer muss erfahren, dass die Entscheidung nicht '
             'durchging - sonst denkt er, die App ist kaputt.',
+      );
+      expect(
+        find.textContaining('Der Server ist weg.'),
+        findsNothing,
+        reason: 'Der Rohfehler gehört nicht auf den Bildschirm (appLog).',
       );
     });
 

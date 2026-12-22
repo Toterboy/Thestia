@@ -71,13 +71,10 @@ extension _DatingHourP2p on _DatingHourChatScreenState {
         _evaluateSessionOutcome();
       }
     } on DatingHourException catch (e) {
+      appLog('[DatingHour] Abstimmung fehlgeschlagen: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              L10n.tf(context, 'common.errorWith', {'error': e.message}),
-            ),
-          ),
+          SnackBar(content: Text(L10n.t(context, 'common.errorRetry'))),
         );
       }
     }
@@ -97,7 +94,7 @@ extension _DatingHourP2p on _DatingHourChatScreenState {
     // den falschen Peer. Ohne Session: kein P2P, kein Relay.
     final myId = SupabaseService.currentUser?.id;
     if (myId == null || myId.isEmpty) {
-      debugPrint('[DatingHourChat] Keine Supabase-Session - P2P übersprungen.');
+      appLog('[DatingHourChat] Keine Supabase-Session - P2P übersprungen.');
       return;
     }
     _currentUserId = myId;
@@ -131,7 +128,7 @@ extension _DatingHourP2p on _DatingHourChatScreenState {
     try {
       await p2p.connect(myUserId: _currentUserId!, peerId: peerId);
     } catch (e) {
-      debugPrint('[DatingHourChat] P2P Verbindung fehlgeschlagen: $e');
+      appLog('[DatingHourChat] P2P Verbindung fehlgeschlagen: $e');
     }
   }
 
@@ -154,7 +151,7 @@ extension _DatingHourP2p on _DatingHourChatScreenState {
     try {
       await p2p.ensureConnected(myUserId: myId, peerId: peerId);
     } catch (e) {
-      debugPrint('[DatingHourChat] Handshake-Retry fehlgeschlagen: $e');
+      appLog('[DatingHourChat] Handshake-Retry fehlgeschlagen: $e');
     }
   }
 
@@ -268,7 +265,7 @@ extension _DatingHourP2p on _DatingHourChatScreenState {
       }());
       return;
     } catch (e) {
-      debugPrint('[DatingHourChat] Relay-Send fehlgeschlagen: $e');
+      appLog('[DatingHourChat] Relay-Send fehlgeschlagen: $e');
       // Weder direkt noch über das Relay: der Nutzer muss erfahren,
       // dass seine Nachricht nicht rausging - sonst schreibt er ins
       // Leere und weiß es nicht.

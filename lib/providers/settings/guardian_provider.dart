@@ -1,12 +1,12 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:thestia/models/verification/guardian_status.dart';
 import 'package:thestia/providers/auth/auth_provider.dart';
 import 'package:thestia/services/verification/guardian_service.dart';
 import 'package:thestia/services/auth/supabase_service.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Der Service für die elterliche Freigabe.
 final guardianServiceProvider = Provider<GuardianService>((ref) {
@@ -83,7 +83,7 @@ class GuardianNotifier extends StateNotifier<GuardianStatus> {
       status = await _service.fetchStatus();
       _versuche = 0;
     } catch (e) {
-      debugPrint('[Guardian] Stand nicht ladbar: $e');
+      appLog('[Guardian] Stand nicht ladbar: $e');
       status = GuardianStatus(loadError: _codeOf(e));
       _planeWiederholung();
     }

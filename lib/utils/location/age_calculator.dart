@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'package:thestia/services/server/server_time_service.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Zentrale Altersberechnung für die gesamte App.
 ///
@@ -10,14 +11,14 @@ import 'package:thestia/services/server/server_time_service.dart';
 int? calculateAge(DateTime? birthDate) {
   if (birthDate == null) {
     if (kDebugMode) {
-      debugPrint('[AGE_CALCULATOR] birthDate is null, returning null');
+      appLog('[AGE_CALCULATOR] birthDate is null, returning null');
     }
     return null;
   }
   final now = ServerTimeService.instance.now;
   if (birthDate.isAfter(now)) {
     if (kDebugMode) {
-      debugPrint(
+      appLog(
         '[AGE_CALCULATOR] birthDate=$birthDate is in the future, returning null',
       );
     }
@@ -29,7 +30,7 @@ int? calculateAge(DateTime? birthDate) {
     age--;
   }
   if (kDebugMode) {
-    debugPrint(
+    appLog(
       '[AGE_CALCULATOR] birthDate=$birthDate, now=$now, calculatedAge=$age',
     );
   }

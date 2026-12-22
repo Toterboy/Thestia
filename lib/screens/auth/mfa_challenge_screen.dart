@@ -9,6 +9,7 @@ import 'package:thestia/providers/auth/auth_provider.dart';
 import 'package:thestia/routing/app_router.dart';
 import 'package:thestia/services/auth/mfa_service.dart';
 import 'package:thestia/services/auth/supabase_service.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// 2FA-Code-Abfrage beim Login (TOTP/Authenticator-App).
 ///
@@ -56,7 +57,7 @@ class _MfaChallengeScreenState extends ConsumerState<MfaChallengeScreen> {
       ref.read(mfaStatusProvider.notifier).state = status;
       if (mounted) context.go(AppRoutes.home);
     } catch (e) {
-      if (kDebugMode) debugPrint('[MfaChallenge] verify fehlgeschlagen: $e');
+      if (kDebugMode) appLog('[MfaChallenge] verify fehlgeschlagen: $e');
       if (mounted) {
         setState(() {
           // Der Code war GÜLTIG, nur das Nachladen des Status scheiterte
@@ -78,7 +79,7 @@ class _MfaChallengeScreenState extends ConsumerState<MfaChallengeScreen> {
     try {
       await ref.read(authProvider.notifier).logout();
     } catch (e) {
-      if (kDebugMode) debugPrint('[MfaChallenge] logout fehlgeschlagen: $e');
+      if (kDebugMode) appLog('[MfaChallenge] logout fehlgeschlagen: $e');
       // Sonst bleibt der Spinner für immer stehen.
       if (mounted) setState(() => _loading = false);
     }

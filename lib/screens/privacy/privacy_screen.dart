@@ -1,10 +1,10 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart' show SemanticsService;
-import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
@@ -27,6 +27,7 @@ import 'package:thestia/services/chat/encryption_service.dart';
 import 'package:thestia/services/chat/prekey_service.dart';
 import 'package:thestia/services/server/datenexport_service.dart';
 import 'package:thestia/services/server/device_session_service.dart';
+import 'package:thestia/services/storage/backup_crypto.dart';
 import 'package:thestia/services/storage/datei_speicher.dart';
 import 'package:thestia/services/storage/local_storage.dart';
 import 'package:thestia/widgets/settings/captcha_challenge.dart';
@@ -35,6 +36,8 @@ import 'package:thestia/services/auth/supabase_service.dart';
 import 'package:thestia/utils/common/constants.dart';
 import 'package:thestia/utils/common/best_effort.dart';
 import 'package:thestia/utils/common/json_leser.dart';
+import 'package:thestia/utils/common/zwischenablage.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 // Die Teile: Export/Speichern/Import und die E2E-Identität. Die
 // Hauptdatei war sonst zu lang (> 1000 Zeilen) - siehe
@@ -196,7 +199,7 @@ class PrivacyScreen extends ConsumerWidget {
         ),
       );
     } catch (e) {
-      if (kDebugMode) debugPrint('[Privacy] Änderung fehlgeschlagen: $e');
+      if (kDebugMode) appLog('[Privacy] Änderung fehlgeschlagen: $e');
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -320,7 +323,7 @@ class PrivacyScreen extends ConsumerWidget {
       );
     } catch (e) {
       if (kDebugMode) {
-        debugPrint('[Privacy] Passwortwechsel fehlgeschlagen: $e');
+        appLog('[Privacy] Passwortwechsel fehlgeschlagen: $e');
       }
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

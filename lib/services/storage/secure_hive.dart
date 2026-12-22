@@ -8,6 +8,7 @@ import 'package:thestia/services/storage/local_storage.dart';
 import 'package:thestia/services/storage/secure_storage_namespaces.dart';
 import 'package:thestia/utils/common/best_effort.dart';
 import 'package:hive/hive.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Öffnet Hive-Boxen AES-256-verschlüsselt (Audit K6/M11).
 ///
@@ -61,7 +62,7 @@ class SecureHive {
       return await SecurePreferencesStorage().getBool(appLockEinstellungKey) ??
           false;
     } catch (fehler) {
-      debugPrint('[SecureHive] App-Entsperren-Schalter unlesbar: $fehler');
+      appLog('[SecureHive] App-Entsperren-Schalter unlesbar: $fehler');
       return false;
     }
   }
@@ -119,7 +120,16 @@ class SecureHive {
   /// erzeugt und keine Box zurückgesetzt (das wäre stiller
   /// Datenverlust).
   Future<HiveAesCipher?> _cipher() async {
-    if (kIsWeb) return null; // Web: kein Keystore → keine Hive-AES-Nutzung.
+    // WEB (Härtung, ehrlich benannt): Es gibt dort keinen Keystore -
+    // flutter_secure_storage fällt auf den WebStorage zurück, und ein
+    // dort abgelegter Schlüssel schützt die Boxen genauso wenig wie gar
+    // keiner. Die Boxen liegen auf Web also unverschlüsselt im
+    // Speicher des Browsers. Echter Schutz braucht einen Schlüssel aus
+    // einem Nutzergeheimnis (Passwort/PIN) - der würde aber eine
+    // Eingabe nach jedem Browserstart erzwingen und bestehende Daten
+    // unlesbar machen. Bewusst nicht erzwungen, im Bericht als offener
+    // Punkt mit Entwurf dokumentiert.
+    if (kIsWeb) return null;
     if (_cachedCipher != null) return _cachedCipher;
 
     final hardware = _hardware;
@@ -175,7 +185,7 @@ class SecureHive {
     final bytes = await _softwareSchluessel();
     final gewickelt = await hardware.einwickeln(bytes);
     if (gewickelt == null) {
-      debugPrint(
+      appLog(
         '[SecureHive] Hardware-Bindung nicht hergestellt (Abbruch?) - '
         'der Software-Schlüssel bleibt vorerst aktiv.',
       );
@@ -225,9 +235,7 @@ class SecureHive {
       iOptions: _iOSOptions,
     );
     await hardware.schluesselLoeschen();
-    debugPrint(
-      '[SecureHive] Hardware-Bindung gelöst, Software-Schlüssel aktiv.',
-    );
+    appLog('[SecureHive] Hardware-Bindung gelöst, Software-Schlüssel aktiv.');
   }
 
   /// Der klassische Software-Schlüssel (wie vor der Bindung).
@@ -318,7 +326,7 @@ class SecureHive {
       // Meta-Box unlesbar (Schlüsselwechsel/-verlust): zurücksetzen. Alle
       // Datenboxen laufen dann durch den Migrations-/Reset-Pfad.
       if (kDebugMode) {
-        debugPrint('[SecureHive] Meta-Box unlesbar, wird zurückgesetzt: $e');
+        appLog('[SecureHive] Meta-Box unlesbar, wird zurückgesetzt: $e');
       }
       await Hive.deleteBoxFromDisk(_metaBoxName);
       meta = await Hive.openBox<String>(_metaBoxName, encryptionCipher: cipher);
@@ -333,7 +341,7 @@ class SecureHive {
         return box;
       } catch (e) {
         if (kDebugMode) {
-          debugPrint(
+          appLog(
             '[SecureHive] Box "$name" nicht verschlüsselt öffnbar '
             '($e). Versuche Migration von Klartext-Altbestand.',
           );
@@ -356,7 +364,7 @@ class SecureHive {
       // akzeptiert: E2E-Keys dürfen niemals unverschlüsselt weiterverwendet
       // werden).
       if (kDebugMode) {
-        debugPrint('[SecureHive] Box "$name" unlesbar, wird zurückgesetzt: $e');
+        appLog('[SecureHive] Box "$name" unlesbar, wird zurückgesetzt: $e');
       }
       await bestEffort('deleteBoxFromDisk', () async {
         await Hive.deleteBoxFromDisk(name);
@@ -368,7 +376,7 @@ class SecureHive {
     if (legacy.isNotEmpty) await box.flush();
     await meta.put(name, 'v1');
     if (kDebugMode && legacy.isNotEmpty) {
-      debugPrint(
+      appLog(
         '[SecureHive] Box "$name" verschlüsselt migriert '
         '(${legacy.length} Einträge).',
       );

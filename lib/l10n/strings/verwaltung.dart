@@ -41,7 +41,7 @@ const Map<String, Map<String, String>> stringsVerwaltung = {
     'admin.browserOpenFailed': 'Browser konnte URL nicht öffnen',
     'admin.cancel': 'Abbrechen',
     'admin.close': 'Schließen',
-    'admin.decideFailed': 'Entscheidung fehlgeschlagen: {error}',
+    'admin.decideFailed': 'Entscheidung fehlgeschlagen.',
     'admin.deniedBody': 'Du hast keine Berechtigung, diesen Bereich zu öffnen.',
     'admin.emptyAppealsTitle': 'Keine Einsprüche',
     'admin.emptyBansTitle': 'Keine Sperren',
@@ -49,7 +49,8 @@ const Map<String, Map<String, String>> stringsVerwaltung = {
     'admin.emptyModerationTitle': 'Keine offenen Moderationen',
     'admin.emptyReportsTitle': 'Nichts zu bearbeiten',
     'admin.emptyVerificationsTitle': 'Keine offenen Verifizierungen',
-    'admin.error': 'Fehler: {error}',
+    'admin.error':
+        'Etwas ist schiefgelaufen - bitte versuche es später erneut.',
     // llama.cpp-Update-Hinweis (NUTZERWUNSCH 19.12.2026): die drei
     // Zustände des Checks auf Abruf im Admin-Screen.
     'admin.llamaAktuell': 'llama.cpp {tag} (eingebaut) - aktuell.',
@@ -110,13 +111,13 @@ const Map<String, Map<String, String>> stringsVerwaltung = {
     'admin.rejectTooltip': 'Ablehnen',
     'admin.rejectWithVideo': 'Ablehnen (Video wird gelöscht)',
     'admin.reportImageTooltip': 'Gemeldetes Bild anzeigen',
-    'admin.reportResolveFailed': 'Konnte Meldung nicht abschließen: {error}',
+    'admin.reportResolveFailed': 'Konnte Meldung nicht abschließen.',
     'admin.reportedUser': 'Gemeldeter Nutzer: {id}',
     'admin.reporter': 'Reporter: {id}',
     'admin.required': 'Pflichtfeld',
     'admin.resolved': 'Bearbeitet',
     'admin.retry': 'Erneut versuchen',
-    'admin.reviewFailed': 'Review fehlgeschlagen: {error}',
+    'admin.reviewFailed': 'Review fehlgeschlagen.',
     'admin.searchBans': 'Sperren durchsuchen',
     'admin.searchBansClear': 'Suche leeren',
     'admin.searchBansEmpty':
@@ -172,7 +173,7 @@ const Map<String, Map<String, String>> stringsVerwaltung = {
     'admin.unbanned': '{email} wurde entsperrt.',
     'admin.unknown': 'unbekannt',
     'admin.user': 'Nutzer: {id}',
-    'admin.videoFailed': 'Video konnte nicht geladen werden: {error}',
+    'admin.videoFailed': 'Video konnte nicht geladen werden.',
     'admin.watchVideo': 'Video ansehen',
     'verify.autoBody':
         'Die Altersprüfung war unauffällig. Du erhältst sofort das '
@@ -182,7 +183,7 @@ const Map<String, Map<String, String>> stringsVerwaltung = {
     'verify.cameraDisclosureAccept': 'Kamera freigeben',
     'verify.cameraDisclosureBody': 'Um dein Alter zu schätzen, braucht die App Zugriff auf Kamera und Mikrofon. Die Aufnahme startet erst, wenn du unten bestätigst. Das Bild wird ausgewertet und danach nicht gespeichert.',
     'verify.cameraDisclosureTitle': 'Kamera und Mikrofon für die Altersprüfung',
-    'verify.cameraError': 'Kamera konnte nicht initialisiert werden: {error}',
+    'verify.cameraError': 'Kamera konnte nicht initialisiert werden.',
     // Prominente Kamera-Offenlegung: Google Play verlangt für CAMERA
     // dieselbe vorangezeigte Begründung wie für das Mikrofon. Ohne
     // Kamera ist die Altersprüfung nicht möglich - deshalb endet eine
@@ -339,7 +340,7 @@ const Map<String, Map<String, String>> stringsVerwaltung = {
     'admin.browserOpenFailed': 'Browser could not open URL',
     'admin.cancel': 'Cancel',
     'admin.close': 'Close',
-    'admin.decideFailed': 'Decision failed: {error}',
+    'admin.decideFailed': 'Decision failed.',
     'admin.deniedBody': 'You do not have permission to open this area.',
     'admin.emptyAppealsTitle': 'No appeals',
     'admin.emptyBansTitle': 'No bans',
@@ -347,7 +348,7 @@ const Map<String, Map<String, String>> stringsVerwaltung = {
     'admin.emptyModerationTitle': 'No open moderations',
     'admin.emptyReportsTitle': 'Nothing to handle',
     'admin.emptyVerificationsTitle': 'No open verifications',
-    'admin.error': 'Error: {error}',
+    'admin.error': 'Something went wrong - please try again later.',
     // llama.cpp update hint (NUTZERWUNSCH 19.12.2026): the three
     // check states on demand in the admin screen.
     'admin.llamaAktuell': 'llama.cpp {tag} (built in) - up to date.',
@@ -405,13 +406,13 @@ const Map<String, Map<String, String>> stringsVerwaltung = {
     'admin.rejectTooltip': 'Reject',
     'admin.rejectWithVideo': 'Reject (video will be deleted)',
     'admin.reportImageTooltip': 'Show reported image',
-    'admin.reportResolveFailed': 'Could not resolve report: {error}',
+    'admin.reportResolveFailed': 'Could not resolve report.',
     'admin.reportedUser': 'Reported user: {id}',
     'admin.reporter': 'Reporter: {id}',
     'admin.required': 'Required',
     'admin.resolved': 'Resolved',
     'admin.retry': 'Try again',
-    'admin.reviewFailed': 'Review failed: {error}',
+    'admin.reviewFailed': 'Review failed.',
     'admin.searchBans': 'Search bans',
     'admin.searchBansClear': 'Clear search',
     'admin.searchBansEmpty':
@@ -465,7 +466,7 @@ const Map<String, Map<String, String>> stringsVerwaltung = {
     'admin.unbanned': '{email} was unbanned.',
     'admin.unknown': 'unknown',
     'admin.user': 'User: {id}',
-    'admin.videoFailed': 'Video could not be loaded: {error}',
+    'admin.videoFailed': 'Video could not be loaded.',
     'admin.watchVideo': 'Watch video',
     'verify.autoBody':
         'The age check was inconspicuous. You immediately receive the '
@@ -476,7 +477,7 @@ const Map<String, Map<String, String>> stringsVerwaltung = {
     'verify.cameraDisclosureBody': 'To estimate your age, the app needs access to the camera and the microphone. Capture starts only after you confirm below. The image is evaluated and not saved afterwards.',
     'verify.cameraDisclosureTitle':
         'Camera and microphone for age verification',
-    'verify.cameraError': 'Camera could not be initialized: {error}',
+    'verify.cameraError': 'Camera could not be initialized.',
     // Prominent camera disclosure: Google Play requires the same up-front
     // explanation for CAMERA as for the microphone. Without a camera the
     // age check is impossible, so declining ends in an explanatory state

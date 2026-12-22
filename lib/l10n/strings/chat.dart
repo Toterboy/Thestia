@@ -76,7 +76,7 @@ const Map<String, Map<String, String>> stringsChat = {
     'chat.coolSpark': 'Funke beenden',
     'chat.coolSparkDone':
         'Funke beendet. Ihr findet euch unter „Archivierte Funken“ wieder.',
-    'chat.coolSparkError': 'Der Funke konnte nicht beendet werden: {error}',
+    'chat.coolSparkError': 'Der Funke konnte nicht beendet werden.',
     'chat.dateIdea': 'Idee für ein Date: {idea} ✨ Was meinst du?',
     'chat.deleteForAllAction': 'Für alle löschen',
     'chat.deleteForAllBody':
@@ -161,8 +161,7 @@ const Map<String, Map<String, String>> stringsChat = {
         'gesendet.',
     'chat.imageSend': 'Bild senden',
     'chat.imageSendFailed': 'Senden fehlgeschlagen',
-    'chat.imageSendFailedBody':
-        'Das Bild konnte nicht gesendet werden.\n\n{error}',
+    'chat.imageSendFailedBody': 'Das Bild konnte nicht gesendet werden.',
     'chat.imageSourcePrompt': 'Wähle eine Quelle für das zu sendende Bild.',
     // Umschalten zwischen der System- und der App-Tastatur (27.11.2026).
     'chat.keyboardToApp': 'Zur App-Tastatur wechseln',
@@ -274,11 +273,11 @@ const Map<String, Map<String, String>> stringsChat = {
     'chat.voiceOnlyOnce':
         'Wiedergabe nicht möglich - die Nachricht wurde '
         'bereits angehört.',
-    'chat.voiceRecordFailed': 'Aufnahme fehlgeschlagen: {error}',
+    'chat.voiceRecordFailed': 'Aufnahme fehlgeschlagen.',
     // Prominente Mikrofon-Offenlegung (Google Play verlangt eine
     // sichtbare Begründung VOR der Berechtigungsanfrage).
     'chat.micDisclosureTitle': 'Sprachnachricht aufnehmen',
-    'chat.voiceStartFailed': 'Aufnahme konnte nicht gestartet werden: {error}',
+    'chat.voiceStartFailed': 'Aufnahme konnte nicht gestartet werden.',
     'chat.voiceStopSend': 'Aufnahme beenden & senden',
     'chat.voiceTooLong':
         'Die Sprachnachricht ist zu lang (mehr als etwa {min} Minuten). '
@@ -410,7 +409,7 @@ const Map<String, Map<String, String>> stringsChat = {
     'chat.coolSpark': 'End spark',
     'chat.coolSparkDone':
         'Spark ended - you will find it under "Archived sparks" again.',
-    'chat.coolSparkError': 'Could not end the spark: {error}',
+    'chat.coolSparkError': 'Could not end the spark.',
     'chat.dateIdea': 'Date idea: {idea} ✨ What do you think?',
     'chat.deleteForAllAction': 'Delete for everyone',
     'chat.deleteForAllBody':
@@ -493,7 +492,7 @@ const Map<String, Map<String, String>> stringsChat = {
         'Image could not be prepared securely and was not sent.',
     'chat.imageSend': 'Send image',
     'chat.imageSendFailed': 'Sending failed',
-    'chat.imageSendFailedBody': 'The image could not be sent.\n\n{error}',
+    'chat.imageSendFailedBody': 'The image could not be sent.',
     'chat.imageSourcePrompt': 'Choose a source for the image to send.',
     // Switch between the system and the app keyboard (27 Nov 2026).
     'chat.keyboardToApp': "Switch to the app's own keyboard",
@@ -604,8 +603,8 @@ const Map<String, Map<String, String>> stringsChat = {
     'chat.voiceOnlyOnce':
         'Playback not possible - the message was already '
         'listened to.',
-    'chat.voiceRecordFailed': 'Recording failed: {error}',
-    'chat.voiceStartFailed': 'Recording could not be started: {error}',
+    'chat.voiceRecordFailed': 'Recording failed.',
+    'chat.voiceStartFailed': 'Recording could not be started.',
     'chat.voiceStopSend': 'Stop recording & send',
     'chat.voiceTooLong':
         'The voice message is too long (more than about {min} minutes). '

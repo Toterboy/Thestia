@@ -33,13 +33,10 @@ class _UnifiedPushTileState extends ConsumerState<_UnifiedPushTile> {
       final active = await UnifiedPushService.isEnabled();
       if (mounted) setState(() => _enabled = active);
     } catch (e) {
+      appLog('[UnifiedPush] Umschalten fehlgeschlagen: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              L10n.tf(context, 'common.errorWith', {'error': '$e'}),
-            ),
-          ),
+          SnackBar(content: Text(L10n.t(context, 'common.errorRetry'))),
         );
       }
     } finally {

@@ -200,11 +200,23 @@ void main() {
     await tester.tap(knopf);
     await tester.pump();
     File? export;
+    var schutzBeantwortet = false;
     for (var i = 0; i < 10; i++) {
       await tester.runAsync(() async {
         await Future<void>.delayed(const Duration(milliseconds: 100));
       });
       await tester.pump(const Duration(milliseconds: 120));
+      // SCHUTZFRAGE (Sicherheits-Check): "Ohne Passwort" - dieser Fall
+      // prüft die Daten, nicht den Behälter.
+      if (!schutzBeantwortet) {
+        final ohne = find.text(L10n.tWithoutContext('privacy.exportPlainBtn'));
+        if (ohne.evaluate().isNotEmpty) {
+          await tester.tap(ohne);
+          await tester.pump();
+          schutzBeantwortet = true;
+          continue;
+        }
+      }
       export = _exportDatei();
       if (export != null && export.lengthSync() > 0) break;
     }

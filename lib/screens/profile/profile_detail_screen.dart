@@ -28,6 +28,7 @@ import 'package:thestia/widgets/profile/new_account_badge.dart';
 import 'package:thestia/widgets/profile/profile_widgets.dart';
 import 'package:thestia/widgets/profile/music_taste_widgets.dart';
 import 'package:thestia/utils/common/best_effort.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 part 'parts/publicprofileavatar.dart';
 part 'parts/publicprofileavatarstate.dart';
@@ -210,7 +211,7 @@ class _ProfileDetailScreenState extends ConsumerState<ProfileDetailScreen> {
     // Audit M-18: Geburtsdaten (auch fremder Nutzer!) sind PII - nur im
     // Debug-Build loggen.
     if (kDebugMode) {
-      debugPrint(
+      appLog(
         '[PROFILE_DETAIL] targetAge=${profile.age}, viewerAge=${me.age}, '
         'targetBirthDate=${profile.birthDate}, viewerBirthDate=${me.birthDate}',
       );

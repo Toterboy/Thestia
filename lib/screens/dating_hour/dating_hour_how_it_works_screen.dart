@@ -9,6 +9,7 @@ import 'package:thestia/routing/app_router.dart';
 import 'package:thestia/providers/settings/settings_provider.dart';
 import 'package:thestia/services/server/supabase_database_service.dart';
 import 'package:thestia/services/auth/supabase_service.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Screen, der erklärt, wie die Dating Hour funktioniert.
 ///
@@ -71,7 +72,7 @@ class DatingHourHowItWorksScreen extends ConsumerWidget {
                       await SupabaseDatabaseService(SupabaseService.client)
                           .updateOwnProfile({'dating_hour_intro_seen': true});
                     } catch (e) {
-                      debugPrint(
+                      appLog(
                         '[DatingHour] Intro-Flag-Sync fehlgeschlagen:'
                         ' $e',
                       );

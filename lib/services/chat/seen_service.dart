@@ -1,10 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:thestia/services/storage/local_storage.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Merkt sich, welche Likes/Funken der Nutzer bereits ANGESEHEN hat
 /// (v0.9.1): Die Badges auf Aktuelles ("Neue Likes", "Neue Funken")
@@ -41,7 +41,7 @@ class SeenNotifier extends StateNotifier<int> {
         ..clear()
         ..addAll(await _readStrings(_qrKey));
     } catch (e) {
-      debugPrint('[Seen] Laden fehlgeschlagen: $e');
+      appLog('[Seen] Laden fehlgeschlagen: $e');
     }
     state++;
   }
@@ -66,7 +66,7 @@ class SeenNotifier extends StateNotifier<int> {
     try {
       await _storage.saveString(key, jsonEncode(trimmed));
     } catch (e) {
-      debugPrint('[Seen] Speichern fehlgeschlagen: $e');
+      appLog('[Seen] Speichern fehlgeschlagen: $e');
     }
   }
 

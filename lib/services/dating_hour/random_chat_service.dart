@@ -1,9 +1,9 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:thestia/models/chat/random_chat_session.dart';
 import 'package:thestia/services/auth/supabase_service.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Vermittelt das serverseitige Matching für den Zufallschat.
 ///
@@ -26,7 +26,7 @@ class RandomChatService {
         Map<String, dynamic>.from(response as Map),
       );
     } catch (e) {
-      debugPrint('[RandomChat] join fehlgeschlagen: $e');
+      appLog('[RandomChat] join fehlgeschlagen: $e');
       return null;
     }
   }
@@ -43,7 +43,7 @@ class RandomChatService {
         Map<String, dynamic>.from(response as Map),
       );
     } catch (e) {
-      debugPrint('[RandomChat] getSession fehlgeschlagen: $e');
+      appLog('[RandomChat] getSession fehlgeschlagen: $e');
       return null;
     }
   }
@@ -58,7 +58,7 @@ class RandomChatService {
       if ((map['sessionId'] as String?) == null) return null;
       return RandomChatSession.fromJson(map);
     } catch (e) {
-      debugPrint('[RandomChat] getMyActiveSession fehlgeschlagen: $e');
+      appLog('[RandomChat] getMyActiveSession fehlgeschlagen: $e');
       return null;
     }
   }
@@ -71,7 +71,7 @@ class RandomChatService {
         params: {'p_session_id': sessionId},
       );
     } catch (e) {
-      debugPrint('[RandomChat] leave fehlgeschlagen: $e');
+      appLog('[RandomChat] leave fehlgeschlagen: $e');
     }
   }
 }

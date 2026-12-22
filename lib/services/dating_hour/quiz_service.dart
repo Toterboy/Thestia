@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -6,6 +5,7 @@ import 'package:thestia/models/chat/find_match_models.dart';
 import 'package:thestia/models/profile/user_profile.dart';
 import 'package:thestia/services/auth/supabase_service.dart';
 import 'package:thestia/utils/common/json_leser.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Service für das Quiz "Wie gut kenn ich mein Match".
 ///
@@ -27,7 +27,7 @@ class QuizService {
       if (response == null) return null;
       return QuizState.fromJson(Map<String, dynamic>.from(response as Map));
     } catch (e) {
-      debugPrint('[Quiz] getState fehlgeschlagen: $e');
+      appLog('[Quiz] getState fehlgeschlagen: $e');
       return null;
     }
   }
@@ -54,7 +54,7 @@ class QuizService {
       if (map['questionId'] == null) return null;
       return QuizQuestion.fromJson(map);
     } catch (e) {
-      debugPrint('[Quiz] startAttempt fehlgeschlagen: $e');
+      appLog('[Quiz] startAttempt fehlgeschlagen: $e');
       return null;
     }
   }
@@ -79,7 +79,7 @@ class QuizService {
         Map<String, dynamic>.from(response as Map),
       );
     } catch (e) {
-      debugPrint('[Quiz] submitAnswer fehlgeschlagen: $e');
+      appLog('[Quiz] submitAnswer fehlgeschlagen: $e');
       return null;
     }
   }
@@ -95,7 +95,7 @@ class QuizService {
       if (response == null) return null;
       return Map<String, dynamic>.from(response as Map);
     } catch (e) {
-      debugPrint('[Quiz] getPartnerProfile fehlgeschlagen: $e');
+      appLog('[Quiz] getPartnerProfile fehlgeschlagen: $e');
       return null;
     }
   }

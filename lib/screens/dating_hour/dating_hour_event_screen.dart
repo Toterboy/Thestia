@@ -17,6 +17,7 @@ import 'package:thestia/services/server/notification_service.dart';
 import 'package:thestia/services/server/server_time_service.dart';
 import 'package:thestia/utils/common/constants.dart';
 import 'package:thestia/utils/common/kontrast.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 part 'parts/participantprogress.dart';
 part 'parts/activesessionbutton.dart';
@@ -201,13 +202,10 @@ class _DatingHourEventScreenState extends ConsumerState<DatingHourEventScreen>
         );
       }
     } on DatingHourException catch (e) {
+      appLog('[DatingHour] Aktion fehlgeschlagen: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              L10n.tf(context, 'common.errorWith', {'error': e.message}),
-            ),
-          ),
+          SnackBar(content: Text(L10n.t(context, 'common.errorRetry'))),
         );
       }
     }
@@ -259,13 +257,10 @@ class _DatingHourEventScreenState extends ConsumerState<DatingHourEventScreen>
         );
       }
     } on DatingHourException catch (e) {
+      appLog('[DatingHour] Aktion fehlgeschlagen: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              L10n.tf(context, 'common.errorWith', {'error': e.message}),
-            ),
-          ),
+          SnackBar(content: Text(L10n.t(context, 'common.errorRetry'))),
         );
       }
     }
@@ -334,16 +329,10 @@ class _DatingHourEventScreenState extends ConsumerState<DatingHourEventScreen>
         );
       }
     } on DatingHourException catch (e) {
+      appLog('[DatingHour] Auto-Beitritt fehlgeschlagen: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              L10n.t(
-                context,
-                'dh.event.autoJoinFailed',
-              ).replaceAll('{error}', e.message),
-            ),
-          ),
+          SnackBar(content: Text(L10n.t(context, 'dh.event.autoJoinFailed'))),
         );
       }
     }

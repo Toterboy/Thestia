@@ -7,6 +7,7 @@ import 'package:thestia/models/profile/user_profile.dart';
 import 'package:thestia/services/auth/supabase_service.dart';
 import 'package:thestia/services/security/block_service.dart';
 import 'package:thestia/services/transit/transit_pendler_daempfung.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Service für "Find your Match": Kandidaten, gerichtete Likes und der
 /// Antwort-Flow (Match bestätigen / ablehnen) über SECURITY DEFINER-RPCs.
@@ -113,7 +114,7 @@ class FindYourMatchService {
     // zweite Verteidigungslinie. Fail-OPEN: kann die Liste nicht
     // gelesen werden, entscheidet wie immer der Server.
     if (await _blockSchutz.istBlockiert(targetUserId)) {
-      debugPrint('[FindYourMatch] Like an blockierte Person verhindert.');
+      appLog('[FindYourMatch] Like an blockierte Person verhindert.');
       return <String, dynamic>{
         'is_match': false,
         'already_matched': false,
@@ -211,7 +212,7 @@ class FindYourMatchService {
       );
     } catch (e) {
       if (kDebugMode) {
-        debugPrint('[FindYourMatch] Nachrichtenzaehler: $e');
+        appLog('[FindYourMatch] Nachrichtenzaehler: $e');
       }
     }
   }
@@ -323,7 +324,7 @@ class FindYourMatchService {
           )
           .toList();
     } catch (e) {
-      debugPrint('[Bucket] Lesen fehlgeschlagen: $e');
+      appLog('[Bucket] Lesen fehlgeschlagen: $e');
       return const [];
     }
   }
@@ -337,7 +338,7 @@ class FindYourMatchService {
       );
       return (response as num?)?.toInt();
     } catch (e) {
-      debugPrint('[Bucket] Hinzufügen fehlgeschlagen: $e');
+      appLog('[Bucket] Hinzufügen fehlgeschlagen: $e');
       return null;
     }
   }
@@ -351,7 +352,7 @@ class FindYourMatchService {
       );
       return response is Map && response['done'] == true;
     } catch (e) {
-      debugPrint('[Bucket] Abhaken fehlgeschlagen: $e');
+      appLog('[Bucket] Abhaken fehlgeschlagen: $e');
       return false;
     }
   }
@@ -361,7 +362,7 @@ class FindYourMatchService {
     try {
       await _client.rpc('match_bucket_delete', params: {'p_item_id': itemId});
     } catch (e) {
-      debugPrint('[Bucket] Löschen fehlgeschlagen: $e');
+      appLog('[Bucket] Löschen fehlgeschlagen: $e');
     }
   }
 
@@ -381,7 +382,7 @@ class FindYourMatchService {
       final data = response.data as Map<String, dynamic>?;
       return data?['url'] as String?;
     } catch (e) {
-      debugPrint('[FindYourMatch] Intro-URL fehlgeschlagen: $e');
+      appLog('[FindYourMatch] Intro-URL fehlgeschlagen: $e');
       return null;
     }
   }
@@ -400,7 +401,7 @@ class FindYourMatchService {
       final data = response.data as Map<String, dynamic>?;
       return data?['url'] as String?;
     } catch (e) {
-      debugPrint('[FindYourMatch] Avatar-URL fehlgeschlagen: $e');
+      appLog('[FindYourMatch] Avatar-URL fehlgeschlagen: $e');
       return null;
     }
   }

@@ -264,8 +264,11 @@ void main() {
 
       expect(tester.takeException(), isNull);
       // Der Fehler steht da - nicht die leere Liste ("nichts zu tun").
+      // Der Text kommt aus dem Schlüssel 'admin.error': die freundliche
+      // Meldung, der Rohfehler geht ins interne appLog (Sicherheits-
+      // Runde). Der Prüfgehalt bleibt: DER FEHLER IST SICHTBAR.
       expect(
-        find.textContaining('Fehler'),
+        find.textContaining(L10n.tWithoutContext('admin.error')),
         findsWidgets,
         reason: 'Der Admin muss sehen, dass das Laden fehlschlug.',
       );

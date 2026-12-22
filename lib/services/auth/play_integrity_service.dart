@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import 'package:thestia/utils/common/constants.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Play-Integrity-Attestierung für die Video-Verifizierung (v0.9.0,
 /// Manipulationsschutz).
@@ -72,10 +73,10 @@ class PlayIntegrityService {
         'nonce': nonce,
       });
     } on PlatformException catch (e) {
-      debugPrint('[Integrity] nicht verfügbar: ${e.code}');
+      appLog('[Integrity] nicht verfügbar: ${e.code}');
       return null;
     } catch (e) {
-      debugPrint('[Integrity] Fehler: $e');
+      appLog('[Integrity] Fehler: $e');
       return null;
     }
   }

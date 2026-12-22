@@ -1,7 +1,7 @@
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Hardware-gebundener Schlüssel (AndroidKeyStore) für die
 /// App-Entsperren-Bindung (Sicherheits-Checkliste, Punkt 3).
@@ -81,7 +81,7 @@ class MethodChannelHardwareKeystore implements HardwareKeystore {
     try {
       return await _kanal.invokeMethod<bool>('verfuegbar') ?? false;
     } on PlatformException catch (fehler) {
-      debugPrint('[HardwareKeystore] Verfügbarkeit ungeklärt: $fehler');
+      appLog('[HardwareKeystore] Verfügbarkeit ungeklärt: $fehler');
       return false;
     } on MissingPluginException {
       return false;
@@ -93,7 +93,7 @@ class MethodChannelHardwareKeystore implements HardwareKeystore {
     try {
       return await _kanal.invokeMethod<bool>('hardwareGebunden') ?? false;
     } on PlatformException catch (fehler) {
-      debugPrint('[HardwareKeystore] Bindung ungeklärt: $fehler');
+      appLog('[HardwareKeystore] Bindung ungeklärt: $fehler');
       return false;
     } on MissingPluginException {
       return false;
@@ -109,7 +109,7 @@ class MethodChannelHardwareKeystore implements HardwareKeystore {
     } on PlatformException catch (fehler) {
       // Abbruch des Nutzers und echte Fehler kommen beide hier an -
       // beide sind "kein Eintrag" (fail-closed beim Aufrufer).
-      debugPrint('[HardwareKeystore] Einwickeln fehlgeschlagen: $fehler');
+      appLog('[HardwareKeystore] Einwickeln fehlgeschlagen: $fehler');
       return null;
     } on MissingPluginException {
       return null;
@@ -125,7 +125,7 @@ class MethodChannelHardwareKeystore implements HardwareKeystore {
       );
       return b64 == null ? null : base64Decode(b64);
     } on PlatformException catch (fehler) {
-      debugPrint('[HardwareKeystore] Auswickeln fehlgeschlagen: $fehler');
+      appLog('[HardwareKeystore] Auswickeln fehlgeschlagen: $fehler');
       return null;
     } on MissingPluginException {
       return null;
@@ -137,7 +137,7 @@ class MethodChannelHardwareKeystore implements HardwareKeystore {
     try {
       await _kanal.invokeMethod<void>('loeschen');
     } on PlatformException catch (fehler) {
-      debugPrint('[HardwareKeystore] Löschen fehlgeschlagen: $fehler');
+      appLog('[HardwareKeystore] Löschen fehlgeschlagen: $fehler');
     } on MissingPluginException {
       // Nichts zu tun - ohne Plugin gibt es auch keinen Schlüssel.
     }

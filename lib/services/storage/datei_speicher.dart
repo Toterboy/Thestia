@@ -4,6 +4,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Was beim Speichern einer Datei passiert ist.
 enum DateiSpeicherArt {
@@ -127,12 +128,12 @@ class DateiSpeicher {
       return DateiSpeicherErgebnis.gespeichert(name: name);
     } on MissingPluginException catch (e) {
       // Ohne Plattform-Code (z. B. im Test) gibt es den Weg nicht.
-      if (kDebugMode) debugPrint('[DateiSpeicher] Kein Plattform-Code: $e');
+      if (kDebugMode) appLog('[DateiSpeicher] Kein Plattform-Code: $e');
       return const DateiSpeicherErgebnis.nichtMoeglich();
     } on PlatformException catch (e) {
       // SECURITY-AUDIT 08.12.2026 (L-22): Rohfehler nicht in die
       // Nutzeroberfläche - die Ursache bleibt im Log.
-      if (kDebugMode) debugPrint('[DateiSpeicher] Speichern fehl: $e');
+      if (kDebugMode) appLog('[DateiSpeicher] Speichern fehl: $e');
       return const DateiSpeicherErgebnis.fehlgeschlagen();
     }
   }
@@ -154,11 +155,11 @@ class DateiSpeicher {
       );
     } on UnimplementedError catch (e) {
       // Dieses Gerät hat keinen Speicherdialog (z. B. iOS).
-      if (kDebugMode) debugPrint('[DateiSpeicher] Kein Speicherdialog: $e');
+      if (kDebugMode) appLog('[DateiSpeicher] Kein Speicherdialog: $e');
       return const DateiSpeicherErgebnis.nichtMoeglich();
     } catch (e) {
       if (kDebugMode) {
-        debugPrint('[DateiSpeicher] Speicherdialog fehlgeschlagen: $e');
+        appLog('[DateiSpeicher] Speicherdialog fehlgeschlagen: $e');
       }
       return const DateiSpeicherErgebnis.fehlgeschlagen();
     }
@@ -168,7 +169,7 @@ class DateiSpeicher {
       await datei.writeAsString(inhalt, flush: true);
       return DateiSpeicherErgebnis.gespeichert(name: _dateiname(ziel.path));
     } catch (e) {
-      if (kDebugMode) debugPrint('[DateiSpeicher] Schreiben fehl: $e');
+      if (kDebugMode) appLog('[DateiSpeicher] Schreiben fehl: $e');
       return const DateiSpeicherErgebnis.fehlgeschlagen();
     }
   }

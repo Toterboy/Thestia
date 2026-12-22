@@ -97,7 +97,7 @@ extension _ChatRelay on _ChatDetailScreenState {
         if (mounted) _setzeState(() {});
       }
     } catch (e) {
-      debugPrint('[ChatDetail] Relay-Abruf fehlgeschlagen: $e');
+      appLog('[ChatDetail] Relay-Abruf fehlgeschlagen: $e');
     }
   }
 
@@ -156,7 +156,7 @@ extension _ChatRelay on _ChatDetailScreenState {
       try {
         await _fetchRelay();
       } catch (e) {
-        debugPrint('[Relay] Abruf fehlgeschlagen: $e');
+        appLog('[Relay] Abruf fehlgeschlagen: $e');
       }
       if (!mounted) return;
       // Leerer Abruf -> eine Stufe langsamer, Timer neu aufsetzen.

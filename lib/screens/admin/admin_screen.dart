@@ -22,6 +22,7 @@ import 'package:thestia/widgets/profile/ai_badge.dart';
 import 'package:thestia/widgets/chat/pill_tab_bar.dart';
 import 'package:thestia/widgets/common/pinned_network_image.dart';
 import 'package:thestia/widgets/common/states.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 part 'parts/adminmetricsbar.dart';
 part 'parts/adminuebersicht.dart';
@@ -131,7 +132,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
       // wie ein Fehler der App aus statt wie ein Baufehler.
       if (kDebugMode) {
         final eingeloggt = SupabaseService.currentUser?.id;
-        debugPrint(
+        appLog(
           '[AdminScreen] Client-Check abgelehnt. '
           'adminUserId konfiguriert: '
           '${AppConstants.adminUserId.isNotEmpty}, '
@@ -165,7 +166,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
       // Fail-closed (Audit H6): Schlägt die serverseitige Prüfung fehl,
       // wird der Admin-Bereich NICHT gerendert.
       if (kDebugMode) {
-        debugPrint(
+        appLog(
           '[AdminScreen] Server-Admin-Check fehlgeschlagen '
           '(fail-closed): $e',
         );

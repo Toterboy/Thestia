@@ -22,6 +22,7 @@ import 'package:thestia/services/auth/supabase_service.dart';
 import 'package:thestia/widgets/profile/ai_badge.dart';
 import 'package:thestia/utils/common/best_effort.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 part 'parts/verificationinfoscreen.dart';
 part 'parts/infobullet.dart';

@@ -22,6 +22,7 @@ import 'package:thestia/services/server/notification_service.dart';
 import 'package:thestia/services/server/unified_push_service.dart';
 import 'package:thestia/theme/app_theme.dart';
 import 'package:thestia/widgets/settings/usage_time_gate.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Laufende Instanz des globalen Relay-Eingangs (für [App.dispose]).
 final globalRelayInboxProvider = StateProvider<GlobalRelayInbox?>(
@@ -120,7 +121,7 @@ class _AppState extends ConsumerState<App> {
         );
       } catch (e) {
         if (kDebugMode) {
-          debugPrint('[App] Sicherheits-Update-Prüfung fehlgeschlagen: $e');
+          appLog('[App] Sicherheits-Update-Prüfung fehlgeschlagen: $e');
         }
       }
     }());
@@ -157,7 +158,7 @@ class _AppState extends ConsumerState<App> {
         unawaited(_navigateFromNotification(_routeForPush(message.data)));
       });
     } catch (e) {
-      debugPrint('[App] FCM-Tap-Handler nicht verfuegbar: $e');
+      appLog('[App] FCM-Tap-Handler nicht verfuegbar: $e');
     }
 
     // (3) FCM: App war beendet, der Nutzer tippt auf die Meldung.
@@ -169,7 +170,7 @@ class _AppState extends ConsumerState<App> {
         await Future<void>.delayed(const Duration(milliseconds: 300));
         await _navigateFromNotification(_routeForPush(message.data));
       } catch (e) {
-        debugPrint('[App] Start-Nachricht nicht auswertbar: $e');
+        appLog('[App] Start-Nachricht nicht auswertbar: $e');
       }
     }());
   }
@@ -198,7 +199,7 @@ class _AppState extends ConsumerState<App> {
       // sind - der Redirect bringt die App dann automatisch zum Ziel.
       router.go(route);
     } catch (e) {
-      debugPrint('[App] Navigation aus Benachrichtigung fehlgeschlagen: $e');
+      appLog('[App] Navigation aus Benachrichtigung fehlgeschlagen: $e');
     }
   }
 
@@ -226,7 +227,7 @@ class _AppState extends ConsumerState<App> {
         setState(() => _lateUpdateRequired = true);
       } catch (e) {
         if (kDebugMode) {
-          debugPrint('[App] Mindest-Build-Pruefung fehlgeschlagen: $e');
+          appLog('[App] Mindest-Build-Pruefung fehlgeschlagen: $e');
         }
       }
     }());
@@ -276,7 +277,7 @@ class _AppState extends ConsumerState<App> {
     } catch (e) {
       // Firebase nicht initialisiert (z. B. Build ohne google-services):
       // Push läuft dann über den System-/UnifiedPush-Pfad weiter.
-      debugPrint('[App] FCM-Foreground-Listener nicht verfügbar: $e');
+      appLog('[App] FCM-Foreground-Listener nicht verfügbar: $e');
     }
   }
 

@@ -8,6 +8,7 @@ import 'package:thestia/l10n/app_strings.dart';
 import 'package:thestia/utils/chat/captcha_token.dart';
 import 'package:thestia/utils/common/constants.dart';
 import 'package:thestia/utils/common/web_adressen.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// CAPTCHA-Challenge für Registrierung & Login (Bot-Schutz).
 ///
@@ -44,7 +45,7 @@ Future<String?> showCaptchaChallenge(BuildContext context) async {
 
   if (kIsWeb) {
     if (kDebugMode) {
-      debugPrint(
+      appLog(
         '[CAPTCHA] Web-Build: WebView-CAPTCHA nicht unterstützt, '
         'Flows laufen ohne Token. Für Web später HtmlElementView nutzen.',
       );
@@ -106,7 +107,7 @@ class _CaptchaChallengeDialogState extends State<_CaptchaChallengeDialog> {
       // "CAPTCHA_ERROR:invalid-domain" oder "CAPTCHA_ERROR:network-error".
       // Ohne diesen Code lässt sich der Fehler in der WebView nicht
       // zuordnen - der Browser zeigt nur ein leeres Feld.
-      debugPrint('[CAPTCHA] Fehler aus der WebView: $text');
+      appLog('[CAPTCHA] Fehler aus der WebView: $text');
       setState(() => _error = text.substring('ERROR:'.length));
       return;
     }
@@ -123,7 +124,7 @@ class _CaptchaChallengeDialogState extends State<_CaptchaChallengeDialog> {
     // ist deshalb 04.11.2026 zu streng geworden: sie verlangte das
     // Präfix "0.", Cloudflare liefert inzwischen "1." (live gemessen).
     if (!isTurnstileToken(text)) {
-      debugPrint('[CAPTCHA] Unplausibles Token-Format - verworfen.');
+      appLog('[CAPTCHA] Unplausibles Token-Format - verworfen.');
       setState(() => _error = 'CAPTCHA_ERROR:invalid-token');
       return;
     }
@@ -164,41 +165,19 @@ class _CaptchaChallengeDialogState extends State<_CaptchaChallengeDialog> {
       ..loadRequest(Uri.parse(_captchaPageUrl));
   }
 
-  /// Übersetzt den Turnstile-Fehlercode in eine verständliche Meldung.
+  /// Der Text zum Fehler - bewusst generisch (Sicherheits-Check).
   ///
-  /// Die Codes stammen aus Cloudflare (dokumentiert unter
-  /// "Client-side errors"): die ersten drei Ziffern nennen die Familie
-  /// (100 = Start, 110 = Konfiguration, 200 = Netz/Cache, 300/600 =
-  /// Challenge abgewiesen).
-  ///
-  /// BEISPIEL (28.10.2026, live gemessen): 110200 = "Domain not
-  /// authorized" - der Turnstile-Sitekey kennt nur auth.thestia.de.
-  /// Auf der Wurzel-Domain thestia.de kam genau dieser Code. Deshalb
-  /// bekommt die Wurzel-Domain jetzt eine eigene Seite und der
-  /// Sicherheitscheck läuft nur noch unter auth.thestia.de.
+  /// BEFUND (Sicherheits-Review): Früher stand hier der technische Code
+  /// mit Erklärung ("Domain nicht freigeschaltet", "Bot erkannt", ...).
+  /// Damit war auf einen Blick sichtbar, WARUM genau der Check scheiterte
+  /// - eine Hilfe für alle, die den Schutz umgehen wollen. Die
+  /// Einzelheiten (Code, Familie) gehen jetzt ins interne Log, angezeigt
+  /// wird nur eine Meldung auf dem Niveau der übrigen Fehlermeldungen.
   String _errorText(BuildContext context) {
     final roh = _error ?? '';
     final code = roh.contains(':') ? roh.split(':').last.trim() : '';
-
-    String? hinweis;
-    if (code == '110200') {
-      hinweis = L10n.t(context, 'captcha.err.domainNotAuthorized');
-    } else if (code == '110100' || code == '110110' || code == '400020') {
-      hinweis = L10n.t(context, 'captcha.err.badSitekey');
-    } else if (code == '200500') {
-      hinweis = L10n.t(context, 'captcha.err.blocked');
-    } else if (code.startsWith('300') || code.startsWith('600')) {
-      hinweis = L10n.t(context, 'captcha.err.botDetected');
-    } else if (code == '200100') {
-      hinweis = L10n.t(context, 'captcha.err.clock');
-    } else if (code.startsWith('1106')) {
-      hinweis = L10n.t(context, 'captcha.err.timeout');
-    }
-
-    // Der Code bleibt IMMER sichtbar - nur mit Erklärung, nicht
-    // versteckt. Ohne ihn lässt sich der Fehler nicht zuordnen.
-    if (hinweis == null) return roh;
-    return '$roh\n\n$hinweis';
+    appLog('[CAPTCHA] Fehlercode: $code ($roh)');
+    return L10n.t(context, 'captcha.err.generic');
   }
 
   @override

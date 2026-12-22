@@ -132,7 +132,7 @@ mixin SupabaseDbProfil on SupabaseDbBasis {
           };
           return UserProfile.fromJson(mapped);
         } catch (e) {
-          debugPrint(
+          appLog(
             '[DB] Profil-Fetch (Spaltensatz mit photos=${columns == columnsWithPhotos}) fehlgeschlagen: $e',
           );
           lastError = e;
@@ -198,7 +198,7 @@ mixin SupabaseDbProfil on SupabaseDbBasis {
         // Spalte fehlt (alter Serverstand) - die nächste Stufe ohne
         // die neueren Spalten versuchen.
         if (kDebugMode) {
-          debugPrint('[DB] Schalter nicht lesbar: $e');
+          appLog('[DB] Schalter nicht lesbar: $e');
         }
       }
     }
@@ -231,7 +231,7 @@ mixin SupabaseDbProfil on SupabaseDbBasis {
       try {
         return await _fetchOwnPreferencesRaw(columns);
       } catch (e) {
-        debugPrint(
+        appLog(
           '[DB] Präferenz-Fetch (Spaltensatz) fehlgeschlagen, '
           'Fallback-Stufe: $e',
         );
@@ -303,7 +303,7 @@ mixin SupabaseDbProfil on SupabaseDbBasis {
       if (res == null) return null;
       return Map<String, dynamic>.from(res);
     } catch (e) {
-      debugPrint('[DB] getMyPhotoAppeal fehlgeschlagen: $e');
+      appLog('[DB] getMyPhotoAppeal fehlgeschlagen: $e');
       return null;
     }
   }
@@ -313,7 +313,7 @@ mixin SupabaseDbProfil on SupabaseDbBasis {
     try {
       await _client.rpc('acknowledge_photo_appeal', params: {'p_id': id});
     } catch (e) {
-      debugPrint('[DB] acknowledgePhotoAppeal fehlgeschlagen: $e');
+      appLog('[DB] acknowledgePhotoAppeal fehlgeschlagen: $e');
     }
   }
 

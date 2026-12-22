@@ -39,6 +39,7 @@ import 'package:thestia/l10n/app_strings.dart';
 import 'package:thestia/widgets/settings/language_switch.dart';
 import 'package:thestia/widgets/settings/theme_picker.dart';
 import 'package:thestia/utils/common/best_effort.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 part 'parts/guardiansettingsentry.dart';
 part 'parts/sectiontitle.dart';
@@ -83,7 +84,7 @@ class SettingsScreen extends ConsumerWidget {
     final userAge = profile.age;
     if (kDebugMode) {
       // Geburtsdatum ist PII – nur im Debug-Modus loggen (Audit H4).
-      debugPrint(
+      appLog(
         '[SETTINGS] profile.age=${profile.age}, birthDate=${profile.birthDate}, userAge=$userAge',
       );
     }
@@ -96,7 +97,7 @@ class SettingsScreen extends ConsumerWidget {
       filterMax: settings.ageRangeMax,
     );
     if (kDebugMode) {
-      debugPrint(
+      appLog(
         '[SETTINGS] ageGroup=$ageGroup, allowedAgeMin=$allowedAgeMin, allowedAgeMax=$allowedAgeMax',
       );
     }

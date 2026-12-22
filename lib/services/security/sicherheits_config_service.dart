@@ -23,6 +23,7 @@ import 'package:thestia/services/security/sicherheits_config.dart';
 import 'package:thestia/services/auth/supabase_service.dart';
 import 'package:thestia/utils/security/cert_pinning.dart';
 import 'package:thestia/utils/security/sicherheits_config_trust.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Das Holen und Anwenden von Sicherheits-Updates.
 class SicherheitsConfigService {
@@ -73,7 +74,7 @@ class SicherheitsConfigService {
       // angewandte Konfiguration gilt weiter. Die Ursache ist für die
       // Diagnose sichtbar, für den Nutzer nicht.
       // ignore: avoid_print
-      print('[SicherheitsConfig] Prüfung fehlgeschlagen: $e');
+      appLog('[SicherheitsConfig] Prüfung fehlgeschlagen: $e');
       return null;
     }
   }

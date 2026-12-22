@@ -150,6 +150,7 @@ extension _ChatBilder on _ChatDetailScreenState {
       ref.read(chatProvider.notifier).addMessage(match.id, localMsg, ref: ref);
       if (mounted) _setzeState(() => _uploadingImage = false);
     } catch (e) {
+      appLog('[ChatBilder] Bild senden fehlgeschlagen: $e');
       if (mounted) {
         _setzeState(() => _uploadingImage = false);
         await showDialog<void>(
@@ -162,9 +163,7 @@ extension _ChatBilder on _ChatDetailScreenState {
                 Text(L10n.t(ctx, 'chat.imageSendFailed')),
               ],
             ),
-            content: Text(
-              L10n.tf(ctx, 'chat.imageSendFailedBody', {'error': '$e'}),
-            ),
+            content: Text(L10n.t(ctx, 'chat.imageSendFailedBody')),
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(ctx).pop(),

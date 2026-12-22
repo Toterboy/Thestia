@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:thestia/services/auth/supabase_service.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Kapselt die Supabase-MFA-API (TOTP/Authenticator-App) und stellt den
 /// App-weiten MFA-Status für den Router bereit.
@@ -51,21 +52,19 @@ class MfaService {
       return await readStatus();
     } catch (e) {
       if (kDebugMode) {
-        debugPrint('[MfaService] loadStatus 1. Versuch fehlgeschlagen: $e');
+        appLog('[MfaService] loadStatus 1. Versuch fehlgeschlagen: $e');
       }
       // Session auffrischen und erneut versuchen.
       try {
         await _client.auth.refreshSession();
         final status = await readStatus();
         if (kDebugMode) {
-          debugPrint('[MfaService] loadStatus nach Refresh erfolgreich');
+          appLog('[MfaService] loadStatus nach Refresh erfolgreich');
         }
         return status;
       } catch (e2) {
         if (kDebugMode) {
-          debugPrint(
-            '[MfaService] loadStatus nach Refresh fehlgeschlagen: $e2',
-          );
+          appLog('[MfaService] loadStatus nach Refresh fehlgeschlagen: $e2');
         }
         // Fail-closed: Bei Fehler keine Aussage — Router zeigt keinen
         // Setup-Prompt an, verlangt aber auch keine Challenge.
@@ -107,7 +106,7 @@ class MfaService {
       if (e is AuthException) rethrow;
       // Aufräumen ist Best-Effort: Kein Grund, den Start abzubrechen.
       if (kDebugMode) {
-        debugPrint('[MfaService] Aufräumen alter Faktoren fehlgeschlagen: $e');
+        appLog('[MfaService] Aufräumen alter Faktoren fehlgeschlagen: $e');
       }
     }
 
@@ -169,7 +168,7 @@ class MfaService {
       await _client.auth.mfa.unenroll(factorId);
     } catch (e) {
       if (kDebugMode) {
-        debugPrint('[MfaService] cancelEnroll fehlgeschlagen: $e');
+        appLog('[MfaService] cancelEnroll fehlgeschlagen: $e');
       }
     }
   }

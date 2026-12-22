@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:libsignal_protocol_dart/libsignal_protocol_dart.dart';
 
@@ -8,6 +7,7 @@ import 'package:thestia/services/chat/encryption_service.dart';
 import 'package:thestia/services/chat/prekey_service.dart';
 import 'package:thestia/services/auth/supabase_service.dart';
 import 'package:thestia/utils/common/json_leser.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Eine abgeholte Relay-Nachricht (entschlüsselt, versandbereit zur Anzeige).
 class RelayMessage {
@@ -169,12 +169,12 @@ class RelayService {
           // Dauerhaft unlesbar: jetzt erst löschen.
           ackIds.add(rowId);
           _decryptFailures.remove(rowId);
-          debugPrint(
+          appLog(
             '[Relay] Nachricht $rowId nach $failures Versuchen '
             'endgültig verworfen: $e',
           );
         } else {
-          debugPrint(
+          appLog(
             '[Relay] Entschlüsselung fehlgeschlagen ($failures/'
             '$_maxDecryptRetries), Nachricht bleibt im Relay: $e',
           );
@@ -197,7 +197,7 @@ class RelayService {
     try {
       await SupabaseService.client.rpc('relay_ack', params: {'p_ids': ids});
     } catch (e) {
-      debugPrint('[Relay] Ack fehlgeschlagen: $e');
+      appLog('[Relay] Ack fehlgeschlagen: $e');
     }
   }
 }

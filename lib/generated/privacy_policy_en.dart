@@ -1145,7 +1145,7 @@ const List<PrivacyBlock> kPrivacyPolicyEn = <PrivacyBlock>[
     cells: <String>[
       '16',
       '2026-10',
-      '**Security check (CAPTCHA) described in more detail:** The web view of the security check is only opened for this purpose and allows exclusively `auth.thestia.de` and Cloudflare\'s Turnstile services. Third-party cookies are **not** permitted there - therefore no session cookie from Cloudflare is stored, neither on the device nor in the app. In the error case the app shows the technical Turnstile code, so that an error can be assigned to a report instead of hiding it in a generic error message',
+      '**Security check (CAPTCHA) described in more detail:** The web view of the security check is only opened for this purpose and allows exclusively `auth.thestia.de` and Cloudflare\'s Turnstile services. Third-party cookies are **not** permitted there - therefore no session cookie from Cloudflare is stored, neither on the device nor in the app. In the error case the app shows only a generic message - the technical error details are not displayed',
     ],
   ),
   PrivacyBlock(

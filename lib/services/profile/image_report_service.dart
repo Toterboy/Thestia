@@ -16,6 +16,7 @@ import 'package:thestia/utils/common/constants.dart';
 import 'package:thestia/l10n/app_strings.dart';
 import 'package:thestia/widgets/profile/ai_badge.dart';
 import 'package:thestia/utils/common/best_effort.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Ergebnis der Bild-Meldung mit KI-Vorprüfung.
 class ImageReportOutcome {
@@ -484,7 +485,7 @@ Future<void> _runAiCheck({
         )
         .then((ergebnis) {
           if (ergebnis.serverAccepted) return;
-          debugPrint(
+          appLog(
             '[ImageReportService] Meldung nicht beim Support '
             'angekommen: ${ergebnis.report.type.value}',
           );
@@ -658,7 +659,7 @@ Future<void> _runAiCheck({
       );
     }
   } catch (e) {
-    if (kDebugMode) debugPrint('[ImageReport] Eskalation fehlgeschlagen: $e');
+    if (kDebugMode) appLog('[ImageReport] Eskalation fehlgeschlagen: $e');
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(

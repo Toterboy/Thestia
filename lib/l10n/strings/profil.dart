@@ -141,7 +141,7 @@ const Map<String, Map<String, String>> stringsProfil = {
     'profile.edit.photoPreviewOk': 'Bestätigen',
     'profile.edit.photoPreviewTitle': 'So wirkt das Bild im Profil',
     'profile.edit.photoRemoved': 'Foto entfernt',
-    'profile.edit.photoUploadError': 'Fehler beim Hochladen: {error}',
+    'profile.edit.photoUploadError': 'Fehler beim Hochladen.',
     'profile.edit.radiusMinorHint':
         'In deinem Alter gilt höchstens 25 km Radius - oder nur Personen '
         'aus deinem eigenen Bundesland.',
@@ -347,7 +347,7 @@ const Map<String, Map<String, String>> stringsProfil = {
     'profile.edit.photoPreviewOk': 'Confirm',
     'profile.edit.photoPreviewTitle': 'How the picture looks in the profile',
     'profile.edit.photoRemoved': 'Photo removed',
-    'profile.edit.photoUploadError': 'Upload failed: {error}',
+    'profile.edit.photoUploadError': 'Upload failed.',
     'profile.edit.radiusMinorHint':
         'At your age, the radius is at most 25 km - or only people from '
         'your own federal state.',

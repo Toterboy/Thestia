@@ -36,6 +36,225 @@
 
 part of '../privacy_screen.dart';
 
+/// Der Schutz des Exports vor dem Schreiben (Sicherheits-Check).
+///
+/// Der Export enthält ALLES, was die App über den Nutzer weiß - eine
+/// ungeschützte Datei ist ein Datenabfluss, sobald sie auf dem Weg
+/// bleibt (geteiltes Gerät, Cloud-Speicher, Anhang). Deshalb fragt der
+/// Export vor dem Schreiben nach einem Passwort: MIT Passwort wird die
+/// Datei verschlüsselt (AES-256-GCM, Schlüssel aus dem Passwort -
+/// dieselbe Kryptographie wie das E2E-Backup,
+/// lib/services/storage/backup_crypto.dart). OHNE Passwort geht es als
+/// Klartext weiter - die Warnung steht im Dialog.
+class _ExportSchutz {
+  const _ExportSchutz.abgebrochen() : passwort = null, weiter = false;
+  const _ExportSchutz.klartext() : passwort = null, weiter = true;
+  const _ExportSchutz.verschluesselt(this.passwort) : weiter = true;
+
+  /// Das gewählte Passwort (null = ungeschützt).
+  final String? passwort;
+
+  /// Weitermachen oder nicht (der Nutzer hat abgebrochen).
+  final bool weiter;
+}
+
+/// Fragt, ob und wie der Export geschützt wird.
+Future<_ExportSchutz> _exportSchutzFragen(BuildContext context) async {
+  final pwCtrl = TextEditingController();
+  final pw2Ctrl = TextEditingController();
+  final formKey = GlobalKey<FormState>();
+
+  final ergebnis = await showDialog<_ExportSchutz>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(L10n.t(ctx, 'privacy.exportProtectTitle')),
+      content: SingleChildScrollView(
+        child: Form(
+          key: formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(L10n.t(ctx, 'privacy.exportProtectBody')),
+              const SizedBox(height: 12),
+              TextFormField(
+                enableIMEPersonalizedLearning: false,
+                controller: pwCtrl,
+                obscureText: true,
+                decoration: InputDecoration(
+                  labelText: L10n.t(ctx, 'privacy.backupPw'),
+                ),
+                validator: (v) => v != null && v.length >= 8
+                    ? null
+                    : L10n.t(ctx, 'privacy.backupPwShort'),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                enableIMEPersonalizedLearning: false,
+                controller: pw2Ctrl,
+                obscureText: true,
+                decoration: InputDecoration(
+                  labelText: L10n.t(ctx, 'privacy.backupPwRepeat'),
+                ),
+                validator: (v) => v == pwCtrl.text
+                    ? null
+                    : L10n.t(ctx, 'privacy.backupPwMismatch'),
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () =>
+              Navigator.of(ctx).pop(const _ExportSchutz.abgebrochen()),
+          child: Text(L10n.t(ctx, 'common.cancel')),
+        ),
+        TextButton(
+          onPressed: () =>
+              Navigator.of(ctx).pop(const _ExportSchutz.klartext()),
+          child: Text(L10n.t(ctx, 'privacy.exportPlainBtn')),
+        ),
+        FilledButton(
+          onPressed: () {
+            if (formKey.currentState!.validate()) {
+              Navigator.of(ctx).pop(_ExportSchutz.verschluesselt(pwCtrl.text));
+            }
+          },
+          child: Text(L10n.t(ctx, 'privacy.exportProtectBtn')),
+        ),
+      ],
+    ),
+  );
+  // BEWUSST OHNE dispose() (22.12.2026): der Dialog ist beim
+  // Zurückgeben noch beim Ausblenden im Baum - ein dispose() hier
+  // lässt die Fokus-Verwaltung abstürzen (im Test als "_dependents
+  // is not true" gesehen). Die kurzlebigen Controller werden
+  // eingesammelt - dasselbe Muster wie in e2e_backup.dart.
+  return ergebnis ?? const _ExportSchutz.abgebrochen();
+}
+
+/// Dateiname und Inhalt der Export-Datei - je nach Schutz.
+///
+/// MIT Passwort: verschlüsselter Behälter (Base64 aus
+/// lib/services/storage/backup_crypto.dart), Endung `.enc`. OHNE:
+/// die lesbare JSON-Datei.
+Future<({String dateiname, String inhalt, String mimeType})> _exportDatenPacken(
+  String json,
+  _ExportSchutz schutz,
+) async {
+  if (schutz.passwort == null) {
+    return (
+      dateiname: 'thestia_data_export.json',
+      inhalt: json,
+      mimeType: 'application/json',
+    );
+  }
+  final behaelter = await BackupCrypto.encrypt(json, schutz.passwort!);
+  return (
+    dateiname: 'thestia_data_export.json.enc',
+    inhalt: behaelter,
+    mimeType: 'text/plain',
+  );
+}
+
+/// Ist der Text ein verschlüsselter Export-Behälter?
+///
+/// Erkennung über den Kopf des Formats V2 (siehe
+/// lib/services/storage/backup_crypto.dart): nur dann wird nach einem
+/// Passwort gefragt - für fremde Dateien bleibt es beim klaren
+/// "nicht gültig".
+bool _istExportBehaelter(String text) {
+  try {
+    final bytes = base64Decode(text.trim());
+    if (bytes.length < BackupCrypto.v2Kopf.length) return false;
+    for (var i = 0; i < BackupCrypto.v2Kopf.length; i++) {
+      if (bytes[i] != BackupCrypto.v2Kopf[i]) return false;
+    }
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+/// Öffnet eine verschlüsselte Export-Datei mit dem Passwort des Nutzers.
+///
+/// Liefert die entschlüsselten Daten oder null. Für alle Fehler und den
+/// Abbruch gilt: die Meldung kommt hier selbst, Rohfehler gehen ins
+/// interne Log (Sicherheits-Check).
+Future<Object?> _verschluesselteDateiLesen(
+  BuildContext context,
+  String roh,
+) async {
+  final pwCtrl = TextEditingController();
+  final passwort = await showDialog<String>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(L10n.t(ctx, 'privacy.importDecryptTitle')),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(L10n.t(ctx, 'privacy.importDecryptBody')),
+            const SizedBox(height: 12),
+            TextField(
+              enableIMEPersonalizedLearning: false,
+              controller: pwCtrl,
+              obscureText: true,
+              decoration: InputDecoration(
+                labelText: L10n.t(ctx, 'privacy.backupPw'),
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(ctx).pop(),
+          child: Text(L10n.t(ctx, 'common.cancel')),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(ctx).pop(pwCtrl.text),
+          child: Text(L10n.t(ctx, 'common.continue')),
+        ),
+      ],
+    ),
+  );
+  // Bewusst ohne dispose() - siehe _exportSchutzFragen.
+  if (passwort == null || passwort.trim().isEmpty || !context.mounted) {
+    return null;
+  }
+
+  try {
+    final klartext = await BackupCrypto.decrypt(roh.trim(), passwort);
+    return jsonDecode(klartext);
+  } on InvalidBackupException catch (e) {
+    // Falsches Passwort oder manipulierte Daten - das darf der Nutzer
+    // wissen, die Einzelheiten nicht.
+    appLog('[Privacy] Import-Entschlüsselung fehlgeschlagen: $e');
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(L10n.t(context, 'privacy.importDecryptFailed')),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+    return null;
+  } catch (e) {
+    // Gar kein Behälter (fremde Datei) oder kaputt.
+    appLog('[Privacy] Import-Entschlüsselung fehlgeschlagen: $e');
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(L10n.t(context, 'privacy.importInvalid')),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+    return null;
+  }
+}
+
 /// Der Server-Teil des Exports als eigener Abschnitt der Datei -
 /// oder der Grund, warum er fehlt (dann als `server: {"fehlt": ...}`).
 class _ServerAbschnitt {
@@ -125,7 +344,7 @@ Future<_ServerAbschnitt> _serverDatenFuerExport(BuildContext context) async {
       ],
     ),
   );
-  passwortCtrl.dispose();
+  // Bewusst ohne dispose() - siehe _exportSchutzFragen.
   if (passwort == null || passwort.trim().isEmpty || !context.mounted) {
     // Abgebrochen: die Geräte-Daten kommen trotzdem in die Datei.
     return _ServerAbschnitt.von(erg);
@@ -149,7 +368,7 @@ Future<_ServerAbschnitt> _serverDatenFuerExport(BuildContext context) async {
     // Falsches Passwort, abgelaufener Link, Netz weg: der Export geht
     // trotzdem weiter - nur eben ohne Server-Daten.
     if (kDebugMode) {
-      debugPrint('[Privacy] Re-Auth für Export fehlgeschlagen: $e');
+      appLog('[Privacy] Re-Auth für Export fehlgeschlagen: $e');
     }
     return _ServerAbschnitt.von(erg);
   }
@@ -291,7 +510,13 @@ String _notizOhneServer(String grund) =>
 /// den Geräte-Daten geht trotzdem raus (M4: kein Stillstand).
 Future<void> _datenExportStarten(BuildContext context, WidgetRef ref) async {
   final export = await _exportJson(context, ref);
-  final json = export.json;
+  if (!context.mounted) return;
+
+  // SCHUTZFRAGE (Sicherheits-Check): mit Passwort verschlüsselt oder -
+  // ausdrücklich gewählt - als Klartext. Abbrechen bricht den Export ab.
+  final schutz = await _exportSchutzFragen(context);
+  if (!schutz.weiter || !context.mounted) return;
+  final gepackt = await _exportDatenPacken(export.json, schutz);
   if (!context.mounted) return;
 
   if (kIsWeb) {
@@ -301,7 +526,10 @@ Future<void> _datenExportStarten(BuildContext context, WidgetRef ref) async {
       builder: (ctx) => AlertDialog(
         title: Text(L10n.t(context, 'privacy.yourData')),
         content: SingleChildScrollView(
-          child: SelectableText(json, style: const TextStyle(fontSize: 11)),
+          child: SelectableText(
+            gepackt.inhalt,
+            style: const TextStyle(fontSize: 11),
+          ),
         ),
         actions: [
           TextButton(
@@ -316,14 +544,14 @@ Future<void> _datenExportStarten(BuildContext context, WidgetRef ref) async {
 
   try {
     final dir = await getTemporaryDirectory();
-    final file = File('${dir.path}/thestia_data_export.json');
-    await file.writeAsString(json);
+    final file = File('${dir.path}/${gepackt.dateiname}');
+    await file.writeAsString(gepackt.inhalt);
     try {
       await SharePlus.instance.share(
         ShareParams(
-          files: [XFile(file.path, mimeType: 'application/json')],
+          files: [XFile(file.path, mimeType: gepackt.mimeType)],
           subject: 'Thestia Datenexport',
-          text: 'Dein Thestia-Datenexport (JSON).',
+          text: 'Dein Thestia-Datenexport.',
         ),
       );
     } finally {
@@ -338,7 +566,7 @@ Future<void> _datenExportStarten(BuildContext context, WidgetRef ref) async {
   } catch (e) {
     // SECURITY-AUDIT 08.12.2026 (L-22): Rohfehler nicht in die
     // Nutzeroberfläche - die Ursache bleibt im Log.
-    if (kDebugMode) debugPrint('[Privacy] Export fehlgeschlagen: $e');
+    if (kDebugMode) appLog('[Privacy] Export fehlgeschlagen: $e');
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(L10n.t(context, 'privacy.exportFailed'))),
@@ -378,12 +606,19 @@ Future<void> _datenInDateienSichern(BuildContext context, WidgetRef ref) async {
   final export = await _exportJson(context, ref);
   if (!context.mounted) return;
 
+  // SCHUTZFRAGE (Sicherheits-Check): siehe _datenExportStarten.
+  final schutz = await _exportSchutzFragen(context);
+  if (!schutz.weiter || !context.mounted) return;
+  final gepackt = await _exportDatenPacken(export.json, schutz);
+  if (!context.mounted) return;
+
   final ergebnis = await ref
       .read(dateiSpeicherProvider)
       .sichern(
-        dateiname: 'thestia_data_export.json',
-        inhalt: export.json,
+        dateiname: gepackt.dateiname,
+        inhalt: gepackt.inhalt,
         dialogName: L10n.t(context, 'privacy.exportFilter'),
+        mimeType: gepackt.mimeType,
       );
   if (!context.mounted) return;
 
@@ -506,6 +741,14 @@ Future<void> _datenImportStarten(BuildContext context, WidgetRef ref) async {
   } catch (_) {
     roh = null;
   }
+  if (roh == null && _istExportBehaelter(ctrl.text)) {
+    // VERSCHLÜSSELTE EXPORT-DATEI (Sicherheits-Check). Dann nach dem
+    // Passwort fragen.
+    roh = await _verschluesselteDateiLesen(context, ctrl.text);
+    // Abbruch oder Fehler: die Meldung kam bereits aus dem Helfer.
+    if (roh == null) return;
+    if (!context.mounted) return;
+  }
   if (roh is! Map) {
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -525,7 +768,7 @@ Future<void> _datenImportStarten(BuildContext context, WidgetRef ref) async {
   } catch (e) {
     // SECURITY-AUDIT 08.12.2026 (L-22): Rohfehler nicht in die
     // Nutzeroberfläche - die Ursache bleibt im Log.
-    if (kDebugMode) debugPrint('[Privacy] Import fehlgeschlagen: $e');
+    if (kDebugMode) appLog('[Privacy] Import fehlgeschlagen: $e');
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -601,7 +844,7 @@ Future<void> _datenImportStarten(BuildContext context, WidgetRef ref) async {
       ),
     );
   } catch (e) {
-    if (kDebugMode) debugPrint('[Privacy] Import fehlgeschlagen: $e');
+    if (kDebugMode) appLog('[Privacy] Import fehlgeschlagen: $e');
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(

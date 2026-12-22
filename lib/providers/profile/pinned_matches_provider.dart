@@ -1,9 +1,9 @@
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:thestia/services/storage/local_storage.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Schlüssel der angepinnten Funken in der lokalen Speicherung.
 const pinnedMatchesPrefsKey = 'pinned_matches';
@@ -56,7 +56,7 @@ class PinnedMatchesNotifier extends StateNotifier<Set<int>> {
     } catch (e) {
       // Der Pin ist eine Bequemlichkeit - wenn die Speicherung nicht
       // klappt, darf die App daran nicht scheitern.
-      debugPrint('[PinnedMatches] Laden fehlgeschlagen: $e');
+      appLog('[PinnedMatches] Laden fehlgeschlagen: $e');
     }
   }
 
@@ -67,7 +67,7 @@ class PinnedMatchesNotifier extends StateNotifier<Set<int>> {
           .read(localStorageProvider)
           .saveString(pinnedMatchesPrefsKey, jsonEncode(state.toList()));
     } catch (e) {
-      debugPrint('[PinnedMatches] Speichern fehlgeschlagen: $e');
+      appLog('[PinnedMatches] Speichern fehlgeschlagen: $e');
     }
   }
 }

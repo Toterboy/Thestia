@@ -38,7 +38,8 @@ class _PhotoModerationListState extends ConsumerState<_PhotoModerationList> {
       // selbst [] statt zu werfen, aber der Admin soll einen Ladefehler
       // von einer leeren Queue unterscheiden können - die Kennzahl
       // oben zählt nämlich die Queue mit.
-      if (kDebugMode) debugPrint('[Admin] Reviews laden fehlgeschlagen: $e');
+      if (kDebugMode) appLog('[Admin] Reviews laden fehlgeschlagen: $e');
+      appLog('[Admin] Laden fehlgeschlagen: $e');
       if (mounted) _error = e.toString();
     } finally {
       if (mounted) setState(() => _loading = false);

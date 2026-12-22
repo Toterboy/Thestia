@@ -1,10 +1,10 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:thestia/models/chat/find_match_models.dart';
 import 'package:thestia/models/profile/user_profile.dart';
 import 'package:thestia/services/dating_hour/find_your_match_service.dart';
 import 'package:thestia/services/auth/supabase_service.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Verwaltet die Kandidaten des Modus "Find your Match".
 ///
@@ -36,7 +36,7 @@ class FindYourMatchNotifier extends StateNotifier<List<UserProfile>> {
       final candidates = await _service.getCandidates();
       state = candidates;
     } catch (e) {
-      debugPrint('[FindYourMatch] Laden fehlgeschlagen: $e');
+      appLog('[FindYourMatch] Laden fehlgeschlagen: $e');
     } finally {
       _loading = false;
     }
@@ -70,7 +70,7 @@ class FindYourMatchNotifier extends StateNotifier<List<UserProfile>> {
         matchEnded: res?['match_ended'] == true,
       );
     } catch (e) {
-      debugPrint('[FindYourMatch] Like fehlgeschlagen: $e');
+      appLog('[FindYourMatch] Like fehlgeschlagen: $e');
       return (
         ok: false,
         isMatch: false,
@@ -124,7 +124,7 @@ final pendingLikesCountProvider = FutureProvider<int>((ref) async {
     final received = await service.listReceivedLikes();
     return mine.length + received.length;
   } catch (e) {
-    debugPrint('[PendingLikes] Zählen fehlgeschlagen: $e');
+    appLog('[PendingLikes] Zählen fehlgeschlagen: $e');
     return 0;
   }
 });
@@ -135,7 +135,7 @@ final receivedLikesProvider = FutureProvider<List<ReceivedLike>>((ref) async {
   try {
     return await ref.watch(findYourMatchServiceProvider).listReceivedLikes();
   } catch (e) {
-    debugPrint('[ReceivedLikes] Laden fehlgeschlagen: $e');
+    appLog('[ReceivedLikes] Laden fehlgeschlagen: $e');
     return const [];
   }
 });
@@ -158,7 +158,7 @@ final serverMatchesProvider = FutureProvider<List<MatchWithState>>((ref) async {
   try {
     return await ref.watch(findYourMatchServiceProvider).listMatchesWithState();
   } catch (e) {
-    debugPrint('[ServerMatches] Laden fehlgeschlagen: $e');
+    appLog('[ServerMatches] Laden fehlgeschlagen: $e');
     rethrow;
   }
 });

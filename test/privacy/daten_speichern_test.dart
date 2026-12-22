@@ -198,7 +198,22 @@ void main() {
       await tester.pump();
     }
 
-    /// Tippt "Daten in Dateien speichern".
+    /// Tippt in der Schutzfrage auf "Ohne Passwort fortfahren".
+    Future<void> schutzOhnePasswort(WidgetTester tester) async {
+      final ohne = find.text(L10n.tWithoutContext('privacy.exportPlainBtn'));
+      expect(
+        ohne,
+        findsOneWidget,
+        reason: 'Vor dem Schreiben fragt der Export nach dem Schutz.',
+      );
+      await tester.tap(ohne);
+      await tester.pump();
+      await pumpFrames(tester);
+    }
+
+    /// Tippt "Daten in Dateien speichern" und beantwortet die
+    /// Schutzfrage mit "Ohne Passwort" (diese Fälle prüfen den
+    /// Klartext-Weg - die Verschlüsselung hat eigene Fälle).
     Future<void> speichereInDateien(WidgetTester tester) async {
       final knopf = find.text(L10n.tWithoutContext('privacy.exportSave'));
       await scrolleZu(tester, knopf);
@@ -206,6 +221,7 @@ void main() {
       await tester.pump();
       await tester.tap(knopf);
       await pumpFrames(tester);
+      await schutzOhnePasswort(tester);
     }
 
     testWidgets('teilen und speichern stehen nebeneinander', (tester) async {

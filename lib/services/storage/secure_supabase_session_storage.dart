@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:thestia/services/storage/secure_storage_namespaces.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Audit H-6: Sichere Session-Persistenz für Supabase.
 ///
@@ -86,7 +87,7 @@ class SecureSupabaseLocalStorage implements LocalStorage {
   Future<void> removePersistedSession() async {
     await _storage.delete(key: _sessionKey);
     _hasSession = false;
-    if (kDebugMode) debugPrint('[SECURE_SESSION] Session entfernt.');
+    if (kDebugMode) appLog('[SECURE_SESSION] Session entfernt.');
   }
 
   @override

@@ -47,7 +47,7 @@ class _AsyncList extends StatelessWidget {
     if (loading) return const Center(child: CircularProgressIndicator());
     if (error != null) {
       return ErrorState(
-        message: L10n.tf(context, 'admin.error', {'error': '$error'}),
+        message: L10n.t(context, 'admin.error'),
         onRetry: () => onRetry(),
       );
     }

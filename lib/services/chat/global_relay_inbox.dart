@@ -15,6 +15,7 @@ import 'package:thestia/services/chat/p2p_chat_service.dart';
 import 'package:thestia/services/chat/relay_poll_backoff.dart';
 import 'package:thestia/services/chat/relay_service.dart';
 import 'package:thestia/services/auth/supabase_service.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Benachrichtigungs-Hook (vom App-Wurzel-Widget mit WidgetRef verdrahtet,
 /// da Ref != WidgetRef). `title` darf null sein (Hook ergänzt den
@@ -113,7 +114,7 @@ class GlobalRelayInbox with WidgetsBindingObserver {
       try {
         await _tick();
       } catch (e) {
-        debugPrint('[RelayInbox] Tick fehlgeschlagen: $e');
+        appLog('[RelayInbox] Tick fehlgeschlagen: $e');
       } finally {
         _schedule();
       }
@@ -156,7 +157,7 @@ class GlobalRelayInbox with WidgetsBindingObserver {
       final dienst = _ref.read(p2pChatServiceProvider) as P2PChatService;
       await dienst.disconnect();
     } catch (e) {
-      debugPrint('[RelayInbox] P2P-Trennung fehlgeschlagen: $e');
+      appLog('[RelayInbox] P2P-Trennung fehlgeschlagen: $e');
     }
   }
 
@@ -203,9 +204,9 @@ class GlobalRelayInbox with WidgetsBindingObserver {
           .any((m) => m.partner.id == peer);
       if (!hatBeziehung) return;
       await dienst.connect(myUserId: ich, peerId: peer);
-      debugPrint('[RelayInbox] P2P zum letzten Partner wieder verbunden.');
+      appLog('[RelayInbox] P2P zum letzten Partner wieder verbunden.');
     } catch (e) {
-      debugPrint('[RelayInbox] P2P-Wiederverbindung fehlgeschlagen: $e');
+      appLog('[RelayInbox] P2P-Wiederverbindung fehlgeschlagen: $e');
     }
   }
 
@@ -245,7 +246,7 @@ class GlobalRelayInbox with WidgetsBindingObserver {
       // Netz pollte der Eingang dauerhaft alle 6 s, ohne Leere und ohne
       // Zustellung als Gegenwert. Genau das erzeugte die Dauerlast.
       _backoff.onFailure();
-      debugPrint('[RelayInbox] Poll fehlgeschlagen: $e');
+      appLog('[RelayInbox] Poll fehlgeschlagen: $e');
     } finally {
       _busy = false;
     }
@@ -488,7 +489,7 @@ class GlobalRelayInbox with WidgetsBindingObserver {
           .restoreServerMatch(matchId, partner, DateTime.now());
       return matchId;
     } catch (e) {
-      debugPrint('[RelayInbox] Server-Funke nicht ladbar: $e');
+      appLog('[RelayInbox] Server-Funke nicht ladbar: $e');
       return null;
     }
   }
@@ -543,7 +544,7 @@ class GlobalRelayInbox with WidgetsBindingObserver {
       _activeRandomChatAt = DateTime.now();
       return result;
     } catch (e) {
-      debugPrint('[RelayInbox] Session-Lookup fehlgeschlagen: $e');
+      appLog('[RelayInbox] Session-Lookup fehlgeschlagen: $e');
       return null;
     }
   }

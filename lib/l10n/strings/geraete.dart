@@ -109,7 +109,7 @@ const Map<String, Map<String, String>> stringsGeraete = {
     'qr.invalidCode':
         'Dieser QR-Code ist kein Thestia-Profilcode. Bitte scanne den '
         'persönlichen QR-Code aus der App.',
-    'qr.likeFailed': 'Like konnte nicht gesendet werden: {error}',
+    'qr.likeFailed': 'Like konnte nicht gesendet werden.',
     'qr.limitBody':
         'Es sind bereits 5 Profile lokal gespeichert. Entferne in der Liste '
         'zuerst eines, dann scanne erneut.',
@@ -327,7 +327,7 @@ const Map<String, Map<String, String>> stringsGeraete = {
     'qr.invalidCode':
         'This QR code is not a Thestia profile code. Please scan the personal '
         'QR code from the app.',
-    'qr.likeFailed': 'Like could not be sent: {error}',
+    'qr.likeFailed': 'Like could not be sent.',
     'qr.limitBody':
         '5 profiles are already saved locally. Remove one from the list '
         'first, then scan again.',

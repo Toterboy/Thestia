@@ -119,11 +119,9 @@ class _VerificationVideoScreenState
       await _cameraController!.initialize();
       if (mounted) setState(() {});
     } catch (e) {
+      appLog('[Verification] Kamera fehlgeschlagen: $e');
       if (mounted) {
-        setState(
-          () =>
-              _error = L10n.tf(context, 'verify.cameraError', {'error': '$e'}),
-        );
+        setState(() => _error = L10n.t(context, 'verify.cameraError'));
       }
     }
   }
@@ -212,19 +210,13 @@ class _VerificationVideoScreenState
         await _saveVideo(file.path);
         // Erfolg: _saveVideo navigiert weg (Complete-Screen).
       } catch (e) {
-        debugPrint('[Verification] Auswertung fehlgeschlagen: $e');
+        appLog('[Verification] Auswertung fehlgeschlagen: $e');
         if (mounted) {
-          // Diagnose sichtbar statt generischem Text (der nächste
-          // Tester sieht, WELCHER Schritt bricht).
-          final short = e
-              .toString()
-              .replaceFirst('Exception: ', '')
-              .replaceFirst('StateError: ', '');
+          // Generische Meldung (Sicherheits-Runde Punkt 2): der Rohfehler
+          // geht ins interne Log, nicht auf den Bildschirm.
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(
-                short.length > 200 ? '${short.substring(0, 200)}…' : short,
-              ),
+              content: Text(L10n.t(context, 'common.errorRetry')),
               behavior: SnackBarBehavior.floating,
               duration: const Duration(seconds: 8),
             ),
@@ -240,13 +232,10 @@ class _VerificationVideoScreenState
       try {
         await controller.startVideoRecording();
       } catch (e) {
-        debugPrint('[Verification] Aufnahme-Start fehlgeschlagen: $e');
+        appLog('[Verification] Kamera fehlgeschlagen: $e');
+        appLog('[Verification] Aufnahme-Start fehlgeschlagen: $e');
         if (mounted) {
-          setState(
-            () => _error = L10n.tf(context, 'verify.cameraError', {
-              'error': '$e',
-            }),
-          );
+          setState(() => _error = L10n.t(context, 'verify.cameraError'));
         }
         return;
       }
@@ -311,7 +300,7 @@ class _VerificationVideoScreenState
             ).timeout(const Duration(seconds: 10), onTimeout: () => null);
             return bytes;
           } catch (e) {
-            debugPrint('[Verification] Frame @$ms ms übersprungen: $e');
+            appLog('[Verification] Frame @$ms ms übersprungen: $e');
             return null;
           }
         }),
@@ -354,7 +343,7 @@ class _VerificationVideoScreenState
                 .timeout(const Duration(seconds: 10), onTimeout: () => null);
             if (est != null) estimations.add(est);
           } catch (e) {
-            debugPrint('[Verification] Frame-Schätzung fehl: $e');
+            appLog('[Verification] Frame-Schätzung fehl: $e');
           }
           if (estimations.length >= 6) break;
         }
@@ -377,7 +366,7 @@ class _VerificationVideoScreenState
         });
         return bytes;
       } catch (e) {
-        debugPrint('[Verification] Selfie-Aufnahme 1. Versuch fehl: $e');
+        appLog('[Verification] Selfie-Aufnahme 1. Versuch fehl: $e');
       }
       // Neuaufbau der Kamera + zweiter Versuch. Ein Fehlschlag der
       // Neuinitialisierung setzt _error (Fehler-Screen) - bei Erfolg
@@ -402,7 +391,7 @@ class _VerificationVideoScreenState
         if (mounted) setState(() => _error = null);
         return bytes;
       } catch (e) {
-        debugPrint('[Verification] Selfie-Aufnahme 2. Versuch fehl: $e');
+        appLog('[Verification] Selfie-Aufnahme 2. Versuch fehl: $e');
         return null;
       }
     }
@@ -423,7 +412,7 @@ class _VerificationVideoScreenState
         await estimateSamples(samples);
       }
     } catch (e) {
-      debugPrint('[Verification] Altersschätzung übersprungen: $e');
+      appLog('[Verification] Altersschätzung übersprungen: $e');
     }
 
     final summary = AgeEstimationService.summarizeFrames(estimations);

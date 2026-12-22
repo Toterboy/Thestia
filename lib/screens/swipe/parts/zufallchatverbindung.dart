@@ -162,7 +162,7 @@ extension _ZufallChatVerbindung on _RandomChatScreenState {
     try {
       await p2p.connect(myUserId: _myUserId!, peerId: peerId);
     } catch (e) {
-      debugPrint('[RandomChat] P2P Verbindung fehlgeschlagen: $e');
+      appLog('[RandomChat] P2P Verbindung fehlgeschlagen: $e');
       if (mounted) {
         // 404 = Partner-Gerät hat noch kein Schlüssel-Bundle veröffentlicht
         // (startet gerade erst die neue App-Version). KEIN harter Fehler:
@@ -174,7 +174,7 @@ extension _ZufallChatVerbindung on _RandomChatScreenState {
             content: Text(
               waitingForPartner
                   ? L10n.t(context, 'random.waitingForPartner')
-                  : L10n.tf(context, 'random.connectFailed', {'error': '$e'}),
+                  : L10n.t(context, 'random.connectFailed'),
             ),
             behavior: SnackBarBehavior.floating,
             duration: waitingForPartner
@@ -207,7 +207,7 @@ extension _ZufallChatVerbindung on _RandomChatScreenState {
     try {
       await p2p.ensureConnected(myUserId: myId, peerId: peerId);
     } catch (e) {
-      debugPrint('[RandomChat] Handshake-Retry fehlgeschlagen: $e');
+      appLog('[RandomChat] Handshake-Retry fehlgeschlagen: $e');
     }
   }
 

@@ -282,7 +282,22 @@ void main() {
     await tester.pump();
   }
 
+  /// Die Warteschleife für die asynchronen Teile des Exports.
+  Future<void> warteAufExport(WidgetTester tester) async {
+    for (var i = 0; i < 10; i++) {
+      await tester.runAsync(() async {
+        await Future<void>.delayed(const Duration(milliseconds: 80));
+      });
+      await tester.pump(const Duration(milliseconds: 120));
+    }
+  }
+
   /// Tippt den Export-Knopf und wartet auf die Datei.
+  ///
+  /// SEIT DEM SCHUTZ-FRAGEBOGEN (Sicherheits-Check) fragt der Export
+  /// vorher nach einem Passwort. Die Tests hier prüfen den
+  /// Klartext-Weg - sie tippen deshalb ausdrücklich auf "Ohne
+  /// Passwort". Die verschlüsselten Wege haben eigene Fälle.
   Future<void> exportStarten(WidgetTester tester) async {
     await scrolleZu(tester, L10n.tWithoutContext('privacy.export'));
     final knopf = find.text(L10n.tWithoutContext('privacy.export'));
@@ -290,12 +305,18 @@ void main() {
     await tester.pump();
     await tester.tap(knopf);
     await tester.pump();
-    for (var i = 0; i < 10; i++) {
-      await tester.runAsync(() async {
-        await Future<void>.delayed(const Duration(milliseconds: 80));
-      });
-      await tester.pump(const Duration(milliseconds: 120));
-    }
+    await warteAufExport(tester);
+    final ohneSchutz = find.text(
+      L10n.tWithoutContext('privacy.exportPlainBtn'),
+    );
+    expect(
+      ohneSchutz,
+      findsOneWidget,
+      reason: 'Der Export fragt vor dem Schreiben nach dem Schutz.',
+    );
+    await tester.tap(ohneSchutz);
+    await tester.pump();
+    await warteAufExport(tester);
   }
 
   /// Schiebt den Ersatz für das Teilen darüber.

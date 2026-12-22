@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:pointycastle/export.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Verschlüsselte Audio-Dateien: schreiben, öffnen, löschen.
 ///
@@ -107,7 +108,7 @@ class SichereAudiodatei {
       ziel.writeAsBytesSync(klartext, flush: true);
       return ziel.path;
     } catch (e) {
-      debugPrint('[SichereAudiodatei] Entschlüsseln fehlgeschlagen: $e');
+      appLog('[SichereAudiodatei] Entschlüsseln fehlgeschlagen: $e');
       return null;
     }
   }
@@ -130,7 +131,7 @@ class SichereAudiodatei {
       final datei = File(pfad);
       if (datei.existsSync()) datei.deleteSync();
     } catch (e) {
-      debugPrint('[SichereAudiodatei] Löschen fehlgeschlagen: $e');
+      appLog('[SichereAudiodatei] Löschen fehlgeschlagen: $e');
     }
   }
 

@@ -37,6 +37,7 @@ class _UserReportsTabState extends ConsumerState<_UserReportsTab> {
         return copy;
       }).toList();
     } catch (e) {
+      appLog('[Admin] Laden fehlgeschlagen: $e');
       _error = e.toString();
     }
     if (mounted) setState(() => _loading = false);
@@ -51,13 +52,10 @@ class _UserReportsTabState extends ConsumerState<_UserReportsTab> {
       // sonst bis zum nächsten Öffnen um genau diese eine zu hoch.
       refreshAdminCounts(ref);
     } catch (e) {
+      appLog('[Admin] Meldung abschließen fehlgeschlagen: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              L10n.tf(context, 'admin.reportResolveFailed', {'error': '$e'}),
-            ),
-          ),
+          SnackBar(content: Text(L10n.t(context, 'admin.reportResolveFailed'))),
         );
       }
     }

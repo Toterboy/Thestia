@@ -13,6 +13,7 @@ import 'package:thestia/services/dating_hour/dating_hour_service.dart';
 import 'package:thestia/widgets/settings/age_range_sliders.dart';
 import 'package:thestia/widgets/settings/habitude_selector.dart';
 import 'package:thestia/utils/common/best_effort.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Screen für Dating-Hour-Präferenzen (vor dem Event-Beitritt).
 class DatingHourPreferencesScreen extends ConsumerStatefulWidget {
@@ -427,13 +428,10 @@ class _DatingHourPreferencesScreenState
         context.go(AppRoutes.datingHourEvent);
       }
     } on DatingHourException catch (e) {
+      appLog('[DatingHour] Einstellungen fehlgeschlagen: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              L10n.tf(context, 'common.errorWith', {'error': e.message}),
-            ),
-          ),
+          SnackBar(content: Text(L10n.t(context, 'common.errorRetry'))),
         );
       }
     }

@@ -12,6 +12,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'package:thestia/l10n/app_strings.dart';
 import 'package:thestia/services/sanctuary/sanctuary_krise.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Der Krisenhinweis mit den Notfallkontakten.
 class SanctuaryKriseBanner extends StatelessWidget {
@@ -54,7 +55,7 @@ class SanctuaryKriseBanner extends StatelessWidget {
     try {
       geoeffnet = await launchUrl(uri, mode: LaunchMode.externalApplication);
     } catch (e) {
-      debugPrint('[SanctuaryKrise] Telefon-Waehler nicht moeglich: $e');
+      appLog('[SanctuaryKrise] Telefon-Waehler nicht moeglich: $e');
     }
     if (!geoeffnet && context.mounted) {
       ScaffoldMessenger.of(context)

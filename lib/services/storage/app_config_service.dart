@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:thestia/services/auth/supabase_service.dart';
 import 'package:thestia/utils/common/constants.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Liest Betriebs-Parameter aus der app_config-Tabelle (Migration 034/076).
 ///
@@ -63,7 +64,7 @@ class AppConfigService {
       return !const ['false', '0', 'off', 'no'].contains(wert);
     } catch (e) {
       if (kDebugMode) {
-        debugPrint('[AppConfig] transit_spark_enabled fehlgeschlagen: $e');
+        appLog('[AppConfig] transit_spark_enabled fehlgeschlagen: $e');
       }
       return true;
     }
@@ -89,7 +90,7 @@ class AppConfigService {
       return int.tryParse((response['value'] as String?) ?? '');
     } catch (e) {
       if (kDebugMode) {
-        debugPrint('[AppConfig] min_app_version_build fehlgeschlagen: $e');
+        appLog('[AppConfig] min_app_version_build fehlgeschlagen: $e');
       }
       return null;
     }

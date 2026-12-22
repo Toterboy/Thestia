@@ -36,6 +36,7 @@ import 'package:thestia/utils/common/constants.dart';
 import 'package:thestia/widgets/profile/profile_widgets.dart';
 import 'package:thestia/widgets/common/scroll_more_hint.dart';
 import 'package:thestia/utils/common/best_effort.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 part 'parts/profilvorschauumschalter.dart';
 part 'parts/pill.dart';
@@ -480,7 +481,7 @@ class ProfileScreen extends ConsumerWidget {
     final myAge = profile.age ?? 16;
     // Audit M-18: Geburtsdatum ist PII - nur im Debug-Build loggen.
     if (kDebugMode) {
-      debugPrint(
+      appLog(
         '[PROFILE_SCREEN] profile.age=${profile.age}, birthDate=${profile.birthDate}, myAge=$myAge',
       );
     }

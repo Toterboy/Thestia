@@ -14,6 +14,7 @@ import 'package:thestia/services/transit/transit_ble_privacy.dart';
 import 'package:thestia/services/transit/transit_encounter_service.dart';
 import 'package:thestia/services/transit/transit_pendler_daempfung.dart';
 import 'package:thestia/utils/common/best_effort.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Transit-Aktivitätsdauer (Session-Fenster).
 const Duration kTransitSessionDuration = Duration(minutes: 45);
@@ -192,7 +193,7 @@ class TransitNotifier extends StateNotifier<TransitState>
         state = state.copyWith(featureDisabled: !aktiv);
       }
     } catch (e) {
-      debugPrint('[Transit] Schalterstand nicht gelesen: $e');
+      appLog('[Transit] Schalterstand nicht gelesen: $e');
     }
   }
 
@@ -281,7 +282,7 @@ class TransitNotifier extends StateNotifier<TransitState>
           await SupabaseDatabaseService(SupabaseService.client)
               .transitPresenceHeartbeat(token);
         } catch (e) {
-          debugPrint('[Transit] Presence-Heartbeat fehlgeschlagen: ');
+          appLog('[Transit] Presence-Heartbeat fehlgeschlagen: ');
         }
       }());
     }
@@ -379,7 +380,7 @@ class TransitNotifier extends StateNotifier<TransitState>
         await SupabaseDatabaseService(SupabaseService.client)
             .transitPresenceLeave();
       } catch (e) {
-        debugPrint('[Transit] Presence-Leave fehlgeschlagen: $e');
+        appLog('[Transit] Presence-Leave fehlgeschlagen: $e');
       }
     }
     await _encounters.persist();
@@ -427,7 +428,7 @@ class TransitNotifier extends StateNotifier<TransitState>
       // mehr gezwinkert - die Begegnungs-Logik hält die Block-Liste
       // auch clientseitig dagegen (der Server prüft zusätzlich).
       if (recipientId != null && await blockSchutz.istBlockiert(recipientId)) {
-        debugPrint('[Transit] Gruß an blockierte Person verhindert.');
+        appLog('[Transit] Gruß an blockierte Person verhindert.');
         return false;
       }
       await SupabaseDatabaseService(SupabaseService.client).sendSoftPing(
@@ -446,7 +447,7 @@ class TransitNotifier extends StateNotifier<TransitState>
       if (recipientId != null) _daempfung.merkeHeute(recipientId);
       return true;
     } catch (e) {
-      debugPrint('[Transit] sendSoftPing fehlgeschlagen: $e');
+      appLog('[Transit] sendSoftPing fehlgeschlagen: $e');
       return false;
     }
   }
@@ -467,7 +468,7 @@ class TransitNotifier extends StateNotifier<TransitState>
       final kandidaten = rows.map(TransitCandidate.fromJson).toList();
       return await _ohneAusgeschlossene(kandidaten);
     } catch (e) {
-      debugPrint('[Transit] Kandidaten nicht abrufbar: $e');
+      appLog('[Transit] Kandidaten nicht abrufbar: $e');
       return const [];
     }
   }
@@ -492,7 +493,7 @@ class TransitNotifier extends StateNotifier<TransitState>
     } catch (e) {
       // Fail-OPEN: die Liste zeigt dann auch den Gedämpften-Bereich
       // nicht an, blockierte blockiert der Server ohnehin.
-      debugPrint('[Transit] Block-Liste nicht prüfbar: $e');
+      appLog('[Transit] Block-Liste nicht prüfbar: $e');
       blockiert = const <String>{};
     }
     return kandidaten
@@ -583,7 +584,7 @@ class TransitNotifier extends StateNotifier<TransitState>
       state = state.copyWith(busy: false, lastResult: result, lastError: null);
       return result;
     } catch (e) {
-      debugPrint('[Transit] sendSpark fehlgeschlagen: $e');
+      appLog('[Transit] sendSpark fehlgeschlagen: $e');
       state = state.copyWith(busy: false, lastError: _shortError(e));
       return null;
     }

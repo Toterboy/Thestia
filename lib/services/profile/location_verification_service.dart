@@ -5,6 +5,7 @@ import 'package:permission_handler/permission_handler.dart';
 
 import 'package:thestia/services/profile/secure_location_storage.dart';
 import 'package:thestia/utils/location/location_privacy.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Service für die einmalige Standort-Abfrage bei der Verifizierung.
 ///
@@ -82,7 +83,7 @@ class LocationVerificationService {
         ),
       );
     } catch (e) {
-      debugPrint('[LocationVerification] Kein frischer Fix: $e');
+      appLog('[LocationVerification] Kein frischer Fix: $e');
       return null;
     }
   }
@@ -95,7 +96,7 @@ class LocationVerificationService {
     try {
       return await Geolocator.getLastKnownPosition();
     } catch (e) {
-      debugPrint('[LocationVerification] Auch kein letzter Stand: $e');
+      appLog('[LocationVerification] Auch kein letzter Stand: $e');
       return null;
     }
   }
@@ -160,7 +161,7 @@ class LocationVerificationService {
         'accuracy': rawAcc.isNotEmpty ? double.tryParse(rawAcc) : null,
       };
     } catch (e) {
-      debugPrint('[LocationVerification] Gespeicherter Standort unlesbar: $e');
+      appLog('[LocationVerification] Gespeicherter Standort unlesbar: $e');
       return null;
     }
   }

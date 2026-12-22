@@ -58,9 +58,7 @@ String pqSignaturStatus(
     );
     return gueltig ? 'gueltig' : 'ungueltig';
   } catch (fehler) {
-    debugPrint(
-      '[EncryptionService] PQ-Signaturprüfung fehlgeschlagen: $fehler',
-    );
+    appLog('[EncryptionService] PQ-Signaturprüfung fehlgeschlagen: $fehler');
     return 'ungueltig';
   }
 }

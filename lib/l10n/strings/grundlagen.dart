@@ -37,8 +37,9 @@ const Map<String, Map<String, String>> stringsGrundlagen = {
     'common.discard': 'Verwerfen',
     'common.done': 'Fertig',
     'common.errorOccurred': 'Es ist ein Fehler aufgetreten:',
-    'common.errorWith': 'Fehler: {error}',
     'common.error': 'Etwas ist schiefgelaufen.',
+    'common.errorRetry':
+        'Etwas ist schiefgelaufen - bitte versuche es später erneut.',
     'common.like': 'Gefällt mir',
     'notify.previewMessage': 'Neue Nachricht',
     'notify.previewMatch': 'Neuer Funke',
@@ -52,6 +53,7 @@ const Map<String, Map<String, String>> stringsGrundlagen = {
     'common.retry': 'Erneut versuchen',
     // 404-Fehlerseite
     'error.notFoundTitle': 'Seite nicht gefunden',
+    'error.reload': 'Neu laden',
     'common.save': 'Speichern',
     'common.skip': 'Überspringen',
     'common.undo': 'Zurück',
@@ -273,8 +275,8 @@ const Map<String, Map<String, String>> stringsGrundlagen = {
     'common.discard': 'Discard',
     'common.done': 'Done',
     'common.errorOccurred': 'An error occurred:',
-    'common.errorWith': 'Error: {error}',
     'common.error': 'Something went wrong.',
+    'common.errorRetry': 'Something went wrong - please try again later.',
     'common.like': 'Like',
     'notify.previewMessage': 'New message',
     'notify.previewMatch': 'New spark',
@@ -288,6 +290,7 @@ const Map<String, Map<String, String>> stringsGrundlagen = {
     'common.retry': 'Try again',
     // 404 error page
     'error.notFoundTitle': 'Page not found',
+    'error.reload': 'Reload',
     'common.save': 'Save',
     'common.skip': 'Skip',
     'common.undo': 'Undo',

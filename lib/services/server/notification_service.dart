@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart'
-    show TargetPlatform, debugPrint, defaultTargetPlatform, kIsWeb;
+    show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart' show Color;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -13,6 +13,7 @@ import 'package:timezone/timezone.dart' as tz;
 import 'package:thestia/l10n/app_strings.dart';
 import 'package:thestia/providers/settings/settings_provider.dart';
 import 'package:thestia/utils/common/best_effort.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Kategorie einer Benachrichtigung – für die Einzel-Schalter in den
 /// Einstellungen (Matches, Likes, Chatnachrichten, Dating Hour).
@@ -311,7 +312,7 @@ class NotificationService {
       }
       await Future<void>.delayed(const Duration(milliseconds: 50));
     }
-    debugPrint(
+    appLog(
       '[Notification] Kein Tap-Handler verdrahtet - Ziel $payload verwaessert.',
     );
   }

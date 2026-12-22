@@ -1152,7 +1152,7 @@ const List<PrivacyBlock> kPrivacyPolicyDe = <PrivacyBlock>[
     cells: <String>[
       '16',
       '2026-10',
-      '**Sicherheitscheck (CAPTCHA) genauer beschrieben:** Die WebView des Sicherheitschecks wird nur für diesen Zweck geöffnet und lässt ausschließlich `auth.thestia.de` und die Turnstile-Dienste von Cloudflare zu. Drittanbieter-Cookies sind dort **nicht** zugelassen - es wird deshalb kein Sitzungs-Cookie von Cloudflare gespeichert, weder im Gerät noch in der App. Im Fehlerfall zeigt die App den technischen Turnstile-Code, damit ein Fehler einer Meldung zugeordnet werden kann, statt ihn in einer allgemeinen Fehlermeldung zu verstecken',
+      '**Sicherheitscheck (CAPTCHA) genauer beschrieben:** Die WebView des Sicherheitschecks wird nur für diesen Zweck geöffnet und lässt ausschließlich `auth.thestia.de` und die Turnstile-Dienste von Cloudflare zu. Drittanbieter-Cookies sind dort **nicht** zugelassen - es wird deshalb kein Sitzungs-Cookie von Cloudflare gespeichert, weder im Gerät noch in der App. Im Fehlerfall zeigt die App nur eine allgemeine Meldung - die technischen Einzelheiten des Fehlers werden nicht angezeigt',
     ],
   ),
   PrivacyBlock(

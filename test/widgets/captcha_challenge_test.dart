@@ -17,7 +17,9 @@
 //   * das Fenster lädt die Turnstile-Seite von auth.thestia.de,
 //   * ein Token schließt das Fenster (und kommt beim Aufrufer an),
 //   * ein unplausibles Token wird verworfen (Sicherheit!),
-//   * die Fehlercodes von Cloudflare werden übersetzt,
+//   * Fehler werden nur generisch gemeldet - die Codes bleiben
+//     intern (Sicherheits-Check: die Ursache darf nicht verraten
+//     werden),
 //   * nur die erlaubten Adressen werden geladen,
 //   * "Erneut versuchen" lädt die Seite neu,
 //   * "Abbrechen" schließt das Fenster ohne Token.
@@ -182,11 +184,18 @@ void main() {
         reason: 'Der Dialog bleibt offen - es gab kein brauchbares Token.',
       );
       expect(
-        find.textContaining('invalid-token'),
+        find.text(L10n.tWithoutContext('captcha.err.generic')),
         findsOneWidget,
         reason:
             'Der Nutzer muss sehen, dass es nicht geklappt hat - sonst '
             'wartet er ewig auf eine Antwort, die nicht kommt.',
+      );
+      expect(
+        find.textContaining('invalid-token'),
+        findsNothing,
+        reason:
+            'Technische Codes gehören nicht auf den Bildschirm '
+            '(Sicherheits-Check).',
       );
     });
 
@@ -220,13 +229,13 @@ void main() {
             'kann der Nutzer den Fehler nicht beheben.',
       );
       expect(
-        find.textContaining('110200'),
+        find.text(L10n.tWithoutContext('captcha.err.generic')),
         findsOneWidget,
-        reason: 'Der Fehlercode muss sichtbar bleiben.',
+        reason: 'Die Meldung muss sichtbar bleiben.',
       );
     });
 
-    testWidgets('der Fehler der Seite wird mit Erklaerung gezeigt', (
+    testWidgets('der Fehler der Seite wird nur generisch gemeldet', (
       tester,
     ) async {
       await zeigeChallenge(tester);
@@ -237,18 +246,23 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
 
       expect(
-        find.textContaining('110200'),
+        find.text(L10n.tWithoutContext('captcha.err.generic')),
         findsOneWidget,
         reason:
-            'Der Code muss sichtbar bleiben - ohne ihn ist der Fehler '
-            'nicht zuzuordnen.',
+            'Der Nutzer sieht eine Meldung auf dem Niveau der uebrigen '
+            'Fehlermeldungen.',
       );
       expect(
-        find.textContaining(
-          L10n.tWithoutContext('captcha.err.domainNotAuthorized'),
-        ),
-        findsOneWidget,
-        reason: 'Der Code braucht eine Erklaerung in Klartext.',
+        find.textContaining('110200'),
+        findsNothing,
+        reason:
+            'Der Code und die Ursache bleiben intern - sie verraten, '
+            'warum genau der Check scheiterte (Sicherheits-Check).',
+      );
+      expect(
+        find.textContaining('freigegeben'),
+        findsNothing,
+        reason: 'Auch die Erklaerung bleibt vom Bildschirm weg.',
       );
       expect(
         find.text(L10n.tWithoutContext('captcha.retry')),
@@ -257,32 +271,62 @@ void main() {
       );
     });
 
-    testWidgets('die bekannten Fehlercodes werden uebersetzt', (tester) async {
-      const codes = <String, String>{
-        '110100': 'captcha.err.badSitekey',
-        '110110': 'captcha.err.badSitekey',
-        '400020': 'captcha.err.badSitekey',
-        '200500': 'captcha.err.blocked',
-        '300000': 'captcha.err.botDetected',
-        '600000': 'captcha.err.botDetected',
-        '200100': 'captcha.err.clock',
-        '110600': 'captcha.err.timeout',
-      };
+    testWidgets('die Fehlercodes bleiben unsichtbar und landen im Log', (
+      tester,
+    ) async {
+      // SICHERHEIT (Sicherheits-Check): früher hat der Dialog den Code
+      // und die Ursache gezeigt ("Domain nicht freigeschaltet",
+      // "Bot erkannt", ...). Das verrät, WARUM genau der Check
+      // scheiterte - eine Hilfe für alle, die den Schutz umgehen
+      // wollen. Angezeigt wird nur die generische Meldung, der Code
+      // geht ins interne Log.
+      const codes = <String>[
+        '110200',
+        '110100',
+        '110110',
+        '400020',
+        '200500',
+        '300000',
+        '600000',
+        '200100',
+        '110600',
+        '999999',
+      ];
 
-      for (final eintrag in codes.entries) {
-        await zeigeChallenge(tester);
-        webview.sendeAusDerSeite('ERROR:CAPTCHA_ERROR:${eintrag.key}');
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 400));
+      for (final code in codes) {
+        final protokoll = <String>[];
+        final vorher = debugPrint;
+        debugPrint = (nachricht, {wrapWidth}) {
+          if (nachricht != null) protokoll.add(nachricht);
+        };
+        try {
+          await zeigeChallenge(tester);
+          webview.sendeAusDerSeite('ERROR:CAPTCHA_ERROR:$code');
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 400));
 
-        expect(
-          find.textContaining(L10n.tWithoutContext(eintrag.value)),
-          findsOneWidget,
-          reason:
-              'Der Code ${eintrag.key} braucht die Erklaerung '
-              '"${eintrag.value}" - sonst weiss der Nutzer nicht, was er '
-              'tun soll.',
-        );
+          expect(
+            find.text(L10n.tWithoutContext('captcha.err.generic')),
+            findsOneWidget,
+            reason: 'Jeder Fehler zeigt dieselbe generische Meldung.',
+          );
+          expect(
+            find.textContaining(code),
+            findsNothing,
+            reason:
+                'Der Code $code darf nicht sichtbar sein - er verruet '
+                'die Fehlerursache.',
+          );
+          expect(
+            protokoll.any((zeile) => zeile.contains(code)),
+            isTrue,
+            reason:
+                'Der Code $code bleibt im internen Log - dort, und nur '
+                'dort, ist er fuer die Fehlersuche da.',
+          );
+        } finally {
+          debugPrint = vorher;
+        }
         // Der Dialog wird für den nächsten Fall geschlossen.
         await tester.tap(find.text(L10n.tWithoutContext('common.cancel')));
         await tester.pump();

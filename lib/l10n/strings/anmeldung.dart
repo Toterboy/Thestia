@@ -18,13 +18,12 @@ const Map<String, Map<String, String>> stringsAnmeldung = {
     'auth.birthDateMissing': 'Bitte wähle dein Geburtsdatum.',
     'auth.birthDatePick': 'Bitte auswählen',
     'auth.captcha': 'Sicherheitscheck',
+    'captcha.err.generic':
+        'Sicherheitscheck fehlgeschlagen - bitte versuche es später erneut.',
     'auth.captchaLogin':
         'Bitte schließe den Sicherheitscheck ab, um dich '
         'anzumelden.',
 
-    'captcha.err.domainNotAuthorized':
-        'Diese Adresse ist für den Sicherheitscheck nicht freigegeben. '
-        'Der Sicherheitscheck läuft unter auth.thestia.de.',
     'auth.captchaRegister':
         'Bitte schließe den Sicherheitscheck ab, um '
         'dich zu registrieren.',
@@ -72,24 +71,8 @@ const Map<String, Map<String, String>> stringsAnmeldung = {
     'auth.toLogin': 'Schon ein Konto? Einloggen',
     'auth.toRegister': 'Noch kein Konto? Registrieren',
     'auth.welcomeBack': 'Willkommen zurück',
-    'captcha.err.badSitekey':
-        'Der Sicherheitscheck ist serverseitig nicht korrekt konfiguriert. '
-        'Bitte melde es dem Support.',
-    'captcha.err.blocked':
-        'Der Sicherheitscheck wird blockiert. Bitte erlaube '
-        'challenges.cloudflare.com und versuche es erneut.',
-    'captcha.err.botDetected':
-        'Der Sicherheitscheck hat die Anfrage als Bot-Verhalten '
-        'eingestuft. Bitte versuche es gleich noch einmal.',
-    'captcha.err.clock':
-        'Die Uhrzeit des Geräts stimmt nicht. Bitte stelle automatische '
-        'Zeit ein und versuche es erneut.',
-    'captcha.err.timeout':
-        'Der Sicherheitscheck hat zu lange gebraucht. Bitte versuche es '
-        'noch einmal.',
     'captcha.retry': 'Erneut versuchen',
-    'email.addressChangeFailed':
-        'Die Adresse konnte nicht geändert werden: {error}',
+    'email.addressChangeFailed': 'Die Adresse konnte nicht geändert werden.',
     'email.addressChanged':
         'Adresse geändert. Eine neue Bestätigungsmail ist unterwegs.',
     'email.addressHint': 'An diese Adresse ging die Bestätigungsmail.',
@@ -119,7 +102,7 @@ const Map<String, Map<String, String>> stringsAnmeldung = {
     'email.confirmed': 'Email bestätigt!',
     'email.continueBtn': 'Ich habe die Mail bestätigt: Weiter',
     'email.cooldown': 'Erneut senden in {s}s',
-    'email.deleteFailed': 'Löschen fehlgeschlagen: {error}',
+    'email.deleteFailed': 'Löschen fehlgeschlagen.',
     'email.deleted': 'Registrierung abgebrochen, Konto gelöscht.',
     'email.demoContinue': 'In der Demo kannst du direkt fortfahren.',
     'email.dnsHint':
@@ -363,11 +346,9 @@ const Map<String, Map<String, String>> stringsAnmeldung = {
     'auth.birthDateMissing': 'Please choose your date of birth.',
     'auth.birthDatePick': 'Please select',
     'auth.captcha': 'Security check',
+    'captcha.err.generic': 'Security check failed - please try again later.',
     'auth.captchaLogin': 'Please complete the security check to log in.',
 
-    'captcha.err.domainNotAuthorized':
-        'This address is not allowed for the security check. The security '
-        'check runs on auth.thestia.de.',
     'auth.captchaRegister': 'Please complete the security check to sign up.',
     'auth.email': 'Email',
     'auth.forgot': 'Forgot password?',
@@ -411,22 +392,8 @@ const Map<String, Map<String, String>> stringsAnmeldung = {
     'auth.toLogin': 'Already have an account? Log in',
     'auth.toRegister': 'No account yet? Sign up',
     'auth.welcomeBack': 'Welcome back',
-    'captcha.err.badSitekey':
-        'The security check is not configured correctly on the server. '
-        'Please report it to support.',
-    'captcha.err.blocked':
-        'The security check is being blocked. Please allow '
-        'challenges.cloudflare.com and try again.',
-    'captcha.err.botDetected':
-        'The security check classified the request as bot behaviour. '
-        'Please try again in a moment.',
-    'captcha.err.clock':
-        'The device clock is wrong. Please enable automatic time and try '
-        'again.',
-    'captcha.err.timeout':
-        'The security check took too long. Please try again.',
     'captcha.retry': 'Try again',
-    'email.addressChangeFailed': 'The address could not be changed: {error}',
+    'email.addressChangeFailed': 'The address could not be changed.',
     'email.addressChanged':
         'Address changed. A new confirmation email is on its way.',
     'email.addressHint': 'The confirmation email went to this address.',
@@ -456,7 +423,7 @@ const Map<String, Map<String, String>> stringsAnmeldung = {
     'email.confirmed': 'Email confirmed!',
     'email.continueBtn': 'I confirmed the email: Continue',
     'email.cooldown': 'Resend in {s}s',
-    'email.deleteFailed': 'Delete failed: {error}',
+    'email.deleteFailed': 'Delete failed.',
     'email.deleted': 'Registration cancelled, account deleted.',
     'email.demoContinue': 'In the demo you can continue directly.',
     'email.dnsHint':

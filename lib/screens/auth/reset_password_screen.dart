@@ -10,6 +10,7 @@ import 'package:thestia/services/auth/supabase_service.dart';
 import 'package:thestia/utils/security/validators.dart';
 import 'package:thestia/widgets/common/buttons.dart';
 import 'package:thestia/utils/common/best_effort.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Screen zum Setzen eines neuen Passworts nach der Passwort-Reset-Mail.
 ///
@@ -83,12 +84,11 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
       if (!mounted) return;
       setState(() => _done = true);
     } catch (e) {
+      appLog('[ResetPassword] Zurücksetzen fehlgeschlagen: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
-              L10n.tf(context, 'common.errorWith', {'error': '$e'}),
-            ),
+            content: Text(L10n.t(context, 'common.errorRetry')),
             behavior: SnackBarBehavior.floating,
           ),
         );

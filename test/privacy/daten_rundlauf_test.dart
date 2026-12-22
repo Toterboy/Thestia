@@ -416,6 +416,22 @@ void main() {
       });
       await tester.pump(const Duration(milliseconds: 120));
     }
+    // SCHUTZFRAGE: "Ohne Passwort" - der Rundlauf prüft die Daten,
+    // nicht den Behälter (die Verschlüsselung hat eigene Fälle).
+    final ohne = find.text(L10n.tWithoutContext('privacy.exportPlainBtn'));
+    expect(
+      ohne,
+      findsOneWidget,
+      reason: 'Vor dem Schreiben fragt der Export nach dem Schutz.',
+    );
+    await tester.tap(ohne);
+    await tester.pump();
+    for (var i = 0; i < 10; i++) {
+      await tester.runAsync(() async {
+        await Future<void>.delayed(const Duration(milliseconds: 60));
+      });
+      await tester.pump(const Duration(milliseconds: 120));
+    }
     await meldungWeg(tester);
     expect(dateien.dateien, hasLength(1), reason: 'Der Export muss anfallen.');
     return dateien.dateien.single;

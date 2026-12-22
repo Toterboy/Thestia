@@ -291,12 +291,21 @@ void main() {
       await funkeKuehlen(tester);
 
       expect(tester.takeException(), isNull);
+      // Der Rohfehler des Servers steht nicht mehr im Text - er geht ins
+      // interne appLog (Sicherheits-Runde). Geprüft wird der Schlüssel
+      // 'chat.coolSparkError': DER FEHLER IST SICHTBAR, sonst glaubt der
+      // Nutzer, der Funke sei ruhig gestellt.
       expect(
-        find.textContaining('Kuehlen gescheitert'),
+        find.text(L10n.tWithoutContext('chat.coolSparkError')),
         findsOneWidget,
         reason:
-            'Beim Kühlen schiefgegangen? Der Nutzer muss es sehen - der '
-            'Fehler selbst gehört in die Meldung.',
+            'Beim Kühlen schiefgegangen? Der Nutzer muss es sehen - die '
+            'freundliche Meldung genügt, der Rohfehler bleibt im Log.',
+      );
+      expect(
+        find.textContaining('Kuehlen gescheitert'),
+        findsNothing,
+        reason: 'Der Rohfehler gehört nicht auf den Bildschirm (appLog).',
       );
       expect(
         find.text('Interessen'),

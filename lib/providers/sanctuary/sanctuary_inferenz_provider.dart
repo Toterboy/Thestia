@@ -17,7 +17,6 @@
 // Modellantwort".
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:thestia/providers/sanctuary/sanctuary_provider.dart';
@@ -28,6 +27,7 @@ import 'package:thestia/services/sanctuary/sanctuary_lade_merker.dart';
 import 'package:thestia/services/sanctuary/sanctuary_llama_engine.dart';
 import 'package:thestia/services/sanctuary/sanctuary_modell_service.dart';
 import 'package:thestia/services/sanctuary/sanctuary_prompt.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Die Engine (im Test eine nachgebaute).
 ///
@@ -526,7 +526,7 @@ class SanctuaryInferenzNotifier extends StateNotifier<SanctuaryInferenz> {
       if (_gestoppt(id)) return;
       // GEMELDET bleibt der wahre Grund (M4: kein stilles
       // Verschlucken) - angezeigt wird die ruhige Meldung.
-      debugPrint('[SanctuaryInferenz] Reflexion: $fehler');
+      appLog('[SanctuaryInferenz] Reflexion: $fehler');
       state = _mitStatus(
         InferenzPhase.fehler,
         antwort: state.antwort,
@@ -654,7 +654,7 @@ class SanctuaryInferenzNotifier extends StateNotifier<SanctuaryInferenz> {
       if (_gestoppt(id)) return;
       // GEMELDET bleibt der wahre Grund (M4: kein stilles
       // Verschlucken) - angezeigt wird die ruhige Meldung.
-      debugPrint('[SanctuaryInferenz] Modell laden: $fehler');
+      appLog('[SanctuaryInferenz] Modell laden: $fehler');
       state = _mitStatus(
         InferenzPhase.fehler,
         antwort: state.antwort,

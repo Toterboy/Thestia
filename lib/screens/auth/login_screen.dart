@@ -21,6 +21,7 @@ import 'package:thestia/widgets/settings/language_switch.dart';
 import 'package:thestia/widgets/common/app_version_footer.dart';
 import 'package:thestia/widgets/common/buttons.dart';
 import 'package:thestia/widgets/settings/captcha_challenge.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Login & Registrierung (Mock).
 ///
@@ -139,12 +140,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   Future<void> _submit() async {
-    debugPrint('[LoginScreen] _submit aufgerufen (isRegister=$_isRegister)');
+    appLog('[LoginScreen] _submit aufgerufen (isRegister=$_isRegister)');
     // Markiere, dass ein Absende-Versuch stattfand - erst jetzt dürfen
     // die Pflichtfeld-Fehler angezeigt werden.
     setState(() => _submitAttempted = true);
     if (!_formKey.currentState!.validate()) {
-      debugPrint('[LoginScreen] Validierung fehlgeschlagen - Abbruch.');
+      appLog('[LoginScreen] Validierung fehlgeschlagen - Abbruch.');
       return;
     }
 
@@ -186,7 +187,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           }
           return;
         }
-        debugPrint('[LoginScreen] Registriere Nutzer...');
+        appLog('[LoginScreen] Registriere Nutzer...');
 
         // CAPTCHA (Bot-Schutz): Zeigt die Challenge VOR der Registrierung,
         // wenn im Build konfiguriert (AppConstants.captchaEnabled) – Details
@@ -274,7 +275,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         // AppException.message bzw. der Servertext (z. B. "User already
         // registered", Captcha-Fehler). Das sind Meldungen, die für
         // die Fehlersuche gebraucht werden und keine Geheimnisse.
-        debugPrint(
+        appLog(
           '[LoginScreen] Auth-Provider hat Fehler '
           '(${_isRegister ? 'Registrierung' : 'Login'}): ${result.error}',
         );
@@ -296,7 +297,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       // zuverlässiger (vermeidet Timing-Probleme bei Provider-Initialisierung).
       // Nach Registrierung: zuerst E-Mail-Verifizierung, dann Einstellungen & Privatsphäre.
       // Nach Login: Home - Redirect-Logik leitet basierend auf Setup-Fortschritt weiter.
-      debugPrint(
+      appLog(
         '[LoginScreen] Auth erfolgreich, navigiere zu: '
         '${_isRegister ? AppRoutes.emailVerification : AppRoutes.home}',
       );
@@ -305,10 +306,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       }
     } catch (e) {
       if (kDebugMode) {
-        debugPrint(
+        appLog(
           '[LoginScreen] FEHLER bei ${_isRegister ? "Registrierung" : "Login"}: $e',
         );
-        debugPrint('[LoginScreen] Exception-Typ: ${e.runtimeType}');
+        appLog('[LoginScreen] Exception-Typ: ${e.runtimeType}');
       }
       if (mounted) {
         String message;
@@ -328,7 +329,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           // `duration` ist bewusst nicht im Text: die Snackbar steht nach
           // 20 Sekunden, nicht "irgendwann". Eine Sekundenzahl im Text
           // wäre eine Zusage, die der Nutzer nicht nachzählen kann.
-          debugPrint(
+          appLog(
             '[LoginScreen] Timeout nach ${authTimeout.inSeconds} s '
             '(${_isRegister ? "Registrierung" : "Login"}) - Server nicht '
             'erreichbar oder Anfrage haengt. '
@@ -452,15 +453,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       try {
         await ref.read(authProvider.notifier).loginWithPasskey();
         if (mounted) {
-          debugPrint(
-            '[LoginScreen] Passkey-Login erfolgreich, navigiere zu Home',
-          );
+          appLog('[LoginScreen] Passkey-Login erfolgreich, navigiere zu Home');
           context.go(AppRoutes.home);
         }
         return;
       } catch (e) {
         if (!PasskeyAuth.requiresCaptcha(e)) rethrow;
-        debugPrint(
+        appLog(
           '[LoginScreen] Server verlangt den Sicherheitscheck - '
           'ich frage ihn jetzt ab.',
         );
@@ -486,7 +485,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           .loginWithPasskey(captchaToken: captchaToken);
       // Explizite Navigation nach erfolgreichem Login - wie im
       // Passwort-Pfad (zuverlässiger als der Router-Redirect allein).
-      debugPrint('[LoginScreen] Passkey-Login erfolgreich, navigiere zu Home');
+      appLog('[LoginScreen] Passkey-Login erfolgreich, navigiere zu Home');
       if (mounted) {
         context.go(AppRoutes.home);
       }

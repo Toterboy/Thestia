@@ -28,11 +28,8 @@ class _ErrorScreen extends StatelessWidget {
             const SizedBox(height: 16),
             Text(
               // SECURITY-AUDIT 08.12.2026 (L-22): Rohfehler nicht in die
-              // Anzeige - der Platzhalter bekommt die generische Meldung.
-              L10n.t(
-                context,
-                'dh.event.loadErrorFull',
-              ).replaceAll('{error}', L10n.t(context, 'common.error')),
+              // Anzeige - die Meldung bleibt generisch.
+              L10n.t(context, 'dh.event.loadErrorFull'),
               textAlign: TextAlign.center,
             ),
           ],

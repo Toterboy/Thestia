@@ -60,14 +60,11 @@ extension _ProfilEditBilder on _ProfileEditScreenState {
       });
       _syncDirtyFlag();
     } catch (e) {
+      appLog('[ProfilEdit] Bild fehlgeschlagen: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
-              L10n.tf(context, 'profile.edit.photoUploadError', {
-                'error': e.toString(),
-              }),
-            ),
+            content: Text(L10n.t(context, 'profile.edit.photoUploadError')),
           ),
         );
       }
@@ -96,14 +93,11 @@ extension _ProfilEditBilder on _ProfileEditScreenState {
       });
       _syncDirtyFlag();
     } catch (e) {
+      appLog('[ProfilEdit] Bild fehlgeschlagen: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
-              L10n.tf(context, 'profile.edit.photoUploadError', {
-                'error': e.toString(),
-              }),
-            ),
+            content: Text(L10n.t(context, 'profile.edit.photoUploadError')),
           ),
         );
       }

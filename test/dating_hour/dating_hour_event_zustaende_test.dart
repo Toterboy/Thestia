@@ -317,12 +317,21 @@ void main() {
       await pumpFrames(tester);
 
       expect(tester.takeException(), isNull);
+      // Der Server-Grund ("Der Server hat nein gesagt.") steht nicht mehr
+      // im Text - er geht ins interne appLog (Sicherheits-Runde). Geprüft
+      // wird der Schlüssel 'common.errorRetry': DER FEHLER IST SICHTBAR -
+      // sonst wartet der Nutzer vergeblich auf den Chat.
       expect(
-        find.textContaining('Der Server hat nein gesagt.'),
+        find.text(L10n.tWithoutContext('common.errorRetry')),
         findsOneWidget,
         reason:
             'Der Nutzer muss erfahren, dass das Beitreten nicht geklappt hat - '
             'sonst wartet er vergeblich auf den Chat.',
+      );
+      expect(
+        find.textContaining('Der Server hat nein gesagt.'),
+        findsNothing,
+        reason: 'Der Rohfehler gehört nicht auf den Bildschirm (appLog).',
       );
     });
 
@@ -344,12 +353,22 @@ void main() {
       await pumpFrames(tester);
 
       expect(tester.takeException(), isNull);
+      // Auch hier: der Server-Grund geht ins interne appLog, die
+      // freundliche Meldung ('common.errorRetry') steht auf dem
+      // Bildschirm - DER FEHLER IST SICHTBAR. Der Nutzer muss wissen,
+      // dass er noch dabei ist - sonst zeigt er dem Partner die falsche
+      // Erwartung.
       expect(
-        find.textContaining('Der Server hat nein gesagt.'),
+        find.text(L10n.tWithoutContext('common.errorRetry')),
         findsOneWidget,
         reason:
             'Der Nutzer muss wissen, dass er noch dabei ist - sonst zeigt er '
             'dem Partner die falsche Erwartung.',
+      );
+      expect(
+        find.textContaining('Der Server hat nein gesagt.'),
+        findsNothing,
+        reason: 'Der Rohfehler gehört nicht auf den Bildschirm (appLog).',
       );
     });
 
@@ -364,13 +383,23 @@ void main() {
       );
 
       expect(tester.takeException(), isNull);
+      // Der Auto-Beitritt meldet sich mit dem eigenen Schlüssel
+      // 'dh.event.autoJoinFailed' (freundliche Meldung). Der Rohfehler
+      // geht ins interne appLog (Sicherheits-Runde) - DER FEHLER IST
+      // SICHTBAR: sonst wartet der Nutzer auf einen Chat, den es nicht
+      // gibt.
       expect(
-        find.textContaining('Der Server hat nein gesagt.'),
+        find.text(L10n.tWithoutContext('dh.event.autoJoinFailed')),
         findsOneWidget,
         reason:
             'Auch der automatische Beitritt muss melden, wenn er nicht '
             'klappt - sonst wartet der Nutzer auf einen Chat, den es nicht '
             'gibt.',
+      );
+      expect(
+        find.textContaining('Der Server hat nein gesagt.'),
+        findsNothing,
+        reason: 'Der Rohfehler gehört nicht auf den Bildschirm (appLog).',
       );
     });
   });

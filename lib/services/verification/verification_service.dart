@@ -19,6 +19,7 @@ import 'package:thestia/services/auth/supabase_service.dart';
 import 'package:thestia/services/server/supabase_storage_service.dart';
 import 'package:thestia/utils/common/best_effort.dart';
 import 'package:thestia/utils/common/json_leser.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Merker "Verifizierung eingereicht" für die Pending-Anzeige im Profil.
 ///
@@ -255,7 +256,7 @@ class VerificationService {
     } catch (e) {
       // Cleanup ist Best-Effort – darf Initialisierung/Nutzung nie brechen.
       if (kDebugMode) {
-        debugPrint('[Verification] Cleanup fehlgeschlagen: $e');
+        appLog('[Verification] Cleanup fehlgeschlagen: $e');
       }
     }
   }
@@ -355,7 +356,7 @@ class VerificationService {
       await file.saveTo(filePath);
       return filePath;
     } catch (e) {
-      debugPrint('[Verification] Aufnahmefehler: $e');
+      appLog('[Verification] Aufnahmefehler: $e');
       return null;
     }
   }
@@ -540,9 +541,7 @@ class VerificationService {
       }
     } catch (e) {
       if (kDebugMode) {
-        debugPrint(
-          '[VerificationService] deleteAllLocalData fehlgeschlagen: $e',
-        );
+        appLog('[VerificationService] deleteAllLocalData fehlgeschlagen: $e');
       }
     }
   }
@@ -653,7 +652,7 @@ class VerificationService {
       // durchgehen - dann ist der Retry beim nächsten Start sinnvoll.
       final netzausfall = _istNetzausfall(e);
       if (kDebugMode) {
-        debugPrint(
+        appLog(
           '[VerificationService] Server-Submit fehlgeschlagen '
           '${netzausfall ? '(lokal pending)' : '(Fehler gemeldet)'}: $e',
         );
@@ -719,7 +718,7 @@ class VerificationService {
       return null;
     } catch (e) {
       if (kDebugMode) {
-        debugPrint('[VerificationService] Integrity-Nonce fehlgeschlagen: $e');
+        appLog('[VerificationService] Integrity-Nonce fehlgeschlagen: $e');
       }
       return null;
     }
@@ -815,7 +814,7 @@ class VerificationService {
       return false;
     } catch (e) {
       if (kDebugMode) {
-        debugPrint('[VerificationService] Auto-Freigabe fehlgeschlagen: $e');
+        appLog('[VerificationService] Auto-Freigabe fehlgeschlagen: $e');
       }
       return false;
     }

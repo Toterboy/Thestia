@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image/image.dart' as img;
 import 'package:onnxruntime/onnxruntime.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Ergebnis der lokalen Altersschätzung (On-Device, v0.9.1).
 class AgeEstimation {
@@ -230,7 +231,7 @@ class AgeEstimationService {
     try {
       OrtEnv.instance.init();
     } catch (e) {
-      debugPrint('[AgeEstimation] OrtEnv-Init fehlgeschlagen: $e');
+      appLog('[AgeEstimation] OrtEnv-Init fehlgeschlagen: $e');
       return false;
     }
     // Detektor ist optional (Best-Effort).
@@ -241,7 +242,7 @@ class AgeEstimationService {
         data.lengthInBytes,
       );
       if (!isExpectedSha256(await _hash(bytes), expectedDetectorSha256)) {
-        debugPrint(
+        appLog(
           '[AgeEstimation] Detektor-Hash weicht ab (Modell '
           'ausgetauscht?) - Detektor deaktiviert, manuelle Prüfung.',
         );
@@ -252,7 +253,7 @@ class AgeEstimationService {
         _detectInputNames = session.inputNames;
       }
     } catch (e) {
-      debugPrint(
+      appLog(
         '[AgeEstimation] Kein Gesichtsdetektor gebündelt '
         '(manueller Fallback bei faceCount): $e',
       );
@@ -266,7 +267,7 @@ class AgeEstimationService {
         data.lengthInBytes,
       );
       if (!isExpectedSha256(await _hash(bytes), expectedAgeModelSha256)) {
-        debugPrint(
+        appLog(
           '[AgeEstimation] Altersmodell-Hash weicht ab (Modell '
           'ausgetauscht?) - Schätzung deaktiviert, manuelle Prüfung.',
         );
@@ -276,13 +277,13 @@ class AgeEstimationService {
       final session = OrtSession.fromBuffer(bytes, OrtSessionOptions());
       _ageSession = session;
       _ageInputNames = session.inputNames;
-      debugPrint(
+      appLog(
         '[AgeEstimation] Altersmodell geladen. '
         'Detektor: ${hasFaceDetector ? "ja" : "nein"}',
       );
       return true;
     } catch (e) {
-      debugPrint(
+      appLog(
         '[AgeEstimation] Altersmodell fehlt/deaktiviert '
         '(manuelle Queue): $e',
       );
@@ -387,7 +388,7 @@ class AgeEstimationService {
         faceCount: faceCount,
       );
     } catch (e) {
-      debugPrint('[AgeEstimation] Inferenz fehlgeschlagen: $e');
+      appLog('[AgeEstimation] Inferenz fehlgeschlagen: $e');
       return null;
     }
   }

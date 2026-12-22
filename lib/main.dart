@@ -32,6 +32,8 @@ import 'package:thestia/services/storage/secure_storage_namespaces.dart';
 import 'package:thestia/services/auth/startup_watchdog.dart';
 import 'package:thestia/services/server/supabase_database_service.dart';
 import 'package:thestia/services/auth/supabase_service.dart';
+import 'package:thestia/widgets/common/app_fehler_widget.dart';
+import 'package:thestia/widgets/common/hintergrund_schutz.dart';
 import 'package:thestia/widgets/common/startup_failure_screen.dart';
 import 'package:thestia/models/signal/signal_key_models.dart';
 import 'package:thestia/models/verification/photo_moderation_models.dart';
@@ -44,6 +46,7 @@ import 'package:thestia/utils/common/constants.dart';
 import 'package:thestia/utils/security/pinned_http_overrides.dart';
 import 'package:thestia/utils/security/pinned_realtime_transport.dart';
 import 'package:thestia/utils/common/best_effort.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Einstiegspunkt der App.
 ///
@@ -119,7 +122,7 @@ Future<void> main() async {
   // dazu.
   PlatformDispatcher.instance.onError = (error, stack) {
     unawaited(CrashJournal.capture(error, stack));
-    debugPrint('[MAIN] Platform-Fehler: $error');
+    appLog('[MAIN] Platform-Fehler: $error');
     return false;
   };
 
@@ -147,7 +150,7 @@ Future<void> main() async {
     await migrateLegacyNamespaces(extraSessionKeys: [_supabaseSessionKey()])
         .timeout(const Duration(seconds: 8));
   } catch (e) {
-    debugPrint('[MAIN] Keystore-Migration uebersprungen: $e');
+    appLog('[MAIN] Keystore-Migration uebersprungen: $e');
     StartupWatchdog.reached(2, error: e);
   }
   StartupWatchdog.reached(2);
@@ -168,46 +171,17 @@ Future<void> main() async {
     unawaited(CrashJournal.capture(details.exception, details.stack));
     if (kDebugMode) {
       // StackTraces/Exceptions nicht in Release-Builds loggen (M11).
-      debugPrint('[GLOBAL_ERROR] ${details.exception}\n${details.stack}');
+      appLog('[GLOBAL_ERROR] ${details.exception}\n${details.stack}');
     }
   };
 
-  ErrorWidget.builder = (details) {
-    if (kDebugMode) {
-      debugPrint('[ERROR_WIDGET] ${details.exception}\n${details.stack}');
-    }
-    return Material(
-      child: Builder(
-        builder: (context) => Scaffold(
-          body: Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.error_outline, size: 48, color: Colors.red),
-                  const SizedBox(height: 16),
-                  Text(
-                    L10n.t(context, 'common.errorOccurred'),
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    details.exception.toString(),
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 12),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  };
+  // SICHERHEIT (Sicherheits-Check): Das Fehlerbild ist bewusst generisch.
+  // Vorher zeigte es den Exception-Text auch im Release - technische
+  // Einzelheiten für jeden, der das Gerät in die Hand bekommt. Die
+  // Details gehen jetzt ins interne Log und ins Crash-Journal, sichtbar
+  // bleibt nur eine freundliche Meldung mit Rückweg (siehe
+  // lib/widgets/common/app_fehler_widget.dart).
+  ErrorWidget.builder = baueFehlerWidget;
 
   // Splash aktiv halten, bis der erste Frame der BOOTSTRAP-UI (Lade-Screen
   // mit drehendem Kreis) präsentiert wird - danach übernimmt Flutter.
@@ -263,7 +237,7 @@ Future<_BootstrapInit?> _initializeApp() async {
   try {
     await dotenv.load(fileName: '.env');
   } catch (e) {
-    debugPrint('[MAIN] .env konnte nicht geladen werden (Limit-Modus): $e');
+    appLog('[MAIN] .env konnte nicht geladen werden (Limit-Modus): $e');
   }
 
   try {
@@ -297,7 +271,7 @@ Future<_BootstrapInit?> _initializeApp() async {
       SecureLocationStorage.migrateFromSharedPreferences(prefs)
           .timeout(const Duration(seconds: 8))
           .catchError((Object e) {
-            debugPrint('[MAIN] Standort-Migration uebersprungen: $e');
+            appLog('[MAIN] Standort-Migration uebersprungen: $e');
           }),
     );
 
@@ -348,7 +322,7 @@ Future<_BootstrapInit?> _initializeApp() async {
         try {
           await AppConfigService.cacheMinAppVersionBuild(prefs, minBuild);
         } catch (e) {
-          debugPrint('[MAIN] Mindest-Build-Cache nicht schreibbar: $e');
+          appLog('[MAIN] Mindest-Build-Cache nicht schreibbar: $e');
         }
       }
     }
@@ -363,7 +337,7 @@ Future<_BootstrapInit?> _initializeApp() async {
       ),
     );
   } catch (e) {
-    debugPrint('[MAIN] Initialisierung fehlgeschlagen: $e');
+    appLog('[MAIN] Initialisierung fehlgeschlagen: $e');
     // Schritt 4 mit Fehlertext festhalten. Ohne das weiß der
     //nächste Start nur "irgendwo vor der App", und genau das hat die
     // Fehlersuche bisher blockiert.
@@ -379,7 +353,7 @@ Future<void> _initializeFirebase() async {
   try {
     await Firebase.initializeApp().timeout(const Duration(seconds: 8));
   } catch (e) {
-    debugPrint('[MAIN] Firebase-Init fehlgeschlagen (Push deaktiviert): $e');
+    appLog('[MAIN] Firebase-Init fehlgeschlagen (Push deaktiviert): $e');
     return;
   }
 
@@ -390,13 +364,11 @@ Future<void> _initializeFirebase() async {
     FirebaseMessaging.onMessage.listen((message) {
       // N-17: Kein Benachrichtigungsinhalt in Release-Logs.
       if (kDebugMode) {
-        debugPrint(
-          '[MAIN] FCM-Message erhalten: ${message.notification?.title}',
-        );
+        appLog('[MAIN] FCM-Message erhalten: ${message.notification?.title}');
       }
     });
     FirebaseMessaging.instance.onTokenRefresh.listen((token) {
-      if (kDebugMode) debugPrint('[MAIN] FCM-Token erneuert');
+      if (kDebugMode) appLog('[MAIN] FCM-Token erneuert');
       // Fix: Rotierte Token persistieren (vorher nur geloggt) - sonst
       // stirbt Push still bis zum nächsten Login (neues Token, alte
       // Server-Zeile).
@@ -407,15 +379,13 @@ Future<void> _initializeFirebase() async {
               .updateOwnProfile({'fcm_token': token});
         } catch (e) {
           if (kDebugMode) {
-            debugPrint(
-              '[MAIN] FCM-Token-Refresh persistieren fehlgeschlagen: $e',
-            );
+            appLog('[MAIN] FCM-Token-Refresh persistieren fehlgeschlagen: $e');
           }
         }
       }());
     });
   } catch (e) {
-    debugPrint('[MAIN] FCM-Listener/Permission fehlgeschlagen: $e');
+    appLog('[MAIN] FCM-Listener/Permission fehlgeschlagen: $e');
   }
 }
 
@@ -487,7 +457,7 @@ Future<void> _initializeSupabase() async {
   // ein unbekannter Host darf nicht über den System-Trust laufen).
   // Damit das nicht still passiert, wird es hier laut.
   if (!CertPinning.isPinnedHost(supabaseHost)) {
-    debugPrint(
+    appLog(
       '[MAIN] ACHTUNG: $supabaseHost ist NICHT gepinnt - alle '
       'Serververbindungen werden abgebrochen (fail-closed). Pins eintragen: '
       'dart run tool/scripts/rotate_cert_pins.dart',
@@ -578,9 +548,9 @@ Future<void> _initializeSupabase() async {
       ),
     ).timeout(const Duration(seconds: 4));
   } on TimeoutException {
-    debugPrint('[MAIN] Supabase.initialize Timeout (> 4s), Limit-Modus.');
+    appLog('[MAIN] Supabase.initialize Timeout (> 4s), Limit-Modus.');
   } catch (e) {
-    debugPrint('[MAIN] Supabase.initialize fehlgeschlagen: $e');
+    appLog('[MAIN] Supabase.initialize fehlgeschlagen: $e');
   }
 }
 
@@ -596,8 +566,8 @@ Future<void> _initializeServices() async {
     _registerHiveAdapters();
     hiveOk = true;
   } catch (e) {
-    debugPrint('[MAIN] KRITISCH: Hive.initFlutter fehlgeschlagen: $e');
-    debugPrint(
+    appLog('[MAIN] KRITISCH: Hive.initFlutter fehlgeschlagen: $e');
+    appLog(
       '[MAIN] Verschlüsselung, Reports und DatingHour sind nicht verfügbar.',
     );
   }
@@ -613,7 +583,7 @@ Future<void> _initializeServices() async {
     final docs = await getApplicationDocumentsDirectory();
     ChatBackgrounds.bindAppDocsDir(docs.path);
   } catch (e) {
-    debugPrint('[MAIN] Doku-Verzeichnis nicht bindbar: $e');
+    appLog('[MAIN] Doku-Verzeichnis nicht bindbar: $e');
   }
 }
 
@@ -751,7 +721,9 @@ class _BootstrapAppState extends State<_BootstrapApp> {
             sharedPrefsProvider.overrideWithValue(init.prefs),
             localeProvider.overrideWith((ref) => Locale(init.localeCode)),
           ],
-          child: const _P2pStart(child: L10nScope(child: App())),
+          child: const _P2pStart(
+            child: HintergrundSchutz(child: L10nScope(child: App())),
+          ),
         );
       },
     );

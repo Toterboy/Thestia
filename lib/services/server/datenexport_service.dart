@@ -1,11 +1,11 @@
 import 'dart:async';
 import 'dart:io' show SocketException;
 
-import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:thestia/services/auth/supabase_service.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Warum die Server-Daten für den Export nicht geholt werden konnten.
 ///
@@ -103,7 +103,7 @@ class DatenexportService {
       }
       // Die RPC liefert immer ein Objekt - etwas anderes ist ein
       // unerwarteter Zustand (z. B. eine Fremd-Antwort eines Proxys).
-      debugPrint('[DatenexportService] Unerwartete Antwort-Art: $roh');
+      appLog('[DatenexportService] Unerwartete Antwort-Art: $roh');
       return const DatenexportErgebnis.gefehlt(DatenexportGrund.fehler);
     } on PostgrestException catch (e) {
       return DatenexportErgebnis.gefehlt(_einordnen(e));
@@ -123,7 +123,7 @@ class DatenexportService {
     } catch (e) {
       // SECURITY-AUDIT 08.12.2026 (L-22): Rohfehler nicht in die
       // Nutzeroberfläche - die Ursache bleibt im Log.
-      debugPrint('[DatenexportService] Unerwarteter Fehler: $e');
+      appLog('[DatenexportService] Unerwarteter Fehler: $e');
       return const DatenexportErgebnis.gefehlt(DatenexportGrund.fehler);
     }
   }

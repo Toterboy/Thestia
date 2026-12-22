@@ -127,7 +127,7 @@ extension _ProfilEditLaden on _ProfileEditScreenState {
         }
       }
     } catch (e) {
-      debugPrint('[ProfileEdit] Appeal-Verarbeitung fehlgeschlagen: $e');
+      appLog('[ProfileEdit] Appeal-Verarbeitung fehlgeschlagen: $e');
     }
   }
 }

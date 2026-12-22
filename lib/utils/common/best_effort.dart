@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import 'package:thestia/services/server/crash_journal.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Führt einen Schritt aus, dessen Fehler den Ablauf nicht stoppen darf.
 ///
@@ -106,9 +107,9 @@ void _melde(String beschreibung, Object fehler, StackTrace stapel) {
   // (FormatException im Fehlerkanal = Testabbruch, live gesehen). Und
   // alles hier ist in eigenem try/catch gekapselt.
   try {
-    debugPrint('[BEST-EFFORT] $beschreibung fehlgeschlagen: $fehler');
+    appLog('[BEST-EFFORT] $beschreibung fehlgeschlagen: $fehler');
     if (kDebugMode) {
-      debugPrint('[BEST-EFFORT] $stapel');
+      appLog('[BEST-EFFORT] $stapel');
     }
     // AUDIT 4 (M-15): Auch ins CrashJournal. Im Release ist debugPrint
     // stumm - die verschluckten Stellen (Aufräum- und Nebenpfade über
@@ -123,6 +124,6 @@ void _melde(String beschreibung, Object fehler, StackTrace stapel) {
       ).whenComplete(() => _imJournal = false),
     );
   } catch (stoerung) {
-    debugPrint('[BEST-EFFORT] Fehlerkanal gestoert: $stoerung');
+    appLog('[BEST-EFFORT] Fehlerkanal gestoert: $stoerung');
   }
 }

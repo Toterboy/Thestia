@@ -15,13 +15,14 @@
 import 'dart:async';
 import 'dart:io' show Platform;
 
-import 'package:flutter/foundation.dart' show debugPrint, kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart' show MissingPluginException;
 import 'package:llama_flutter_android/llama_flutter_android.dart';
 
 import 'package:thestia/services/sanctuary/sanctuary_engine.dart';
 import 'package:thestia/services/sanctuary/sanctuary_lade_merker.dart';
 import 'package:thestia/services/server/crash_journal.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Die Engine auf llama.cpp.
 class SanctuaryLlamaEngine implements SanctuaryEngine {
@@ -133,7 +134,7 @@ class SanctuaryLlamaEngine implements SanctuaryEngine {
           // Der Fehler des vorigen Laufs interessiert nicht - dieser
           // Lauf lädt jetzt. GEMELDET wird er trotzdem: kein stilles
           // Verschlucken (Gate: check_no_empty_catches).
-          debugPrint('[LlamaEngine] voriger Ladevorgang: $fehler');
+          appLog('[LlamaEngine] voriger Ladevorgang: $fehler');
         }
       }
       try {
@@ -245,7 +246,7 @@ class SanctuaryLlamaEngine implements SanctuaryEngine {
       } catch (stoerung) {
         // Der Fehlerkanal darf selbst nichts auslösen (siehe
         // best_effort.dart) - gestört wird er trotzdem gemeldet.
-        debugPrint('[LlamaEngine] Fehlerkanal gestört: $stoerung');
+        appLog('[LlamaEngine] Fehlerkanal gestört: $stoerung');
       }
       throw _ladeFehler(fehler);
     } finally {
@@ -373,7 +374,7 @@ class SanctuaryLlamaEngine implements SanctuaryEngine {
     } catch (fehler) {
       // Das Anhalten ist ein Sauber-Machen - es darf nie werfen.
       // GEMELDET wird ein Fehler trotzdem: kein stilles Verschlucken.
-      debugPrint('[LlamaEngine] Anhalten fehlgeschlagen: $fehler');
+      appLog('[LlamaEngine] Anhalten fehlgeschlagen: $fehler');
     }
   }
 
@@ -416,7 +417,7 @@ class SanctuaryLlamaEngine implements SanctuaryEngine {
       // DER WEG: Das Freigeben darf nie einen Fehler werfen - der
       // Speicher wird beim Beenden des Bildschirms ohnehin freigegeben.
       // GEMELDET wird ein Fehler trotzdem: kein stilles Verschlucken.
-      debugPrint('[LlamaEngine] Freigeben fehlgeschlagen: $fehler');
+      appLog('[LlamaEngine] Freigeben fehlgeschlagen: $fehler');
     }
   }
 

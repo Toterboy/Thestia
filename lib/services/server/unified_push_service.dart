@@ -8,6 +8,7 @@ import 'package:thestia/services/server/notification_service.dart';
 import 'package:thestia/services/server/supabase_database_service.dart';
 import 'package:thestia/services/auth/supabase_service.dart';
 import 'package:thestia/utils/common/best_effort.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Google-freier Push über UnifiedPush (F-Droid-Variante, Roadmap-Spike).
 ///
@@ -145,15 +146,15 @@ class UnifiedPushService {
     // und kännte von einer fremden App gesetzt werden.
     final uri = Uri.tryParse(url);
     if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
-      debugPrint('[UnifiedPush] Endpunkt nicht HTTPS - verworfen.');
+      appLog('[UnifiedPush] Endpunkt nicht HTTPS - verworfen.');
       return;
     }
     try {
       await SupabaseDatabaseService(SupabaseService.client)
           .updateOwnProfile({'up_endpoint': url});
-      debugPrint('[UnifiedPush] Endpunkt gespeichert.');
+      appLog('[UnifiedPush] Endpunkt gespeichert.');
     } catch (e) {
-      debugPrint('[UnifiedPush] Endpunkt-Sync fehlgeschlagen: $e');
+      appLog('[UnifiedPush] Endpunkt-Sync fehlgeschlagen: $e');
     }
   }
 

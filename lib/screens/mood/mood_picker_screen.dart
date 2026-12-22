@@ -7,6 +7,7 @@ import 'package:thestia/models/profile/user_mood.dart';
 import 'package:thestia/providers/profile/mood_provider.dart';
 import 'package:thestia/theme/app_theme.dart';
 import 'package:thestia/widgets/common/buttons.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Screen zur Auswahl des Mood of the Day.
 ///
@@ -56,13 +57,10 @@ class _MoodPickerScreenState extends ConsumerState<MoodPickerScreen> {
         context.pop();
       }
     } catch (e) {
+      appLog('[Mood] Speichern fehlgeschlagen: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              L10n.tf(context, 'common.errorWith', {'error': '$e'}),
-            ),
-          ),
+          SnackBar(content: Text(L10n.t(context, 'common.errorRetry'))),
         );
       }
     } finally {

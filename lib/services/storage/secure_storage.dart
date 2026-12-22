@@ -1,7 +1,7 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:thestia/services/storage/secure_storage_namespaces.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Sichere, verschlüsselte Speicherung von Authentifizierungs-Tokens.
 ///
@@ -16,6 +16,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// Die Schlüssel liegen im verschlüsselten Keystore/Keychain.
 /// `encryptedSharedPreferences: true` erzwingt zusätzlich AES-256 in der
 /// Android-Keystore-gesicherten SharedPreferences-Datei.
+///
+/// WEB (Härtung, ehrlich benannt): Ohne Keystore fällt
+/// flutter_secure_storage auf den WebStorage des Browsers zurück - die
+/// Werte sind dort für alle lesbar, die an den Browser kommen. Was auf
+/// Web überhaupt nicht dauerhaft liegen muss, wird deshalb gar nicht
+/// erst geschrieben (Standortkoordinaten, siehe
+/// [SecureLocationStorage]); für Tokens und Schlüssel gibt es diese
+/// Möglichkeit nicht, ohne die Anmeldung unbrauchbar zu machen. Der
+/// offene Rest steht im Bericht.
 class SecureTokenStore {
   static const _accessKey = 'auth_access_token';
   static const _refreshKey = 'auth_refresh_token';
@@ -123,7 +132,7 @@ class SecureTokenStore {
         iOptions: _iOSOptions,
       );
     } catch (e) {
-      debugPrint('[SecureTokenStore] Löschen fehlgeschlagen: $e');
+      appLog('[SecureTokenStore] Löschen fehlgeschlagen: $e');
     }
   }
 }

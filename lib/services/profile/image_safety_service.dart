@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:image/image.dart' as img;
 import 'package:onnxruntime/onnxruntime.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Ergebnis der lokalen Bild-Sicherheitsprüfung (On-Device, v0.8.0).
 class ImageSafetyResult {
@@ -120,7 +121,7 @@ class ImageSafetyService {
       // ausgetauschtes Modell wird nicht geladen.
       final hash = await compute(_hashArgs, bytes);
       if (!isExpectedSha256(hash, expectedImageSafetyModelSha256)) {
-        debugPrint(
+        appLog(
           '[ImageSafety] Modell-Hash weicht ab (Modell ausgetauscht?) '
           '- lokale Prüfung deaktiviert.',
         );
@@ -134,13 +135,13 @@ class ImageSafetyService {
       final session = OrtSession.fromBuffer(bytes, OrtSessionOptions());
       _session = session;
       _inputNames = session.inputNames;
-      debugPrint(
+      appLog(
         '[ImageSafety] Modell geladen. Inputs: $_inputNames, '
         'Outputs: ${session.outputNames}',
       );
       return true;
     } catch (e) {
-      debugPrint(
+      appLog(
         '[ImageSafety] Modell konnte nicht geladen werden '
         '(lokale Prüfung deaktiviert): $e',
       );
@@ -214,7 +215,7 @@ class ImageSafetyService {
 
       return ImageSafetyResult(nsfl: probs[0], nsfw: probs[1], sfw: probs[2]);
     } catch (e) {
-      debugPrint('[ImageSafety] Lokale Inferenz fehlgeschlagen: $e');
+      appLog('[ImageSafety] Lokale Inferenz fehlgeschlagen: $e');
       return null;
     }
   }

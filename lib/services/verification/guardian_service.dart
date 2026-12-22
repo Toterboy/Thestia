@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:thestia/models/verification/guardian_status.dart';
 import 'package:thestia/services/auth/supabase_service.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Alle Aufrufe rund um die elterliche Freigabe.
 ///
@@ -83,7 +84,7 @@ class GuardianService {
           .timeout(const Duration(seconds: 5));
     } catch (e) {
       if (kDebugMode) {
-        debugPrint('[Guardian] Zeitzone nicht meldbar: $e');
+        appLog('[Guardian] Zeitzone nicht meldbar: $e');
       }
     }
   }
@@ -148,7 +149,7 @@ class GuardianService {
       );
       return res == true;
     } catch (e) {
-      debugPrint('[Guardian] PIN-Pruefung fehlgeschlagen: $e');
+      appLog('[Guardian] PIN-Pruefung fehlgeschlagen: $e');
       return false;
     }
   }
@@ -158,7 +159,7 @@ class GuardianService {
     try {
       await _client.rpc('mark_guardian_transition_done');
     } catch (e) {
-      debugPrint('[Guardian] Übergang nicht markiert: $e');
+      appLog('[Guardian] Übergang nicht markiert: $e');
     }
   }
 

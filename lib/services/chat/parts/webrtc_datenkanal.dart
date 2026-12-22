@@ -179,7 +179,7 @@ mixin WebRtcDatenkanal on WebRtcBasis {
 
     channel.onDataChannelState = (state) {
       _connectionStateController.add(state);
-      if (kDebugMode) debugPrint('[WebRTC] DataChannel state: $state');
+      if (kDebugMode) appLog('[WebRTC] DataChannel state: $state');
     };
 
     channel.onMessage = (message) {

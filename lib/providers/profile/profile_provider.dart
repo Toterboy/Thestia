@@ -13,6 +13,7 @@ import 'package:thestia/services/server/notification_service.dart';
 import 'package:thestia/services/storage/secure_storage.dart';
 import 'package:thestia/services/auth/supabase_service.dart';
 import 'package:thestia/utils/common/constants.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Verwaltet das eigene Nutzerprofil und persistiert es lokal.
 ///
@@ -71,7 +72,7 @@ class ProfileNotifier extends StateNotifier<UserProfile> {
           birthdayToday: UserProfile.isBirthdayToday(loaded.birthDate),
         );
       } catch (e) {
-        debugPrint('[ProfileNotifier] Korrupte Profil-Daten erkannt: $e');
+        appLog('[ProfileNotifier] Korrupte Profil-Daten erkannt: $e');
         // Korrupte Daten verwerfen – Nutzer muss Profil neu einrichten.
         await _secure.delete();
         await _storage.remove(AppConstants.prefsProfileKey);
@@ -117,7 +118,7 @@ class ProfileNotifier extends StateNotifier<UserProfile> {
         body: L10n.tWithoutContext('verify.autoBody'),
       );
     } catch (e) {
-      debugPrint(
+      appLog(
         '[ProfileNotifier] Verifizierungs-Meldung fehlgeschlagen: '
         '$e',
       );
@@ -162,7 +163,7 @@ class ProfileNotifier extends StateNotifier<UserProfile> {
           .timeout(const Duration(seconds: 5));
     } catch (e) {
       if (kDebugMode) {
-        debugPrint('[Profile] Zeitzone nicht meldbar: $e');
+        appLog('[Profile] Zeitzone nicht meldbar: $e');
       }
     }
   }
@@ -267,13 +268,13 @@ class ProfileNotifier extends StateNotifier<UserProfile> {
         return;
       }
 
-      debugPrint(
+      appLog(
         '[ProfileNotifier] Verifikation vom Server: '
         'is_verified ${state.isVerified} -> $serverVerified, '
         'status ${state.verificationState.name} -> ${serverState.name}',
       );
       if (hatNeueVorstellung) {
-        debugPrint(
+        appLog(
           '[ProfileNotifier] Vorstellung vom Server uebernommen '
           '(Text: ${serverIntroText?.isNotEmpty == true}, '
           'Audio: ${serverIntroAudio?.isNotEmpty == true}).',
@@ -294,7 +295,7 @@ class ProfileNotifier extends StateNotifier<UserProfile> {
         unawaited(_notifyVerified());
       }
     } catch (e) {
-      debugPrint('[ProfileNotifier] Serverstatus nicht abrufbar: $e');
+      appLog('[ProfileNotifier] Serverstatus nicht abrufbar: $e');
     }
   }
 
@@ -432,7 +433,7 @@ final profileProvider = StateNotifierProvider<ProfileNotifier, UserProfile>((
       } catch (e) {
         // Der Container kann schon weg sein (App-Ende) - dann braucht
         // niemand mehr den Lade-Hinweis.
-        debugPrint('[ProfileNotifier] Lade-Abschluss nicht gemeldet: $e');
+        appLog('[ProfileNotifier] Lade-Abschluss nicht gemeldet: $e');
       }
     }),
   );

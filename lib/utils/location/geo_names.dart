@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:geocoding/geocoding.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Liefert das BUNDESLAND zu einer Position - bewusst NICHT den Ort.
 ///
@@ -31,7 +32,7 @@ Future<String?> describeStateFor(double latitude, double longitude) async {
     return (country != null && country.isNotEmpty) ? country : null;
   } catch (e) {
     if (kDebugMode) {
-      debugPrint('[GEO_NAMES] Bundesland-Aufloesung fehlgeschlagen: $e');
+      appLog('[GEO_NAMES] Bundesland-Aufloesung fehlgeschlagen: $e');
     }
     return null;
   }
@@ -60,7 +61,7 @@ Future<String> describePlace(double latitude, double longitude) async {
     }
   } catch (e) {
     if (kDebugMode) {
-      debugPrint('[GEO_NAMES] Reverse-Geocoding fehlgeschlagen: $e');
+      appLog('[GEO_NAMES] Reverse-Geocoding fehlgeschlagen: $e');
     }
   }
   return 'Region ca. ${latitude.toStringAsFixed(1)} / '

@@ -20,7 +20,7 @@ extension _ProfilEditSpeichern on _ProfileEditScreenState {
         params: {'p_photo_hash': hash},
       );
     } catch (e) {
-      debugPrint('[ProfilEdit] Foto-Hash nicht registriert: $e');
+      appLog('[ProfilEdit] Foto-Hash nicht registriert: $e');
     }
   }
 
@@ -124,7 +124,7 @@ extension _ProfilEditSpeichern on _ProfileEditScreenState {
           await SupabaseDatabaseService(SupabaseService.client)
               .updateOwnProfile({'state': detectedState});
         } catch (e) {
-          debugPrint('[ProfileEdit] Bundesland-Sync fehlgeschlagen: $e');
+          appLog('[ProfileEdit] Bundesland-Sync fehlgeschlagen: $e');
         }
 
         // Der eigentliche Ort für die Koordinaten.
@@ -132,7 +132,7 @@ extension _ProfilEditSpeichern on _ProfileEditScreenState {
           await SupabaseDatabaseService(SupabaseService.client)
               .saveOwnLocation(snapped.lat, snapped.lng);
         } catch (e) {
-          debugPrint('[ProfileEdit] Standort-Tabelle fehlgeschlagen: $e');
+          appLog('[ProfileEdit] Standort-Tabelle fehlgeschlagen: $e');
         }
       }
 
@@ -437,14 +437,11 @@ extension _ProfilEditSpeichern on _ProfileEditScreenState {
           }
         });
       } catch (e) {
+        appLog('[ProfilEdit] Foto fehlgeschlagen: $e');
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(
-                L10n.tf(context, 'profile.edit.photoUploadError', {
-                  'error': e.toString(),
-                }),
-              ),
+              content: Text(L10n.t(context, 'profile.edit.photoUploadError')),
               behavior: SnackBarBehavior.floating,
             ),
           );
@@ -556,7 +553,7 @@ extension _ProfilEditSpeichern on _ProfileEditScreenState {
               .setHabitsDealbreaker(_habitsDealbreaker);
         } catch (e) {
           serverSyncOk = false;
-          debugPrint('[ProfileEdit] Server-Sync fehlgeschlagen: $e');
+          appLog('[ProfileEdit] Server-Sync fehlgeschlagen: $e');
         }
         // Präferenzen (Entfernung, "Ich suche", Bundesland, Altersspanne)
         // zusätzlich serverseitig sichern ("Nichts geht verloren"-
@@ -585,7 +582,7 @@ extension _ProfilEditSpeichern on _ProfileEditScreenState {
             // Anzeige. Es bleibt der kuratierte Hinweis (oben) und dieser
             // feste Ersatztext - die Ursache steht im Log.
             _lastSyncError = 'Präferenz-Sync fehlgeschlagen';
-            debugPrint('[ProfileEdit] Präferenz-Sync fehlgeschlagen: $e');
+            appLog('[ProfileEdit] Präferenz-Sync fehlgeschlagen: $e');
           }
         }
       }
@@ -603,7 +600,7 @@ extension _ProfilEditSpeichern on _ProfileEditScreenState {
       if (!serverSyncOk && kDebugMode) {
         // L-22 (08.12.2026): Rohfehler nur ins Log - die Anzeige nennt
         // den Zustand ("lokal gespeichert"), nicht die Technik.
-        debugPrint('[Profil] Server-Sync fehlgeschlagen: $_lastSyncError');
+        appLog('[Profil] Server-Sync fehlgeschlagen: $_lastSyncError');
       }
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(

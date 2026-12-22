@@ -23,7 +23,6 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive/hive.dart' show Box;
 
@@ -32,6 +31,7 @@ import 'package:thestia/services/sanctuary/sanctuary_gedankengang.dart';
 import 'package:thestia/services/sanctuary/sanctuary_prompt.dart';
 import 'package:thestia/services/storage/secure_hive.dart';
 import 'package:thestia/utils/common/best_effort.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Ein gespeichertes Gespräch (der Verlauf mit seinen Blasen).
 class SanctuaryGespraech {
@@ -89,7 +89,7 @@ class SanctuaryGespraech {
     } catch (fehler) {
       // GEMELDET statt verschluckt (M4): ein kaputter Eintrag darf den
       // Rest der Liste nicht mitreißen.
-      debugPrint('[SanctuaryGespraeche] kaputter Eintrag: $fehler');
+      appLog('[SanctuaryGespraeche] kaputter Eintrag: $fehler');
       return null;
     }
   }

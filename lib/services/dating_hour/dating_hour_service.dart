@@ -5,6 +5,7 @@ import 'package:thestia/models/dating_hour/dating_hour_models.dart';
 import 'package:thestia/services/server/server_time_service.dart';
 import 'package:thestia/services/auth/supabase_service.dart';
 import 'package:thestia/utils/common/constants.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Service für die Dating-Hour-Logik.
 ///
@@ -26,10 +27,10 @@ class DatingHourService {
     try {
       return await call();
     } catch (e) {
-      if (kDebugMode) {
-        debugPrint('[DatingHourService] $operation fehlgeschlagen: $e');
-      }
-      throw DatingHourException('$operation fehlgeschlagen: $e');
+      appLog('[DatingHourService] $operation fehlgeschlagen: $e');
+      // SECURITY: Die Exception-Meldung kann in der Oberfläche landen -
+      // der Rohfehler bleibt deshalb im internen Log.
+      throw DatingHourException('$operation fehlgeschlagen');
     }
   }
 
@@ -129,7 +130,7 @@ class DatingHourService {
       return (result as num?)?.toInt() ?? 0;
     } catch (e) {
       if (kDebugMode) {
-        debugPrint('[DatingHourService] Teilnehmer-Zähler fehlgeschlagen: $e');
+        appLog('[DatingHourService] Teilnehmer-Zähler fehlgeschlagen: $e');
       }
       return 0;
     }
@@ -253,7 +254,7 @@ class DatingHourService {
       );
 
       if (kDebugMode) {
-        debugPrint('[DatingHourService] recordDecision result: $result');
+        appLog('[DatingHourService] recordDecision result: $result');
       }
 
       // Aktuellen Session-Status vom Server holen.

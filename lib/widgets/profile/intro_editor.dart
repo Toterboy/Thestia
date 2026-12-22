@@ -11,6 +11,7 @@ import 'package:thestia/services/transit/speech_level_detector.dart';
 import 'package:thestia/services/server/supabase_storage_service.dart';
 import 'package:thestia/widgets/common/audio_review_sheet.dart';
 import 'package:thestia/widgets/profile/intro_recording_guide.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Editor für die eigene Vorstellung ("Find your Match"): Text + Audio.
 ///
@@ -170,7 +171,7 @@ class _IntroEditorState extends ConsumerState<IntroEditor> {
       });
       _startTimer();
     } catch (e) {
-      debugPrint('[IntroEditor] Start fehlgeschlagen: $e');
+      appLog('[IntroEditor] Start fehlgeschlagen: $e');
       if (mounted) setState(() => _recording = false);
     }
   }
@@ -215,7 +216,7 @@ class _IntroEditorState extends ConsumerState<IntroEditor> {
         if (mounted) setState(() => _paused = true);
       }
     } catch (e) {
-      debugPrint('[IntroEditor] Pause/Resume fehlgeschlagen: $e');
+      appLog('[IntroEditor] Pause/Resume fehlgeschlagen: $e');
     }
   }
 
@@ -320,15 +321,11 @@ class _IntroEditorState extends ConsumerState<IntroEditor> {
         ),
       );
     } catch (e) {
-      debugPrint('[IntroEditor] Aufnahme fehlgeschlagen: $e');
+      appLog('[IntroEditor] Aufnahme fehlgeschlagen: $e');
       if (mounted) {
         setState(() => _uploading = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              L10n.tf(context, 'intro.recordFailed', {'error': '$e'}),
-            ),
-          ),
+          SnackBar(content: Text(L10n.t(context, 'intro.recordFailed'))),
         );
       }
     }
@@ -365,7 +362,7 @@ class _IntroEditorState extends ConsumerState<IntroEditor> {
         if (await f.exists()) await f.delete();
       }
     } catch (e) {
-      debugPrint('[IntroEditor] Verwerfen fehlgeschlagen: $e');
+      appLog('[IntroEditor] Verwerfen fehlgeschlagen: $e');
     }
     if (mounted) {
       setState(() {
@@ -414,7 +411,7 @@ class _IntroEditorState extends ConsumerState<IntroEditor> {
         ),
       );
     } catch (e) {
-      debugPrint('[IntroEditor] Löschen fehlgeschlagen: $e');
+      appLog('[IntroEditor] Löschen fehlgeschlagen: $e');
     }
   }
 

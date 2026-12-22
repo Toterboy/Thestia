@@ -148,7 +148,7 @@ const Map<String, Map<String, String>> stringsVorstellung = {
     // haben und trotzdem nichts enthalten. Diese Texte sind die einzige
     // Stelle, an der der Nutzer davon erfährt wird.
     'intro.silenceHint': 'Noch kein Ton - bitte sprechen',
-    'intro.recordFailed': 'Aufnahme fehlgeschlagen: {error}',
+    'intro.recordFailed': 'Aufnahme fehlgeschlagen.',
     'intro.recordingState': 'Aufnahme läuft …',
     'intro.removed': 'Audio-Vorstellung entfernt.',
     'intro.rerecord': 'Neu aufnehmen',
@@ -343,7 +343,7 @@ const Map<String, Map<String, String>> stringsVorstellung = {
     // length and still contain nothing. These strings are the only
     // place the user is told about it.
     'intro.silenceHint': 'No sound yet - please speak',
-    'intro.recordFailed': 'Recording failed: {error}',
+    'intro.recordFailed': 'Recording failed.',
     'intro.recordingState': 'Recording …',
     'intro.removed': 'Audio intro removed.',
     'intro.rerecord': 'Re-record',

@@ -78,7 +78,7 @@ void scheduleUiPrefsServerSync(AppSettings settings) {
         });
       } catch (e) {
         if (kDebugMode) {
-          debugPrint('[Settings] ui_prefs-Sync fehlgeschlagen: $e');
+          appLog('[Settings] ui_prefs-Sync fehlgeschlagen: $e');
         }
       }
     }());

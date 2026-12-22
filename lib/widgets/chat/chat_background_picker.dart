@@ -12,6 +12,7 @@ import 'package:thestia/l10n/app_strings.dart';
 import 'package:thestia/providers/settings/settings_provider.dart';
 import 'package:thestia/utils/chat/chat_backgrounds.dart';
 import 'package:thestia/utils/common/best_effort.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Dateiname des eigenen Hintergrundbildes im App-Verzeichnis.
 const String _customFileName = 'chat_bg_custom.jpg';
@@ -117,12 +118,11 @@ class ChatBackgroundPicker extends ConsumerWidget {
           .read(settingsProvider.notifier)
           .setCustomChatBackground(target.path);
     } catch (e) {
+      appLog('[ChatHintergrund] Auswahl fehlgeschlagen: $e');
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
-              L10n.tf(context, 'common.errorWith', {'error': '$e'}),
-            ),
+            content: Text(L10n.t(context, 'common.errorRetry')),
             behavior: SnackBarBehavior.floating,
           ),
         );

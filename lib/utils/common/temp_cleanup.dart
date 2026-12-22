@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Audit M-17: Entschlüsselte Voice-Notes (`thestia_incoming_*.m4a`,
 /// historisch `wisp_incoming_*.m4a`) wurden in
@@ -60,6 +61,6 @@ Future<void> cleanupDecryptedTempFiles() async {
       }
     }
   } catch (e) {
-    if (kDebugMode) debugPrint('[TEMP_CLEANUP] fehlgeschlagen: $e');
+    if (kDebugMode) appLog('[TEMP_CLEANUP] fehlgeschlagen: $e');
   }
 }

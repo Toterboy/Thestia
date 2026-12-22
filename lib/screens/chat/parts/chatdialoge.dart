@@ -244,7 +244,7 @@ extension _ChatDialoge on _ChatDetailScreenState {
       }
     } catch (e) {
       // Kein DB-Match (lokaler Kontakt) -> keine Sperre.
-      debugPrint('[ChatDetail] Quiz-Gate prüfen fehlgeschlagen: $e');
+      appLog('[ChatDetail] Quiz-Gate prüfen fehlgeschlagen: $e');
     }
   }
 
@@ -433,7 +433,7 @@ extension _ChatDialoge on _ChatDetailScreenState {
       }
     } catch (e) {
       if (kDebugMode) {
-        debugPrint('[ChatDetail] Blockieren fehlgeschlagen: $e');
+        appLog('[ChatDetail] Blockieren fehlgeschlagen: $e');
       }
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

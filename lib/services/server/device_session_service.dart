@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:device_info_plus/device_info_plus.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show SignOutScope;
@@ -9,6 +8,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' show SignOutScope;
 import 'package:thestia/services/storage/local_storage.dart';
 import 'package:thestia/services/server/supabase_database_service.dart';
 import 'package:thestia/services/auth/supabase_service.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Ein Gerät, auf dem das Konto aktuell (oder zuletzt) eingeloggt ist.
 class DeviceSession {
@@ -209,7 +209,7 @@ class DeviceSessionService {
         return machine.length > 80 ? machine.substring(0, 80) : machine;
       }
     } catch (e) {
-      debugPrint('[DeviceSession] Gerätemodell nicht lesbar: $e');
+      appLog('[DeviceSession] Gerätemodell nicht lesbar: $e');
     }
     return null;
   }
@@ -248,7 +248,7 @@ class DeviceSessionService {
           .maybeSingle();
       await _db.updateOwnProfile({'fcm_token': eigene?['token'] as String?});
     } catch (e) {
-      debugPrint('[DeviceSession] Alt-Spalte fcm_token nicht gesäubert: $e');
+      appLog('[DeviceSession] Alt-Spalte fcm_token nicht gesäubert: $e');
     }
   }
 
@@ -262,7 +262,7 @@ class DeviceSessionService {
     } catch (e) {
       // Best-Effort: Ohne Netz bleibt der Eintrag liegen und verschwindet
       // spätestens beim "Überall abmelden" bzw. wenn die Session abläuft.
-      debugPrint('[DeviceSession] Deregistrierung fehlgeschlagen: $e');
+      appLog('[DeviceSession] Deregistrierung fehlgeschlagen: $e');
     }
   }
 }

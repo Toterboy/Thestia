@@ -11,6 +11,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 
 import 'package:thestia/utils/common/constants.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Repräsentiert die Altersgruppe eines Nutzers für Schutz-Regeln.
 enum AgeGroup {
@@ -66,7 +67,7 @@ class AgeSafetyRules {
   /// 19-Jähriger keinen 17-Jährigen.
   static bool canViewProfile({required int viewerAge, required int targetAge}) {
     if (kDebugMode) {
-      debugPrint(
+      appLog(
         '[AGE_SAFETY] canViewProfile: viewerAge=$viewerAge, targetAge=$targetAge',
       );
     }
@@ -84,7 +85,7 @@ class AgeSafetyRules {
     final viewerMinderjaehrig = viewerAge < 18;
     final targetMinderjaehrig = targetAge < 18;
     final erlaubt = viewerMinderjaehrig == targetMinderjaehrig;
-    if (kDebugMode) debugPrint('[AGE_SAFETY] beidseitig -> erlaubt=$erlaubt');
+    if (kDebugMode) appLog('[AGE_SAFETY] beidseitig -> erlaubt=$erlaubt');
     return erlaubt;
   }
 

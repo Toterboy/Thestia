@@ -7,6 +7,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import 'package:thestia/services/auth/supabase_service.dart';
 import 'package:thestia/utils/common/best_effort.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Service für den Versand von Bug-Reports per E-Mail über Brevo.
 ///
@@ -32,7 +33,7 @@ class BrevoBugReportService {
           : summary.trim();
 
       if (desc.length > 5000) {
-        debugPrint('[BREVO] Bug-Report abgelehnt: Beschreibung zu lang.');
+        appLog('[BREVO] Bug-Report abgelehnt: Beschreibung zu lang.');
         return false;
       }
       final images = base64Images?.take(5).toList() ?? const <String>[];
@@ -63,17 +64,17 @@ class BrevoBugReportService {
       );
 
       if (response.status == 200) {
-        debugPrint('[BREVO] Bug-Report akzeptiert.');
+        appLog('[BREVO] Bug-Report akzeptiert.');
         return true;
       }
 
       final error = response.data is Map
           ? (response.data as Map)['error'] ?? 'Unbekannter Fehler'
           : response.status;
-      debugPrint('[BREVO] Bug-Report abgelehnt: $error');
+      appLog('[BREVO] Bug-Report abgelehnt: $error');
       return false;
     } catch (e) {
-      debugPrint('[BREVO] Bug-Report fehlgeschlagen: $e');
+      appLog('[BREVO] Bug-Report fehlgeschlagen: $e');
       return false;
     }
   }

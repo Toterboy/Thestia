@@ -15,6 +15,7 @@ import 'package:thestia/services/chat/pq_sitzung.dart';
 import 'package:thestia/services/storage/secure_hive.dart';
 import 'package:thestia/utils/common/best_effort.dart';
 import 'package:thestia/utils/common/json_leser.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 // Der Backup-Teil liegt in einem eigenen Teil (Datei-Länge, siehe
 // test/code_datei_groessen_test.dart).
@@ -23,6 +24,7 @@ part 'encryption_backup.dart';
 // Der PQ-Teil (Signatur des ML-KEM-Schlüssels) liegt ebenfalls in
 // einem eigenen Teil (Datei-Länge).
 part 'encryption_pq.dart';
+part 'encryption_prekeys.dart';
 
 /// Zentrale Service-Klasse für Ende-zu-Ende-Verschlüsselung mit dem Signal Protocol.
 ///
@@ -212,15 +214,15 @@ class EncryptionService {
     );
 
     // Persistierte Keys laden; fehlende generieren (Audit H-7/E-2).
-    await _loadOrEnsurePreKeys();
-    await _loadOrRotateSignedPreKey();
+    await ladeOderErzeugePreKeys(this);
+    await ladeOderRotiereSignedPreKey(this);
     // KRITISCHER FIX (Nachrichten kommen nicht an): Der libsignal-Store
     // ist In-Memory - nach einem Neustart enthielt er nur den AKTIVEN
     // SignedPreKey. Nachrichten von Peers, die ein ÄLTERES Bundle
     // geladen hatten (referenzieren SignedPreKey 1, aktiv inzwischen 2+),
     // waren unlesbar und blieben im Relay hängen. Jetzt werden ALLE
     // persistierten SignedPreKeys wieder in den Store geladen.
-    await _reloadAllSignedPreKeys();
+    await ladeAlleSignedPreKeys(this);
     // Initialisierung abgeschlossen - wartende Consumer (PreKeyService) können
     // nun Sessions aufbauen / Bundles exportieren.
     if (!_initCompleter.isCompleted) _initCompleter.complete();
@@ -278,49 +280,9 @@ class EncryptionService {
       base64Encode(_identityKeyPair!.getPublicKey().serialize());
 
   // ==========================================================================
-  // PreKey-Verwaltung (persistiert, Audit H-7/E-2)
+  // PreKey-Verwaltung (persistiert, Audit H-7/E-2;
+  // die Logik liegt in encryption_prekeys.dart)
   // ==========================================================================
-
-  Future<void> _storePreKeyPersistent(int keyId, PreKeyRecord record) async {
-    await _store!.storePreKey(keyId, record);
-    await _preKeysBox.put(
-      keyId.toString(),
-      SignalPreKeyRecordAdapter(
-        keyId: keyId,
-        keyPairJson: base64Encode(record.serialize()),
-      ),
-    );
-  }
-
-  /// Lädt persistierte PreKeys in den Store und füllt Lücken auf.
-  Future<void> _loadOrEnsurePreKeys({int count = _preKeyCount}) async {
-    var available = 0;
-    for (var i = 0; i < count; i++) {
-      final keyId = _firstPreKeyId + i;
-      final persisted = _preKeysBox.get(keyId.toString());
-      if (persisted != null) {
-        try {
-          final record = PreKeyRecord.fromBuffer(
-            base64Decode(persisted.keyPairJson),
-          );
-          await _store!.storePreKey(keyId, record);
-          available++;
-          continue;
-        } catch (_) {
-          // Beschädigter Eintrag -> neu generieren.
-          await _preKeysBox.delete(keyId.toString());
-        }
-      }
-      if (!(await _store!.containsPreKey(keyId))) {
-        final preKey = generatePreKeys(keyId, 1).first;
-        await _storePreKeyPersistent(keyId, preKey);
-        available++;
-      } else {
-        available++;
-      }
-    }
-    debugPrint('[EncryptionService] PreKeys verfügbar: $available');
-  }
 
   /// Holt den nächsten unbenutzten PreKey via Cursor UND rückt den Cursor
   /// vor (Audit H-7/E-1): Aufeinanderfolgende Bundle-Exporte liefern
@@ -328,7 +290,7 @@ class EncryptionService {
   ///
   /// Durchläuft den Key-Raum `[1, 100]` zyklisch; konsumierte Keys werden
   /// von libsignal automatisch aus dem Store entfernt. Liefert `null`, wenn
-  /// keine unbenutzten Keys mehr existieren (Löser: `_loadOrEnsurePreKeys`).
+  /// keine unbenutzten Keys mehr existieren (Löser: `ladeOderErzeugePreKeys`).
   Future<PreKeyRecord?> getUnusedPreKey() async {
     final store = _store!;
     for (var attempt = 0; attempt < _preKeyCount; attempt++) {
@@ -358,81 +320,8 @@ class EncryptionService {
   Future<void> maybeRotatePreKeys() async {
     final available = await availablePreKeyCount;
     if (available < _preKeyLowWatermark) {
-      await _loadOrEnsurePreKeys();
+      await ladeOderErzeugePreKeys(this);
     }
-  }
-
-  /// Lädt den persistierten Signed PreKey bzw. rotiert ihn zeitbasiert
-  /// (Audit H-7/E-2 + E-3). Alte Signed PreKeys bleiben zur Entschlüsselung
-  /// bereits etablierter Sessions im Store.
-  Future<void> _loadOrRotateSignedPreKey() async {
-    final activeIdStr = _metaBox.get(_signedPreKeyActiveKey);
-    final activeId = int.tryParse(activeIdStr ?? '');
-
-    if (activeId != null) {
-      final persisted = _signedPreKeysBox.get(activeId.toString());
-      if (persisted != null) {
-        try {
-          final record = SignedPreKeyRecord.fromSerialized(
-            base64Decode(persisted.keyPairJson),
-          );
-          final age =
-              DateTime.now().millisecondsSinceEpoch - persisted.timestamp;
-          // Noch gültig UND im Store vorhanden -> übernehmen.
-          if (Duration(milliseconds: age) < _signedPreKeyLifetime &&
-              await _store!.containsSignedPreKey(activeId)) {
-            await _store!.storeSignedPreKey(activeId, record);
-            debugPrint('[EncryptionService] SignedPreKey $activeId geladen.');
-            return;
-          }
-          // Abgelaufen oder nicht mehr im Store: unten neu rotieren.
-        } catch (_) {
-          await _signedPreKeysBox.delete(activeId.toString());
-        }
-      }
-    }
-
-    // Neuen Signed PreKey erzeugen (Erstinstallation oder Rotation).
-    final newId = (activeId ?? 0) + 1;
-    final signedPreKey = generateSignedPreKey(_identityKeyPair!, newId);
-    await _store!.storeSignedPreKey(newId, signedPreKey);
-    await _signedPreKeysBox.put(
-      newId.toString(),
-      SignalSignedPreKeyRecordAdapter(
-        keyId: newId,
-        keyPairJson: base64Encode(signedPreKey.serialize()),
-        signatureJson: base64Encode(signedPreKey.signature),
-        timestamp: DateTime.now().millisecondsSinceEpoch,
-      ),
-    );
-    await _metaBox.put(_signedPreKeyActiveKey, newId.toString());
-    debugPrint('[EncryptionService] SignedPreKey $newId erzeugt (Rotation).');
-  }
-
-  /// Lädt ALLE persistierten SignedPreKeys aus der Box in den Store
-  /// (Neustart-Fix, siehe [_initializeInner]): Alte SignedPreKeys bleiben
-  /// zur Entschlüsselung von Sessions ged behalten, die Peers aus einem
-  /// älteren Bundle aufgebaut haben. Beschädigte Einträge werden gelöscht.
-  Future<void> _reloadAllSignedPreKeys() async {
-    var loaded = 0;
-    final deadKeys = <dynamic>[];
-    for (final key in _signedPreKeysBox.keys) {
-      final persisted = _signedPreKeysBox.get(key);
-      if (persisted == null) continue;
-      try {
-        final record = SignedPreKeyRecord.fromSerialized(
-          base64Decode(persisted.keyPairJson),
-        );
-        await _store!.storeSignedPreKey(persisted.keyId, record);
-        loaded++;
-      } catch (_) {
-        deadKeys.add(key);
-      }
-    }
-    for (final key in deadKeys) {
-      await _signedPreKeysBox.delete(key);
-    }
-    debugPrint('[EncryptionService] SignedPreKeys geladen: $loaded');
   }
 
   /// Holt den AKTIVEN Signed PreKey (höchste/latest ID, siehe Box-Metadaten).
@@ -457,12 +346,12 @@ class EncryptionService {
     // Self-Heal (Fix Publish-Deadlock): Vorrat ggf. erst auffüllen, dann
     // exportieren - sonst wirft ein erschöpfter Pool dauerhaft und das
     // Gerät kann nie (wieder) ein Bundle veröffentlichen.
-    await _loadOrEnsurePreKeys();
+    await ladeOderErzeugePreKeys(this);
     final preKey = await getUnusedPreKey();
     if (preKey == null) {
       throw StateError(
         'Keine unbenutzten PreKeys verfügbar. '
-        'Rufe _loadOrEnsurePreKeys() vor exportPreKeyBundle() auf.',
+        'Rufe ladeOderErzeugePreKeys() vor exportPreKeyBundle() auf.',
       );
     }
     // KRITISCHER FIX (Nachrichten kommen nicht an): Die aktive
@@ -592,7 +481,7 @@ class EncryptionService {
       if (pqSigStatus == 'gueltig') {
         await _pq.sessionStarten(recipientId, recipientPqKemKeyB64);
       } else {
-        debugPrint(
+        appLog(
           '[EncryptionService] PQ-Ebene zu $recipientId startet NICHT: '
           'KEM-Schlüssel nicht gültig von der Identität signiert '
           '(Status: $pqSigStatus). Der Chat läuft klassisch weiter.',
@@ -993,7 +882,7 @@ final encryptionServiceProvider = Provider<EncryptionService>((ref) {
   // Initialisierung asynchron starten; Fehler abfangen, damit keine
   // unhandled async exception entsteht (sonst Crash im Release).
   Future.microtask(() => service.initialize()).catchError((e) {
-    debugPrint('[EncryptionService] Initialisierung fehlgeschlagen: $e');
+    appLog('[EncryptionService] Initialisierung fehlgeschlagen: $e');
   });
   ref.onDispose(service.dispose);
   return service;

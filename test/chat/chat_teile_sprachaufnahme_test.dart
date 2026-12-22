@@ -15,8 +15,8 @@
 // WAS HIER GEPRÜFT WIRD:
 //   * ohne Mikrofon-Berechtigung sagt die App klar, dass nichts
 //     aufgenommen wird,
-//   * ein Fehler beim Starten und beim Stoppen wird gemeldet (mit dem
-//     Fehler selbst),
+//   * ein Fehler beim Starten und beim Stoppen wird gemeldet (freundliche
+//     Meldung - der Rohfehler geht ins interne appLog, Sicherheits-Runde),
 //   * eine gescheiterte Pause wird verschwiegen, die Aufnahme läuft
 //     weiter,
 //   * die Pegel laufen mit und die Aufnahme stoppt nach fünf Minuten
@@ -169,12 +169,20 @@ void main() {
       await chatTeileEchteZeit(tester);
 
       expect(tester.takeException(), isNull);
+      // Der Rohfehler ("Start kaputt") steht nicht mehr im Text - er geht
+      // ins interne appLog (Sicherheits-Runde). Geprüft wird der
+      // Schlüssel 'chat.voiceStartFailed': DER FEHLER IST SICHTBAR.
       expect(
-        find.textContaining('Start kaputt'),
+        find.text(L10n.tWithoutContext('chat.voiceStartFailed')),
         findsOneWidget,
         reason:
-            'Ein Fehler beim Starten muss gemeldet werden - und zwar MIT '
-            'dem Fehler, sonst ist er nicht zu diagnostizieren.',
+            'Ein Fehler beim Starten muss gemeldet werden - sonst wirkt '
+            'der Knopf tot.',
+      );
+      expect(
+        find.textContaining('Start kaputt'),
+        findsNothing,
+        reason: 'Der Rohfehler gehört nicht auf den Bildschirm (appLog).',
       );
       expect(protokoll, contains('start'));
 
@@ -196,12 +204,21 @@ void main() {
       await chatTeileEchteZeit(tester);
 
       expect(tester.takeException(), isNull);
+      // Wenn das Stoppen scheitert, ist die Aufnahme weg - der Nutzer
+      // muss das erfahren. Der Rohfehler ("Stop kaputt") geht ins
+      // interne appLog (Sicherheits-Runde); geprüft wird der Schlüssel
+      // 'chat.voiceRecordFailed': DER FEHLER IST SICHTBAR.
       expect(
-        find.textContaining('Stop kaputt'),
+        find.text(L10n.tWithoutContext('chat.voiceRecordFailed')),
         findsOneWidget,
         reason:
             'Wenn das Stoppen scheitert, ist die Aufnahme weg - der Nutzer '
             'muss das erfahren.',
+      );
+      expect(
+        find.textContaining('Stop kaputt'),
+        findsNothing,
+        reason: 'Der Rohfehler gehört nicht auf den Bildschirm (appLog).',
       );
 
       await chatTeileAufraeumen(tester);

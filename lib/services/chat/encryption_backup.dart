@@ -30,7 +30,7 @@ Future<String?> erzeugeBackup(EncryptionService dienst, String password) async {
     });
     return await BackupCrypto.encrypt(backup, password);
   } catch (e) {
-    debugPrint('[EncryptionService] Backup-Verschlüsselung fehlgeschlagen: $e');
+    appLog('[EncryptionService] Backup-Verschlüsselung fehlgeschlagen: $e');
     return null;
   }
 }

@@ -36,6 +36,7 @@ class _BugReportsTabState extends ConsumerState<_BugReportsTab> {
         return copy;
       }).toList();
     } catch (e) {
+      appLog('[Admin] Laden fehlgeschlagen: $e');
       _error = e.toString();
     }
     if (mounted) setState(() => _loading = false);

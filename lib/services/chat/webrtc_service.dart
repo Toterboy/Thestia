@@ -16,6 +16,7 @@ import 'package:thestia/services/chat/signal_envelope.dart';
 import 'package:thestia/utils/security/cert_pinning.dart';
 import 'package:thestia/utils/common/best_effort.dart';
 import 'package:thestia/utils/common/json_leser.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 // Der Dienst ist nach Themen geteilt (Grenze: 1000 Zeilen, siehe
 // test/code_datei_groessen_test.dart). Jeder Teil ist ein Mixin über
@@ -219,7 +220,7 @@ abstract class WebRtcBasis {
   /// genannt (der Text kännte eine User-ID enthalten).
   void _melde(String text, [Object? fehler]) {
     final typ = fehler == null ? '' : ' (${fehler.runtimeType})';
-    debugPrint('[WebRTC] $text$typ');
+    appLog('[WebRTC] $text$typ');
     if (!_problemController.isClosed) {
       _problemController.add(text);
     }

@@ -1,8 +1,8 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'package:thestia/models/profile/contact_share_profile.dart';
 import 'package:thestia/services/storage/secure_storage_namespaces.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Verschlüsselte, rein lokale Speicherung der freiwilligen Kontaktdaten
 /// aus "Connect to others".
@@ -39,7 +39,7 @@ class SecureContactShareStore {
       // Korrupte/unnatürlich unlesbare Daten dürfen die App nicht
       // blockieren. Es wird nichts gelöscht - der nächste Speichervorgang
       // ersetzt den Eintrag.
-      debugPrint('[ContactShare] Laden fehlgeschlagen: $e');
+      appLog('[ContactShare] Laden fehlgeschlagen: $e');
       return const ContactShareProfile();
     }
   }

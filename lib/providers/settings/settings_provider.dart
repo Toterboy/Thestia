@@ -15,6 +15,7 @@ import 'package:thestia/services/auth/supabase_service.dart';
 import 'package:thestia/utils/chat/chat_backgrounds.dart';
 import 'package:thestia/utils/common/constants.dart';
 import 'package:thestia/utils/common/best_effort.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 part 'settings_ki.dart';
 part 'settings_nachrichtpruefung.dart';
@@ -110,7 +111,7 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
           continue;
         }
         if (kDebugMode) {
-          debugPrint('[Settings] Persist fehlgeschlagen: $e');
+          appLog('[Settings] Persist fehlgeschlagen: $e');
         }
         // Der Merker wird zurückgesetzt, damit der nächst Versuch
         // wieder schreibt - und der Nutzer bekommt eine Meldung.
@@ -167,7 +168,7 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
               .updateOwnProfile({'paused': isPause});
         } catch (e) {
           if (kDebugMode) {
-            debugPrint('[Settings] Pause-Sync fehlgeschlagen: $e');
+            appLog('[Settings] Pause-Sync fehlgeschlagen: $e');
           }
         }
       }());
@@ -459,7 +460,7 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
           .updateOwnProfile({'theme_name': name});
     } catch (e) {
       if (kDebugMode) {
-        debugPrint('[Settings] Theme-Sync fehlgeschlagen: $e');
+        appLog('[Settings] Theme-Sync fehlgeschlagen: $e');
       }
     }
   }
@@ -607,7 +608,7 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
       });
     } catch (e) {
       if (kDebugMode) {
-        debugPrint('[Settings] transit_show_name-Sync fehlgeschlagen: $e');
+        appLog('[Settings] transit_show_name-Sync fehlgeschlagen: $e');
       }
     }
   }
@@ -619,7 +620,7 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
           .updateOwnProfile({'show_distance': value});
     } catch (e) {
       if (kDebugMode) {
-        debugPrint('[Settings] show_distance-Sync fehlgeschlagen: $e');
+        appLog('[Settings] show_distance-Sync fehlgeschlagen: $e');
       }
     }
   }
@@ -713,7 +714,7 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
           .updateOwnProfile({spalte: wert});
     } catch (e) {
       if (kDebugMode) {
-        debugPrint('[Settings] $spalte-Sync fehlgeschlagen: $e');
+        appLog('[Settings] $spalte-Sync fehlgeschlagen: $e');
       }
     }
   }
@@ -875,7 +876,7 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
       );
     } catch (e) {
       if (kDebugMode) {
-        debugPrint('[Settings] Server-Schalter nicht lesbar: $e');
+        appLog('[Settings] Server-Schalter nicht lesbar: $e');
       }
     }
   }

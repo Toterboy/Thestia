@@ -11,6 +11,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'package:thestia/services/profile/brevo_bug_report_service.dart';
 import 'package:thestia/l10n/app_strings.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Grenzen eines Bugreports (auch serverseitig in der Edge Function
 /// `send-bug-report` erzwungen).
@@ -261,7 +262,7 @@ class _BugReportScreenState extends ConsumerState<BugReportScreen> {
         ),
       );
     } catch (e) {
-      debugPrint('[BUG_REPORT] Fehler: $e');
+      appLog('[BUG_REPORT] Fehler: $e');
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -455,9 +456,9 @@ Future<void> _launchUrl(Uri uri) async {
   try {
     final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!launched) {
-      debugPrint('[URL_LAUNCHER] Konnte $uri nicht öffnen.');
+      appLog('[URL_LAUNCHER] Konnte $uri nicht öffnen.');
     }
   } catch (e) {
-    debugPrint('[URL_LAUNCHER] Fehler: $e');
+    appLog('[URL_LAUNCHER] Fehler: $e');
   }
 }

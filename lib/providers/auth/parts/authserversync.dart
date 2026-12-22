@@ -33,7 +33,7 @@ extension _AuthServerSync on AuthNotifier {
       await _ref.read(deviceSessionServiceProvider).registerFcmToken(token);
     } catch (e) {
       if (kDebugMode) {
-        debugPrint('[AuthNotifier] FCM-Token-Sync fehlgeschlagen: $e');
+        appLog('[AuthNotifier] FCM-Token-Sync fehlgeschlagen: $e');
       }
     }
   }
@@ -72,9 +72,7 @@ extension _AuthServerSync on AuthNotifier {
             .enrollCurrentDevice()
             .timeout(const Duration(seconds: 8))
             .catchError((Object e) {
-              debugPrint(
-                '[AuthNotifier] Geräte-Registrierung fehlgeschlagen: $e',
-              );
+              appLog('[AuthNotifier] Geräte-Registrierung fehlgeschlagen: $e');
             }),
       );
 
@@ -98,9 +96,7 @@ extension _AuthServerSync on AuthNotifier {
             );
       } catch (e) {
         if (kDebugMode) {
-          debugPrint(
-            '[AuthNotifier] MFA-Status konnte nicht geladen werden: $e',
-          );
+          appLog('[AuthNotifier] MFA-Status konnte nicht geladen werden: $e');
         }
       }
 
@@ -125,7 +121,7 @@ extension _AuthServerSync on AuthNotifier {
           // komplett gelöscht, was bei einem falsch-negativ (z. B. RLS-
           // Strohfeuer) den Nutzer alles neu eingeben ließ. Nach erneutem
           // Login liefert der Server das Profil ohnehin wieder.
-          debugPrint(
+          appLog(
             '[AuthNotifier] Profil fehlt trotz Session - Session wird '
             'verworfen (lokale Daten bleiben erhalten).',
           );
@@ -169,10 +165,10 @@ extension _AuthServerSync on AuthNotifier {
             serverThemeName = prefsMap['theme_name'] as String?;
           }
         } catch (e) {
-          debugPrint('[AuthNotifier] Präferenz-Sync fehlgeschlagen: $e');
+          appLog('[AuthNotifier] Präferenz-Sync fehlgeschlagen: $e');
         }
       } catch (e) {
-        debugPrint('[AuthNotifier] Profil-Fetch fehlgeschlagen: $e');
+        appLog('[AuthNotifier] Profil-Fetch fehlgeschlagen: $e');
       }
 
       // Setup-Flags in EIGENEM try-Block mit Retry holen: Früher sprang ein
@@ -184,7 +180,7 @@ extension _AuthServerSync on AuthNotifier {
       try {
         flags = await database.fetchSetupFlagsWithRetry();
       } catch (e) {
-        debugPrint('[AuthNotifier] Setup-Flags-Fetch fehlgeschlagen: $e');
+        appLog('[AuthNotifier] Setup-Flags-Fetch fehlgeschlagen: $e');
       }
       if (flags != null) {
         _ref.read(setupFlagsKnownProvider.notifier).state = true;
@@ -255,15 +251,13 @@ extension _AuthServerSync on AuthNotifier {
                 'community_guidelines_accepted': s.communityGuidelinesAccepted,
               });
             } catch (e) {
-              debugPrint(
-                '[AuthNotifier] Setup-Flags-Nachzug fehlgeschlagen: $e',
-              );
+              appLog('[AuthNotifier] Setup-Flags-Nachzug fehlgeschlagen: $e');
             }
           }
         }
       }
     } catch (e) {
-      debugPrint('[AuthNotifier] Server-Sync fehlgeschlagen: $e');
+      appLog('[AuthNotifier] Server-Sync fehlgeschlagen: $e');
     } finally {
       // Router freigeben: Setup-Flags sind geladen (oder der Sync ist
       // gescheitert - dann gilt der lokale Stand).

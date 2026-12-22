@@ -663,12 +663,22 @@ void main() {
       await pumpFrames(tester);
 
       expect(tester.takeException(), isNull);
+      // Der Grund ("Die Sitzung ist weg.") steht nicht mehr im Text - er
+      // geht ins interne appLog (Sicherheits-Runde). Geprüft wird der
+      // Schlüssel 'common.errorRetry': DER FEHLER IST SICHTBAR - der
+      // Nutzer soll erfahren, dass der Chat leer bleibt, weil das Laden
+      // fehlschlug (und nicht, weil die App kaputt ist).
       expect(
-        find.textContaining('Die Sitzung ist weg.'),
+        find.textContaining(L10n.tWithoutContext('common.errorRetry')),
         findsWidgets,
         reason:
-            'Der Nutzer muss erfahren, warum der Chat leer bleibt - sonst '
+            'Der Nutzer muss erfahren, dass das Laden fehlschlug - sonst '
             'glaubt er, es ist ein Fehler der App.',
+      );
+      expect(
+        find.textContaining('Die Sitzung ist weg.'),
+        findsNothing,
+        reason: 'Der Rohfehler gehört nicht auf den Bildschirm (appLog).',
       );
     });
 

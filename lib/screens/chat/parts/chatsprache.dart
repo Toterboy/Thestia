@@ -200,7 +200,7 @@ extension _ChatSprache on _ChatDetailScreenState {
         if (mounted) _setzeState(() => _paused = true);
       }
     } catch (e) {
-      debugPrint('[ChatDetail] Pause/Resume fehlgeschlagen: $e');
+      appLog('[ChatDetail] Pause/Resume fehlgeschlagen: $e');
     }
   }
 
@@ -403,13 +403,10 @@ extension _ChatSprache on _ChatDetailScreenState {
         // lokale Wiedergabe bestehen (die Nachricht referenziert sie) -
         // der Klartext ist zu diesem Zeitpunkt schon gelöscht.
       } catch (e) {
+        appLog('[ChatSprache] Aufnahme fehlgeschlagen: $e');
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                L10n.tf(context, 'chat.voiceRecordFailed', {'error': '$e'}),
-              ),
-            ),
+            SnackBar(content: Text(L10n.t(context, 'chat.voiceRecordFailed'))),
           );
         }
       }
@@ -483,13 +480,10 @@ extension _ChatSprache on _ChatDetailScreenState {
             .listen(_onChatAmplitude);
         _startChatTimer();
       } catch (e) {
+        appLog('[ChatSprache] Aufnahme-Start fehlgeschlagen: $e');
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                L10n.tf(context, 'chat.voiceStartFailed', {'error': '$e'}),
-              ),
-            ),
+            SnackBar(content: Text(L10n.t(context, 'chat.voiceStartFailed'))),
           );
         }
       }
@@ -514,9 +508,7 @@ extension _ChatSprache on _ChatDetailScreenState {
       _voiceTempFiles.add(path);
       return path;
     } catch (e) {
-      debugPrint(
-        '[ChatDetail] Voice-Datei konnte nicht geschrieben werden: $e',
-      );
+      appLog('[ChatDetail] Voice-Datei konnte nicht geschrieben werden: $e');
       return null;
     }
   }

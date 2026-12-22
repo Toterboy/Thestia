@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:thestia/models/chat/find_match_models.dart';
@@ -7,6 +6,7 @@ import 'package:thestia/providers/profile/profile_provider.dart';
 import 'package:thestia/services/dating_hour/find_your_match_service.dart';
 import 'package:thestia/services/auth/supabase_service.dart';
 import 'package:thestia/utils/location/age_safety_rules.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Der Zustand des Kategorie-Browsens ("Find your Spark nach
 /// Kategorien").
@@ -104,7 +104,7 @@ class FindYourMatchBrowseNotifier
         }
       }
     } catch (e) {
-      debugPrint('[FindYourMatchBrowse] Kategorien laden fehlgeschlagen: $e');
+      appLog('[FindYourMatchBrowse] Kategorien laden fehlgeschlagen: $e');
       if (!mounted) return;
       state = state.copyWith(laedt: false);
     }
@@ -138,7 +138,7 @@ class FindYourMatchBrowseNotifier
       if (!mounted) return;
       state = state.copyWith(kandidaten: kandidaten, laedt: false);
     } catch (e) {
-      debugPrint('[FindYourMatchBrowse] Kandidaten laden fehlgeschlagen: $e');
+      appLog('[FindYourMatchBrowse] Kandidaten laden fehlgeschlagen: $e');
       if (!mounted) return;
       state = state.copyWith(laedt: false);
     }
@@ -170,7 +170,7 @@ class FindYourMatchBrowseNotifier
         matchEnded: res?['match_ended'] == true,
       );
     } catch (e) {
-      debugPrint('[FindYourMatchBrowse] Like fehlgeschlagen: $e');
+      appLog('[FindYourMatchBrowse] Like fehlgeschlagen: $e');
       return (
         ok: false,
         isMatch: false,

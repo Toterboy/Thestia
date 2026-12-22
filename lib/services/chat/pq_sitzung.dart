@@ -48,6 +48,7 @@ import 'package:pqcrypto/pqcrypto.dart';
 
 import 'package:thestia/services/chat/pq_schicht.dart';
 import 'package:thestia/utils/common/json_leser.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Eine verpackte Nachricht: die Signal-Chiffre in der PQ-Hülle.
 ///
@@ -118,7 +119,7 @@ class PqSitzung {
           } catch (fehler) {
             // Kaputt - unten wird neu erzeugt. GEMELDET wird es
             // trotzdem: kein stilles Verschlucken.
-            debugPrint('[PqSitzung] ML-KEM-Schlüssel unlesbar: $fehler');
+            appLog('[PqSitzung] ML-KEM-Schlüssel unlesbar: $fehler');
           }
         }
       }
@@ -151,7 +152,7 @@ class PqSitzung {
       // FAIL-CLOSED auf den Klassik-Fall: schlägt die Kapselung fehl
       // (kaputter Schlüssel), läuft die Sitzung ohne PQ-Ebene weiter.
       // GEMELDET wird es trotzdem: kein stilles Verschlucken.
-      debugPrint('[PqSitzung] Kapselung fehlgeschlagen: $fehler');
+      appLog('[PqSitzung] Kapselung fehlgeschlagen: $fehler');
     }
   }
 
@@ -272,14 +273,14 @@ class PqSitzung {
         ...wurzeln,
       ].take(_maxWurzeln).toList();
       await _wurzelSetzen(peerId, neu);
-      debugPrint(
+      appLog(
         '[PqSitzung] Rekey zu $peerId: neue Wurzel '
         '(${neu.length} Wurzeln aktiv).',
       );
       return neu;
     } catch (fehler) {
       // FAIL-CLOSED: ohne Rekey läuft die Sitzung wie bisher weiter.
-      debugPrint('[PqSitzung] Rekey fehlgeschlagen: $fehler');
+      appLog('[PqSitzung] Rekey fehlgeschlagen: $fehler');
       return wurzeln;
     }
   }

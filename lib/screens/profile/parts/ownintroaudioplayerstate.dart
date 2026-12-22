@@ -78,7 +78,7 @@ class _OwnIntroAudioPlayerState extends ConsumerState<_OwnIntroAudioPlayer> {
       unawaited(_player.play());
       if (mounted) setState(() => _playing = true);
     } catch (e) {
-      debugPrint('[OwnIntro] Fehler: $e');
+      appLog('[OwnIntro] Fehler: $e');
       if (mounted) {
         setState(() => _loading = false);
         ScaffoldMessenger.of(context).showSnackBar(

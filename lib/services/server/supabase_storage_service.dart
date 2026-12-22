@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:developer';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,6 +9,7 @@ import 'package:thestia/services/profile/avatar_crypto.dart';
 import 'package:thestia/services/auth/supabase_service.dart';
 import 'package:thestia/utils/security/cert_pinning.dart';
 import 'package:thestia/utils/common/constants.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Service für private Avatar-Speicherung in Supabase Storage.
 ///
@@ -66,7 +66,7 @@ class SupabaseStorageService {
     }
     final path = '$userId/appeals/${DateTime.now().millisecondsSinceEpoch}.jpg';
     if (kDebugMode) {
-      log(
+      appLog(
         '[SupabaseStorageService] Upload appeal image: '
         'bucket=$_bucket size=${data.length}',
       );
@@ -84,7 +84,7 @@ class SupabaseStorageService {
           .createSignedUrl(path, _signedUrlExpirySeconds);
     } catch (e) {
       if (kDebugMode) {
-        log('[SupabaseStorageService] Signed-URL fehlgeschlagen: $e');
+        appLog('[SupabaseStorageService] Signed-URL fehlgeschlagen: $e');
       }
       return null;
     }
@@ -96,7 +96,7 @@ class SupabaseStorageService {
       return await _client.storage.from(_bucket).download(path);
     } catch (e) {
       if (kDebugMode) {
-        log('[SupabaseStorageService] Appeal-Download fehlgeschlagen: $e');
+        appLog('[SupabaseStorageService] Appeal-Download fehlgeschlagen: $e');
       }
       return null;
     }
@@ -109,7 +109,7 @@ class SupabaseStorageService {
       await _client.storage.from(_bucket).remove([path]);
     } catch (e) {
       if (kDebugMode) {
-        log('[SupabaseStorageService] Delete fehlgeschlagen: $e');
+        appLog('[SupabaseStorageService] Delete fehlgeschlagen: $e');
       }
     }
   }
@@ -131,7 +131,7 @@ class SupabaseStorageService {
     final enc = AvatarCrypto.encrypt(Uint8List.fromList(data));
     final path = _avatarPathForUser(userId);
     if (kDebugMode) {
-      log(
+      appLog(
         '[SupabaseStorageService] Upload avatar (verschlüsselt): '
         'bucket=$_bucket size=${enc.cipher.length}',
       );
@@ -211,7 +211,7 @@ class SupabaseStorageService {
       return result;
     } catch (e) {
       if (kDebugMode) {
-        log(
+        appLog(
           '[SupabaseStorageService] Avatar-Download/Entschlüsselung '
           'fehlgeschlagen: $e',
         );
@@ -263,7 +263,7 @@ class SupabaseStorageService {
       if (uri == null ||
           uri.scheme != 'https' ||
           !_istErlaubterHost(uri.host)) {
-        debugPrint('[Storage] Download-URL nicht erlaubt: $url');
+        appLog('[Storage] Download-URL nicht erlaubt: $url');
         return null;
       }
       // SICHERHEIT (08.11.2026): strikter Pinning-Client statt des
@@ -273,7 +273,7 @@ class SupabaseStorageService {
           .get(Uri.parse(url));
       if (res.statusCode != 200) {
         if (kDebugMode) {
-          log(
+          appLog(
             '[SupabaseStorageService] Partner-Avatar Download fehl: '
             'HTTP ${res.statusCode}',
           );
@@ -299,7 +299,7 @@ class SupabaseStorageService {
         // nicht zum Ciphertext (z. B. alter Refs-Cache) - NICHT cachen,
         // damit ein frischer match-media-Aufruf es erneut versucht.
         if (kDebugMode) {
-          log('[SupabaseStorageService] Avatar-Entschlüsselung fehl: $e');
+          appLog('[SupabaseStorageService] Avatar-Entschlüsselung fehl: $e');
         }
         return null;
       }
@@ -307,7 +307,7 @@ class SupabaseStorageService {
       return result;
     } catch (e) {
       if (kDebugMode) {
-        log('[SupabaseStorageService] Partner-Avatar fehlgeschlagen: $e');
+        appLog('[SupabaseStorageService] Partner-Avatar fehlgeschlagen: $e');
       }
       return null;
     }
@@ -327,7 +327,7 @@ class SupabaseStorageService {
   /// [loadAvatarBytes], weil sie verschlüsselt sind.)
   Future<String?> getSignedAvatarUrl(String path) async {
     if (kDebugMode) {
-      log('[SupabaseStorageService] Request signed URL: bucket=$_bucket');
+      appLog('[SupabaseStorageService] Request signed URL: bucket=$_bucket');
     }
 
     final result = await _client.storage
@@ -346,7 +346,7 @@ class SupabaseStorageService {
 
     final path = _avatarPathForUser(userId);
     if (kDebugMode) {
-      log('[SupabaseStorageService] Delete avatar: bucket=$_bucket');
+      appLog('[SupabaseStorageService] Delete avatar: bucket=$_bucket');
     }
 
     await _client.storage.from(_bucket).remove([path]);
@@ -393,7 +393,7 @@ class SupabaseStorageService {
 
     final path = _introPathForUser(userId);
     if (kDebugMode) {
-      log(
+      appLog(
         '[SupabaseStorageService] Upload intro audio: bucket=$_bucket size=${data.length}',
       );
     }
@@ -411,7 +411,7 @@ class SupabaseStorageService {
 
     final path = _introPathForUser(userId);
     if (kDebugMode) {
-      log('[SupabaseStorageService] Delete intro audio: bucket=$_bucket');
+      appLog('[SupabaseStorageService] Delete intro audio: bucket=$_bucket');
     }
 
     await _client.storage.from(_bucket).remove([path]);
@@ -441,7 +441,7 @@ class SupabaseStorageService {
     // versehentlich als vollständig gelesen gilt.
     final path = '$userId/video.mp4.enc';
     if (kDebugMode) {
-      log(
+      appLog(
         '[SupabaseStorageService] Upload verification video: '
         'size=${data.length}',
       );

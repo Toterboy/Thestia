@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:thestia/l10n/app_strings.dart';
 import 'package:thestia/utils/chat/exif_stripper.dart';
 import 'package:thestia/widgets/profile/profile_avatar_box.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Profilbild auswählen und interaktiv quadratisch zuschneiden.
 ///
@@ -70,7 +71,7 @@ Future<Uint8List?> pickAndCropAvatar([BuildContext? context]) async {
 
     final roh = await cropped.readAsBytes();
     if (kDebugMode) {
-      debugPrint('[AvatarImage] zugeschnitten: ${roh.length} Bytes');
+      appLog('[AvatarImage] zugeschnitten: ${roh.length} Bytes');
     }
     // Audit M-21: EXIF (GPS, Geräteinfos) explizit entfernen - der Avatar
     // wird an Matches ausgeliefert. Fail-closed: Ohne erfolgreiches

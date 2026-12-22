@@ -16,6 +16,7 @@ import 'package:thestia/services/auth/supabase_service.dart';
 import 'package:thestia/services/auth/thestia_passkey_authenticator.dart';
 import 'package:thestia/utils/security/cert_pinning.dart';
 import 'package:thestia/utils/common/constants.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Kapselt die native Passkey-Anmeldung/-Registrierung.
 ///
@@ -416,7 +417,7 @@ class PasskeyAuth {
       name: 'PasskeyAuth',
     );
     if (kDebugMode) {
-      debugPrint(
+      appLog(
         '[PasskeyAuth] $action ROHER Fehler '
         '(${e.runtimeType}): $text',
       );
@@ -515,7 +516,7 @@ class PasskeyAuth {
         dalText.contains('digital asset') ||
         dalText.contains('verify package') ||
         dalText.contains('getcredentialproviderconfiguration')) {
-      debugPrint('[PasskeyAuth] Digital Asset Links: $e');
+      appLog('[PasskeyAuth] Digital Asset Links: $e');
       return AppException(
         'Die App konnte sich nicht mit auth.thestia.de verknuepfen '
         '(Digital Asset Links). Die Verknuepfung prueft den '
@@ -535,7 +536,7 @@ class PasskeyAuth {
     // - der native Dialog funktioniert trotzdem, weil er nur die
     // assetlinks.json prüft. Zweitursache: Alter/Defekt-Passkey am Konto.
     if (text.toLowerCase().contains('verification failed')) {
-      debugPrint('[PasskeyAuth] Verifikation fehlgeschlagen: $e');
+      appLog('[PasskeyAuth] Verifikation fehlgeschlagen: $e');
       return AppException(
         'Der Server konnte den Passkey nicht bestätigen. Wahrscheinlich '
         'fehlt der Ursprung (apk-key-hash) der installierten App in der '
@@ -555,7 +556,7 @@ class PasskeyAuth {
     // ist genau das beim Release-Bauen: der Text landete im unbekannten
     // Zweig, weil er keinen der bekannten Fehlertypen enthält.
     if (text.contains('MissingPluginException')) {
-      debugPrint('[PasskeyAuth] Plugin fehlt: $e');
+      appLog('[PasskeyAuth] Plugin fehlt: $e');
       return AppException(
         'Die Passkey-Funktion ist in dieser Version der App nicht '
         'verfügbar. Bitte melde es dem Support - es ist ein Fehler im '
@@ -569,7 +570,7 @@ class PasskeyAuth {
     if (text.toLowerCase().contains('hostname') ||
         text.toLowerCase().contains('rp id') ||
         text.toLowerCase().contains('relying party')) {
-      debugPrint('[PasskeyAuth] RP-ID-Hostname: $e');
+      appLog('[PasskeyAuth] RP-ID-Hostname: $e');
       return AppException(
         'Die Server-Konfiguration passt nicht zur App (RP-ID/Hostname). '
         'Bitte melde es dem Support.',
@@ -582,7 +583,7 @@ class PasskeyAuth {
         RegExp(r'\bstatus: 4\d\d\b').hasMatch(text) ||
         text.toLowerCase().contains('webauthn');
     if (isAuthApiError) {
-      debugPrint('[PasskeyAuth] Server-Fehler: $e');
+      appLog('[PasskeyAuth] Server-Fehler: $e');
       // Server-Grund (kuratiert, kurz) transparent machen: GoTrue-Antworten
       // sind kurze Sätze ohne Secrets - sie helfen dem Team bei der
       // Ursachensuche (z. B. "aal2 required", "User enrollments disabled").
@@ -599,7 +600,7 @@ class PasskeyAuth {
     // Unbekannter Fehler: Details NIE durchreichen (auch nicht im Debug -
     // Profile-Builds haben kReleaseMode == false und würden sonst leaken).
     // Die vollständige Meldung landet nur im Log.
-    debugPrint('[PasskeyAuth] $action fehlgeschlagen: $e');
+    appLog('[PasskeyAuth] $action fehlgeschlagen: $e');
     return AppException(
       'Passkey-$action fehlgeschlagen. Bitte versuche es später erneut.',
       messageKey: login ? '${k}unknownLogin' : '${k}unknownRegister',

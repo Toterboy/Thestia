@@ -309,6 +309,7 @@ extension _ChatEisbrecher on _ChatDetailScreenState {
           .read(findYourMatchServiceProvider)
           .coolMatch(matchId, partnerId: match.partner.id);
     } catch (e) {
+      appLog('[Eisbrecher] Funke kühlen fehlgeschlagen: $e');
       // Bereits gekühlt (z. B. aus der Liste): kein Fehler, weiter zum
       // Funken-Tab statt Fehlermeldung.
       final alreadyCooled = e.toString().toLowerCase().contains(
@@ -318,11 +319,7 @@ extension _ChatEisbrecher on _ChatDetailScreenState {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(
-                L10n.tf(context, 'chat.coolSparkError', {
-                  'error': e.toString(),
-                }),
-              ),
+              content: Text(L10n.t(context, 'chat.coolSparkError')),
               behavior: SnackBarBehavior.floating,
             ),
           );

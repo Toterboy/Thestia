@@ -9,6 +9,7 @@ import 'package:thestia/models/verification/photo_moderation_models.dart';
 import 'package:thestia/services/auth/supabase_service.dart';
 import 'package:thestia/services/server/huggingface_service.dart';
 import 'package:thestia/utils/common/constants.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Service für die Moderations-VERWALTUNG (Admin-Queue, Bild-Meldungen).
 ///
@@ -58,7 +59,7 @@ class PhotoModerationService {
         'hf_label': result.label,
       });
     } catch (e) {
-      debugPrint('[PhotoModeration] DB-Insert fehlgeschlagen: $e');
+      appLog('[PhotoModeration] DB-Insert fehlgeschlagen: $e');
     }
 
     if (result.isSafe) {
@@ -108,7 +109,7 @@ class PhotoModerationService {
       final violationCount = (response as List<dynamic>).length + 1;
       return violationCount >= _maxViolationsIn24h;
     } catch (e) {
-      debugPrint('[PhotoModeration] Violation-Count fehlgeschlagen: $e');
+      appLog('[PhotoModeration] Violation-Count fehlgeschlagen: $e');
       return false;
     }
   }
@@ -148,7 +149,7 @@ class PhotoModerationService {
 
       return (response as List<dynamic>? ?? []).cast<Map<String, dynamic>>();
     } catch (e) {
-      debugPrint('[PhotoModeration] Admin-Fetch fehlgeschlagen: $e');
+      appLog('[PhotoModeration] Admin-Fetch fehlgeschlagen: $e');
       return [];
     }
   }
@@ -194,7 +195,7 @@ class PhotoModerationService {
         body: {'moderationId': moderationId},
       );
       if (response.status != 200) {
-        debugPrint(
+        appLog(
           '[PhotoModeration] Gemeldetes Bild nicht abrufbar '
           '(Status ${response.status}).',
         );
@@ -205,7 +206,7 @@ class PhotoModerationService {
       if (b64.isEmpty) return null;
       return Uint8List.fromList(base64Decode(b64));
     } catch (e) {
-      debugPrint('[PhotoModeration] Gemeldetes Bild nicht abrufbar: $e');
+      appLog('[PhotoModeration] Gemeldetes Bild nicht abrufbar: $e');
       return null;
     }
   }

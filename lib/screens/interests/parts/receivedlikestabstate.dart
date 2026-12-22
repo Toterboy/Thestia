@@ -66,7 +66,7 @@ class _ReceivedLikesTabState extends ConsumerState<_ReceivedLikesTab>
       );
       ref.invalidate(receivedLikesProvider);
     } catch (e) {
-      debugPrint('[Interessen] Erhaltene Likes fehlgeschlagen: $e');
+      appLog('[Interessen] Erhaltene Likes fehlgeschlagen: $e');
     } finally {
       if (mounted) {
         setState(() {
@@ -103,7 +103,7 @@ class _ReceivedLikesTabState extends ConsumerState<_ReceivedLikesTab>
         ),
       );
     } catch (e) {
-      debugPrint('[Interessen] Like ausblenden fehlgeschlagen: $e');
+      appLog('[Interessen] Like ausblenden fehlgeschlagen: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -156,7 +156,7 @@ class _ReceivedLikesTabState extends ConsumerState<_ReceivedLikesTab>
         ),
       );
     } catch (e) {
-      debugPrint('[Interessen] Antwort fehlgeschlagen: $e');
+      appLog('[Interessen] Antwort fehlgeschlagen: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(L10n.t(context, 'common.error'))),

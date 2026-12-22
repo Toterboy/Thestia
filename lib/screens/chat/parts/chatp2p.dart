@@ -50,7 +50,7 @@ extension _ChatP2p on _ChatDetailScreenState {
     await bestEffort('initP2P', () async {
       await _initP2P().timeout(
         const Duration(seconds: 20),
-        onTimeout: () => debugPrint(
+        onTimeout: () => appLog(
           '[ChatDetail] P2P-Aufbau hat nicht geantwortet - weiter ueber Relay.',
         ),
       );
@@ -71,7 +71,7 @@ extension _ChatP2p on _ChatDetailScreenState {
     await bestEffort('fetchRelay', () async {
       await _fetchRelay().timeout(
         const Duration(seconds: 20),
-        onTimeout: () => debugPrint(
+        onTimeout: () => appLog(
           '[ChatDetail] Relay-Abruf hat nicht geantwortet - spaeterer Retry.',
         ),
       );
@@ -132,7 +132,7 @@ extension _ChatP2p on _ChatDetailScreenState {
       // Aufruf von notify-user erzeugte die ZWEITE Meldung.
       await ref.read(findYourMatchServiceProvider).likeUser(match.partner.id);
     } catch (e) {
-      debugPrint('[ChatDetail] Nachträgliches Like fehlgeschlagen: $e');
+      appLog('[ChatDetail] Nachträgliches Like fehlgeschlagen: $e');
     }
   }
 
@@ -156,7 +156,7 @@ extension _ChatP2p on _ChatDetailScreenState {
       );
       if (mounted) _setzeState(() {});
     } catch (e) {
-      debugPrint('[ChatDetail] Server-Match laden fehlgeschlagen: $e');
+      appLog('[ChatDetail] Server-Match laden fehlgeschlagen: $e');
     }
   }
 
@@ -371,7 +371,7 @@ extension _ChatP2p on _ChatDetailScreenState {
         ? SupabaseService.currentUser?.id
         : null;
     if (_myUserId == null || _myUserId!.isEmpty) {
-      debugPrint('[ChatDetail] Keine Supabase-Session - P2P übersprungen.');
+      appLog('[ChatDetail] Keine Supabase-Session - P2P übersprungen.');
       return;
     }
 
@@ -443,7 +443,7 @@ extension _ChatP2p on _ChatDetailScreenState {
       // sind. Nur ein ruhiger Hinweis, keine Fehlermeldung.
       // Der Kurz-Fehler landet zusätzlich in der aufgeklappten
       // Relay-Karte (Diagnose statt Logcat-Suche).
-      debugPrint('[ChatDetail] P2P-Verbindung noch nicht offen: $e');
+      appLog('[ChatDetail] P2P-Verbindung noch nicht offen: $e');
       if (mounted) {
         _setzeState(() {
           _p2pConnected = false;
@@ -499,7 +499,7 @@ extension _ChatP2p on _ChatDetailScreenState {
       ref.read(chatProvider.notifier).updatePartner(widget.matchId, real);
       if (mounted) _setzeState(() {});
     } catch (e) {
-      debugPrint('[ChatDetail] Partner-Profil-Refresh fehlgeschlagen: $e');
+      appLog('[ChatDetail] Partner-Profil-Refresh fehlgeschlagen: $e');
     }
   }
 

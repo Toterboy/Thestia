@@ -11,6 +11,7 @@ import 'package:thestia/services/auth/mfa_service.dart';
 import 'package:thestia/services/auth/supabase_service.dart';
 import 'package:thestia/utils/common/constants.dart';
 import 'package:thestia/widgets/settings/captcha_challenge.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Der Konto-Lösch-Ablauf - von zwei Stellen aus erreichbar.
 ///
@@ -173,7 +174,7 @@ Future<void> deleteAccountWithConfirmation(
     }
   } catch (e) {
     if (kDebugMode) {
-      debugPrint('[deleteAccount] fehlgeschlagen: $e');
+      appLog('[deleteAccount] fehlgeschlagen: $e');
     }
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(

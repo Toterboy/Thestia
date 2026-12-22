@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:thestia/l10n/app_strings.dart';
 import 'package:thestia/services/server/supabase_database_service.dart';
 import 'package:thestia/services/auth/supabase_service.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Der Posteingang im Admin-Bereich.
 ///
@@ -53,6 +54,7 @@ class _AdminMailInboxTabState extends ConsumerState<AdminMailInboxTab> {
       final rows = await db.fetchAdminMailMessages(category: _kategorie);
       _items = rows;
     } catch (e) {
+      appLog('[Admin] Laden fehlgeschlagen: $e');
       _error = e.toString();
     }
     if (mounted) setState(() => _loading = false);
@@ -85,7 +87,7 @@ class _AdminMailInboxTabState extends ConsumerState<AdminMailInboxTab> {
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Text(
-            L10n.tf(context, 'admin.error', {'error': '$_error'}),
+            L10n.t(context, 'admin.error'),
             textAlign: TextAlign.center,
           ),
         ),

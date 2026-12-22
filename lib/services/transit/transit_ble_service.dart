@@ -13,6 +13,7 @@ import 'package:thestia/services/transit/transit_encounter_service.dart';
 import 'package:thestia/services/transit/transit_ble_privacy.dart';
 import 'package:thestia/services/transit/transit_signal_glaettung.dart';
 import 'package:thestia/utils/common/best_effort.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Die Plattform-Prüfungen hinter der Berechtigungslogik des Dienstes.
 ///
@@ -220,7 +221,7 @@ class TransitBleService {
       }
       return true;
     } catch (e) {
-      debugPrint('[TransitBle] Berechtigungsprüfung fehlgeschlagen: $e');
+      appLog('[TransitBle] Berechtigungsprüfung fehlgeschlagen: $e');
       return true;
     }
   }
@@ -271,7 +272,7 @@ class TransitBleService {
     // Android 12+ braucht SCAN/CONNECT) - vorher kam der Start mit einer
     // unbegründeten Exception nicht zustande.
     if (!await _ensurePermissions()) {
-      debugPrint(
+      appLog(
         '[TransitBle] Berechtigungen verweigert - Radar startet '
         'nicht.',
       );
@@ -281,7 +282,7 @@ class TransitBleService {
     // Defensive Längenprüfung: Ein zu langes Token würde nativ mit
     // ADVERTISE_FAILED_DATA_TOO_LARGE scheitern (stille Funkstille).
     if (!TransitEncounterService.blePayloadFits(token)) {
-      debugPrint(
+      appLog(
         '[TransitBle] Token zu lang für BLE-Paket - Radar startet '
         'nicht.',
       );
@@ -302,7 +303,7 @@ class TransitBleService {
           .timeout(const Duration(seconds: 10));
       _advertising = ok ?? false;
       if (!_advertising) {
-        debugPrint('[TransitBle] Natives Advertising abgelehnt.');
+        appLog('[TransitBle] Natives Advertising abgelehnt.');
         lastError = 'advertise_failed';
         await stop();
         return false;
@@ -319,7 +320,7 @@ class TransitBleService {
       _scanning = true;
       return true;
     } catch (e) {
-      debugPrint('[TransitBle] Start fehlgeschlagen: $e');
+      appLog('[TransitBle] Start fehlgeschlagen: $e');
       await stop();
       return false;
     }
@@ -351,10 +352,10 @@ class TransitBleService {
           })
           .timeout(const Duration(seconds: 8));
       if (ok != true) {
-        debugPrint('[TransitBle] Rotation fehlgeschlagen');
+        appLog('[TransitBle] Rotation fehlgeschlagen');
       }
     } catch (e) {
-      debugPrint('[TransitBle] Rotate fehlgeschlagen: $e');
+      appLog('[TransitBle] Rotate fehlgeschlagen: $e');
     }
   }
 
@@ -399,7 +400,7 @@ class TransitBleService {
       );
       _scanSub = FlutterBluePlus.scanResults.listen(_onResults);
     } catch (e) {
-      debugPrint('[TransitBle] Scan-Fenster start fehlgeschlagen: $e');
+      appLog('[TransitBle] Scan-Fenster start fehlgeschlagen: $e');
     }
   }
 
@@ -423,7 +424,7 @@ class TransitBleService {
       _scanSub = null;
       await FlutterBluePlus.stopScan();
     } catch (e) {
-      debugPrint('[TransitBle] Scan-Fenster stop fehlgeschlagen: $e');
+      appLog('[TransitBle] Scan-Fenster stop fehlgeschlagen: $e');
     } finally {}
   }
 
@@ -477,7 +478,7 @@ class TransitBleService {
       await _stopScanWindow();
       await _channel.invokeMethod('stopAdvertise');
     } catch (e) {
-      debugPrint('[TransitBle] Suspend fehlgeschlagen: $e');
+      appLog('[TransitBle] Suspend fehlgeschlagen: $e');
     }
     _advertising = false;
     // _currentToken und _onEncounter bleiben erhalten - das ist der
@@ -508,7 +509,7 @@ class TransitBleService {
           .timeout(const Duration(seconds: 10));
       _advertising = ok ?? false;
       if (!_advertising) {
-        debugPrint('[TransitBle] Resume abgelehnt.');
+        appLog('[TransitBle] Resume abgelehnt.');
         return false;
       }
       // DER TOKEN: Das gesendete Token ist ab jetzt das aktuelle.
@@ -525,7 +526,7 @@ class TransitBleService {
       _scanning = true;
       return true;
     } catch (e) {
-      debugPrint('[TransitBle] Resume fehlgeschlagen: $e');
+      appLog('[TransitBle] Resume fehlgeschlagen: $e');
       return false;
     }
   }
@@ -540,7 +541,7 @@ class TransitBleService {
       await _stopScanWindow();
       await _channel.invokeMethod('stopAdvertise');
     } catch (e) {
-      debugPrint('[TransitBle] Stop fehlgeschlagen: $e');
+      appLog('[TransitBle] Stop fehlgeschlagen: $e');
     } finally {
       _scanSub = null;
       _advertising = false;

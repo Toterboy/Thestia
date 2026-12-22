@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:thestia/services/chat/encryption_service.dart';
 import 'package:thestia/utils/chat/peer_id.dart';
 import 'package:thestia/utils/common/json_leser.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Vermittelt den Aufbau einer Ende-zu-Ende-Session zum Kommunikationspartner.
 ///
@@ -107,7 +108,7 @@ class PreKeyService {
         // Keine Antwort in 20 Sekunden: transient - wie "keine
         // Verbindung" behandelt (der nächste Versuch kommt).
         if (kDebugMode) {
-          debugPrint('[PreKey] Bundle-Abruf: Zeitueberschreitung.');
+          appLog('[PreKey] Bundle-Abruf: Zeitueberschreitung.');
         }
         lastError = 'keine Verbindung';
         continue;
@@ -116,7 +117,7 @@ class PreKeyService {
         // Server-Detail (z. B. "Datenbankfehler beim Abruf") nur im
         // Debug-Log - im UI steht die generische Meldung unten.
         if (kDebugMode) {
-          debugPrint('[PreKey] Bundle-Abruf Status $status: ${e.details}');
+          appLog('[PreKey] Bundle-Abruf Status $status: ${e.details}');
         }
         if (status == 0) {
           // Kein Transport (offline/DNS) - wie transient behandeln.
@@ -307,12 +308,12 @@ class PreKeyService {
 
       await publishOwnPreKeysFromStore();
       if (kDebugMode) {
-        debugPrint('[PreKey] Eigenes Bundle frisch veröffentlicht ($myId).');
+        appLog('[PreKey] Eigenes Bundle frisch veröffentlicht ($myId).');
       }
     } catch (e) {
       // Fail-open wie dokumentiert: Der Login wird nicht blockiert; beim
       // nächsten Start wird erneut geprüft. Grund loggen (404-Diagnose).
-      debugPrint('[PreKey] Eigenes Bundle veröffentlichen FEHLGESCHLAGEN: $e');
+      appLog('[PreKey] Eigenes Bundle veröffentlichen FEHLGESCHLAGEN: $e');
     }
   }
 

@@ -52,10 +52,11 @@ class _VerificationTabState extends ConsumerState<_VerificationTab> {
           return copy;
         }).toList();
       } catch (e) {
-        debugPrint('[Admin] Auto-Stichproben n/a (Migration 120?): $e');
+        appLog('[Admin] Auto-Stichproben n/a (Migration 120?): $e');
         _auditItems = [];
       }
     } catch (e) {
+      appLog('[Admin] Laden fehlgeschlagen: $e');
       _error = e.toString();
     }
     if (mounted) setState(() => _loading = false);
@@ -86,13 +87,10 @@ class _VerificationTabState extends ConsumerState<_VerificationTab> {
       await _load();
       refreshAdminCounts(ref);
     } catch (e) {
+      appLog('[Admin] Prüfung fehlgeschlagen: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              L10n.tf(context, 'admin.reviewFailed', {'error': '$e'}),
-            ),
-          ),
+          SnackBar(content: Text(L10n.t(context, 'admin.reviewFailed'))),
         );
       }
     } finally {
@@ -119,13 +117,10 @@ class _VerificationTabState extends ConsumerState<_VerificationTab> {
         throw StateError(browserFailed);
       }
     } catch (e) {
+      appLog('[Admin] Video öffnen fehlgeschlagen: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              L10n.tf(context, 'admin.videoFailed', {'error': '$e'}),
-            ),
-          ),
+          SnackBar(content: Text(L10n.t(context, 'admin.videoFailed'))),
         );
       }
     }
@@ -247,7 +242,7 @@ class _VerificationTabState extends ConsumerState<_VerificationTab> {
     }
     if (_error != null) {
       return ErrorState(
-        message: L10n.tf(context, 'admin.error', {'error': '$_error'}),
+        message: L10n.t(context, 'admin.error'),
         onRetry: _load,
       );
     }

@@ -1,8 +1,8 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:thestia/models/profile/contact_share_profile.dart';
 import 'package:thestia/services/storage/secure_contact_share_store.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Verschlüsselter Store für die lokalen Kontaktdaten.
 final contactShareStoreProvider = Provider<SecureContactShareStore>((ref) {
@@ -62,7 +62,7 @@ class ContactShareNotifier
       if (mounted) state = AsyncData(cleaned);
       return true;
     } catch (e) {
-      debugPrint('[ContactShare] Speichern fehlgeschlagen: $e');
+      appLog('[ContactShare] Speichern fehlgeschlagen: $e');
       return false;
     }
   }

@@ -20,10 +20,10 @@
 // fail-closed (leerer Root-Store) - api.github.com hätte nie eine
 // Verbindung bekommen. Hier läuft deshalb der gewöhnliche Client.
 
-import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:http/http.dart' as http;
 
 import 'package:thestia/utils/common/llama_version.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Die drei Zustände des Checks - genau die drei Anzeigefälle im
 /// Admin-Screen.
@@ -108,7 +108,7 @@ class LlamaUpdateCheck {
       // Kein Netz, Timeout, kaputte Antwort: für den Admin ist das
       // derselbe Fall - "bitte später erneut prüfen". Der Fehler bleibt
       // aber im Log sichtbar (Hausregel: kein totes catch).
-      debugPrint('[LlamaUpdateCheck] Prüfung fehlgeschlagen: $fehler');
+      appLog('[LlamaUpdateCheck] Prüfung fehlgeschlagen: $fehler');
       return const LlamaUpdateErgebnis(LlamaUpdateStatus.keineVerbindung);
     } finally {
       client?.close();

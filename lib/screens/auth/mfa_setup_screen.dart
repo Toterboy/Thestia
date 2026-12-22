@@ -14,6 +14,7 @@ import 'package:thestia/routing/app_router.dart';
 import 'package:thestia/services/auth/mfa_service.dart';
 import 'package:thestia/services/auth/supabase_service.dart';
 import 'package:thestia/utils/common/best_effort.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// 2FA-Einrichtung (Authenticator-App / TOTP) – wird nach der
 /// E-Mail-Bestätigung als optionaler Schritt angezeigt.
@@ -121,7 +122,7 @@ class _MfaSetupScreenState extends ConsumerState<MfaSetupScreen> {
         _loading = false;
       });
     } catch (e) {
-      if (kDebugMode) debugPrint('[MfaSetup] enroll fehlgeschlagen: $e');
+      if (kDebugMode) appLog('[MfaSetup] enroll fehlgeschlagen: $e');
       if (mounted) {
         setState(() {
           // Kuratierte Server-Meldungen (z. B. "2FA ist bereits
@@ -170,7 +171,7 @@ class _MfaSetupScreenState extends ConsumerState<MfaSetupScreen> {
         });
       }
     } catch (e) {
-      if (kDebugMode) debugPrint('[MfaSetup] verify fehlgeschlagen: $e');
+      if (kDebugMode) appLog('[MfaSetup] verify fehlgeschlagen: $e');
       if (mounted) {
         setState(() {
           _error =

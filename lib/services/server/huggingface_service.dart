@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'package:thestia/utils/common/constants.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// NSFW-Bild-Moderation – zurzeit per Feature-Flag DEAKTIVIERT
 /// (AppConstants.nsfwModerationEnabled, Betreiber-Entscheidung).
@@ -35,7 +36,7 @@ class HuggingFaceService {
   checkImage(Uint8List imageBytes) async {
     if (!AppConstants.nsfwModerationEnabled) {
       if (kDebugMode) {
-        debugPrint(
+        appLog(
           '[HF] NSFW-Moderation deaktiviert (Feature-Flag). '
           'Bild wird ohne Prüfung durchgelassen.',
         );
@@ -52,7 +53,7 @@ class HuggingFaceService {
     // Flag aktiv, aber noch keine serverseitige Implementierung deployed:
     // fail-closed (nichts ungeprüft durchlassen).
     if (kDebugMode) {
-      debugPrint(
+      appLog(
         '[HF] NSFW-Moderation aktiv, aber Edge-Function-Implementierung '
         'fehlt, Bild → pending_review.',
       );

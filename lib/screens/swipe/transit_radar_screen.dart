@@ -25,6 +25,7 @@ import 'package:thestia/widgets/transit_mode_selector.dart';
 import 'package:thestia/widgets/transit_panic_button.dart';
 import 'package:thestia/widgets/transit_tag_icons.dart';
 import 'package:thestia/utils/common/best_effort.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 part 'parts/transitradarkandidaten.dart';
 

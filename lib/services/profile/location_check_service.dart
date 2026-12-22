@@ -1,10 +1,9 @@
-import 'dart:developer';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:thestia/services/auth/supabase_service.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Service für Standort-Prüfungen via Supabase Edge Functions.
 ///
@@ -52,7 +51,7 @@ class LocationCheckService {
       return null;
     } catch (e) {
       if (kDebugMode) {
-        log('[LocationCheckService] Edge Function error: $e');
+        appLog('[LocationCheckService] Edge Function error: $e');
       }
       return null;
     }

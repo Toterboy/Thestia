@@ -36,6 +36,7 @@ class _LocationChecksTabState extends ConsumerState<_LocationChecksTab> {
         return copy;
       }).toList();
     } catch (e) {
+      appLog('[Admin] Laden fehlgeschlagen: $e');
       _error = e.toString();
     }
     if (mounted) setState(() => _loading = false);

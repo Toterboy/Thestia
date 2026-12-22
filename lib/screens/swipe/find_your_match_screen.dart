@@ -15,6 +15,7 @@ import 'package:thestia/widgets/profile/profile_widgets.dart';
 import 'package:thestia/routing/app_router.dart';
 import 'package:thestia/widgets/profile/intro_editor.dart';
 import 'package:thestia/l10n/app_strings.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// "Find your Match": Kennenlernen über die Vorstellung (Text oder Audio)
 /// statt über Fotos.
@@ -105,7 +106,7 @@ class _FindYourMatchScreenState extends ConsumerState<FindYourMatchScreen> {
         });
       }
     } catch (e) {
-      debugPrint('[FindYourMatch] Intro-Server-Sync fehlgeschlagen: $e');
+      appLog('[FindYourMatch] Intro-Server-Sync fehlgeschlagen: $e');
     }
     if (!mounted) return;
     setState(() {

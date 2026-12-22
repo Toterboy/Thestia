@@ -448,12 +448,24 @@ void main() {
           isFalse,
           reason: 'Ohne Distributor gibt es nichts zu registrieren.',
         );
+        // Der Hinweis auf den fehlenden Distributor ("Keine Push-
+        // Distributor-App gefunden (z. B. ntfy ...)") steht nicht mehr im
+        // Klartext auf dem Bildschirm - er geht ins interne appLog
+        // (Sicherheits-Runde). Geprüft wird der Schlüssel
+        // 'common.errorRetry': DER FEHLER IST SICHTBAR - ein stiller
+        // Fehlschlag ließ den Nutzer glauben, Push läuft.
         expect(
-          find.textContaining('Keine Push-Distributor'),
+          find.text(L10n.tWithoutContext('common.errorRetry')),
           findsOneWidget,
           reason:
               'Ein stiller Fehlschlag lässt den Nutzer glauben, Push '
-              'läuft - er braucht die Bitte, ntfy zu installieren.',
+              'läuft - die Meldung muss erscheinen. Der Hinweis auf ntfy '
+              'steht im internen Log (Sicherheits-Runde).',
+        );
+        expect(
+          find.textContaining('Keine Push-Distributor'),
+          findsNothing,
+          reason: 'Der Rohfehler gehört nicht auf den Bildschirm (appLog).',
         );
         expect(
           find.text(L10n.tWithoutContext('settings.unifiedPushOn')),

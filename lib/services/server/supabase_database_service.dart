@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart' show debugPrint, kDebugMode;
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:thestia/models/profile/gender.dart';
@@ -6,6 +6,7 @@ import 'package:thestia/models/profile/user_profile.dart';
 import 'package:thestia/services/auth/auth_exception.dart';
 import 'package:thestia/services/auth/supabase_service.dart';
 import 'package:thestia/utils/chat/peer_id.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 // Der Dienst ist nach Themen geteilt (Grenze: 1000 Zeilen, siehe
 // test/code_datei_groessen_test.dart). Jeder Teil ist ein Mixin über

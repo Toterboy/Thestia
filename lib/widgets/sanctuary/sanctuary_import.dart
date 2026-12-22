@@ -15,7 +15,7 @@
 // mit seinem Grund und den unerwarteten Fehler mit dem Grund aus der
 // Ausnahme (M4: der wahre Grund bleibt gemeldet).
 import 'package:file_selector/file_selector.dart';
-import 'package:flutter/foundation.dart' show debugPrint;
+
 import 'package:flutter/material.dart'
     show
         BuildContext,
@@ -30,6 +30,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:thestia/l10n/app_strings.dart';
 import 'package:thestia/providers/sanctuary/sanctuary_provider.dart';
 import 'package:thestia/services/sanctuary/sanctuary_modell_service.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Die Dateiauswahl für den Import.
 ///
@@ -157,7 +158,7 @@ Future<SanctuaryImportMeldung?> sanctuaryImportiereModell(
   } catch (fehler) {
     // GEMELDET bleibt der wahre Grund (M4: kein stilles Verschlucken)
     // - angezeigt wird er als kurzer, ruhiger Text.
-    debugPrint('[SanctuaryImport] Modell-Import: $fehler');
+    appLog('[SanctuaryImport] Modell-Import: $fehler');
     return SanctuaryImportMeldung('sanctuary.importFehler.unerwartet', {
       'grund': sanctuaryImportFehlerGrund(fehler),
     });

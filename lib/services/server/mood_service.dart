@@ -1,9 +1,9 @@
-import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:thestia/models/profile/user_mood.dart';
 import 'package:thestia/services/auth/auth_exception.dart';
 import 'package:thestia/services/auth/supabase_service.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Service für das Mood-of-the-Day-Feature.
 ///
@@ -22,10 +22,10 @@ class MoodService {
     try {
       await _client.rpc('set_user_mood', params: {'p_mood': mood.value});
     } on PostgrestException catch (e) {
-      debugPrint('[MoodService] setMood RPC-Fehler: ${e.message}');
+      appLog('[MoodService] setMood RPC-Fehler: ${e.message}');
       throw AppException('Mood konnte nicht gespeichert werden.');
     } catch (e) {
-      debugPrint('[MoodService] setMood unerwarteter Fehler: $e');
+      appLog('[MoodService] setMood unerwarteter Fehler: $e');
       throw AppException('Ein unerwarteter Fehler ist aufgetreten.');
     }
   }
@@ -46,10 +46,10 @@ class MoodService {
       );
       return (result as String?).toMood();
     } on PostgrestException catch (e) {
-      debugPrint('[MoodService] getMoodForUser RPC-Fehler: ${e.message}');
+      appLog('[MoodService] getMoodForUser RPC-Fehler: ${e.message}');
       throw AppException('Mood konnte nicht geladen werden.');
     } catch (e) {
-      debugPrint('[MoodService] getMoodForUser unerwarteter Fehler: $e');
+      appLog('[MoodService] getMoodForUser unerwarteter Fehler: $e');
       throw AppException('Ein unerwarteter Fehler ist aufgetreten.');
     }
   }

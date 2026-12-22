@@ -5,6 +5,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 
 import 'package:thestia/utils/security/cert_pins.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Zertifikat-Pinning (DER-Hash, SHA-256) – fail-closed.
 ///
@@ -222,7 +223,7 @@ class CertPinning {
       );
       client.badCertificateCallback = (cert, certHost, port) {
         if (kDebugMode) {
-          debugPrint(
+          appLog(
             '[CERT_PINNING] Keine Pins für $certHost:$port konfiguriert - '
             'Verbindung abgelehnt (fail-closed).',
           );
@@ -247,7 +248,7 @@ class CertPinning {
       }
 
       if (kDebugMode) {
-        debugPrint(
+        appLog(
           '[CERT_PINNING] ACHTUNG: Zertifikat-Pin-Mismatch für '
           '$certHost:$port, möglicher MITM-Angriff! Verbindung abgelehnt.',
         );

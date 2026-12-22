@@ -32,6 +32,7 @@ class _PhotoAppealsTabState extends ConsumerState<_PhotoAppealsTab> {
       final appeals = await db.adminListPhotoAppeals();
       if (mounted) setState(() => _appeals = appeals);
     } catch (e) {
+      appLog('[Admin] Laden fehlgeschlagen: $e');
       if (mounted) setState(() => _error = e.toString());
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -48,13 +49,10 @@ class _PhotoAppealsTabState extends ConsumerState<_PhotoAppealsTab> {
       await _load();
       refreshAdminCounts(ref);
     } catch (e) {
+      appLog('[Admin] Entscheidung fehlgeschlagen: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              L10n.tf(context, 'admin.decideFailed', {'error': '$e'}),
-            ),
-          ),
+          SnackBar(content: Text(L10n.t(context, 'admin.decideFailed'))),
         );
       }
     } finally {

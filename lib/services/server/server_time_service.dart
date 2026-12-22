@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 
 import 'package:thestia/services/auth/supabase_service.dart';
 import 'package:thestia/utils/common/best_effort.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Service für Serverzeit-Synchronisation.
 ///
@@ -110,7 +111,7 @@ class ServerTimeService with WidgetsBindingObserver {
   Future<void> syncNow() async {
     if (!SupabaseService.isInitialized) {
       if (kDebugMode) {
-        debugPrint(
+        appLog(
           '[ServerTimeService] Supabase nicht initialisiert, Sync übersprungen',
         );
       }
@@ -126,7 +127,7 @@ class ServerTimeService with WidgetsBindingObserver {
 
       if (response.data is! Map<String, dynamic>) {
         if (kDebugMode) {
-          debugPrint('[ServerTimeService] Unerwartetes Antwortformat');
+          appLog('[ServerTimeService] Unerwartetes Antwortformat');
         }
         return;
       }
@@ -135,7 +136,7 @@ class ServerTimeService with WidgetsBindingObserver {
       final serverIso = data['serverTime'] as String?;
       if (serverIso == null) {
         if (kDebugMode) {
-          debugPrint('[ServerTimeService] serverTime fehlt in Antwort');
+          appLog('[ServerTimeService] serverTime fehlt in Antwort');
         }
         return;
       }
@@ -143,9 +144,7 @@ class ServerTimeService with WidgetsBindingObserver {
       final serverTime = DateTime.tryParse(serverIso)?.toUtc();
       if (serverTime == null) {
         if (kDebugMode) {
-          debugPrint(
-            '[ServerTimeService] serverTime konnte nicht geparst werden',
-          );
+          appLog('[ServerTimeService] serverTime konnte nicht geparst werden');
         }
         return;
       }
@@ -161,18 +160,18 @@ class ServerTimeService with WidgetsBindingObserver {
         _hasVerifiedOffset = true;
         _offsetController.add(_offsetMs);
         if (kDebugMode) {
-          debugPrint('[ServerTimeService] Offset aktualisiert: ${_offsetMs}ms');
+          appLog('[ServerTimeService] Offset aktualisiert: ${_offsetMs}ms');
         }
       } else {
         if (kDebugMode) {
-          debugPrint(
+          appLog(
             '[ServerTimeService] Offset implausibel ($newOffset ms), ignoriere',
           );
         }
       }
     } catch (e) {
       if (kDebugMode) {
-        debugPrint('[ServerTimeService] Sync fehlgeschlagen: $e');
+        appLog('[ServerTimeService] Sync fehlgeschlagen: $e');
       }
     }
   }

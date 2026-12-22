@@ -1,8 +1,8 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:thestia/services/auth/supabase_service.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Das Ergebnis einer selektiven Datenlöschung.
 class DataDeletionResult {
@@ -75,7 +75,7 @@ class DataDeletionService {
       }
       return const DataDeletionResult(ok: false);
     } catch (e) {
-      debugPrint('[DataDeletion] fehlgeschlagen: $e');
+      appLog('[DataDeletion] fehlgeschlagen: $e');
       return DataDeletionResult(ok: false, warnings: ['$e']);
     }
   }

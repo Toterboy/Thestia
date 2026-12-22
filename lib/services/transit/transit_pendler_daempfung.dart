@@ -38,6 +38,7 @@ import 'package:flutter/foundation.dart';
 
 import 'package:thestia/services/storage/local_storage.dart';
 import 'package:thestia/utils/common/best_effort.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Die Tages-Merker-Liste: welche Personen heute nicht mehr
 /// automatisch gefunden/gematcht werden.
@@ -91,7 +92,7 @@ class TransitPendlerDaempfung {
       }
       _verfalteNichtHeute();
     } catch (e) {
-      debugPrint('[PendlerDaempfung] Laden fehlgeschlagen: $e');
+      appLog('[PendlerDaempfung] Laden fehlgeschlagen: $e');
     }
   }
 

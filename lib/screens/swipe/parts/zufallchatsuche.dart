@@ -74,7 +74,7 @@ extension _ZufallChatSuche on _RandomChatScreenState {
           });
         }
       } catch (e) {
-        debugPrint('[RandomChat] Profil laden fehlgeschlagen: $e');
+        appLog('[RandomChat] Profil laden fehlgeschlagen: $e');
       }
     }
     if (_partner == null && mounted) {
@@ -137,7 +137,7 @@ extension _ZufallChatSuche on _RandomChatScreenState {
           session = await service.getSession(sessionId);
         } catch (e) {
           if (kDebugMode) {
-            debugPrint('[RandomChat] Such-Poll fehlgeschlagen: $e');
+            appLog('[RandomChat] Such-Poll fehlgeschlagen: $e');
           }
           return;
         }
@@ -184,7 +184,7 @@ extension _ZufallChatSuche on _RandomChatScreenState {
         session = await service.getSession(sessionId);
       } catch (e) {
         if (kDebugMode) {
-          debugPrint('[RandomChat] Status-Poll fehlgeschlagen: $e');
+          appLog('[RandomChat] Status-Poll fehlgeschlagen: $e');
         }
         return;
       }

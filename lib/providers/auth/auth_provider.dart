@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:developer';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -35,6 +34,7 @@ import 'package:thestia/utils/security/demo_mode.dart';
 import 'package:thestia/utils/common/temp_cleanup.dart';
 import 'package:thestia/utils/common/best_effort.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 part 'parts/authserversync.dart';
 
@@ -135,8 +135,8 @@ class AuthNotifier extends StateNotifier<AsyncValue<bool>> {
       // würde der Router nie weiterleiten und die App hinge auf dem
       // Lade-Screen fest. Bei Fehler daher als "nicht eingeloggt"
       // fortfahren -> Nutzer landet auf Welcome/Login.
-      debugPrint('[AuthNotifier] restoreSession fehlgeschlagen: $e');
-      debugPrint('[AuthNotifier] StackTrace: $st');
+      appLog('[AuthNotifier] restoreSession fehlgeschlagen: $e');
+      appLog('[AuthNotifier] StackTrace: $st');
       state = const AsyncValue.data(false);
     }
   }
@@ -163,7 +163,7 @@ class AuthNotifier extends StateNotifier<AsyncValue<bool>> {
   }) async {
     if (kDebugMode) {
       // PII (E-Mail, Name) nur im Debug-Modus loggen (Audit H4).
-      debugPrint(
+      appLog(
         '[AuthNotifier] register() aufgerufen: name=$name, '
         'email=$email, gender=$gender',
       );
@@ -184,7 +184,7 @@ class AuthNotifier extends StateNotifier<AsyncValue<bool>> {
         captchaToken: captchaToken,
       );
       if (kDebugMode) {
-        debugPrint('[AuthNotifier] register() erfolgreich.');
+        appLog('[AuthNotifier] register() erfolgreich.');
       }
       // E-Mail für den Bestätigungs-Screen sichern. Bei aktivierter
       // E-Mail-Bestätigung liefert signUp KEINE Session (currentUser == null),
@@ -211,8 +211,8 @@ class AuthNotifier extends StateNotifier<AsyncValue<bool>> {
       // FCM-Token registriert.
       unawaited(_syncFromServer());
     } catch (e, st) {
-      debugPrint('[AuthNotifier] register() FEHLER: $e');
-      debugPrint('[AuthNotifier] StackTrace: $st');
+      appLog('[AuthNotifier] register() FEHLER: $e');
+      appLog('[AuthNotifier] StackTrace: $st');
       state = AsyncValue.error(e, st);
       rethrow; // Fehler an den Aufrufer durchreichen, damit die UI ihn anzeigen kann
     }
@@ -224,7 +224,7 @@ class AuthNotifier extends StateNotifier<AsyncValue<bool>> {
     String? captchaToken,
   }) async {
     if (kDebugMode) {
-      debugPrint('[AuthNotifier] login() aufgerufen: email=$email');
+      appLog('[AuthNotifier] login() aufgerufen: email=$email');
     }
     state = const AsyncValue.loading();
     try {
@@ -233,7 +233,7 @@ class AuthNotifier extends StateNotifier<AsyncValue<bool>> {
         password: password,
         captchaToken: captchaToken,
       );
-      debugPrint('[AuthNotifier] login erfolgreich');
+      appLog('[AuthNotifier] login erfolgreich');
       // Nach erfolgreichem Login sind die zwischengespeicherten
       // Registrierungs-Daten nicht mehr nötig.
       _ref.read(pendingVerificationEmailProvider.notifier).state = null;
@@ -257,7 +257,7 @@ class AuthNotifier extends StateNotifier<AsyncValue<bool>> {
       unawaited(_syncFromServer());
     } catch (e, st) {
       if (kDebugMode) {
-        debugPrint('[AuthNotifier] login() FEHLER: $e');
+        appLog('[AuthNotifier] login() FEHLER: $e');
       }
       state = AsyncValue.error(e, st);
       rethrow; // Fehler an den Aufrufer durchreichen
@@ -272,7 +272,7 @@ class AuthNotifier extends StateNotifier<AsyncValue<bool>> {
   /// Schritte - Profildaten blieben nach der Anmeldung leer.
   Future<void> loginWithPasskey({String? captchaToken}) async {
     if (kDebugMode) {
-      debugPrint('[AuthNotifier] loginWithPasskey() aufgerufen');
+      appLog('[AuthNotifier] loginWithPasskey() aufgerufen');
     }
     state = const AsyncValue.loading();
     try {
@@ -287,7 +287,7 @@ class AuthNotifier extends StateNotifier<AsyncValue<bool>> {
       unawaited(_syncFromServer());
     } catch (e, st) {
       if (kDebugMode) {
-        debugPrint('[AuthNotifier] loginWithPasskey() FEHLER: $e');
+        appLog('[AuthNotifier] loginWithPasskey() FEHLER: $e');
       }
       state = AsyncValue.error(e, st);
       rethrow; // Fehler an den Login-Screen durchreichen
@@ -451,7 +451,7 @@ class AuthNotifier extends StateNotifier<AsyncValue<bool>> {
     try {
       await _ref.read(encryptionServiceProvider).clearAllData();
     } catch (e) {
-      debugPrint('[AuthNotifier] Encryption-Cleanup fehlgeschlagen: $e');
+      appLog('[AuthNotifier] Encryption-Cleanup fehlgeschlagen: $e');
     }
     // DER DIENST NEU BAUEN: Nach dem Leeren hat er keinen Identity-Key
     // mehr (siehe die Erklärung beim Abmelden).
@@ -459,7 +459,7 @@ class AuthNotifier extends StateNotifier<AsyncValue<bool>> {
     try {
       _ref.read(preKeyServiceProvider).reset();
     } catch (e) {
-      debugPrint('[AuthNotifier] PreKey-Cleanup fehlgeschlagen: $e');
+      appLog('[AuthNotifier] PreKey-Cleanup fehlgeschlagen: $e');
     }
     // P2P-Outbox + WebRTC wie beim Logout (Re-Registrierung im selben
     // Prozess darf keine Vorgänger-Chiffre/Kanäle erben). AWAITEN statt
@@ -470,7 +470,7 @@ class AuthNotifier extends StateNotifier<AsyncValue<bool>> {
     try {
       await _ref.read(webRTCServiceProvider).close();
     } catch (e) {
-      debugPrint('[AuthNotifier] WebRTC-Cleanup fehlgeschlagen: $e');
+      appLog('[AuthNotifier] WebRTC-Cleanup fehlgeschlagen: $e');
     }
     // SECURITY (Audit 2026-09-26): Transit-Encounter-Cache (Begehnachweise
     // fremder Geräte per BLE) war bis hierher NICHT in der Löschkette - die
@@ -478,17 +478,17 @@ class AuthNotifier extends StateNotifier<AsyncValue<bool>> {
     try {
       await TransitEncounterService(SecurePreferencesStorage()).clear();
     } catch (e) {
-      debugPrint('[AuthNotifier] Transit-Encounter-Cleanup fehlgeschlagen: $e');
+      appLog('[AuthNotifier] Transit-Encounter-Cleanup fehlgeschlagen: $e');
     }
     try {
       await SecureLocationStorage.instance.clear();
     } catch (e) {
-      debugPrint('[AuthNotifier] Standort-Cleanup fehlgeschlagen: $e');
+      appLog('[AuthNotifier] Standort-Cleanup fehlgeschlagen: $e');
     }
     try {
       await _ref.read(verificationServiceProvider).deleteAllLocalData();
     } catch (e) {
-      debugPrint('[AuthNotifier] Video-Cleanup fehlgeschlagen: $e');
+      appLog('[AuthNotifier] Video-Cleanup fehlgeschlagen: $e');
     }
     // DSGVO-Vollständigkeit: lokaler Chat-Verlauf (Opt-in-Box),
     // Melde-Entwürfe und Crash-Journal enthalten Nutzerdaten und
@@ -497,24 +497,24 @@ class AuthNotifier extends StateNotifier<AsyncValue<bool>> {
     try {
       await _ref.read(chatServiceProvider).clearLocalHistory();
     } catch (e) {
-      debugPrint('[AuthNotifier] Verlauf-Cleanup fehlgeschlagen: $e');
+      appLog('[AuthNotifier] Verlauf-Cleanup fehlgeschlagen: $e');
     }
     if (doomedId != null) {
       try {
         await _ref.read(chatProvider.notifier).deleteOwnedData(doomedId);
       } catch (e) {
-        debugPrint('[AuthNotifier] ChatBox-Cleanup fehlgeschlagen: $e');
+        appLog('[AuthNotifier] ChatBox-Cleanup fehlgeschlagen: $e');
       }
     }
     try {
       await _ref.read(reportServiceProvider).clearDrafts();
     } catch (e) {
-      debugPrint('[AuthNotifier] Draft-Cleanup fehlgeschlagen: $e');
+      appLog('[AuthNotifier] Draft-Cleanup fehlgeschlagen: $e');
     }
     try {
       await CrashJournal.clear();
     } catch (e) {
-      debugPrint('[AuthNotifier] Journal-Cleanup fehlgeschlagen: $e');
+      appLog('[AuthNotifier] Journal-Cleanup fehlgeschlagen: $e');
     }
     unawaited(cleanupDecryptedTempFiles());
 
@@ -759,7 +759,7 @@ class EmailConfirmedNotifier extends StateNotifier<bool?>
       final user = session?.user;
       final confirmed = user?.emailConfirmedAt != null;
       if (state != confirmed) {
-        log('[EmailConfirmedNotifier] emailConfirmed=$confirmed');
+        appLog('[EmailConfirmedNotifier] emailConfirmed=$confirmed');
         state = confirmed;
       }
       // Batterie/Netz schonen: Nach Bestätigung ist Polling unnötig.
@@ -767,7 +767,7 @@ class EmailConfirmedNotifier extends StateNotifier<bool?>
         _stopPolling();
       }
     } catch (e) {
-      log('[EmailConfirmedNotifier] Polling error: $e');
+      appLog('[EmailConfirmedNotifier] Polling error: $e');
       // Bei Fehler aktuellen Zustand behalten, um Flackern zu vermeiden.
     }
   }

@@ -11,6 +11,7 @@ import 'package:thestia/services/chat/message_envelope.dart';
 import 'package:thestia/services/storage/secure_hive.dart';
 import 'package:thestia/utils/common/constants.dart';
 import 'package:thestia/utils/common/best_effort.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Lokaler Speicher für Matches und Chat-Verläufe.
 ///
@@ -33,7 +34,7 @@ class ChatService {
     // Entfernung der Persistenz (N-8) verbleibt ein bewusst In-Memory-
     // only Speicher.
     if (kDebugMode) {
-      debugPrint('[ChatService] In-Memory-only Modus (keine Persistenz).');
+      appLog('[ChatService] In-Memory-only Modus (keine Persistenz).');
     }
   }
 
@@ -161,7 +162,7 @@ class ChatService {
         await Hive.deleteBoxFromDisk(legacy);
       });
     } catch (e) {
-      debugPrint('[ChatService] Legacy-Migration übersprungen: $e');
+      appLog('[ChatService] Legacy-Migration übersprungen: $e');
     }
   }
 
@@ -182,7 +183,7 @@ class ChatService {
       _qrContactsBox = await SecureHive.instance.openBox<String>(_qrBoxName);
       return _qrContactsBox;
     } catch (e) {
-      debugPrint(
+      appLog(
         '[ChatService] QR-Kontakt-Box nicht verfügbar '
         '(in-memory only): $e',
       );
@@ -219,7 +220,7 @@ class ChatService {
         _messages[key] = _messages[key] ?? [];
       }
     } catch (e) {
-      debugPrint('[ChatService] QR-Kontakte-Restore fehlgeschlagen: $e');
+      appLog('[ChatService] QR-Kontakte-Restore fehlgeschlagen: $e');
     }
   }
 
@@ -246,7 +247,7 @@ class ChatService {
     try {
       await box.put(match.id, jsonEncode(match.partner.toJson()));
     } catch (e) {
-      debugPrint('[ChatService] QR-Kontakt persistieren fehlgeschlagen: $e');
+      appLog('[ChatService] QR-Kontakt persistieren fehlgeschlagen: $e');
     }
   }
 
@@ -345,7 +346,7 @@ class ChatService {
         existing.sort((a, b) => a.timestamp.compareTo(b.timestamp));
       }
     } catch (e) {
-      debugPrint('[ChatService] Verlauf-Hydration fehlgeschlagen: $e');
+      appLog('[ChatService] Verlauf-Hydration fehlgeschlagen: $e');
     }
   }
 
@@ -362,7 +363,7 @@ class ChatService {
       }
       await box.put(matchId, jsonEncode(msgs.map((m) => m.toJson()).toList()));
     } catch (e) {
-      debugPrint('[ChatService] Verlauf-Persistenz fehlgeschlagen: $e');
+      appLog('[ChatService] Verlauf-Persistenz fehlgeschlagen: $e');
     }
   }
 
@@ -580,7 +581,7 @@ class ChatService {
         result[key] = jsonDecode(raw);
       });
     } catch (e) {
-      debugPrint('[ChatService] Export: Verlauf-Box nicht lesbar: $e');
+      appLog('[ChatService] Export: Verlauf-Box nicht lesbar: $e');
     }
     return result;
   }
@@ -620,7 +621,7 @@ class ChatService {
     try {
       box = await _historyBoxFuture();
     } catch (e) {
-      debugPrint('[ChatService] Import: Verlauf-Box nicht lesbar: $e');
+      appLog('[ChatService] Import: Verlauf-Box nicht lesbar: $e');
     }
     data.forEach((matchId, msgs) {
       box?.put(matchId, jsonEncode(msgs.map((m) => m.toJson()).toList()));

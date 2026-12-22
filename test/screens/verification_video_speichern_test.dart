@@ -14,7 +14,10 @@
 //   * der Standort wird geholt - er hilft bei der Altersschätzung,
 //   * die Frames werden entnommen (fünf Zeitpunkte im Video),
 //   * schlägt das Stoppen fehl, wird dem Nutzer der Grund gesagt (nicht
-//     verschwiegen - der Nutzer hält die App sonst für kaputt).
+//     verschwiegen - der Nutzer hält die App sonst für kaputt),
+//   * scheitert der Start der Aufnahme, steht eine freundliche Meldung
+//     mit Wiederholen da (der Rohfehler geht ins interne appLog,
+//     Sicherheits-Runde).
 import 'dart:io';
 
 import 'package:camera_platform_interface/camera_platform_interface.dart';
@@ -376,12 +379,29 @@ void main() {
       }
 
       expect(tester.takeException(), isNull);
+      // Der Rohfehler ("Die Aufnahme startet nicht") steht nicht mehr im
+      // Text - er geht ins interne appLog (Sicherheits-Runde). Geprüft
+      // wird der Schlüssel 'verify.cameraError': DER FEHLER IST SICHTBAR
+      // - sonst tippt der Nutzer vergeblich auf den Knopf. Der Wiederholen-
+      // Knopf auf dem Fehlerbild bleibt der Weg zurück.
       expect(
-        find.textContaining('Die Aufnahme startet nicht'),
+        find.text(L10n.tWithoutContext('verify.cameraError')),
         findsOneWidget,
         reason:
             'Der Nutzer muss erfahren, dass die Aufnahme nicht startet - '
             'sonst tippt er vergeblich auf den Knopf.',
+      );
+      expect(
+        find.text(L10n.tWithoutContext('admin.retry')),
+        findsOneWidget,
+        reason:
+            'Nach dem Fehler braucht es einen Weg zurück - sonst bleibt '
+            'der Screen tot.',
+      );
+      expect(
+        find.textContaining('Die Aufnahme startet nicht'),
+        findsNothing,
+        reason: 'Der Rohfehler gehört nicht auf den Bildschirm (appLog).',
       );
     });
   });

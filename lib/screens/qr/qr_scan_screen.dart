@@ -13,6 +13,7 @@ import 'package:thestia/utils/chat/peer_id.dart';
 import 'package:mobile_scanner/mobile_scanner.dart'
     if (dart.library.html) 'package:thestia/utils/common/mobile_scanner_stub.dart';
 import 'package:thestia/l10n/app_strings.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 enum _QrMode { choice, camera, manual }
 
@@ -92,11 +93,11 @@ class _QrScanScreenState extends ConsumerState<QrScanScreen> {
       try {
         await ref.read(findYourMatchServiceProvider).likeUser(peerId);
       } catch (e) {
-        debugPrint('[QR] Like fehlgeschlagen: $e');
+        appLog('[QR] Like fehlgeschlagen: $e');
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(L10n.tf(context, 'qr.likeFailed', {'error': '$e'})),
+              content: Text(L10n.t(context, 'qr.likeFailed')),
               behavior: SnackBarBehavior.floating,
             ),
           );
@@ -262,7 +263,7 @@ class _QrScanScreenState extends ConsumerState<QrScanScreen> {
       // nicht an.
       await _onUserFound(userId);
     } catch (e) {
-      debugPrint('[QrScan] Code-Auflösung fehlgeschlagen: $e');
+      appLog('[QrScan] Code-Auflösung fehlgeschlagen: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(

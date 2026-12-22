@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import 'package:thestia/services/storage/local_storage.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// "Neu in dieser Version"-Gate (NUTZERWUNSCH): Bei einem APP-UPDATE
 /// (Build-Nummer gestiegen) bekommen bereits REGISTRIERTE Nutzer einmalig
@@ -117,7 +118,7 @@ class WhatsNewService {
       final info = await PackageInfo.fromPlatform();
       return int.tryParse(info.buildNumber) ?? 0;
     } catch (e) {
-      if (kDebugMode) debugPrint('[WhatsNew] Build-Ermittlung fehl: $e');
+      if (kDebugMode) appLog('[WhatsNew] Build-Ermittlung fehl: $e');
       return 0;
     }
   }
@@ -149,7 +150,7 @@ class WhatsNewService {
     try {
       await storage.saveInt(shownBuildKey, build);
     } catch (e) {
-      debugPrint('[WhatsNew] Markieren fehlgeschlagen: $e');
+      appLog('[WhatsNew] Markieren fehlgeschlagen: $e');
     }
   }
 

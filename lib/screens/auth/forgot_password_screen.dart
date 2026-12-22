@@ -7,6 +7,7 @@ import 'package:thestia/services/auth/supabase_service.dart';
 import 'package:thestia/l10n/app_strings.dart';
 import 'package:thestia/utils/security/validators.dart';
 import 'package:thestia/widgets/common/buttons.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Platzhalter-Screen für "Passwort vergessen?" (Prototyp).
 ///
@@ -51,12 +52,11 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
       }
       if (mounted) setState(() => _sent = true);
     } catch (e) {
+      appLog('[ForgotPassword] Anfrage fehlgeschlagen: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
-              L10n.tf(context, 'common.errorWith', {'error': '$e'}),
-            ),
+            content: Text(L10n.t(context, 'common.errorRetry')),
             behavior: SnackBarBehavior.floating,
           ),
         );

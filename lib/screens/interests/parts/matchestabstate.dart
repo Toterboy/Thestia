@@ -98,7 +98,7 @@ class _MatchesTabState extends ConsumerState<_MatchesTab>
       // JETZT: Der Fehler wird sichtbar. Die Liste bleibt, wie sie war
       // (sie wird nicht geleert), und der Nutzer bekommt einen Hinweis
       // mit dem Knopf zum Wiederholen.
-      debugPrint('[Interessen] Matches laden fehlgeschlagen: $e');
+      appLog('[Interessen] Matches laden fehlgeschlagen: $e');
       _loadError = e;
     } finally {
       if (mounted) {
@@ -198,7 +198,7 @@ class _MatchesTabState extends ConsumerState<_MatchesTab>
       try {
         await service.hideMatch(id);
       } catch (e) {
-        debugPrint('[Interessen] hide fehlgeschlagen ($id): $e');
+        appLog('[Interessen] hide fehlgeschlagen ($id): $e');
         failed++;
       }
     }
@@ -298,6 +298,7 @@ class _MatchesTabState extends ConsumerState<_MatchesTab>
         );
       }
     } catch (e) {
+      appLog('[Interessen] Aktion fehlgeschlagen: $e');
       // Bereits gekühlt (z. B. Doppel-Tap): kein Fehler, nur neu laden.
       if (e.toString().toLowerCase().contains('bereits gekuehlt')) {
         if (mounted) {
@@ -315,9 +316,7 @@ class _MatchesTabState extends ConsumerState<_MatchesTab>
       } else if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
-              L10n.tf(context, 'common.errorWith', {'error': '$e'}),
-            ),
+            content: Text(L10n.t(context, 'common.errorRetry')),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -452,7 +451,7 @@ class _MatchesTabState extends ConsumerState<_MatchesTab>
       );
       return true;
     } catch (e) {
-      debugPrint('[Interessen] Auto-Funke aufloesen fehlgeschlagen: $e');
+      appLog('[Interessen] Auto-Funke aufloesen fehlgeschlagen: $e');
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -556,10 +555,11 @@ class _MatchesTabState extends ConsumerState<_MatchesTab>
       );
       await _load();
     } catch (e) {
+      appLog('[Interessen] Aktion fehlgeschlagen: $e');
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(L10n.tf(context, 'common.errorWith', {'error': '$e'})),
+          content: Text(L10n.t(context, 'common.errorRetry')),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -585,12 +585,11 @@ class _MatchesTabState extends ConsumerState<_MatchesTab>
       }
       _load();
     } catch (e) {
+      appLog('[Interessen] Aktion fehlgeschlagen: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
-              L10n.tf(context, 'common.errorWith', {'error': '$e'}),
-            ),
+            content: Text(L10n.t(context, 'common.errorRetry')),
             behavior: SnackBarBehavior.floating,
           ),
         );

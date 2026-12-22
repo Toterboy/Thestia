@@ -65,7 +65,7 @@ extension _ZufallChatAktionen on _RandomChatScreenState {
         try {
           await ref.read(findYourMatchServiceProvider).likeUser(partner.id);
         } catch (e) {
-          debugPrint('[RandomChat] Server-Like fehlgeschlagen: $e');
+          appLog('[RandomChat] Server-Like fehlgeschlagen: $e');
         }
         // BEFUND (08.11.2026, Betreiber): "Keine doppelten Benachrichtigungen
         // für das Selbe." Der Push an die Person kommt vom DB-Trigger
@@ -149,7 +149,7 @@ extension _ZufallChatAktionen on _RandomChatScreenState {
         // notify-user-Update).
         unawaited(_notifyPeerAboutMessage());
       } catch (e) {
-        debugPrint('[RandomChat] Relay-Send fehlgeschlagen: $e');
+        appLog('[RandomChat] Relay-Send fehlgeschlagen: $e');
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(

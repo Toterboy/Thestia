@@ -16,6 +16,7 @@ import 'package:thestia/services/server/supabase_database_service.dart';
 import 'package:thestia/utils/location/age_safety_rules.dart';
 import 'package:thestia/widgets/common/selectable_tile.dart';
 import 'package:thestia/widgets/settings/location_disclosure.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Schwarzfläche für den Entfernungs-Schalter.
 ///
@@ -165,7 +166,7 @@ class _PrivacySectionCardState extends ConsumerState<PrivacySectionCard> {
         ),
       );
     } catch (e) {
-      debugPrint('[PrivacySection] Standort speichern fehlgeschlagen: $e');
+      appLog('[PrivacySection] Standort speichern fehlgeschlagen: $e');
       if (!mounted) return;
       setState(() {
         _standortSpeichert = false;

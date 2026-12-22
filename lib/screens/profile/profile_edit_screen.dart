@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
-import 'package:flutter/foundation.dart' show debugPrint, kDebugMode;
+import 'package:flutter/foundation.dart' show kDebugMode;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -39,6 +39,7 @@ import 'package:thestia/widgets/settings/habitude_selector.dart';
 import 'package:thestia/widgets/profile/intro_editor.dart';
 import 'package:thestia/widgets/common/stable_chip.dart';
 import 'package:thestia/utils/common/best_effort.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 part 'parts/profileditspeichern.dart';
 

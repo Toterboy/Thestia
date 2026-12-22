@@ -139,7 +139,7 @@ mixin WebRtcSignaling on WebRtcBasis {
           unawaited(_routeSignaling(msg, erwarteterPeer: peerId));
         } catch (e) {
           if (kDebugMode) {
-            debugPrint('[WebRTC] Fehler beim Signaling-Routing: $e');
+            appLog('[WebRTC] Fehler beim Signaling-Routing: $e');
           }
         }
       },
@@ -148,7 +148,7 @@ mixin WebRtcSignaling on WebRtcBasis {
     kanal.subscribe((status, error) {
       if (subscribed.isCompleted) return;
       if (kDebugMode) {
-        debugPrint(
+        appLog(
           '[WebRTC] Signaling-Subscribe-Status: ${status.name}'
           '${error != null ? ' ($error)' : ''}',
         );
@@ -290,7 +290,7 @@ mixin WebRtcSignaling on WebRtcBasis {
         _drainingSignals = false;
       }
     } catch (e) {
-      if (kDebugMode) debugPrint('[WebRTC] Fehler bei Signaling-Routing: $e');
+      if (kDebugMode) appLog('[WebRTC] Fehler bei Signaling-Routing: $e');
     }
   }
 
@@ -345,7 +345,7 @@ mixin WebRtcSignaling on WebRtcBasis {
         // setzen - sonst würde die echte Answer verworfen.
         if (WebRTCService.isStaleAnswer(msg, _offerGeneration)) {
           if (kDebugMode) {
-            debugPrint(
+            appLog(
               '[WebRTC] Answer zu einem alten Offer verworfen '
               "(gen ${msg['gen']}, aktuell $_offerGeneration).",
             );
@@ -560,7 +560,7 @@ mixin WebRtcSignaling on WebRtcBasis {
         await pc.addCandidate(candidate);
       } catch (e) {
         if (kDebugMode) {
-          debugPrint('[WebRTC] Backlog-Kandidat fehlgeschlagen: $e');
+          appLog('[WebRTC] Backlog-Kandidat fehlgeschlagen: $e');
         }
       }
     }

@@ -16,6 +16,7 @@ import 'package:thestia/services/auth/supabase_service.dart';
 import 'package:thestia/utils/common/constants.dart';
 import 'package:thestia/utils/common/best_effort.dart';
 import 'package:thestia/utils/common/json_leser.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Pseudonymisiert einen Identifier/Name mit SHA-256 (H-06).
 ///
@@ -242,10 +243,10 @@ class ReportService {
           }).toList(),
         },
       );
-      debugPrint('[ReportService] Meldung an den Support übermittelt.');
+      appLog('[ReportService] Meldung an den Support übermittelt.');
       return true;
     } catch (e) {
-      debugPrint('[ReportService] Server-Meldung fehlgeschlagen: $e');
+      appLog('[ReportService] Server-Meldung fehlgeschlagen: $e');
       return false;
     }
   }
@@ -320,7 +321,7 @@ final reportServiceProvider = Provider<ReportService>((ref) {
     try {
       await service.initialize();
     } catch (e) {
-      debugPrint('[ReportService] lokaler Speicher nicht verfügbar: $e');
+      appLog('[ReportService] lokaler Speicher nicht verfügbar: $e');
     }
   });
   ref.onDispose(service.dispose);

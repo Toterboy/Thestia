@@ -5,6 +5,7 @@ import 'package:hive/hive.dart';
 import 'package:libsignal_protocol_dart/libsignal_protocol_dart.dart';
 
 import 'package:thestia/models/signal/signal_key_models.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Ein [InMemorySignalProtocolStore], der Session-Records automatisch in
 /// einer Hive-Box persistiert.
@@ -75,7 +76,7 @@ class HiveSignalProtocolStore extends InMemorySignalProtocolStore {
         await store.storeSession(address, record);
       } catch (e) {
         if (kDebugMode) {
-          debugPrint(
+          appLog(
             '[HiveSignalStore] Session ${adapter.sessionId} konnte nicht '
             'geladen werden: $e',
           );

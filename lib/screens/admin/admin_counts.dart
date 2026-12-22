@@ -1,7 +1,7 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:thestia/services/server/supabase_database_service.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Filtert Sperren nach E-Mail, Begründung oder Person.
 ///
@@ -163,21 +163,21 @@ final adminCountsProvider = FutureProvider<AdminCounts>((ref) async {
   try {
     pendingVerifications = (await db.fetchPendingVerifications()).length;
   } catch (e) {
-    debugPrint('[AdminCounts] Verifizierungen: $e');
+    appLog('[AdminCounts] Verifizierungen: $e');
   }
 
   int pendingAppeals = 0;
   try {
     pendingAppeals = (await db.adminListPhotoAppeals()).length;
   } catch (e) {
-    debugPrint('[AdminCounts] Einsprueche: $e');
+    appLog('[AdminCounts] Einsprueche: $e');
   }
 
   int bans = 0;
   try {
     bans = (await db.fetchBannedEmails()).length;
   } catch (e) {
-    debugPrint('[AdminCounts] Sperren: $e');
+    appLog('[AdminCounts] Sperren: $e');
   }
 
   return AdminCounts(

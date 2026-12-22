@@ -195,8 +195,13 @@ void main() {
       await zeigeSperren(tester);
 
       expect(tester.takeException(), isNull);
+      // Die Meldung kommt aus dem Schlüssel 'admin.error' (Sicherheits-
+      // Runde: der Rohfehler steht nicht mehr im Text, sondern im
+      // internen appLog). Geprüft wird deshalb der aktuelle Wortlaut
+      // über den Schlüssel - der Prüfgehalt bleibt: DER FEHLER IST
+      // SICHTBAR.
       expect(
-        find.textContaining('Fehler'),
+        find.textContaining(L10n.tWithoutContext('admin.error')),
         findsWidgets,
         reason:
             'Der Admin muss sehen, dass das Laden fehlschlug - sonst '

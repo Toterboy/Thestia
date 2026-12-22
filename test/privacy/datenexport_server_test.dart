@@ -366,6 +366,17 @@ void main() {
     await tester.ensureVisible(knopf);
     await tester.pump();
     await tester.tap(knopf);
+    // SCHUTZFRAGE: "Ohne Passwort" - diese Fälle prüfen die Daten,
+    // nicht den Behälter (die Verschlüsselung hat eigene Fälle).
+    await warteBis(
+      tester,
+      () => find
+          .text(L10n.tWithoutContext('privacy.exportPlainBtn'))
+          .evaluate()
+          .isNotEmpty,
+    );
+    await tester.tap(find.text(L10n.tWithoutContext('privacy.exportPlainBtn')));
+    await tester.pump();
     await warteBis(tester, () => dateien.dateien.isNotEmpty);
     // Noch ein paar Bilder: die Erfolgsmeldung baut sich erst im
     // nächsten Frame nach dem Speichern.
@@ -374,6 +385,19 @@ void main() {
     }
     expect(dateien.dateien, hasLength(1), reason: 'Der Export muss anfallen.');
     return jsonDecode(dateien.dateien.single) as Map<String, dynamic>;
+  }
+
+  /// Beantwortet die Schutzfrage mit "Ohne Passwort" (Klartext-Weg).
+  Future<void> schutzOhnePasswort(WidgetTester tester) async {
+    await warteBis(
+      tester,
+      () => find
+          .text(L10n.tWithoutContext('privacy.exportPlainBtn'))
+          .evaluate()
+          .isNotEmpty,
+    );
+    await tester.tap(find.text(L10n.tWithoutContext('privacy.exportPlainBtn')));
+    await tester.pump();
   }
 
   /// Schiebt den Ersatz für das Teilen darüber und merkt sich den
@@ -638,6 +662,8 @@ void main() {
       await tester.tap(
         find.text(L10n.tWithoutContext('privacy.exportReauthOk')),
       );
+      // SCHUTZFRAGE: "Ohne Passwort" - dann wird gespeichert.
+      await schutzOhnePasswort(tester);
       await warteBis(tester, () => dateien.dateien.isNotEmpty);
       // Noch ein paar Bilder: die Meldung baut sich erst im nächsten
       // Frame nach dem Speichern.
@@ -685,6 +711,8 @@ void main() {
       );
 
       await tester.tap(find.text(L10n.tWithoutContext('common.cancel')));
+      // SCHUTZFRAGE: "Ohne Passwort" - dann entsteht die Datei.
+      await schutzOhnePasswort(tester);
       await warteBis(tester, () => dateien.dateien.isNotEmpty);
       // Noch ein paar Bilder: die Meldung baut sich erst im nächsten
       // Frame nach dem Speichern.
@@ -725,6 +753,18 @@ void main() {
       await tester.ensureVisible(knopf);
       await tester.pump();
       await tester.tap(knopf);
+      // SCHUTZFRAGE: "Ohne Passwort" weiter (gleicher Weg wie überall).
+      await warteBis(
+        tester,
+        () => find
+            .text(L10n.tWithoutContext('privacy.exportPlainBtn'))
+            .evaluate()
+            .isNotEmpty,
+      );
+      await tester.tap(
+        find.text(L10n.tWithoutContext('privacy.exportPlainBtn')),
+      );
+      await tester.pump();
       // Die Meldung erscheint als LETZTES (nach dem Teilen) - auf sie
       // wird gewartet, damit auch die Datei feststeht.
       await warteBis(

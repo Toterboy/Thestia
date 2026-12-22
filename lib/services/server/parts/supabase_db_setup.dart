@@ -132,7 +132,7 @@ mixin SupabaseDbSetup on SupabaseDbBasis {
         'paused, habits_dealbreaker',
       );
     } catch (e) {
-      debugPrint(
+      appLog(
         '[DB] Flags-Fetch (voll) fehlgeschlagen, Fallback auf '
         'Kern-Flags: $e',
       );
@@ -237,7 +237,7 @@ mixin SupabaseDbSetup on SupabaseDbBasis {
         // Schreiben war erfolgreich; nur die Kontrolle ist nicht möglich
         // (fehlende Spalte bei unvollständiger Migration / Netz). Nicht
         // fälschlich als Schreibfehler melden.
-        debugPrint(
+        appLog(
           '[DB] Verify-Read nicht möglich (Schreiben galt als '
           'erfolgreich): $e',
         );
@@ -254,7 +254,7 @@ mixin SupabaseDbSetup on SupabaseDbBasis {
       if (allMatch) return true;
     }
     if (writeError != null) {
-      debugPrint('[DB] updateSetupFlagsAndVerify Schreibfehler: $writeError');
+      appLog('[DB] updateSetupFlagsAndVerify Schreibfehler: $writeError');
     }
     return false;
   }

@@ -65,7 +65,7 @@ const Map<String, Map<String, String>> stringsDating = {
     'dh.event.autoJoinAsk':
         'Das Event ist für heute vorbei. Möchtest du beim nächsten '
         'Mal automatisch dabei sein?',
-    'dh.event.autoJoinFailed': 'Auto-Beitritt fehlgeschlagen: {error}',
+    'dh.event.autoJoinFailed': 'Auto-Beitritt fehlgeschlagen.',
     'dh.event.autoJoinOff': 'Alles klar, du wirst beim nächsten Mal gefragt.',
     'dh.event.autoJoinOn':
         'Du bist beim nächsten Dating Hour automatisch dabei.',
@@ -100,7 +100,7 @@ const Map<String, Map<String, String>> stringsDating = {
     'dh.event.left': 'Du hast das Event verlassen.',
     'dh.event.liveNow': 'LIVE: Dating Hour läuft!',
     'dh.event.loadError': 'Fehler beim Laden',
-    'dh.event.loadErrorFull': 'Fehler beim Laden: {error}',
+    'dh.event.loadErrorFull': 'Fehler beim Laden.',
     'dh.event.localTimeWarn':
         'Countdown und Status basieren auf der lokalen Gerätezeit. '
         'Die Server-Zeit konnte nicht verifiziert werden.',
@@ -325,7 +325,7 @@ const Map<String, Map<String, String>> stringsDating = {
     'dh.event.autoJoinAsk':
         "Today's event is over. Would you like to automatically join "
         'the next one?',
-    'dh.event.autoJoinFailed': 'Auto-join failed: {error}',
+    'dh.event.autoJoinFailed': 'Auto-join failed.',
     'dh.event.autoJoinOff': 'Alright, you will be asked next time.',
     'dh.event.autoJoinOn': 'You will automatically join the next Dating Hour.',
     'dh.event.bye': 'See you next time!',
@@ -356,7 +356,7 @@ const Map<String, Map<String, String>> stringsDating = {
     'dh.event.left': 'You left the event.',
     'dh.event.liveNow': 'LIVE: Dating Hour is running!',
     'dh.event.loadError': 'Loading error',
-    'dh.event.loadErrorFull': 'Loading failed: {error}',
+    'dh.event.loadErrorFull': 'Loading failed.',
     'dh.event.localTimeWarn':
         'Countdown and status are based on the local device time. '
         'The server time could not be verified.',

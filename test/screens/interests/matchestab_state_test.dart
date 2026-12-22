@@ -692,12 +692,21 @@ void main() {
       await lassServerArbeiten(tester);
 
       expect(tester.takeException(), isNull);
+      // Der Rohfehler ("Fehler: ...") steht nicht mehr im Text - er geht
+      // ins interne appLog (Sicherheits-Runde). Geprüft wird der Schlüssel
+      // 'common.errorRetry': DER FEHLER IST SICHTBAR - der Funke ist noch
+      // da, das muss der Nutzer wissen, sonst glaubt er, er sei weg.
       expect(
-        find.textContaining('Fehler:'),
+        find.textContaining(L10n.tWithoutContext('common.errorRetry')),
         findsOneWidget,
         reason:
             'Der Funke ist noch da - der Nutzer muss das wissen, sonst '
             'glaubt er, der Funke sei weg.',
+      );
+      expect(
+        find.textContaining('Fehler:'),
+        findsNothing,
+        reason: 'Der Rohfehler gehört nicht auf den Bildschirm (appLog).',
       );
     });
 

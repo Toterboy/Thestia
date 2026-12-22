@@ -76,7 +76,7 @@ extension _EinrichtungSpeichern on _SettingsPrivacyOnceScreenState {
         ),
       );
     } catch (e) {
-      debugPrint('[SettingsPrivacyOnce] Passkey-Setup fehlgeschlagen: $e');
+      appLog('[SettingsPrivacyOnce] Passkey-Setup fehlgeschlagen: $e');
       // Konkrete Meldung statt der generischen - auch bei unerwarteten
       // Fehlern (NUTZERWUNSCH 31.10.2026).
       final msg = L10n.exc(context, PasskeyAuth.explainForUi(e, login: false));

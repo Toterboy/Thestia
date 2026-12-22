@@ -11,6 +11,7 @@ import 'package:thestia/services/storage/secure_storage.dart';
 import 'package:thestia/services/server/supabase_database_service.dart';
 import 'package:thestia/utils/common/best_effort.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Echte Authentifizierung über Supabase Auth (ersetzt den Mock [AuthService]).
 ///
@@ -79,7 +80,7 @@ class SupabaseAuthService implements AppAuthService {
         }
       }
       if (lastError != null || session == null) {
-        debugPrint(
+        appLog(
           '[AuthService] Session-Refresh nach Stunden '
           'fehlgeschlagen (Abmeldung): $lastError',
         );
@@ -114,13 +115,13 @@ class SupabaseAuthService implements AppAuthService {
       // invalidiert: lokale Session und Tokens verwerfen, damit der
       // Nutzer sauber auf Login/Registrierung landet.
       if (kDebugMode) {
-        debugPrint('[SupabaseAuthService] Session serverseitig ungültig: $e');
+        appLog('[SupabaseAuthService] Session serverseitig ungültig: $e');
       }
       await _clearLocalSession();
     } catch (e) {
       // Unbekannter Fehler – Session behalten (offline-tolerant).
       if (kDebugMode) {
-        debugPrint(
+        appLog(
           '[SupabaseAuthService] getUser()-Validierung fehlgeschlagen: $e',
         );
       }
@@ -183,7 +184,7 @@ class SupabaseAuthService implements AppAuthService {
         '${birthDate.day.toString().padLeft(2, '0')}';
 
     if (kDebugMode) {
-      debugPrint('[SupabaseAuthService] registriere: gender=$gender');
+      appLog('[SupabaseAuthService] registriere: gender=$gender');
     }
 
     // 1) Auth-User anlegen.
@@ -195,10 +196,8 @@ class SupabaseAuthService implements AppAuthService {
     // WICHTIG: Das Passwort darf NIEMALS in raw_user_meta_data landen!
     // Nur unkritische Profilfelder: name, gender, birth_date.
     if (kDebugMode) {
-      debugPrint(
-        '[SupabaseAuthService] signUp() wird aufgerufen: email=$email',
-      );
-      debugPrint('[SupabaseAuthService] Supabase-URL: ${_supabase.rest.url}');
+      appLog('[SupabaseAuthService] signUp() wird aufgerufen: email=$email');
+      appLog('[SupabaseAuthService] Supabase-URL: ${_supabase.rest.url}');
     }
 
     final User user;
@@ -215,7 +214,7 @@ class SupabaseAuthService implements AppAuthService {
         },
       );
       if (kDebugMode) {
-        debugPrint('[SupabaseAuthService] signUp() abgeschlossen.');
+        appLog('[SupabaseAuthService] signUp() abgeschlossen.');
       }
 
       user =
@@ -225,7 +224,7 @@ class SupabaseAuthService implements AppAuthService {
           ));
     } on AuthException catch (e) {
       if (kDebugMode) {
-        debugPrint(
+        appLog(
           '[SupabaseAuthService] AuthException: ${e.message} (Code: ${e.statusCode})',
         );
       }
@@ -238,10 +237,8 @@ class SupabaseAuthService implements AppAuthService {
       rethrow;
     } catch (e, st) {
       if (kDebugMode) {
-        debugPrint(
-          '[SupabaseAuthService] UNERWARTETER Fehler bei signUp(): $e',
-        );
-        debugPrint('[SupabaseAuthService] StackTrace: $st');
+        appLog('[SupabaseAuthService] UNERWARTETER Fehler bei signUp(): $e');
+        appLog('[SupabaseAuthService] StackTrace: $st');
       }
       rethrow;
     }
@@ -264,7 +261,7 @@ class SupabaseAuthService implements AppAuthService {
               const Duration(minutes: 30);
       if (alreadyConfirmed || staleSignup) {
         if (kDebugMode) {
-          debugPrint(
+          appLog(
             '[SupabaseAuthService] Registrierung blockiert: '
             'E-Mail bereits registriert (confirmed=$alreadyConfirmed, '
             'stale=$staleSignup).',
@@ -285,13 +282,13 @@ class SupabaseAuthService implements AppAuthService {
     //    DB existiert, sobald der Nutzer nach E-Mail-Bestätigung vollständig
     //    authentifiziert ist.
     if (kDebugMode) {
-      debugPrint(
+      appLog(
         '[SupabaseAuthService] Registration erfolgreich: userId=${user.id}',
       );
-      debugPrint(
+      appLog(
         '[SupabaseAuthService] Profil wurde via handle_new_user-Trigger angelegt.',
       );
-      debugPrint('[SupabaseAuthService] Bestätigungs-E-Mail wurde versendet.');
+      appLog('[SupabaseAuthService] Bestätigungs-E-Mail wurde versendet.');
     }
 
     // Token zusätzlich für Kompatibilität mit dem bestehenden SecureTokenStore sichern.
@@ -352,7 +349,7 @@ class SupabaseAuthService implements AppAuthService {
     String? captchaToken,
   }) async {
     if (kDebugMode) {
-      debugPrint('[SupabaseAuthService] login aufgerufen');
+      appLog('[SupabaseAuthService] login aufgerufen');
     }
 
     // Lockout prüfen (vor allen Server-Roundtrips: In der Sperre wird
@@ -398,7 +395,7 @@ class SupabaseAuthService implements AppAuthService {
       await prefs.remove(_prefsFailedLogins);
 
       if (kDebugMode) {
-        debugPrint('[SupabaseAuthService] login erfolgreich.');
+        appLog('[SupabaseAuthService] login erfolgreich.');
       }
     } on AuthException catch (e) {
       // Nur echte "falsche Zugangsdaten" zählen (GoTrue antwortet mit
@@ -440,7 +437,7 @@ class SupabaseAuthService implements AppAuthService {
   @override
   Future<void> loginWithPasskey({String? captchaToken}) async {
     if (kDebugMode) {
-      debugPrint('[SupabaseAuthService] loginWithPasskey aufgerufen');
+      appLog('[SupabaseAuthService] loginWithPasskey aufgerufen');
     }
 
     // Zeremonie (Options holen -> Fingerprint/Gesicht -> Verify) inkl.
@@ -464,7 +461,7 @@ class SupabaseAuthService implements AppAuthService {
     _encryption.localUserId = user.id;
 
     if (kDebugMode) {
-      debugPrint('[SupabaseAuthService] loginWithPasskey erfolgreich.');
+      appLog('[SupabaseAuthService] loginWithPasskey erfolgreich.');
     }
   }
 

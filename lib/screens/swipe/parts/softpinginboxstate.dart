@@ -161,12 +161,12 @@ class _SoftPingInboxState extends ConsumerState<_SoftPingInbox>
       // Meldung. Der Nutzer tippte auf "annehmen" und es passierte
       // sichtbar nichts - genau der Befund. Ohne eine Ausgabe ist das
       // nicht von einem wirkungslosen Aufruf zu unterscheiden.
-      debugPrint('[TransitRadar] Funke annehmen fehlgeschlagen: $e');
+      appLog('[TransitRadar] Funke annehmen fehlgeschlagen: $e');
       if (!mounted) return;
       final messenger = ScaffoldMessenger.of(context);
       final message =
           '${L10n.t(context, 'transit.inboxTitle')}: '
-          '${L10n.tf(context, 'common.errorWith', {'error': '$e'})}';
+          '${L10n.t(context, 'common.errorRetry')}';
       await _load();
       messenger.showSnackBar(
         SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),

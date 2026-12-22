@@ -34,6 +34,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 // Präfix, weil supabase_flutter ein eigenes LocalStorage mitbringt.
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
+import 'package:thestia/l10n/app_strings.dart';
 import 'package:thestia/models/chat/find_match_models.dart';
 import 'package:thestia/providers/chat/chat_provider.dart';
 import 'package:thestia/providers/profile/pinned_matches_provider.dart';
@@ -270,12 +271,22 @@ void main() {
       await pumpFrames(tester);
 
       expect(tester.takeException(), isNull);
+      // Der Rohfehler ("Fehler: ...") steht nicht mehr im Text - er geht
+      // ins interne appLog (Sicherheits-Runde). Geprüft wird der Schlüssel
+      // 'common.errorRetry': DER FEHLER IST SICHTBAR, sonst glaubt der
+      // Nutzer, der Funke sei ruhig gestellt.
       expect(
-        find.textContaining('Fehler:'),
+        find.textContaining(L10n.tWithoutContext('common.errorRetry')),
         findsOneWidget,
         reason:
-            'Ein fehlgeschlagenes Kuehlen muss der Nutzer erfahren - '
-            'sonst glaubt er, der Funke sei ruhig gestellt.',
+            'Ein fehlgeschlagenes Kühlen muss der Nutzer erfahren - '
+            'sonst glaubt er, der Funke sei ruhig gestellt. Der Rohfehler '
+            'bleibt im Log (Sicherheits-Runde).',
+      );
+      expect(
+        find.textContaining('Fehler:'),
+        findsNothing,
+        reason: 'Der Rohfehler gehört nicht auf den Bildschirm (appLog).',
       );
     });
 
@@ -301,12 +312,16 @@ void main() {
       await pumpFrames(tester);
 
       expect(tester.takeException(), isNull);
+      // Der Prüfgehalt: der Nutzer darf KEINEN Fehler sehen. Geprüft
+      // wird deshalb die Fehlermeldung selbst ('common.errorRetry') -
+      // die alte Suche nach "Fehler:" wäre seit der Sicherheits-Runde
+      // immer leer und hätte nichts mehr geprüft.
       expect(
-        find.textContaining('Fehler:'),
+        find.textContaining(L10n.tWithoutContext('common.errorRetry')),
         findsNothing,
         reason:
-            '"Bereits gekuehlt" ist kein Fehler - der Wunsch ist ja '
-            'erfuellt. Der Nutzer darf keinen Fehler sehen.',
+            '"Bereits gekühlt" ist kein Fehler - der Wunsch ist ja '
+            'erfüllt. Der Nutzer darf keinen Fehler sehen.',
       );
       expect(find.textContaining('Mira'), findsWidgets);
     });
@@ -330,12 +345,21 @@ void main() {
       await pumpFrames(tester);
 
       expect(tester.takeException(), isNull);
+      // Der Funke ist noch da - der Nutzer muss das wissen, sonst wartet
+      // er vergeblich auf das Verschwinden. Geprüft wird der Schlüssel
+      // 'common.errorRetry' (Sicherheits-Runde: der Rohfehler geht ins
+      // interne appLog): DER FEHLER IST SICHTBAR.
       expect(
-        find.textContaining('Fehler:'),
+        find.textContaining(L10n.tWithoutContext('common.errorRetry')),
         findsOneWidget,
         reason:
             'Der Funke ist noch da - der Nutzer muss das wissen, sonst '
             'wartet er vergeblich auf das Verschwinden.',
+      );
+      expect(
+        find.textContaining('Fehler:'),
+        findsNothing,
+        reason: 'Der Rohfehler gehört nicht auf den Bildschirm (appLog).',
       );
     });
 

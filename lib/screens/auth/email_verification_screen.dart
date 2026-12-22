@@ -13,6 +13,7 @@ import 'package:thestia/services/auth/supabase_service.dart';
 import 'package:thestia/utils/common/constants.dart';
 import 'package:thestia/l10n/app_strings.dart';
 import 'package:thestia/widgets/settings/captcha_challenge.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Screen zur Bestätigung der E-Mail-Adresse nach der Registrierung.
 ///
@@ -312,13 +313,11 @@ class _EmailVerificationScreenState
       );
       context.go(AppRoutes.login);
     } catch (e) {
-      debugPrint('[EmailVerification] Abbrechen fehlgeschlagen: $e');
+      appLog('[EmailVerification] Abbrechen fehlgeschlagen: $e');
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            L10n.tf(context, 'email.deleteFailed', {'error': '$e'}),
-          ),
+          content: Text(L10n.t(context, 'email.deleteFailed')),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -443,10 +442,10 @@ class _EmailVerificationScreenState
       ref.read(pendingVerificationEmailProvider.notifier).state = neue;
       _melde(L10n.t(context, 'email.addressChanged'));
     } catch (e) {
-      debugPrint('[EmailVerification] Adresse aendern fehlgeschlagen: $e');
+      appLog('[EmailVerification] Adresse aendern fehlgeschlagen: $e');
       if (!mounted) return;
       setState(() => _changingEmail = false);
-      _melde(L10n.tf(context, 'email.addressChangeFailed', {'error': '$e'}));
+      _melde(L10n.t(context, 'email.addressChangeFailed'));
     }
   }
 
@@ -523,7 +522,7 @@ class _EmailVerificationScreenState
         setState(() => _resending = false);
         final msg = e.toString();
         if (kDebugMode) {
-          debugPrint('[EmailVerification] Senden fehlgeschlagen: $msg');
+          appLog('[EmailVerification] Senden fehlgeschlagen: $msg');
         }
         // SECURITY-AUDIT 08.12.2026 (L-22): nur der bekannte
         // Rate-Limit-Fall bekommt eine eigene Meldung - alles andere

@@ -249,14 +249,16 @@ void main() {
       );
 
       expect(tester.takeException(), isNull);
-      final erwartet = L10n.tWithoutContext('random.connectFailed')
-          .replaceAll('{error}', 'Bad state: Kein Netz');
+      // SICHERHEIT: Die Meldung bleibt bewusst generisch - technische
+      // Rohfehler gehören nicht auf den Bildschirm (nur ins Log).
+      final erwartet = L10n.tWithoutContext('random.connectFailed');
       expect(
         find.text(erwartet),
         findsOneWidget,
         reason:
             'Ein Fehler beim Aufbau muss sichtbar sein - der Nutzer soll '
-            'wissen, dass es an der Verbindung liegt und nicht an ihm.',
+            'wissen, dass es an der Verbindung liegt und nicht an ihm. '
+            'Der Rohfehler bleibt dabei unsichtbar.',
       );
 
       await tester.pumpWidget(const SizedBox.shrink());

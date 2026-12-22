@@ -42,7 +42,7 @@ extension _ChatNachrichten on _ChatDetailScreenState {
       }
       if (geaendert && mounted) _setzeState(() {});
     } catch (e) {
-      debugPrint('[ChatDetail] Loeschungen nicht abrufbar: $e');
+      appLog('[ChatDetail] Loeschungen nicht abrufbar: $e');
     }
   }
 
@@ -110,7 +110,7 @@ extension _ChatNachrichten on _ChatDetailScreenState {
           .applyDeletion(match.id, msg.id, noticeText: hinweis);
       if (mounted) _setzeState(() {});
     } catch (e) {
-      debugPrint('[ChatDetail] Loeschen fehlgeschlagen: $e');
+      appLog('[ChatDetail] Loeschen fehlgeschlagen: $e');
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -137,7 +137,7 @@ extension _ChatNachrichten on _ChatDetailScreenState {
       );
     } catch (e) {
       if (kDebugMode) {
-        debugPrint('[ChatDetail] Push-Benachrichtigung fehlgeschlagen: $e');
+        appLog('[ChatDetail] Push-Benachrichtigung fehlgeschlagen: $e');
       }
     }
   }

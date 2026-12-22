@@ -1,8 +1,8 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:thestia/models/profile/user_mood.dart';
 import 'package:thestia/services/server/mood_service.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Verwaltet das eigene Mood of the Day.
 class MoodNotifier extends StateNotifier<Mood?> {
@@ -21,7 +21,7 @@ class MoodNotifier extends StateNotifier<Mood?> {
       if (!mounted) return;
       state = mood;
     } catch (e) {
-      debugPrint('[MoodNotifier] Fehler beim Laden: $e');
+      appLog('[MoodNotifier] Fehler beim Laden: $e');
       if (mounted) state = null;
     }
   }

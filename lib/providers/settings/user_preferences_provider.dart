@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -11,6 +10,7 @@ import 'package:thestia/services/server/supabase_database_service.dart';
 import 'package:thestia/services/auth/supabase_service.dart';
 import 'package:thestia/utils/common/best_effort.dart';
 import 'package:thestia/utils/common/json_leser.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Filter-Modus für die Entfernungs-Suche.
 enum DistanceFilterMode {
@@ -239,9 +239,9 @@ class UserPreferencesNotifier extends StateNotifier<UserPreferences> {
       final ok = await db.updateSetupFlagsAndVerify(pending);
       if (!ok) return; // Bleibt vorgemerkt - der naechste Versuch kommt.
       await _clearPendingSync();
-      debugPrint('[UserPreferences] Die wartende Aenderung wurde nachgeholt.');
+      appLog('[UserPreferences] Die wartende Aenderung wurde nachgeholt.');
     } catch (e) {
-      debugPrint('[UserPreferences] Nachholen fehlgeschlagen: $e');
+      appLog('[UserPreferences] Nachholen fehlgeschlagen: $e');
     }
   }
 
@@ -481,7 +481,7 @@ class UserPreferencesNotifier extends StateNotifier<UserPreferences> {
       final db = SupabaseDatabaseService(SupabaseService.client);
       final ok = await db.updateSetupFlagsAndVerify(body);
       if (!ok) {
-        debugPrint(
+        appLog(
           '[UserPreferences] Haupt-Sync fehlgeschlagen - '
           'betroffen: max_distance_km, age_range, gender_preferences, '
           'distance_filter_mode',
@@ -499,7 +499,7 @@ class UserPreferencesNotifier extends StateNotifier<UserPreferences> {
       try {
         await db.updateOwnProfile(sonderBody);
       } catch (e) {
-        debugPrint(
+        appLog(
           '[UserPreferences] relationship_type/preferred_state '
           'nicht gespeichert (CHECK-Constraint): $e',
         );
@@ -507,7 +507,7 @@ class UserPreferencesNotifier extends StateNotifier<UserPreferences> {
 
       return ok;
     } catch (e) {
-      debugPrint('[UserPreferences] Server-Sync fehlgeschlagen: $e');
+      appLog('[UserPreferences] Server-Sync fehlgeschlagen: $e');
       return false;
     }
   }

@@ -11,6 +11,7 @@ import 'package:thestia/routing/app_router.dart';
 import 'package:thestia/services/server/supabase_database_service.dart';
 import 'package:thestia/services/auth/supabase_service.dart';
 import 'package:thestia/widgets/common/buttons.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Persönlichkeitstest als Teil des Registrierungs-Flows (MBTI-Stil).
 ///
@@ -158,7 +159,7 @@ class _PersonalityTestScreenState extends ConsumerState<PersonalityTestScreen> {
               'personality_type': personalityType,
           });
     } catch (e) {
-      debugPrint('[PersonalityTest] Server-Flag fehlgeschlagen: $e');
+      appLog('[PersonalityTest] Server-Flag fehlgeschlagen: $e');
       return false;
     }
   }

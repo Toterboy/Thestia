@@ -12,6 +12,7 @@ import 'package:thestia/services/chat/nachrichtenteilung.dart';
 import 'package:thestia/services/chat/signal_envelope.dart';
 import 'package:thestia/services/chat/webrtc_service.dart';
 import 'package:thestia/services/storage/secure_hive.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Ein gepufferter Binäreingang (Daten + Inhaltstyp + Metadaten),
 /// mit dem Peer, von dem er kam (Punkt 9: die Verbindung kann
@@ -139,7 +140,7 @@ class P2PChatService {
     // der zuletzt festgehaltene Outbox-Peer - sonst landeten Eingänge
     // im falschen Chat (Auto-Accept ohne connect()).
     _gepufferterText.add((peerId: _verbundenerPeer ?? '', text: text));
-    debugPrint(
+    appLog(
       '[P2P] Kein Zuhörer - Text in den Eingangs-Puffer '
       '(${_gepufferterText.length}).',
     );
@@ -184,7 +185,7 @@ class P2PChatService {
       contentType: ziel.contentType,
       metadata: ziel.metadata,
     ));
-    debugPrint(
+    appLog(
       '[P2P] Kein Zuhörer - Binär in den Eingangs-Puffer '
       '(${_gepufferterBinaer.length}).',
     );
@@ -438,9 +439,9 @@ class P2PChatService {
             ? items.sublist(items.length - _maxOutbox)
             : items,
       );
-      debugPrint('[P2P] Outbox wiederhergestellt (${_outbox.length} wartend).');
+      appLog('[P2P] Outbox wiederhergestellt (${_outbox.length} wartend).');
     } catch (e) {
-      debugPrint('[P2P] Outbox-Wiederherstellung fehlgeschlagen: $e');
+      appLog('[P2P] Outbox-Wiederherstellung fehlgeschlagen: $e');
     }
   }
 
@@ -468,7 +469,7 @@ class P2PChatService {
         );
       }
     } catch (e) {
-      debugPrint('[P2P] Outbox-Persistenz fehlgeschlagen: $e');
+      appLog('[P2P] Outbox-Persistenz fehlgeschlagen: $e');
     }
   }
 
@@ -528,7 +529,7 @@ class P2PChatService {
       metadata: metadata,
     ));
     unawaited(_persistOutbox());
-    debugPrint(
+    appLog(
       '[P2P] DataChannel nicht offen - Nachricht in die Outbox '
       '(${_outbox.length} wartend).',
     );
@@ -583,15 +584,13 @@ class P2PChatService {
         final key = identityHashCode(item);
         final fails = (_flushFailures[key] ?? 0) + 1;
         if (fails >= _maxFlushFailures) {
-          debugPrint(
-            '[P2P] Outbox-Eintrag nach $fails Versuchen verworfen: $e',
-          );
+          appLog('[P2P] Outbox-Eintrag nach $fails Versuchen verworfen: $e');
           _outbox.removeAt(0);
           _flushFailures.remove(key);
           unawaited(_persistOutbox());
         } else {
           _flushFailures[key] = fails;
-          debugPrint(
+          appLog(
             '[P2P] Outbox-Eintrag vorerst behalten ($fails/$_maxFlushFailures): $e',
           );
           break;
@@ -733,7 +732,7 @@ class P2PChatService {
       _controlQueue.removeAt(0);
     }
     _controlQueue.add(Map<String, dynamic>.from(payload));
-    debugPrint(
+    appLog(
       '[P2P] DataChannel nicht offen - Control in Queue '
       '(${_controlQueue.length} wartend).',
     );
@@ -756,7 +755,7 @@ class P2PChatService {
       } on StateError {
         break;
       } catch (e) {
-        debugPrint('[P2P] Control-Eintrag fehlgeschlagen, verworfen: $e');
+        appLog('[P2P] Control-Eintrag fehlgeschlagen, verworfen: $e');
         _controlQueue.removeAt(0);
       }
     }

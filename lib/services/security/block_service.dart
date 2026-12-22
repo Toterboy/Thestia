@@ -16,7 +16,6 @@
 /// accept_soft_ping - alle beidseitig).
 library;
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -25,6 +24,7 @@ import 'package:thestia/services/server/supabase_database_service.dart';
 import 'package:thestia/services/transit/transit_ble_service.dart';
 import 'package:thestia/services/transit/transit_encounter_service.dart';
 import 'package:thestia/utils/common/best_effort.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Die Blockier-Logik: Blockieren mit Token-Abbruch und die
 /// Block-Liste-Prüfung für die Begegnungs-/Like-Logik.
@@ -128,7 +128,7 @@ class BlockService {
       return Set<String>.of(ids);
     } catch (e) {
       // Fail-OPEN, aber nicht still: der Lesefehler bleibt im Log.
-      debugPrint('[BlockService] Block-Liste nicht lesbar: $e');
+      appLog('[BlockService] Block-Liste nicht lesbar: $e');
       return <String>{};
     }
   }

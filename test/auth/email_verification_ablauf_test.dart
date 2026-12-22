@@ -394,12 +394,22 @@ void main() {
       await netzSchritte(tester);
 
       expect(tester.takeException(), isNull);
+      // SICHERHEITS-RENDE: Der Server-Grund ("Nachweis fehlgeschlagen")
+      // steht nicht mehr im Klartext im Bildschirm - er geht ins interne
+      // appLog. Der Nutzer sieht die freundliche Meldung, dass das
+      // Löschen fehlschlug: DER FEHLER IST SICHTBAR, das ist der
+      // Prüfgehalt.
       expect(
-        find.textContaining('Nachweis fehlgeschlagen'),
+        find.text(L10n.tWithoutContext('email.deleteFailed')),
         findsOneWidget,
         reason:
-            'Der Fehler muss im Klartext dastehen - der Nutzer soll '
-            'wissen, dass sein Konto noch da ist.',
+            'Der Nutzer soll wissen, dass sein Konto noch da ist - '
+            'dafür genügt die Meldung über das fehlgeschlagene Löschen.',
+      );
+      expect(
+        find.textContaining('Nachweis fehlgeschlagen'),
+        findsNothing,
+        reason: 'Der Rohfehler gehört nicht auf den Bildschirm.',
       );
       expect(
         find.text('Anmeldung'),

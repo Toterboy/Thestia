@@ -9,6 +9,7 @@ import 'package:thestia/providers/settings/user_preferences_provider.dart';
 import 'package:thestia/services/server/supabase_database_service.dart';
 import 'package:thestia/services/auth/supabase_service.dart';
 import 'package:thestia/widgets/common/stable_chip.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Mehrfachauswahl der Geschlechts-Präferenz ("Ich suche").
 ///
@@ -32,9 +33,7 @@ class GenderPreferenceSelector extends ConsumerWidget {
         await SupabaseDatabaseService(SupabaseService.client)
             .updateOwnProfile({'gender_preferences': values});
       } catch (e) {
-        debugPrint(
-          '[GenderPreferenceSelector] DB-Persistenz fehlgeschlagen: $e',
-        );
+        appLog('[GenderPreferenceSelector] DB-Persistenz fehlgeschlagen: $e');
       }
     }());
   }

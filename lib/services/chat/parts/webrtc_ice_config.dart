@@ -64,7 +64,7 @@ mixin WebRtcIceConfig on WebRtcBasis {
       _cachedIceServers = servers;
       _cacheExpiry = now.add(Duration(seconds: ttl));
       if (kDebugMode) {
-        debugPrint('[WebRTC] ICE-Server geladen: ${servers.length} Eintraege');
+        appLog('[WebRTC] ICE-Server geladen: ${servers.length} Eintraege');
       }
       return servers;
     } catch (e) {

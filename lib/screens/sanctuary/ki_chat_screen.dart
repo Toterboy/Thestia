@@ -76,6 +76,7 @@ import 'package:thestia/widgets/sanctuary/sanctuary_krise_banner.dart';
 import 'package:thestia/widgets/sanctuary/sanctuary_plus_menue.dart';
 import 'package:thestia/widgets/sanctuary/sanctuary_rollen.dart';
 import 'package:thestia/widgets/sanctuary/sanctuary_trotzdem_dialog.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Der KI-Reflexions-Chat.
 class KiChatScreen extends ConsumerStatefulWidget {
@@ -195,7 +196,7 @@ class _KiChatScreenState extends ConsumerState<KiChatScreen> {
         _inferenz.gespraechLeeren();
       });
     } on StateError catch (fehler) {
-      debugPrint('[KiChatScreen] Gesprächsstand nicht lesbar: $fehler');
+      appLog('[KiChatScreen] Gesprächsstand nicht lesbar: $fehler');
     }
     // AUDIT 4 (H1): ein geladenes Modell belegt 1-3 GB RAM. Der
     // Bildschirm gibt es hier frei - OHNE Zustands-Schreiben: beim

@@ -16,6 +16,7 @@ import 'package:thestia/services/chat/webrtc_service.dart';
 import 'package:thestia/services/auth/supabase_service.dart';
 import 'package:thestia/utils/common/best_effort.dart';
 import 'package:thestia/utils/common/formatters.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 part 'parts/callscreenicebreaker.dart';
 part 'parts/call_screen_knopf.dart';
@@ -226,7 +227,7 @@ class _CallScreenState extends ConsumerState<CallScreen> {
         }
       }
     } catch (e) {
-      debugPrint('[CallScreen] Verbindung fehlgeschlagen: $e');
+      appLog('[CallScreen] Verbindung fehlgeschlagen: $e');
       if (mounted) {
         setState(() => _status = CallStatus.unreachable);
         _endAfterDelay();
@@ -249,7 +250,7 @@ class _CallScreenState extends ConsumerState<CallScreen> {
           'from': _myUserId,
         });
       } catch (e) {
-        debugPrint('[CallScreen] Invite fehlgeschlagen: $e');
+        appLog('[CallScreen] Invite fehlgeschlagen: $e');
         if (mounted) {
           setState(() => _status = CallStatus.unreachable);
           _endAfterDelay();
@@ -384,9 +385,7 @@ class _CallScreenState extends ConsumerState<CallScreen> {
       _playQueue.add(file.path);
       _processQueue();
     } catch (e) {
-      debugPrint(
-        '[CallScreen] Sprachpaket konnte nicht gespeichert werden: $e',
-      );
+      appLog('[CallScreen] Sprachpaket konnte nicht gespeichert werden: $e');
     }
   }
 
@@ -406,7 +405,7 @@ class _CallScreenState extends ConsumerState<CallScreen> {
               onTimeout: () => _player.playerState,
             );
       } catch (e) {
-        debugPrint('[CallScreen] Wiedergabe fehlgeschlagen: $e');
+        appLog('[CallScreen] Wiedergabe fehlgeschlagen: $e');
       } finally {
         await bestEffort('stop', () async {
           await _player.stop();
@@ -471,7 +470,7 @@ class _CallScreenState extends ConsumerState<CallScreen> {
         }
       });
     } catch (e) {
-      debugPrint('[CallScreen] Aufnahme fehlgeschlagen: $e');
+      appLog('[CallScreen] Aufnahme fehlgeschlagen: $e');
     }
   }
 
@@ -513,7 +512,7 @@ class _CallScreenState extends ConsumerState<CallScreen> {
         metadata: {'durationSeconds': _recordSeconds},
       );
     } catch (e) {
-      debugPrint('[CallScreen] Sprachpaket konnte nicht gesendet werden: $e');
+      appLog('[CallScreen] Sprachpaket konnte nicht gesendet werden: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -535,7 +534,7 @@ class _CallScreenState extends ConsumerState<CallScreen> {
     try {
       await _p2p?.sendCallControl(payload);
     } catch (e) {
-      debugPrint('[CallScreen] Kontroll-Nachricht fehlgeschlagen: $e');
+      appLog('[CallScreen] Kontroll-Nachricht fehlgeschlagen: $e');
     }
   }
 

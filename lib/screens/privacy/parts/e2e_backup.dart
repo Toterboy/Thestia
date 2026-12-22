@@ -144,6 +144,15 @@ Future<void> _e2eBackupErstellen(BuildContext context, WidgetRef ref) async {
                 L10n.t(ctx, 'privacy.backupKeepSafe'),
                 style: Theme.of(ctx).textTheme.bodySmall,
               ),
+              const SizedBox(height: 8),
+              // SELBSTREINIGUNG DER ZWISCHENABLAGE (Sicherheits-Check):
+              // der kopierte Code ist ein Geheimnis - er soll nicht in
+              // der Zwischenablage verweilen. Siehe
+              // lib/utils/common/zwischenablage.dart.
+              Text(
+                L10n.t(ctx, 'privacy.backupClipboardHint'),
+                style: Theme.of(ctx).textTheme.bodySmall,
+              ),
             ],
           ),
         ),
@@ -151,7 +160,9 @@ Future<void> _e2eBackupErstellen(BuildContext context, WidgetRef ref) async {
       actions: [
         TextButton.icon(
           onPressed: () {
-            Clipboard.setData(ClipboardData(text: blob));
+            // Der Backup-Code ist ein Geheimnis: die Zwischenablage wird
+            // nach kurzer Zeit automatisch geleert (Zwischenablage.kopieren).
+            unawaited(Zwischenablage.kopieren(blob));
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(content: Text(L10n.t(context, 'privacy.backupCopied'))),
             );

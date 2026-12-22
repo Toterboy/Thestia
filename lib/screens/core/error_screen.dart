@@ -6,6 +6,7 @@ import 'package:thestia/l10n/app_strings.dart';
 import 'package:thestia/providers/auth/auth_provider.dart';
 import 'package:thestia/providers/settings/settings_provider.dart';
 import 'package:thestia/routing/app_router.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Fallback-Fehlerseite für unbekannte/unpassende Routen.
 ///
@@ -63,7 +64,7 @@ class ErrorScreen extends ConsumerWidget {
                     } else {
                       target = introSeen ? AppRoutes.login : AppRoutes.welcome;
                     }
-                    debugPrint(
+                    appLog(
                       '[ErrorScreen] Button gedrückt, navigiere zu: $target',
                     );
                     context.go(target);

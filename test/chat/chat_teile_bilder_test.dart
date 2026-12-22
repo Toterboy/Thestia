@@ -11,8 +11,8 @@
 // einen Weg zurück.
 //
 // WAS HIER GEPRÜFT WIRD:
-//   * ein Fehler bei der Bildauswahl wird als Dialog gemeldet (mit dem
-//     Fehler selbst - nur so ist er zu diagnostizieren),
+//   * ein Fehler bei der Bildauswahl wird als Dialog gemeldet (freundliche
+//     Meldung - der Rohfehler geht ins interne appLog, Sicherheits-Runde),
 //   * "Wiederholen" öffnet die Quell-Frage erneut,
 //   * "Abbrechen" schließt den Fehler ohne Rest,
 //   * es wird nichts gesendet (kein Bild im Verlauf).
@@ -125,7 +125,10 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
-    // DER FEHLER: als Dialog, mit dem Fehler selbst.
+    // DER FEHLER: als Dialog, mit freundlicher Meldung (Schlüssel
+    // 'chat.imageSendFailed' / 'chat.imageSendFailedBody'). Der Rohfehler
+    // ("Die Bildauswahl ist kaputt") geht ins interne appLog - der
+    // Prüfgehalt bleibt: DER FEHLER IST SICHTBAR, der Knopf wirkt nicht tot.
     expect(tester.takeException(), isNull);
     expect(
       find.text(L10n.tWithoutContext('chat.imageSendFailed')),
@@ -135,11 +138,16 @@ void main() {
           'wirkt der Knopf tot.',
     );
     expect(
-      find.textContaining('Die Bildauswahl ist kaputt'),
+      find.text(L10n.tWithoutContext('chat.imageSendFailedBody')),
       findsOneWidget,
       reason:
-          'Der Fehler selbst gehört in die Meldung - nur so ist er zu '
-          'diagnostizieren (Support, Log).',
+          'Die freundliche Meldung muss dastehen - sie ist die Rückmeldung '
+          'auf das gescheiterte Auswählen.',
+    );
+    expect(
+      find.textContaining('Die Bildauswahl ist kaputt'),
+      findsNothing,
+      reason: 'Der Rohfehler gehört nicht auf den Bildschirm (appLog).',
     );
 
     // WIEDERHOLEN: die Quell-Frage kommt zurück.

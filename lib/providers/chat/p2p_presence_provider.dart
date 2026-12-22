@@ -27,6 +27,7 @@ import 'package:thestia/providers/chat/chat_provider.dart';
 import 'package:thestia/services/auth/supabase_service.dart';
 import 'package:thestia/services/chat/webrtc_service.dart';
 import 'package:thestia/utils/common/constants.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Steuert die P2P-Präsenz über den App-Lebenszyklus.
 class P2pLebenszyklus extends WidgetsBindingObserver {
@@ -93,7 +94,7 @@ class P2pLebenszyklus extends WidgetsBindingObserver {
           .praezenzStarten(myUserId: myId, peerIds: peerIds.toList());
     } catch (e) {
       if (kDebugMode) {
-        debugPrint('[P2P-Präsenz] Die Kanäle bleiben zu: $e');
+        appLog('[P2P-Präsenz] Die Kanäle bleiben zu: $e');
       }
     }
   }

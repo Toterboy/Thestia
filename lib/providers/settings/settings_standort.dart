@@ -44,11 +44,11 @@ Future<void> heileStandortFuerEntfernungsAnzeige(
 
     await db.saveOwnLocation(position.latitude, position.longitude);
     if (kDebugMode) {
-      debugPrint('[Settings] Standort für die Entfernungs-Anzeige nachgeholt');
+      appLog('[Settings] Standort für die Entfernungs-Anzeige nachgeholt');
     }
   } catch (e) {
     if (kDebugMode) {
-      debugPrint('[Settings] Standort nachholen fehlgeschlagen: $e');
+      appLog('[Settings] Standort nachholen fehlgeschlagen: $e');
     }
   }
 }
