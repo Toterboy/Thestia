@@ -1,0 +1,1 @@
+Error messages are now friendly; technical details go to support only with your consent (optional diagnostic log). You can encrypt your data export with a password. The keyboard fits every dialog, including "Rethink message". On iOS, the app switcher shows only a shield; backup codes leave the clipboard after a short time. More stability behind the scenes.
