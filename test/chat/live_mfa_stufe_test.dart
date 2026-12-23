@@ -1,15 +1,15 @@
 // Live-Nachweis: der zweite Faktor (AAL2) funktioniert am echten
-// Server - Anlegen eines kurzen Faktors, Bestaetigung mit eigenem
+// Server - Anlegen eines kurzen Faktors, Bestätigung mit eigenem
 // Code, Wirkung auf gesperrte Funktionen, Abbauen.
 //
 // WARUM EIGENE DATEI (23.12.2026): die anderen Live-Tests nutzen die
 // normale Sitzung (ihre Konten haben keinen Faktor, mehr braucht der
-// Nachrichtenweg nicht). Dieser Test hier prueft den ZWEI-FAKTOR-WEG
-// selbst: seit der Server-Haertung (Migration 232/237) verlangen
+// Nachrichtenweg nicht). Dieser Test hier prüft den ZWEI-FAKTOR-WEG
+// selbst: seit der Server-Härtung (Migration 232/237) verlangen
 // sensible Funktionen die zweite Stufe, sobald ein Konto einen Faktor
 // hat - genau das wird hier in beide Richtungen bewiesen.
 //
-// WICHTIG: dieser Test legt einen Faktor AN und raeumt ihn wieder ab.
+// WICHTIG: dieser Test legt einen Faktor AN und räumt ihn wieder ab.
 // Er darf deshalb nicht parallel gegen dieselben Konten laufen wie
 // andere Faktor-Anleger (es gibt nur ihn - die anderen Live-Tests
 // legen keine Faktoren an).
@@ -68,7 +68,7 @@ void main() {
     );
 
     // 4) Die zweite Stufe kommt durch das Auth-Gate. Danach darf die
-    //    Beziehungs-Pruefung meckern - sie ist nicht Thema hier.
+    //    Beziehungs-Prüfung meckern - sie ist nicht Thema hier.
     final zweiteStufe = await rpc(env, client, 'relay_store', {
       ...ziel,
       'p_receiver': kontoB,

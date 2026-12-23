@@ -117,9 +117,15 @@ jobs:
           # Lauf ins Leere ("Test file not found"). Die Live-Tests sind
           # genau die, die einen Serverfehler wie den 405 der Funken-
           # Liste (BEFUND 20.11.2026) sehen - sie muessen laufen.
-          flutter test \
-            test/chat/live_message_flow_test.dart \
+          # REIHENFOLGE UND SERIELL (24.12.2026): die Live-Test-Dateien
+          # teilen sich zwei Konten - und das Projekt erlaubt nur EINE
+          # Sitzung pro Nutzer: jede neue Anmeldung bootet die vorige
+          # aus ("Ungueltiger Token"), und parallele Veroeffentlichungen
+          # der PreKey-Bundles wuerfen sich ins Gehege. Deshalb laufen
+          # die Dateien nacheinander (-j 1) und der PreKey-Test zuerst.
+          flutter test -j 1 \
             test/chat/live_prekey_bundle_test.dart \
+            test/chat/live_message_flow_test.dart \
             test/chat/live_sparks_list_test.dart \
             test/chat/live_mfa_stufe_test.dart \
             --reporter expanded

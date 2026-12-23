@@ -27,6 +27,7 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
+import 'package:libsignal_protocol_dart/libsignal_protocol_dart.dart';
 
 /// Die zwei Testkonten (echte Konten auf dem Projekt).
 ///
@@ -177,6 +178,38 @@ Future<String?> sitzung(
   return null;
 }
 
+/// Räumt ALLE Zwei-Faktor-Reste eines Kontos über den Verwaltungsweg ab.
+///
+/// WARUM (23.12.2026): bricht ein Aufstieg zwischen Anlegen und
+/// Bestätigen ab, bleibt der Faktor liegen - und GoTrue verlangt dann
+/// für jedes NEUE Anlegen die zweite Stufe ("AAL2 required to enroll").
+/// Das Konto wäre für den Test dauerhaft verschlossen (Henne-Ei).
+/// Der Verwaltungsweg räumt solche Reste weg; der Nutzer-Faktor
+/// lebt auf einem SEPARATEN Konto und wird hier nie berührt.
+Future<void> faktorAufraeumen(
+  Map<String, String> env,
+  http.Client client,
+  String kontoId,
+) async {
+  final secret = adminKey(env)!;
+  final kopf = {'apikey': secret, 'Authorization': 'Bearer $secret'};
+  final antwort = await client.get(
+    Uri.parse('${env['SUPABASE_URL']}/auth/v1/admin/users/$kontoId'),
+    headers: kopf,
+  );
+  if (antwort.statusCode != 200) return;
+  final nutzer = jsonDecode(antwort.body) as Map<String, dynamic>;
+  for (final f in (nutzer['factors'] as List? ?? const [])) {
+    final id = (f as Map)['id'];
+    await client.delete(
+      Uri.parse(
+        '${env['SUPABASE_URL']}/auth/v1/admin/users/$kontoId/factors/$id',
+      ),
+      headers: kopf,
+    );
+  }
+}
+
 /// Eine Sitzung auf der ZWEITEN Stufe (AAL2) samt kurzlebigem Faktor.
 class Aal2Sitzung {
   const Aal2Sitzung(this.token, this.factorId);
@@ -211,6 +244,11 @@ Future<Aal2Sitzung?> sitzungAal2(
   // dieselben Konten - ein zweiter Magic-Link entwertet den ersten,
   // und der Server drosselt geballte Anfragen. Deshalb: bis zu drei
   // Versuche, dazwischen PAUSEN statt Hämmern.
+  //
+  // SELBSTHEILUNG: vor dem Anlegen werden Faktor-Reste abgeräumt
+  // (sonst verschliesst ein abgebrochener Lauf das Konto dauerhaft -
+  // Henne-Ei, erlebt am 23.12.2026).
+  await faktorAufraeumen(env, client, kontoId);
   for (var versuch = 0; versuch < 3; versuch++) {
     if (versuch > 0) {
       await Future<void>.delayed(Duration(seconds: 4 * versuch));
@@ -326,6 +364,51 @@ List<int> _basis32(String text) {
     }
   }
   return aus;
+}
+
+/// Veröffentlicht ein FRISCHES PreKey-Bundle für das Konto.
+///
+/// WARUM (23.12.2026): die neuen Testpuppen haben die App nie benutzt -
+/// und die App veröffentlicht das Bundle nach dem Login. Ohne Bundle
+/// gibt der Server beim Abruf 404 ("Kein PreKey-Bundle") und kein
+/// Partner kann eine Sitzung aufbauen. Der Test erzeugt deshalb wie
+/// die App ein eigenes Schlüsselpaar und legt es über dieselbe
+/// Kante ab (Edge-Function `prekeys`).
+Future<bool> bundleVeroeffentlichen(
+  Map<String, String> env,
+  http.Client client,
+  String token,
+) async {
+  // WICHTIG: die Identität muss wie in der App über
+  // generateIdentityKeyPair() entstehen - ein selbstgebauter
+  // Schlüsselpaar-Bau erzeugt den falschen Typ, und die Signatur
+  // des Signed Pre Keys verifiziert dann nicht mehr (gegengeprüft
+  // am 24.12.2026: "Invalid signature on device key!").
+  final identitaet = generateIdentityKeyPair();
+  final basis = DateTime.now().millisecondsSinceEpoch % 100000;
+  final signiert = generateSignedPreKey(identitaet, basis);
+  final einmal = generatePreKeys(basis + 1, 1).first;
+  final bundle = <String, dynamic>{
+    'registrationId': basis,
+    'identityKeyPublic': base64Encode(identitaet.getPublicKey().serialize()),
+    'preKeyId': einmal.id,
+    'preKeyPublic': base64Encode(einmal.getKeyPair().publicKey.serialize()),
+    'signedPreKeyId': signiert.id,
+    'signedPreKeyPublic': base64Encode(
+      signiert.getKeyPair().publicKey.serialize(),
+    ),
+    'signedPreKeySignature': base64Encode(signiert.signature),
+  };
+  final antwort = await client.post(
+    Uri.parse('${env['SUPABASE_URL']}/functions/v1/prekeys'),
+    headers: {
+      'apikey': publishableKey(env)!,
+      'Authorization': 'Bearer $token',
+      'Content-Type': 'application/json',
+    },
+    body: jsonEncode(bundle),
+  );
+  return antwort.statusCode == 200 || antwort.statusCode == 204;
 }
 
 /// Ein Aufruf einer Datenbank-Funktion (so wie die App sie ruft).

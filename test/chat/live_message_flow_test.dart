@@ -78,6 +78,20 @@ void main() {
               'vorher blieb der Like liegen.',
         );
 
+        // 1b) Beide veröffentlichen ihr PreKey-Bundle (die Puppen
+        //     nutzen nie die App - sie müssten es also selbst tun,
+        //     genau wie die App es nach dem Login macht).
+        expect(
+          await bundleVeroeffentlichen(env, client, tokenA),
+          isTrue,
+          reason: 'A muss sein PreKey-Bundle veröffentlichen koennen.',
+        );
+        expect(
+          await bundleVeroeffentlichen(env, client, tokenB),
+          isTrue,
+          reason: 'B muss sein PreKey-Bundle veröffentlichen koennen.',
+        );
+
         // 2) A holt B's Bundle und baut die Sitzung.
         final bundleDaten = await bundleHolen(env, kontoB, tokenA, client);
         expect(bundleDaten, isNotNull, reason: 'Kein PreKey-Bundle.');
