@@ -121,6 +121,7 @@ jobs:
             test/chat/live_message_flow_test.dart \
             test/chat/live_prekey_bundle_test.dart \
             test/chat/live_sparks_list_test.dart \
+            test/chat/live_mfa_stufe_test.dart \
             --reporter expanded
 
       # Das API-Fuzzing (22.11.2026): die Datenbank-Schnittstelle wird

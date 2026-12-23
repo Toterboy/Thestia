@@ -23,7 +23,9 @@
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 
 /// Die zwei Testkonten (echte Konten auf dem Projekt).
@@ -149,6 +151,11 @@ Future<String?> sitzung(
   if (email == null) return null;
 
   for (var versuch = 0; versuch < 3; versuch++) {
+    if (versuch > 0) {
+      // Kurze Pause: der Server drosselt geballte Link-Erzeugungen,
+      // und ein zweiter Link entwertet den ersten (siehe oben).
+      await Future<void>.delayed(Duration(seconds: 2 * versuch));
+    }
     final link = await client.post(
       Uri.parse('$url/auth/v1/admin/generate_link'),
       headers: kopf,
@@ -168,6 +175,157 @@ Future<String?> sitzung(
     if (token != null) return token;
   }
   return null;
+}
+
+/// Eine Sitzung auf der ZWEITEN Stufe (AAL2) samt kurzlebigem Faktor.
+class Aal2Sitzung {
+  const Aal2Sitzung(this.token, this.factorId);
+
+  final String token;
+  final String factorId;
+}
+
+/// Wie [sitzung], nur dass die zweite Stufe mitgeprüft wird.
+///
+/// [basis] spart die erste Anmeldung ein, wenn der Aufrufer schon eine
+/// Sitzung hat (weniger Magic-Links = weniger Wettlauf mit den
+/// parallelen Live-Test-Dateien).
+///
+/// WARUM (23.12.2026): seit der Server-Härtung (Migration 232/237)
+/// verlangen sensible Funktionen wie `relay_store` die zweite Stufe,
+/// sobald das Konto einen zweiten Faktor besitzt - sonst 403
+/// ("auth_strength_insufficient"). Der Test schaltet sich deshalb wie
+/// ein echter Nutzer hoch: er legt einen EIGENEN kurzlebigen
+/// TOTP-Faktor an, bestätigt ihn mit selbst erzeugtem Code und ist
+/// damit auf der zweiten Stufe. Am Ende räumt [faktorEntfernen] genau
+/// diesen Faktor wieder ab; der Faktor des Nutzers bleibt unberührt.
+/// Es entsteht kein neues Geheimnis (kein Eintrag in der .env, kein
+/// neues CI-Secret).
+Future<Aal2Sitzung?> sitzungAal2(
+  Map<String, String> env,
+  String kontoId,
+  http.Client client, {
+  String? basis,
+}) async {
+  // WIEDERHOLUNGEN MIT ABSTAND: die Live-Test-Dateien teilen sich
+  // dieselben Konten - ein zweiter Magic-Link entwertet den ersten,
+  // und der Server drosselt geballte Anfragen. Deshalb: bis zu drei
+  // Versuche, dazwischen PAUSEN statt Hämmern.
+  for (var versuch = 0; versuch < 3; versuch++) {
+    if (versuch > 0) {
+      await Future<void>.delayed(Duration(seconds: 4 * versuch));
+    }
+    final sitzung = await _aal2Versuch(env, kontoId, client, basis);
+    if (sitzung != null) return sitzung;
+  }
+  return null;
+}
+
+Future<Aal2Sitzung?> _aal2Versuch(
+  Map<String, String> env,
+  String kontoId,
+  http.Client client,
+  String? basis,
+) async {
+  final token = basis ?? await sitzung(env, kontoId, client);
+  if (token == null) return null;
+  final url = env['SUPABASE_URL']!;
+  final kopf = {
+    'apikey': publishableKey(env)!,
+    'Authorization': 'Bearer $token',
+    'Content-Type': 'application/json',
+  };
+
+  // 1) Eigenen TOTP-Faktor anlegen.
+  final angelegt = await client.post(
+    Uri.parse('$url/auth/v1/factors'),
+    headers: kopf,
+    body: jsonEncode({
+      'friendly_name': 'live-test-kurz',
+      'factor_type': 'totp',
+    }),
+  );
+  if (angelegt.statusCode != 200) return null;
+  final daten = jsonDecode(angelegt.body) as Map<String, dynamic>;
+  final factorId = daten['id'] as String;
+  // GoTrue liefert das Geheimnis entweder flach oder unter "totp".
+  final geheimnis =
+      (daten['secret'] as String?) ??
+      ((daten['totp'] as Map<String, dynamic>?)?['secret'] as String?);
+  if (geheimnis == null || geheimnis.isEmpty) return null;
+
+  // 2) Herausforderung anfordern und mit eigenem Code bestätigen.
+  final ford = await client.post(
+    Uri.parse('$url/auth/v1/factors/$factorId/challenge'),
+    headers: kopf,
+    body: jsonEncode(<String, dynamic>{}),
+  );
+  if (ford.statusCode != 200) return null;
+  final challengeId = (jsonDecode(ford.body) as Map)['id'] as String?;
+  final geprueft = await client.post(
+    Uri.parse('$url/auth/v1/factors/$factorId/verify'),
+    headers: kopf,
+    body: jsonEncode({
+      'code': totpCode(geheimnis),
+      'challenge_id': ?challengeId,
+    }),
+  );
+  if (geprueft.statusCode != 200) return null;
+  final aal2 = (jsonDecode(geprueft.body) as Map)['access_token'] as String?;
+  if (aal2 == null) return null;
+  return Aal2Sitzung(aal2, factorId);
+}
+
+/// Räumt den kurzlebigen Faktor wieder ab (die Sitzung ist dafür auf
+/// der zweiten Stufe - genau das verlangt der Server).
+Future<void> faktorEntfernen(
+  Map<String, String> env,
+  http.Client client,
+  Aal2Sitzung sitzung,
+) async {
+  await client.delete(
+    Uri.parse('${env['SUPABASE_URL']}/auth/v1/factors/${sitzung.factorId}'),
+    headers: {
+      'apikey': publishableKey(env)!,
+      'Authorization': 'Bearer ${sitzung.token}',
+    },
+  );
+}
+
+/// Erzeugt den sechsstelligen TOTP-Code aus dem Basis-32-Geheimnis
+/// (RFC 6238, 30-Sekunden-Schritt, HMAC-SHA1).
+String totpCode(String geheimnisBasis32) {
+  final schluessel = _basis32(geheimnisBasis32);
+  final zaehler = DateTime.now().millisecondsSinceEpoch ~/ 1000 ~/ 30;
+  final puffer = ByteData(8)..setUint64(0, zaehler);
+  final mac = Hmac(sha1, schluessel).convert(puffer.buffer.asUint8List());
+  final teile = mac.bytes;
+  final versatz = teile[teile.length - 1] & 0x0f;
+  final wert =
+      ((teile[versatz] & 0x7f) << 24) |
+      ((teile[versatz + 1] & 0xff) << 16) |
+      ((teile[versatz + 2] & 0xff) << 8) |
+      (teile[versatz + 3] & 0xff);
+  return (wert % 1000000).toString().padLeft(6, '0');
+}
+
+/// Basis-32-Dekodierung (Alphabet A-Z/2-7, "=" als Füllung).
+List<int> _basis32(String text) {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  var bits = 0;
+  var wert = 0;
+  final aus = <int>[];
+  for (final c in text.toUpperCase().replaceAll('=', '').split('')) {
+    final stelle = alphabet.indexOf(c);
+    if (stelle < 0) continue;
+    wert = (wert << 5) | stelle;
+    bits += 5;
+    if (bits >= 8) {
+      aus.add((wert >> (bits - 8)) & 0xff);
+      bits -= 8;
+    }
+  }
+  return aus;
 }
 
 /// Ein Aufruf einer Datenbank-Funktion (so wie die App sie ruft).
