@@ -907,6 +907,18 @@ jobs:
             echo "::warning::Befund auf der LIVE-Website (siehe Zusammenfassung). Er haengt am Netlify-Upload des Betreibers, nicht am Repository - der Lauf bleibt gruen."
           fi
           exit 0
+
+      # DER HARTE KERN (23.12.2026): die grossen Runden bleiben
+      # informativ (sie haengen am Upload), aber die PFLICHT-ADRESSEN
+      # duerfen nie tot sein. BEFUND: /reset-password lief elf Tage
+      # lang 404, weil die webhosting/.htaccess beim Upload fehlte -
+      # die Recovery-Mails der Nutzer landeten im Leeren, und kein
+      # Schritt hat es gemerkt. Wenn dieser Schritt rot ist, ist etwas
+      # kaputt: entweder die Seite/Regeln sind nicht hochgeladen oder
+      # eine Pflichtadresse wurde vergessen.
+      - name: "Pflicht-Adressen live (hart)"
+        run: python3 tool/checks/check_websites_live.py --pflicht-nur
+
       - name: Mojibake (Doppelkodierung) pruefen
         run: python3 tool/checks/check_mojibake.py --skip-known
 

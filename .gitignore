@@ -305,3 +305,8 @@ __pycache__/
 # NIE in die App. Nur der oeffentliche Teil wird in
 # lib/utils/security/sicherheits_config_trust.dart eingetragen.
 security_config_key.private
+
+# Arbeitsnotizen (lokal, nicht oeffentlich - 23.12.2026: waren
+# versehentlich getrackt und damit oeffentlich, obwohl sie nur
+# lokale Zettel sind).
+tool/notes/

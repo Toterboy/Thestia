@@ -63,6 +63,22 @@ PUBLISH = ROOT / "website"
 
 DOMAINS = ["https://thestia.de", "https://auth.thestia.de"]
 
+# DIE PFLICHT-ADRESSEN (hart geprüft): was die App und das Gesetz
+# verlangen. Wenn eine davon tot ist, ist etwas KAPUTT - BEFUND
+# 22.12.2026: /reset-password lief elf Tage lang 404 (die .htaccess
+# wurde beim Upload nicht mitgeladen) und die Recovery-Mails landeten
+# im Leeren. Diese Adressen prüft der eigene CI-Schritt HART; die
+# große Runde bleibt informativ (sie hängt am Upload des Betreibers).
+PFLICHT_PFADE = [
+    "/reset-password", "/en/reset-password",   # Ziel der Recovery-Mails
+    "/konto-loeschen", "/en/konto-loeschen",   # Play-Pflicht
+    "/daten-loeschen", "/en/daten-loeschen",   # Play-Pflicht
+    "/impressum", "/en/impressum",             # Par. 5 DDG
+    "/datenschutz", "/en/datenschutz",         # Art. 13 DSGVO
+    "/.well-known/assetlinks.json",            # App-Link-Verifikation
+    "/robots.txt",
+]
+
 
 class KeinFollow(urllib.request.HTTPRedirectHandler):
     """Umleitungen nicht folgen - eine 301 kann gewüllt sein."""
@@ -110,6 +126,43 @@ def lade_urls():
     return sorted(pfade)
 
 
+def pflicht_pruefung() -> int:
+    """Nur die Pflicht-Adressen, hart. Für den eigenen CI-Schritt.
+
+    Jede Adresse muss antworten (200; Umleitungen zählen, wenn ihr
+    Ziel 200 liefert). Was hier durchfällt, ist kaputt: die App oder
+    das Gesetz verlangen diese Adressen.
+    """
+    print("=" * 74)
+    print("PFLICHT-ADRESSEN LIVE (hart)")
+    print("=" * 74)
+    domain = "https://thestia.de"
+    fehler = []
+    for pfad in PFLICHT_PFADE:
+        code, _, kopf = hole(domain + pfad)
+        ok = code == 200
+        if code in (301, 302, 308):
+            ziel = kopf.get("Location", "")
+            if ziel.startswith("/"):
+                ziel = domain + ziel
+            ziel_code, _, _ = hole(ziel) if ziel else (0, b"", {})
+            ok = ziel_code == 200
+        if ok:
+            print("  OK  %-34s HTTP %s" % (pfad, code))
+        else:
+            print("  X   %-34s HTTP %s" % (pfad, code))
+            fehler.append(pfad)
+    print()
+    if fehler:
+        print("FEHLER: %d Pflicht-Adresse(n) tot: %s"
+              % (len(fehler), ", ".join(fehler)))
+        print("  Meist fehlt die frische webhosting/.htaccess im Upload")
+        print("  (sie traegt die Umleitungen UND die X-Robots-Tag-Regeln).")
+        return 1
+    print("OK: alle Pflicht-Adressen antworten.")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         description="Prueft die LIVE-Websites (beide Domains).")
@@ -117,7 +170,14 @@ def main() -> int:
         "--host", action="append", default=[], metavar="URL",
         help="Ein weiterer Host, der geprueft werden soll (z. B. das "
              "Cloudflare-Pages-Projekt vor dem DNS-Umstellen).")
+    parser.add_argument(
+        "--pflicht-nur", action="store_true",
+        help="Nur die PFLICHT-ADRESSEN pruefen (hart, fuer die CI). "
+             "Der Rest bleibt der informativen Runde vorbehalten.")
     args = parser.parse_args()
+
+    if args.pflicht_nur:
+        return pflicht_pruefung()
 
     print("=" * 74)
     print("LIVE-PRUEFUNG DER WEBSITES")

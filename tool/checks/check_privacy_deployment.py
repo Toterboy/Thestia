@@ -456,13 +456,21 @@ def main() -> int:
 
     if hochzuladen or nur_formatierung or nicht_live or fehler:
         print()
-        print('Netlify - die Datei(en) unten sind noch nicht live.')
+        print('Die Datei(en) unten sind noch nicht live.')
         print('  Weg 1: der Deploy aus dem Repository zieht nach. Er kann')
         print('         etliche Minuten dauern (Netlify reiht Builds ein).')
         print('  Weg 2: Site -> Deploys -> Add new deploy -> Deploy')
         print('         manually und den Inhalt von website/')
         print('         hochziehen (den ORDNER, nicht die Einzeldateien).')
+        print('  WICHTIG (22.12.2026): auch webhosting/.htaccess mit')
+        print('         hochladen - sie traegt die Umleitungs-Regeln UND')
+        print('         die X-Robots-Tag-Regeln. OHNE sie sind die')
+        print('         Kurz-Adressen tot (BEFUND: /reset-password 404,')
+        print('         elf Tage lang - die Recovery-Mails landeten im')
+        print('         Leeren). Die Datei liegt ausserhalb von website/,')
+        print('         weil sie auf dem Server in die Wurzel gehoert.')
         print('  Pruefen danach mit: python tool/checks/check_privacy_deployment.py')
+        print('                    und: python tool/checks/check_websites_live.py --pflicht-nur')
         return 1
 
     print()

@@ -284,6 +284,7 @@ if (Soll 'static-checks') {
         (G 'Umlaut-Pruefer Selbsttest' @($py, 'tool/checks/check_umlauts_selftest.py'))
         (G 'mounted nach await' @($py, 'tool/checks/check_async_setstate.py'))
         (G 'Provider nur nach dem Frame' @($py, 'tool/checks/check_provider_in_lifecycle.py'))
+        (G 'Pflicht-Adressen live (hart)' @($py, 'tool/checks/check_websites_live.py', '--pflicht-nur'))
         (G 'Mojibake' @($py, 'tool/checks/check_mojibake.py', '--skip-known'))
         (G '.gitignore auf Luecken' @($py, 'tool/checks/check_gitignore.py'))
         (G 'PNG-Dateien auf Korruption' @($py, 'tool/checks/check_png_integrity.py'))
