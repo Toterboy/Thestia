@@ -311,7 +311,32 @@ lokalen Notizen (`docs/betrieb/`, nicht eingetragen).
   (ergänzt um Barrierefreiheits-Prüfungen) plus echte Geräte-Runden
   mit TalkBack und VoiceOver.
 
+### 0.14.0 – Fest der Liebe: der digitale Brief (Zieltermin: 14. Februar 2027)
+
+Ein Brief wie ein echter: schreiben, versiegeln, auspacken. Die
+Funktionen, die die Verbindung zwischen zwei Menschen tragen.
+
+- **Der digitale Brief**: ein ruhiger eigener Schreib-Bereich, der
+  Umschlag mit Wachssiegel, eine sanfte Auspack-Animation beim
+  Öffnen. Vier Motive (Winterherz, Blumen, Klassisch, Festlich) plus
+  Akzentfarbe. Ton und Haptik beim Öffnen, beides abschaltbar.
+  Barrierefrei gedacht: die Animation ist das Sahnehäubchen - der
+  Inhalt ist immer Text und für Vorlesesoftware voll zugänglich.
+- **Saison-Motive**: ein Extra-Motiv zu Weihnachten (23.-25.12.) und
+  zum Valentinstag (13.-15.02.), jedes Jahr wiederkehrend - die Tage
+  leuchten hervor, alle anderen Motive bleiben jederzeit verfügbar.
+- **Brief-Editor**: eigene Vorlagen gestalten, speichern und teilen.
+- **Ideen-Postfach**: Ideen und Wünsche gehen direkt aus der App an
+  den Betreiber (wie das Fenster für Fehlerberichte).
+- **"Zusammen"**: wer angibt, in einer Beziehung zu sein, markiert
+  die Partnerin/den Partner - oder dass diese Person die App nicht
+  nutzt. Damit werden die Dating-Modi gesperrt: kein Weg zu neuen
+  Kontakten, auch nicht über "Freunde suchen". Chats mit bestehenden
+  Kontakten bleiben. Selbst gewählt, nur selbst umkehrbar - ein
+  Versprechen, kein Kontrollwerkzeug.
+
 ## Gemeldet am 27.11.2026
+
 
 Aus dem Testen der App gemeldet. Die drei Fehler sind behoben, die
 Wünsche stehen noch aus.
