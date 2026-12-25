@@ -523,12 +523,13 @@ class _VerificationVideoScreenState
       // Protokoll ([VerificationService.lastSubmitError]).
       final grund = service.lastSubmitGrund;
       final meldung = switch (grund) {
-        VerifySubmitGrundArt.keinVideo =>
-          L10n.t(context, 'verify.submitFailedNoVideo'),
+        VerifySubmitGrundArt.keinVideo => L10n.t(
+          context,
+          'verify.submitFailedNoVideo',
+        ),
         VerifySubmitGrundArt.serverAbgelehnt ||
         VerifySubmitGrundArt.unerwartet ||
-        null =>
-          L10n.t(context, 'verify.submitFailed'),
+        null => L10n.t(context, 'verify.submitFailed'),
       };
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(

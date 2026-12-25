@@ -517,7 +517,8 @@ void main() {
       expect(
         serverBlock['fehlt'],
         contains('pro Stunde 5 Exporte'),
-        reason: 'Bei 429 nennt die Datei das Limit als Grund '
+        reason:
+            'Bei 429 nennt die Datei das Limit als Grund '
             '(5 Exporte pro Stunde).',
       );
       // ... und die Meldung sagt es klar (inkl. Bremse).

@@ -57,127 +57,123 @@ void main() {
   final env = envLesen();
 
   group('Eine Nachricht kommt an (live, mit echter Verschluesselung)', () {
-    test(
-      'A legt sie ab, B holt sie',
-      () async {
-        final client = http.Client();
-        addTearDown(client.close);
+    test('A legt sie ab, B holt sie', () async {
+      final client = http.Client();
+      addTearDown(client.close);
 
-        final tokenA = await sitzung(env, kontoA, client);
-        final tokenB = await sitzung(env, kontoB, client);
-        expect(tokenA, isNotNull, reason: 'Keine Sitzung fuer A.');
-        expect(tokenB, isNotNull, reason: 'Keine Sitzung fuer B.');
+      final tokenA = await sitzung(env, kontoA, client);
+      final tokenB = await sitzung(env, kontoB, client);
+      expect(tokenA, isNotNull, reason: 'Keine Sitzung fuer A.');
+      expect(tokenB, isNotNull, reason: 'Keine Sitzung fuer B.');
 
-        // 1) Beide liken sich gegenseitig -> es entsteht ein Funke.
-        final match = await beziehungAufbauen(env, client, tokenA!, tokenB!);
-        expect(
-          match,
-          isTrue,
-          reason:
-              'Der beidseitige Like muss sofort einen Match ergeben - '
-              'vorher blieb der Like liegen.',
-        );
+      // 1) Beide liken sich gegenseitig -> es entsteht ein Funke.
+      final match = await beziehungAufbauen(env, client, tokenA!, tokenB!);
+      expect(
+        match,
+        isTrue,
+        reason:
+            'Der beidseitige Like muss sofort einen Match ergeben - '
+            'vorher blieb der Like liegen.',
+      );
 
-        // 1b) Beide veröffentlichen ihr PreKey-Bundle (die Puppen
-        //     nutzen nie die App - sie müssten es also selbst tun,
-        //     genau wie die App es nach dem Login macht).
-        expect(
-          await bundleVeroeffentlichen(env, client, tokenA),
-          isTrue,
-          reason: 'A muss sein PreKey-Bundle veröffentlichen koennen.',
-        );
-        expect(
-          await bundleVeroeffentlichen(env, client, tokenB),
-          isTrue,
-          reason: 'B muss sein PreKey-Bundle veröffentlichen koennen.',
-        );
+      // 1b) Beide veröffentlichen ihr PreKey-Bundle (die Puppen
+      //     nutzen nie die App - sie müssten es also selbst tun,
+      //     genau wie die App es nach dem Login macht).
+      expect(
+        await bundleVeroeffentlichen(env, client, tokenA),
+        isTrue,
+        reason: 'A muss sein PreKey-Bundle veröffentlichen koennen.',
+      );
+      expect(
+        await bundleVeroeffentlichen(env, client, tokenB),
+        isTrue,
+        reason: 'B muss sein PreKey-Bundle veröffentlichen koennen.',
+      );
 
-        // 2) A holt B's Bundle und baut die Sitzung.
-        final bundleDaten = await bundleHolen(env, kontoB, tokenA, client);
-        expect(bundleDaten, isNotNull, reason: 'Kein PreKey-Bundle.');
+      // 2) A holt B's Bundle und baut die Sitzung.
+      final bundleDaten = await bundleHolen(env, kontoB, tokenA, client);
+      expect(bundleDaten, isNotNull, reason: 'Kein PreKey-Bundle.');
 
-        final storeA = InMemorySignalProtocolStore(
-          IdentityKeyPair(
-            IdentityKey(Curve.generateKeyPair().publicKey),
-            Curve.generateKeyPair().privateKey,
-          ),
-          31337,
-        );
-        final adresseB = SignalProtocolAddress(kontoB, 1);
-        final builder = SessionBuilder.fromSignalStore(storeA, adresseB);
-        await builder.processPreKeyBundle(bundleBauen(bundleDaten!));
+      final storeA = InMemorySignalProtocolStore(
+        IdentityKeyPair(
+          IdentityKey(Curve.generateKeyPair().publicKey),
+          Curve.generateKeyPair().privateKey,
+        ),
+        31337,
+      );
+      final adresseB = SignalProtocolAddress(kontoB, 1);
+      final builder = SessionBuilder.fromSignalStore(storeA, adresseB);
+      await builder.processPreKeyBundle(bundleBauen(bundleDaten!));
 
-        // 3) A verschlüsselt.
-        final cipher = SessionCipher.fromStore(storeA, adresseB);
-        final nachricht = await cipher.encrypt(
-          Uint8List.fromList(utf8.encode('Hallo, das ist ein Live-Test!')),
-        );
-        expect(
-          nachricht.getType(),
-          CiphertextMessage.prekeyType,
-          reason:
-              'Die Nachricht traegt den PreKey - nur so kann der '
-              'Empfaenger die Sitzung aufbauen.',
-        );
+      // 3) A verschlüsselt.
+      final cipher = SessionCipher.fromStore(storeA, adresseB);
+      final nachricht = await cipher.encrypt(
+        Uint8List.fromList(utf8.encode('Hallo, das ist ein Live-Test!')),
+      );
+      expect(
+        nachricht.getType(),
+        CiphertextMessage.prekeyType,
+        reason:
+            'Die Nachricht traegt den PreKey - nur so kann der '
+            'Empfaenger die Sitzung aufbauen.',
+      );
 
-        // 4) A legt sie im Relay ab.
-        final abgelegt = await rpc(env, client, 'relay_store', {
-          'p_receiver': kontoB,
-          'p_ciphertext': base64Encode(nachricht.serialize()),
-          'p_msg_type': nachricht.getType(),
-          'p_kind': 'text',
-        }, tokenA);
-        expect(
-          abgelegt.statusCode,
-          200,
-          reason:
-              'relay_store muss klappen - vorher scheiterte jeder '
-              'Aufruf mit 400.',
-        );
+      // 4) A legt sie im Relay ab.
+      final abgelegt = await rpc(env, client, 'relay_store', {
+        'p_receiver': kontoB,
+        'p_ciphertext': base64Encode(nachricht.serialize()),
+        'p_msg_type': nachricht.getType(),
+        'p_kind': 'text',
+      }, tokenA);
+      expect(
+        abgelegt.statusCode,
+        200,
+        reason:
+            'relay_store muss klappen - vorher scheiterte jeder '
+            'Aufruf mit 400.',
+      );
 
-        // 5) B holt sie ab.
-        final geholt = await rpc(
-          env,
-          client,
-          'relay_fetch',
-          <String, dynamic>{},
-          tokenB,
-        );
-        expect(geholt.statusCode, 200);
-        final zeilen = (jsonDecode(geholt.body) as List)
-            .cast<Map<String, dynamic>>();
-        final meine = zeilen.where((z) => z['sender'] == kontoA).toList();
-        expect(
-          meine,
-          isNotEmpty,
-          reason: 'Die Nachricht ist nicht im Relay angekommen.',
-        );
+      // 5) B holt sie ab.
+      final geholt = await rpc(
+        env,
+        client,
+        'relay_fetch',
+        <String, dynamic>{},
+        tokenB,
+      );
+      expect(geholt.statusCode, 200);
+      final zeilen = (jsonDecode(geholt.body) as List)
+          .cast<Map<String, dynamic>>();
+      final meine = zeilen.where((z) => z['sender'] == kontoA).toList();
+      expect(
+        meine,
+        isNotEmpty,
+        reason: 'Die Nachricht ist nicht im Relay angekommen.',
+      );
 
-        final empfaengerTyp = (meine.first['msgType'] as num).toInt();
-        expect(
-          empfaengerTyp,
-          CiphertextMessage.prekeyType,
-          reason:
-              'Die Nachricht traegt den PreKey - nur so kann der '
-              'Empfaenger die Sitzung aufbauen.',
-        );
-        final bytes = base64Decode(meine.first['ciphertext'] as String);
-        expect(bytes, isNotEmpty);
+      final empfaengerTyp = (meine.first['msgType'] as num).toInt();
+      expect(
+        empfaengerTyp,
+        CiphertextMessage.prekeyType,
+        reason:
+            'Die Nachricht traegt den PreKey - nur so kann der '
+            'Empfaenger die Sitzung aufbauen.',
+      );
+      final bytes = base64Decode(meine.first['ciphertext'] as String);
+      expect(bytes, isNotEmpty);
 
-        // Und die Nutzlast ist wirklich verschlüsselt: im Klartext
-        // taucht der Text nirgends auf.
-        expect(
-          utf8.decode(bytes, allowMalformed: true),
-          isNot(contains('Live-Test')),
-          reason: 'Die Nutzlast ist nicht verschluesselt.',
-        );
+      // Und die Nutzlast ist wirklich verschlüsselt: im Klartext
+      // taucht der Text nirgends auf.
+      expect(
+        utf8.decode(bytes, allowMalformed: true),
+        isNot(contains('Live-Test')),
+        reason: 'Die Nutzlast ist nicht verschluesselt.',
+      );
 
-        // Aufräumen: die Relay-Zeile bestätigen (sie wird gelöscht).
-        await rpc(env, client, 'relay_ack', {
-          'p_ids': [meine.first['id']],
-        }, tokenB);
-      },
-      skip: liveTestsLaufen(env) ? null : liveSkipGrund,
-    );
+      // Aufräumen: die Relay-Zeile bestätigen (sie wird gelöscht).
+      await rpc(env, client, 'relay_ack', {
+        'p_ids': [meine.first['id']],
+      }, tokenB);
+    }, skip: liveTestsLaufen(env) ? null : liveSkipGrund);
   });
 }

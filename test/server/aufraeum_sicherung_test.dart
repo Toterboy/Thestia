@@ -18,8 +18,8 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  final quelle =
-      File('tool/db/cleanup_transit_testdata.sql').readAsStringSync();
+  final quelle = File('tool/db/cleanup_transit_testdata.sql')
+      .readAsStringSync();
 
   /// Der Text ohne alle $$-Zitate (genau dort ersetzt psql nichts).
   String ohneDollarBloecke(String text) =>
