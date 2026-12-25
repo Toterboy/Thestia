@@ -241,7 +241,7 @@ const List<PrivacyBlock> kPrivacyPolicyEn = <PrivacyBlock>[
     '',
     cells: <String>[
       'Security log',
-      'Type of an event (e.g. failed sign-in, rejected request, CAPTCHA failure), the time and the IP address of the sender',
+      'Type of an event (e.g. a failed security check, a rejected administrative or e-mail request), the time and the IP address of the sender',
       'Detection of abuse and attacks; the operator receives a daily summary',
       '30 days, then deleted automatically (cron `cleanup-security-events`)',
     ],
@@ -281,7 +281,7 @@ const List<PrivacyBlock> kPrivacyPolicyEn = <PrivacyBlock>[
     '',
     cells: <String>[
       'Verification',
-      'Self-recording with image **and** sound to estimate the age. The video is **encrypted on the device** (AES-256-GCM) and only the ciphertext is transmitted; the key is stored in a table to which the app has no access. Purpose: age check for child safety and the 18+ release of Transit Spark. In case of rejection the video and key are deleted, otherwise at the latest 30 days after submission (section 7). Only a manual review by the administration creates a temporarily decrypted copy, which is deleted automatically after 20 minutes',
+      'Self-recording with image **and** sound to estimate the age. The video is **encrypted on the device** (AES-256-GCM) and only the ciphertext is transmitted; the key is stored in a table to which the app has no access. Purpose: age check for child safety and the 18+ release of Transit Spark. In case of rejection the video and key are deleted, otherwise at the latest 30 days after the approval of the verification (migration 171; the period previously started at the submission - a video that waited weeks for the review was already deleted on the day of the approval) (section 7). Only a manual review by the administration creates a temporarily decrypted copy, which is deleted automatically after 20 minutes. The access of the administration to a video is recorded in an **access log** (who, when, which action) and deleted after 90 days (migration 220)',
     ],
   ),
   PrivacyBlock('h2', '2a. Sign-in from a new device'),
@@ -819,6 +819,26 @@ const List<PrivacyBlock> kPrivacyPolicyEn = <PrivacyBlock>[
       'Your IP address',
       'Determination of the public address for the direct connection attempt during video and voice calls; no content is transmitted via these servers',
       'Germany, France, Netherlands (EU)',
+    ],
+  ),
+  PrivacyBlock(
+    'table',
+    '',
+    cells: <String>[
+      'Google Ireland Limited (Play Integrity, Play Store version only)',
+      'During video verification a device-related integrity token (the statement whether device and app are unaltered)',
+      'Detection of manipulated devices or environments as abuse protection for the age check; the check itself runs on our server',
+      'Google infrastructure',
+    ],
+  ),
+  PrivacyBlock(
+    'table',
+    '',
+    cells: <String>[
+      'Platform geocoder (Google Play services on Android, Apple on iOS)',
+      'The rounded location indication - only if you use the place name feature',
+      'Determination of the place name for the display in the app (e.g. in the profile)',
+      'Google or Apple infrastructure',
     ],
   ),
   PrivacyBlock(

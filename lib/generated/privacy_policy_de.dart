@@ -241,7 +241,7 @@ const List<PrivacyBlock> kPrivacyPolicyDe = <PrivacyBlock>[
     '',
     cells: <String>[
       'Sicherheits-Protokoll',
-      'Anlass eines Ereignisses (z. B. fehlgeschlagene Anmeldung, abgelehnte Anfrage, CAPTCHA-Fehlschlag), Zeitpunkt und die IP-Adresse des Absenders',
+      'Anlass eines Ereignisses (z. B. ein fehlgeschlagener Sicherheitscheck, eine abgelehnte Verwaltungs- oder E-Mail-Anfrage), Zeitpunkt und die IP-Adresse des Absenders',
       'Erkennung von Missbrauch und Angriffen; der Betreiber erhält eine tägliche Zusammenfassung',
       '30 Tage, danach automatische Löschung (Cron `cleanup-security-events`)',
     ],
@@ -281,7 +281,7 @@ const List<PrivacyBlock> kPrivacyPolicyDe = <PrivacyBlock>[
     '',
     cells: <String>[
       'Verifizierung',
-      'Selbstaufnahme mit Bild **und Ton** zur Schätzung des Alters. Das Video wird **auf dem Gerät verschlüsselt** (AES-256-GCM) und nur der Chiffrat übertragen; der Schlüssel liegt in einer Tabelle, auf die die App keinen Zugriff hat. Zweck: Altersprüfung für den Jugendschutz und die 18+-Freigabe von Transit Spark. Bei Ablehnung werden Video und Schlüssel gelöscht, sonst **30 Tage nach der Freigabe der Verifizierung** (Migration 171; die Frist lief früher ab der Einreichung - ein Video, das Wochen auf die Sichtung wartete, wurde am Tag der Freigabe schon gelöscht). Liegt eine Verifizierung länger als 90 Tage ohne Entscheidung, wird das Video ebenfalls gelöscht - die Sichtung braucht es, aber es darf nicht unbegrenzt liegen (Abschnitt 7). Nur bei einer manuellen Sichtung durch die Administration entsteht kurzzeitig eine entschlüsselte Kopie, die nach 20 Minuten automatisch gelöscht wird',
+      'Selbstaufnahme mit Bild **und Ton** zur Schätzung des Alters. Das Video wird **auf dem Gerät verschlüsselt** (AES-256-GCM) und nur der Chiffrat übertragen; der Schlüssel liegt in einer Tabelle, auf die die App keinen Zugriff hat. Zweck: Altersprüfung für den Jugendschutz und die 18+-Freigabe von Transit Spark. Bei Ablehnung werden Video und Schlüssel gelöscht, sonst **30 Tage nach der Freigabe der Verifizierung** (Migration 171; die Frist lief früher ab der Einreichung - ein Video, das Wochen auf die Sichtung wartete, wurde am Tag der Freigabe schon gelöscht). Liegt eine Verifizierung länger als 90 Tage ohne Entscheidung, wird das Video ebenfalls gelöscht - die Sichtung braucht es, aber es darf nicht unbegrenzt liegen (Abschnitt 7). Nur bei einer manuellen Sichtung durch die Administration entsteht kurzzeitig eine entschlüsselte Kopie, die nach 20 Minuten automatisch gelöscht wird. Der Zugriff der Administration auf ein Video wird in einem **Zugriffsprotokoll** festgehalten (welche Person, wann, welche Aktion) und nach 90 Tagen gelöscht (Migration 220)',
     ],
   ),
   PrivacyBlock('h2', '2a. Anmeldung von einem neuen Gerät'),
@@ -819,6 +819,26 @@ const List<PrivacyBlock> kPrivacyPolicyDe = <PrivacyBlock>[
       'Deine IP-Adresse',
       'Ermittlung der öffentlichen Adresse für den Direktverbindungsversuch bei Video- und Sprachanrufen; über diese Server wird kein Inhalt übertragen',
       'Deutschland, Frankreich, Niederlande (EU)',
+    ],
+  ),
+  PrivacyBlock(
+    'table',
+    '',
+    cells: <String>[
+      'Google Ireland Limited (Play Integrity, nur Play-Store-Version)',
+      'Bei der Video-Verifizierung ein gerätebezogenes Integritäts-Token (die Aussage, ob Gerät und App unverändert sind)',
+      'Erkennung manipulierter Geräte oder Umgebungen als Missbrauchsschutz für die Altersprüfung; geprüft wird auf unserem Server',
+      'Google-Infrastruktur',
+    ],
+  ),
+  PrivacyBlock(
+    'table',
+    '',
+    cells: <String>[
+      'Plattform-Geocoder (auf Android die Google-Play-Dienste, auf iOS Apple)',
+      'Die gerasterte (abgerundete) Standortangabe - nur, wenn du die Ortsnamen-Funktion nutzt',
+      'Ermittlung des Ortsnamens für die Anzeige in der App (z. B. im Profil)',
+      'Google- bzw. Apple-Infrastruktur',
     ],
   ),
   PrivacyBlock(
