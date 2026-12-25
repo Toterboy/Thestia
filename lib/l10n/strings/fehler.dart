@@ -25,9 +25,9 @@ const Map<String, Map<String, String>> stringsFehler = {
         'Diese Meldung ist öffentlich auf GitHub sichtbar. Trage dein '
         'Problem dort als Issue ein.',
     'bug.limits':
-        'Erlaubt sind maximal {images} Bilder im Format jpg, jpeg oder '
-        'png und {text} Zeichen Text. Es werden keine weiteren '
-        'persönlichen Daten versendet.',
+        'Du kannst bis zu {images} Bilder senden (jpg oder png) '
+        'und {text} Zeichen Text. Wir senden keine anderen '
+        'persönlichen Daten.',
     'bug.preview': 'Vorschau',
     'bug.privateBody':
         'Alternativ kannst du den Bug auch direkt und privat per '
@@ -45,8 +45,8 @@ const Map<String, Map<String, String>> stringsFehler = {
         'Übermittlung konnte nicht abgeschlossen werden. '
         'Bitte versuche es später erneut.',
     'bugreport.prepareFailed':
-        'Screenshot konnte nicht aufbereitet werden '
-        '(Metadaten-Entfernung fehlgeschlagen) und wurde nicht angehängt.',
+        'Der Screenshot konnte nicht vorbereitet werden und wurde '
+        'nicht angehängt. Du kannst den Bericht trotzdem senden.',
     'bugreport.sendFailed':
         'Übermittlung fehlgeschlagen. Bitte versuche es später erneut.',
     'bugreport.sent': 'Danke, dein Bug Report wurde übermittelt',
@@ -70,8 +70,9 @@ const Map<String, Map<String, String>> stringsFehler = {
         'This report is publicly visible on GitHub. Please file your '
         'issue there.',
     'bug.limits':
-        'At most {images} images in jpg, jpeg or png format and {text} '
-        'characters of text are allowed. No further personal data is sent.',
+        'You can send up to {images} pictures (jpg or png) and '
+        '{text} characters of text. We do not send any other '
+        'personal data.',
     'bug.preview': 'Preview',
     'bug.privateBody':
         'Alternatively you can report the bug directly and privately by '
@@ -89,8 +90,8 @@ const Map<String, Map<String, String>> stringsFehler = {
         'Submission could not be completed. '
         'Please try again later.',
     'bugreport.prepareFailed':
-        'Screenshot could not be prepared '
-        '(metadata removal failed) and was not attached.',
+        'The screenshot could not be prepared and was not '
+        'attached. You can still send the report.',
     'bugreport.sendFailed': 'Submission failed. Please try again later.',
     'bugreport.sent': 'Thanks, your bug report has been submitted',
   },

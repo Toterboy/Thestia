@@ -7,7 +7,9 @@
 
 const Map<String, Map<String, String>> stringsVerwaltung = {
   'de': {
-    'admin.actionFailed': 'Aktion fehlgeschlagen (Status {status}).',
+    'admin.actionFailed':
+        'Die Aktion hat nicht geklappt (Status {status}). Bitte '
+        'versuch es erneut.',
     'admin.ageAi': 'Alter: Angabe {stated}, KI {est} (Abweichung {dev})',
     'admin.ageNoAi': 'Alter: Angabe {stated} (keine KI-Schätzung)',
     'admin.aiCheck': 'KI-Prüfung',
@@ -26,7 +28,7 @@ const Map<String, Map<String, String>> stringsVerwaltung = {
     'admin.auditEmpty': 'Keine Auto-Freigaben zur Stichprobe.',
     'admin.auditTitle': 'Stichproben: Auto-Freigaben',
     'admin.ban': 'Sperren',
-    'admin.banFailed': 'Sperren fehlgeschlagen.',
+    'admin.banFailed': 'Das Sperren hat nicht geklappt.',
     'admin.banHint':
         'Hinweis: Mit User-ID wird zusätzlich der bestehende Account '
         'sofort gesperrt (Sessions ungültig). Mit nur E-Mail ist die '
@@ -38,10 +40,10 @@ const Map<String, Map<String, String>> stringsVerwaltung = {
     'admin.banUser': 'Nutzer sperren',
     'admin.banned': 'Nutzer gesperrt.',
     'admin.bannedBy': '{time} · von {by}',
-    'admin.browserOpenFailed': 'Browser konnte URL nicht öffnen',
+    'admin.browserOpenFailed': 'Die Seite konnte nicht geöffnet werden.',
     'admin.cancel': 'Abbrechen',
     'admin.close': 'Schließen',
-    'admin.decideFailed': 'Entscheidung fehlgeschlagen.',
+    'admin.decideFailed': 'Die Entscheidung hat nicht geklappt.',
     'admin.deniedBody': 'Du hast keine Berechtigung, diesen Bereich zu öffnen.',
     'admin.emptyAppealsTitle': 'Keine Einsprüche',
     'admin.emptyBansTitle': 'Keine Sperren',
@@ -111,13 +113,14 @@ const Map<String, Map<String, String>> stringsVerwaltung = {
     'admin.rejectTooltip': 'Ablehnen',
     'admin.rejectWithVideo': 'Ablehnen (Video wird gelöscht)',
     'admin.reportImageTooltip': 'Gemeldetes Bild anzeigen',
-    'admin.reportResolveFailed': 'Konnte Meldung nicht abschließen.',
+    'admin.reportResolveFailed':
+        'Die Meldung konnte nicht abgeschlossen werden.',
     'admin.reportedUser': 'Gemeldeter Nutzer: {id}',
     'admin.reporter': 'Reporter: {id}',
     'admin.required': 'Pflichtfeld',
     'admin.resolved': 'Bearbeitet',
     'admin.retry': 'Erneut versuchen',
-    'admin.reviewFailed': 'Review fehlgeschlagen.',
+    'admin.reviewFailed': 'Die Prüfung hat nicht geklappt.',
     'admin.searchBans': 'Sperren durchsuchen',
     'admin.searchBansClear': 'Suche leeren',
     'admin.searchBansEmpty':
@@ -168,7 +171,7 @@ const Map<String, Map<String, String>> stringsVerwaltung = {
     'admin.unbanBody':
         '{email} kann sich wieder registrieren und anmelden. Der '
         'Entsperrungsantrag sollte vorher geprüft worden sein.',
-    'admin.unbanFailed': 'Entsperren fehlgeschlagen.',
+    'admin.unbanFailed': 'Das Entsperren hat nicht geklappt.',
     'admin.unbanTitle': 'Entsperren?',
     'admin.unbanned': '{email} wurde entsperrt.',
     'admin.unknown': 'unbekannt',
@@ -183,7 +186,9 @@ const Map<String, Map<String, String>> stringsVerwaltung = {
     'verify.cameraDisclosureAccept': 'Kamera freigeben',
     'verify.cameraDisclosureBody': 'Um dein Alter zu schätzen, braucht die App Zugriff auf Kamera und Mikrofon. Die Aufnahme startet erst, wenn du unten bestätigst. Das Bild wird ausgewertet und danach nicht gespeichert.',
     'verify.cameraDisclosureTitle': 'Kamera und Mikrofon für die Altersprüfung',
-    'verify.cameraError': 'Kamera konnte nicht initialisiert werden.',
+    'verify.cameraError':
+        'Die Kamera konnte nicht gestartet werden. Bitte starte '
+        'die App noch einmal.',
     // Prominente Kamera-Offenlegung: Google Play verlangt für CAMERA
     // dieselbe vorangezeigte Begründung wie für das Mikrofon. Ohne
     // Kamera ist die Altersprüfung nicht möglich - deshalb endet eine
@@ -309,7 +314,9 @@ const Map<String, Map<String, String>> stringsVerwaltung = {
     'verify.toApp': 'Zur App',
   },
   'en': {
-    'admin.actionFailed': 'Action failed (status {status}).',
+    'admin.actionFailed':
+        'The action did not work (status {status}). Please try '
+        'again.',
     'admin.ageAi': 'Age: stated {stated}, AI {est} (deviation {dev})',
     'admin.ageNoAi': 'Age: stated {stated} (no AI estimate)',
     'admin.aiCheck': 'AI check',
@@ -327,7 +334,7 @@ const Map<String, Map<String, String>> stringsVerwaltung = {
     'admin.auditEmpty': 'No auto approvals to spot-check.',
     'admin.auditTitle': 'Spot checks: auto approvals',
     'admin.ban': 'Ban',
-    'admin.banFailed': 'Ban failed.',
+    'admin.banFailed': 'Banning did not work.',
     'admin.banHint':
         'Note: With a user ID, the existing account is additionally '
         'banned immediately (sessions invalid). With only an email, '
@@ -339,10 +346,10 @@ const Map<String, Map<String, String>> stringsVerwaltung = {
     'admin.banUser': 'Ban user',
     'admin.banned': 'User banned.',
     'admin.bannedBy': '{time} · by {by}',
-    'admin.browserOpenFailed': 'Browser could not open URL',
+    'admin.browserOpenFailed': 'The page could not be opened.',
     'admin.cancel': 'Cancel',
     'admin.close': 'Close',
-    'admin.decideFailed': 'Decision failed.',
+    'admin.decideFailed': 'The decision did not work.',
     'admin.deniedBody': 'You do not have permission to open this area.',
     'admin.emptyAppealsTitle': 'No appeals',
     'admin.emptyBansTitle': 'No bans',
@@ -408,13 +415,13 @@ const Map<String, Map<String, String>> stringsVerwaltung = {
     'admin.rejectTooltip': 'Reject',
     'admin.rejectWithVideo': 'Reject (video will be deleted)',
     'admin.reportImageTooltip': 'Show reported image',
-    'admin.reportResolveFailed': 'Could not resolve report.',
+    'admin.reportResolveFailed': 'The report could not be completed.',
     'admin.reportedUser': 'Reported user: {id}',
     'admin.reporter': 'Reporter: {id}',
     'admin.required': 'Required',
     'admin.resolved': 'Resolved',
     'admin.retry': 'Try again',
-    'admin.reviewFailed': 'Review failed.',
+    'admin.reviewFailed': 'The review did not work.',
     'admin.searchBans': 'Search bans',
     'admin.searchBansClear': 'Clear search',
     'admin.searchBansEmpty':
@@ -463,7 +470,7 @@ const Map<String, Map<String, String>> stringsVerwaltung = {
     'admin.unbanBody':
         '{email} can register and sign in again. The unban request '
         'should have been reviewed first.',
-    'admin.unbanFailed': 'Unban failed.',
+    'admin.unbanFailed': 'Unbanning did not work.',
     'admin.unbanTitle': 'Unban?',
     'admin.unbanned': '{email} was unbanned.',
     'admin.unknown': 'unknown',
@@ -479,7 +486,8 @@ const Map<String, Map<String, String>> stringsVerwaltung = {
     'verify.cameraDisclosureBody': 'To estimate your age, the app needs access to the camera and the microphone. Capture starts only after you confirm below. The image is evaluated and not saved afterwards.',
     'verify.cameraDisclosureTitle':
         'Camera and microphone for age verification',
-    'verify.cameraError': 'Camera could not be initialized.',
+    'verify.cameraError':
+        'The camera could not be started. Please restart the app.',
     // Prominent camera disclosure: Google Play requires the same up-front
     // explanation for CAMERA as for the microphone. Without a camera the
     // age check is impossible, so declining ends in an explanatory state
@@ -589,8 +597,7 @@ const Map<String, Map<String, String>> stringsVerwaltung = {
     'home.progressHabits': 'Habits',
     'verify.stateUnverified': 'Not verified',
     'verify.stopHint': 'Tap again to stop (auto-stop at 15 s)',
-    'verify.submitFailed':
-        'That did not work.\nPlease try again later.',
+    'verify.submitFailed': 'That did not work.\nPlease try again later.',
     'verify.submitFailedNoVideo':
         'We could not find your video.\nPlease record it again.',
     'verify.taskTitle': 'Your task:',

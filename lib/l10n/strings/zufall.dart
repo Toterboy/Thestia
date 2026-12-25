@@ -33,7 +33,7 @@ const Map<String, Map<String, String>> stringsZufall = {
     'fymb.reload': 'Neu laden',
     'fymb.title': 'Nach Kategorien',
     'random.backToDiscover': 'Zurück zu Entdecken',
-    'random.connectFailed': 'Verbindung zum Partner fehlgeschlagen.',
+    'random.connectFailed': 'Die Verbindung zum Partner hat nicht geklappt.',
     'random.connecting': 'Partner gefunden! Verbinde verschlüsselt…',
     'random.endTooltip': 'Chat beenden',
     'random.endedTitle': 'Chat beendet',
@@ -42,9 +42,8 @@ const Map<String, Map<String, String>> stringsZufall = {
         'Zufallschat konnte nicht gestartet werden. Möglicherweise sind '
         'gerade keine anderen Nutzer online. Bitte versuche es später '
         'erneut.',
-    'random.errorOffline':
-        'Der Zufallschat ist ohne Verbindung nicht verfügbar.',
-    'random.errorUnavailable': 'Zufallschat nicht verfügbar.',
+    'random.errorOffline': 'Der Zufallschat braucht eine Internetverbindung.',
+    'random.errorUnavailable': 'Der Zufallschat ist gerade nicht verfügbar.',
     'random.fallbackPartnerName': 'Zufallspartner',
     'random.sharedInterests': 'Ihr habt gemeinsame Interessen: {list}',
     'random.interestsHintTitle': 'Gemeinsame Interessen verbessern die Paarung',
@@ -109,7 +108,7 @@ const Map<String, Map<String, String>> stringsZufall = {
     'fymb.reload': 'Reload',
     'fymb.title': 'Browse by category',
     'random.backToDiscover': 'Back to Discover',
-    'random.connectFailed': 'Connection to partner failed.',
+    'random.connectFailed': 'The connection to your partner did not work.',
     'random.connecting': 'Partner found! Connecting encrypted…',
     'random.endTooltip': 'End chat',
     'random.endedTitle': 'Chat ended',
@@ -117,8 +116,8 @@ const Map<String, Map<String, String>> stringsZufall = {
     'random.errorNoPartner':
         'Random chat could not be started. Possibly no other users are '
         'online right now. Please try again later.',
-    'random.errorOffline': 'Random chat is not available without connection.',
-    'random.errorUnavailable': 'Random chat not available.',
+    'random.errorOffline': 'Random chat needs an internet connection.',
+    'random.errorUnavailable': 'Random chat is not available right now.',
     'random.fallbackPartnerName': 'Random partner',
     'random.sharedInterests': 'You share these interests: {list}',
     'random.interestsHintTitle': 'Shared interests improve the pairing',

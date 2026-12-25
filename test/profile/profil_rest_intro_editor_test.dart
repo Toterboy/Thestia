@@ -883,7 +883,7 @@ void main() {
       expect(imKoerper, isNull);
       expect(unerwartet, isNull);
       expect(
-        find.textContaining('Aufnahme fehlgeschlagen'),
+        find.textContaining(L10n.tWithoutContext('intro.recordFailed')),
         findsOneWidget,
         reason:
             'Wenn das Hochladen scheitert, muss es der Nutzer '

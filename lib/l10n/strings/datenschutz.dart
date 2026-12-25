@@ -194,9 +194,11 @@ const Map<String, Map<String, String>> stringsDatenschutz = {
         'mitgeholt werden ({grund}) - die Datei enthält die '
         'Geräte-Daten.',
     'privacy.exportServerBremse':
-        'zu viele Exporte: die Server-Bremse erlaubt 5 Exporte pro '
-        'Stunde und Konto - bitte später wiederholen',
-    'privacy.exportServerFehler': 'unerwarteter Serverfehler',
+        'Du kannst pro Stunde 5 Exporte machen. Bitte versuch es '
+        'später noch einmal.',
+    'privacy.exportServerFehler':
+        'Auf dem Server ist etwas schiefgelaufen. Bitte versuch '
+        'es später noch einmal.',
     'privacy.exportServerNetz': 'keine Verbindung zum Internet',
     'privacy.exportServerSitzung': 'nicht angemeldet oder Sitzung abgelaufen',
     'privacy.exportServerWeg':
@@ -233,15 +235,15 @@ const Map<String, Map<String, String>> stringsDatenschutz = {
         'Diese Export-Datei ist verschlüsselt. Gib das Passwort ein, '
         'mit dem sie erstellt wurde.',
     'privacy.importDecryptFailed':
-        'Die Datei konnte nicht entschlüsselt werden. Bitte prüfe das '
+        'Die Datei konnte nicht geöffnet werden. Bitte prüfe das '
         'Passwort.',
     'privacy.importDecryptTitle': 'Verschlüsselte Datei',
     'privacy.importDone': 'Daten erfolgreich importiert.',
     'privacy.importFailed': 'Import fehlgeschlagen',
     'privacy.importHint': '{ ... JSON hier einfügen ... }',
     'privacy.importInvalid':
-        'Das eingefügte JSON konnte nicht gelesen '
-        'werden. Bitte prüfe den Inhalt.',
+        'Die Datei konnte nicht gelesen werden. Bitte prüfe, ob '
+        'es die richtige Datei ist.',
     'privacy.importNoData':
         'Die eingefügte Datei enthält keine Thestia-Daten (Profil, '
         'Einstellungen, Präferenzen, Stimmung, Chats). Es wurde nichts '
@@ -293,7 +295,8 @@ const Map<String, Map<String, String>> stringsDatenschutz = {
     'privacy.restoreConfirmTitle': 'Identität wiederherstellen?',
     'privacy.restoreEnterTitle': 'Backup eingeben',
     'privacy.restoreFailed':
-        'Wiederherstellung fehlgeschlagen. Prüfe Code und Passwort.',
+        'Das hat nicht geklappt. Bitte prüfe Code und Passwort '
+        'und versuch es noch einmal.',
     'privacy.restoreOverwrite':
         'Die aktuelle E2E-Identität auf diesem Gerät wird ÜBERSCHRIEBEN '
         '(bestehende verschlüsselte Sitzungen gehen verloren). Verwende nur '
@@ -599,9 +602,10 @@ const Map<String, Map<String, String>> stringsDatenschutz = {
         'File saved: {name}. The server data could not be fetched '
         '({grund}) - the file contains the device data.',
     'privacy.exportServerBremse':
-        'too many exports: the server limit allows 5 exports per hour '
-        'and account - please try again later',
-    'privacy.exportServerFehler': 'unexpected server error',
+        'You can export 5 times per hour. Please try again later.',
+    'privacy.exportServerFehler':
+        'Something went wrong on the server. Please try again '
+        'later.',
     'privacy.exportServerNetz': 'no internet connection',
     'privacy.exportServerSitzung': 'not signed in or session expired',
     'privacy.exportServerWeg':
@@ -634,13 +638,14 @@ const Map<String, Map<String, String>> stringsDatenschutz = {
         'This export file is encrypted. Enter the password it was '
         'created with.',
     'privacy.importDecryptFailed':
-        'The file could not be decrypted. Please check the password.',
+        'The file could not be opened. Please check the password.',
     'privacy.importDecryptTitle': 'Encrypted file',
     'privacy.importDone': 'Data imported successfully.',
     'privacy.importFailed': 'Import failed',
     'privacy.importHint': '{ ... paste JSON here ... }',
     'privacy.importInvalid':
-        'The pasted JSON could not be read. Please check the content.',
+        'The file could not be read. Please check that it is the '
+        'right file.',
     'privacy.importNoData':
         'The pasted file contains no Thestia data (profile, settings, '
         'preferences, mood, chats). Nothing was changed.',
@@ -689,7 +694,9 @@ const Map<String, Map<String, String>> stringsDatenschutz = {
     'privacy.restoreBtn': 'Restore',
     'privacy.restoreConfirmTitle': 'Restore identity?',
     'privacy.restoreEnterTitle': 'Enter backup',
-    'privacy.restoreFailed': 'Restore failed. Check code and password.',
+    'privacy.restoreFailed':
+        'That did not work. Please check code and password and '
+        'try again.',
     'privacy.restoreOverwrite':
         'The current E2E identity on this device will be OVERWRITTEN '
         '(existing encrypted sessions are lost). Only use a backup of '

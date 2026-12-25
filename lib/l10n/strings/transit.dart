@@ -284,8 +284,8 @@ const Map<String, Map<String, String>> stringsTransit = {
     'transit.showNameTitle': 'Namen beim Zuwinken zeigen',
     'transit.start': 'Radar aktivieren',
     'transit.startFailed':
-        'Radar konnte nicht gestartet werden. Bluetooth an und Berechtigung '
-        'erteilen.',
+        'Das Radar konnte nicht starten. Schalte Bluetooth ein '
+        'und erlaube den Zugriff.',
     // Radar-Verlassen (Radar läuft): Stoppen? + Merk-Checkbox
     'transit.exitTitle': 'Radar laufen lassen?',
     'transit.stop': 'Radar stoppen',
@@ -605,7 +605,8 @@ const Map<String, Map<String, String>> stringsTransit = {
     'transit.showNameTitle': 'Show my name when I wave',
     'transit.start': 'Activate radar',
     'transit.startFailed':
-        'Radar could not start. Turn on Bluetooth and grant permission.',
+        'The radar could not start. Turn on Bluetooth and allow '
+        'access.',
     'transit.stop': 'Stop radar',
     'transit.stored': 'Your signal is saved. If the other person feels the same moment and signals too, your spark is created.',
     // Leaving the radar screen (radar active): stop? + remember checkbox

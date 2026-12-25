@@ -516,8 +516,9 @@ void main() {
       expect(serverBlock['fehlt'], isNotNull);
       expect(
         serverBlock['fehlt'],
-        contains('Bremse'),
-        reason: 'Bei 429 nennt die Datei die Bremse als Grund.',
+        contains('pro Stunde 5 Exporte'),
+        reason: 'Bei 429 nennt die Datei das Limit als Grund '
+            '(5 Exporte pro Stunde).',
       );
       // ... und die Meldung sagt es klar (inkl. Bremse).
       expect(
@@ -780,7 +781,7 @@ void main() {
       final roh = jsonDecode(geteilteInhalte.single) as Map<String, dynamic>;
       expect(roh['profile'], isA<Map<String, dynamic>>());
       final serverBlock = roh['server'] as Map<String, dynamic>;
-      expect(serverBlock['fehlt'], contains('Bremse'));
+      expect(serverBlock['fehlt'], contains('pro Stunde 5 Exporte'));
       // ... und die Meldung nennt den Grund (M4).
       expect(
         find.textContaining(L10n.tWithoutContext('privacy.exportServerBremse')),

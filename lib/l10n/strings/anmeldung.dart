@@ -19,7 +19,8 @@ const Map<String, Map<String, String>> stringsAnmeldung = {
     'auth.birthDatePick': 'Bitte auswählen',
     'auth.captcha': 'Sicherheitscheck',
     'captcha.err.generic':
-        'Sicherheitscheck fehlgeschlagen - bitte versuche es später erneut.',
+        'Der Sicherheitscheck hat nicht geklappt. Bitte versuch '
+        'es später noch einmal.',
     'auth.captchaLogin':
         'Bitte schließe den Sicherheitscheck ab, um dich '
         'anzumelden.',
@@ -102,7 +103,7 @@ const Map<String, Map<String, String>> stringsAnmeldung = {
     'email.confirmed': 'Email bestätigt!',
     'email.continueBtn': 'Ich habe die Mail bestätigt: Weiter',
     'email.cooldown': 'Erneut senden in {s}s',
-    'email.deleteFailed': 'Löschen fehlgeschlagen.',
+    'email.deleteFailed': 'Das Löschen hat nicht geklappt.',
     'email.deleted': 'Registrierung abgebrochen, Konto gelöscht.',
     'email.demoContinue': 'In der Demo kannst du direkt fortfahren.',
     'email.dnsHint':
@@ -225,23 +226,24 @@ const Map<String, Map<String, String>> stringsAnmeldung = {
         'Die Server-Konfiguration passt nicht zur App (RP-ID/Hostname). '
         'Bitte melde es dem Support.',
     'passkey.err.securityError':
-        'Die App konnte ihre Domain-Zugehörigkeit nicht nachweisen '
-        '(Passkey-Domain-Verknüpfung). Prüfe, ob die neueste App-Version '
-        'installiert ist, und melde es dem Support, falls es bleibt.',
+        'Die App konnte ihre Zugehörigkeit zur Domain nicht '
+        'nachweisen. Prüfe, ob die neueste App-Version '
+        'installiert ist. Wenn das Problem bleibt: melde es bitte '
+        'dem Support.',
     'passkey.err.serverRejected':
-        'Der Server hat die Passkey-Anfrage abgelehnt. Bitte prüfe in '
-        'den Supabase-Einstellungen, ob "Passkeys" aktiviert ist und die '
-        'RP-ID auf auth.thestia.de gesetzt ist.{reason}',
+        'Der Server (Supabase) hat die Passkey-Anfrage abgelehnt. '
+        'Bitte melde dich mit E-Mail und Passwort an und melde es '
+        'bitte dem Support.{reason}',
     'passkey.err.syncAccount':
-        'Der Passkey konnte nicht verschlüsselt gespeichert werden. '
-        'Stelle sicher, dass du auf dem Gerät mit einem Google-Konto '
-        'angemeldet bist und die Google Play Services aktuell sind.',
+        'Der Passkey konnte nicht sicher auf deinem Gerät '
+        'gespeichert werden. Melde dich auf dem Gerät mit einem '
+        'Google-Konto an und aktualisiere Google Play. Dann '
+        'versuch es noch einmal.',
     'passkey.err.timeoutLogin':
-        'Zeitüberschreitung bei der Passkey-Anmeldung. Bitte versuche es '
-        'gleichzeitig am Bildschirm erneut.',
+        'Das hat zu lange gedauert. Bitte versuch es noch einmal.',
     'passkey.err.timeoutRegister':
-        'Zeitüberschreitung bei der Passkey-Einrichtung. Bitte versuche '
-        'es gleichzeitig am Bildschirm erneut.',
+        'Das hat zu lange gedauert. Bitte richte den Passkey noch '
+        'einmal ein.',
     'passkey.err.unknownLogin':
         'Passkey-Anmeldung fehlgeschlagen. Bitte versuche es später '
         'erneut.',
@@ -251,11 +253,10 @@ const Map<String, Map<String, String>> stringsAnmeldung = {
         'Passkey-Einrichtung fehlgeschlagen. Bitte versuche es später '
         'erneut.',
     'passkey.err.verificationFailed':
-        'Der Server konnte den Passkey nicht bestätigen. Wahrscheinlich '
-        'fehlt der Ursprung (apk-key-hash) der installierten App in der '
-        'Passkey-Konfiguration des Servers - siehe '
-        'docs/technik/PASSKEYS_SERVER_SETUP.md. Alternativ: alten Passkey unter '
-        '"Passkeys verwalten" löschen und erneut anlegen.',
+        'Der Server konnte deinen Passkey nicht bestätigen. '
+        'Lösche den alten Passkey unter „Passkeys verwalten“ und '
+        'richte ihn noch einmal ein. Wenn es dann nicht klappt: '
+        'melde es bitte dem Support.',
     'passkey.loadError':
         'Passkeys konnten nicht geladen werden. Bitte später erneut versuchen.',
     'passkey.managerHint':
@@ -264,7 +265,7 @@ const Map<String, Map<String, String>> stringsAnmeldung = {
     // Passkey-Fallbacks im Login (keine AppException)
     'auth.passkeyCancelled': 'Passkey-Anmeldung abgebrochen.',
     'passkey.managerSub': 'Registrierte Passkeys auf deinem Konto',
-    'passkey.renameFailed': 'Umbenennen fehlgeschlagen.',
+    'passkey.renameFailed': 'Das Umbenennen hat nicht geklappt.',
     'passkey.renameHint': 'z. B. Pixel 8',
     'passkey.renameLabel': 'Anzeigename',
     'passkey.renameTitle': 'Passkey umbenennen',
@@ -346,7 +347,8 @@ const Map<String, Map<String, String>> stringsAnmeldung = {
     'auth.birthDateMissing': 'Please choose your date of birth.',
     'auth.birthDatePick': 'Please select',
     'auth.captcha': 'Security check',
-    'captcha.err.generic': 'Security check failed - please try again later.',
+    'captcha.err.generic':
+        'The security check did not work. Please try again later.',
     'auth.captchaLogin': 'Please complete the security check to log in.',
 
     'auth.captchaRegister': 'Please complete the security check to sign up.',
@@ -423,7 +425,7 @@ const Map<String, Map<String, String>> stringsAnmeldung = {
     'email.confirmed': 'Email confirmed!',
     'email.continueBtn': 'I confirmed the email: Continue',
     'email.cooldown': 'Resend in {s}s',
-    'email.deleteFailed': 'Delete failed.',
+    'email.deleteFailed': 'Deleting did not work.',
     'email.deleted': 'Registration cancelled, account deleted.',
     'email.demoContinue': 'In the demo you can continue directly.',
     'email.dnsHint':
@@ -538,23 +540,20 @@ const Map<String, Map<String, String>> stringsAnmeldung = {
         'The server configuration does not match the app (RP ID / '
         'hostname). Please report it to support.',
     'passkey.err.securityError':
-        'The app could not prove its domain association '
-        '(passkey domain link). Check whether the latest app version is '
-        'installed, and report it to support if it persists.',
+        'The app could not prove its domain affiliation. Please '
+        'check that the latest app version is installed. If the '
+        'problem stays: please tell support.',
     'passkey.err.serverRejected':
-        'The server rejected the passkey request. Please check in the '
-        'Supabase settings whether "Passkeys" is enabled and the RP ID '
-        'is set to auth.thestia.de.{reason}',
+        'The server (Supabase) rejected the passkey request. '
+        'Please sign in with email and password and tell '
+        'support.{reason}',
     'passkey.err.syncAccount':
-        'The passkey could not be stored encrypted. Make sure you are '
-        'signed in with a Google account on the device and that Google '
-        'Play Services are up to date.',
-    'passkey.err.timeoutLogin':
-        'Passkey sign-in timed out. Please try again while the dialog is '
-        'visible on screen.',
+        'The passkey could not be saved securely on this device. '
+        'Sign in with a Google account on the device and update '
+        'Google Play. Then try again.',
+    'passkey.err.timeoutLogin': 'That took too long. Please try again.',
     'passkey.err.timeoutRegister':
-        'Passkey setup timed out. Please try again while the dialog is '
-        'visible on screen.',
+        'That took too long. Please set up the passkey again.',
     'passkey.err.unknownLogin':
         'Passkey sign-in failed. Please try again later.',
     // Passkey dialog in settings (server confirmation)
@@ -562,11 +561,9 @@ const Map<String, Map<String, String>> stringsAnmeldung = {
     'passkey.err.unknownRegister':
         'Passkey setup failed. Please try again later.',
     'passkey.err.verificationFailed':
-        'The server could not confirm the passkey. Most likely the '
-        'origin (apk-key-hash) of the installed app is missing in the '
-        'server passkey configuration - see '
-        'docs/technik/PASSKEYS_SERVER_SETUP.md. Alternatively delete the old '
-        'passkey under "Manage passkeys" and create it again.',
+        'The server could not confirm your passkey. Delete the '
+        'old passkey under "Manage passkeys" and set it up again. '
+        'If it still does not work: please tell support.',
     'passkey.loadError':
         'Passkeys could not be loaded. Please try again later.',
     'passkey.managerHint':
@@ -574,7 +571,7 @@ const Map<String, Map<String, String>> stringsAnmeldung = {
     // Passkey fallbacks on the login screen (not an AppException)
     'auth.passkeyCancelled': 'Passkey sign-in cancelled.',
     'passkey.managerSub': 'Passkeys registered on your account',
-    'passkey.renameFailed': 'Renaming failed.',
+    'passkey.renameFailed': 'Renaming did not work.',
     'passkey.renameHint': 'e.g. Pixel 8',
     'passkey.renameLabel': 'Display name',
     'passkey.renameTitle': 'Rename passkey',

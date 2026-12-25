@@ -38,7 +38,9 @@ const Map<String, Map<String, String>> stringsChat = {
     'chat.callE2eInfo':
         'Sprache ist Ende-zu-Ende verschlüsselt und läuft direkt '
         'Peer zu Peer (Push to Talk).',
-    'chat.callMicDenied': 'Mikrofon-Zugriff verweigert.',
+    'chat.callMicDenied':
+        'Die App darf das Mikrofon nicht nutzen. Erlaube den '
+        'Zugriff in den Einstellungen.',
     'chat.callMuted': 'Stumm',
     'chat.callDuration': 'Gesprächsdauer',
     'chat.callNetHint':
@@ -70,7 +72,8 @@ const Map<String, Map<String, String>> stringsChat = {
     // Datenschutz: TOTP-Bestätigung
     'privacy.totpTitle': 'Konto bestätigen',
     'privacy.totpInvalid':
-        'Ungültiger oder abgelaufener Code. Die Aktion wurde abgebrochen.',
+        'Der Code stimmt nicht oder ist abgelaufen. Bitte gib den '
+        'neuen Code ein.',
     'chat.connectionHeader': 'Verbindung',
     'chat.conversationHeader': 'Gespräch',
     'chat.coolSpark': 'Funke beenden',
@@ -157,8 +160,8 @@ const Map<String, Map<String, String>> stringsChat = {
         'Bildnachricht. Doppeltippen für Vollbild, lang drücken zum '
         'Melden.',
     'chat.imagePrepareFailed':
-        'Bild konnte nicht sicher aufbereitet werden und wurde nicht '
-        'gesendet.',
+        'Das Bild wurde nicht gesendet - es konnte nicht '
+        'vorbereitet werden.',
     'chat.imageSend': 'Bild senden',
     'chat.imageSendFailed': 'Senden fehlgeschlagen',
     'chat.imageSendFailedBody': 'Das Bild konnte nicht gesendet werden.',
@@ -199,8 +202,8 @@ const Map<String, Map<String, String>> stringsChat = {
     'chat.nachrichtPruefZurueck': 'Zurück zum Text',
     'chat.photosAfterSpark': 'Fotos nach Funke sichtbar',
     'chat.queuedHint':
-        'Offline - Nachricht wartet in der Warteschlange und wird bei der '
-        'nächsten direkten Verbindung zugestellt.',
+        'Du bist gerade offline. Die Nachricht wird gesendet, '
+        'sobald du wieder verbunden bist.',
     'chat.quizBanner':
         'Das Kennenlern-Quiz schaltet das Profilfoto frei. Chatten ist '
         'unabhängig möglich.',
@@ -208,7 +211,8 @@ const Map<String, Map<String, String>> stringsChat = {
     // Herzensstärken (v0.9.2): Erinnerung, Freundschaft, Erinnerungsliste
     'milestone.sparkDay': 'Euer erster Tag',
     'chat.quizUnavailable': 'Das Kennenlern-Quiz gibt es nur für Funken-Chats.',
-    'chat.reconnectStillFailing': 'Verbindung weiterhin fehlgeschlagen.',
+    'chat.reconnectStillFailing':
+        'Die Verbindung kommt immer noch nicht zustande.',
     'chat.recordingHint': 'Aufnahme: {s} s',
     'chat.relayBanner':
         'Kein P2P möglich. Nachrichten sind Ende-zu-Ende verschlüsselt, '
@@ -372,7 +376,9 @@ const Map<String, Map<String, String>> stringsChat = {
     'chat.callE2eInfo':
         'Voice is end-to-end encrypted and runs directly peer to peer '
         '(push to talk).',
-    'chat.callMicDenied': 'Microphone access denied.',
+    'chat.callMicDenied':
+        'The app may not use the microphone. Please allow access '
+        'in the settings.',
     'chat.callMuted': 'Muted',
     'chat.callDuration': 'Call duration',
     'chat.callNetHint':
@@ -403,7 +409,9 @@ const Map<String, Map<String, String>> stringsChat = {
     'chat.connProblem': 'Problem: {problem}',
     // Privacy: TOTP confirmation
     'privacy.totpTitle': 'Confirm account',
-    'privacy.totpInvalid': 'Invalid or expired code. The action was cancelled.',
+    'privacy.totpInvalid':
+        'The code is wrong or has expired. Please enter the new '
+        'code.',
     'chat.connectionHeader': 'Connection',
     'chat.conversationHeader': 'Conversation',
     'chat.coolSpark': 'End spark',
@@ -489,7 +497,7 @@ const Map<String, Map<String, String>> stringsChat = {
         'Image message. Double-tap for fullscreen, long-press to '
         'report.',
     'chat.imagePrepareFailed':
-        'Image could not be prepared securely and was not sent.',
+        'The picture was not sent - it could not be prepared.',
     'chat.imageSend': 'Send image',
     'chat.imageSendFailed': 'Sending failed',
     'chat.imageSendFailedBody': 'The image could not be sent.',
@@ -531,8 +539,8 @@ const Map<String, Map<String, String>> stringsChat = {
     'chat.nachrichtPruefZurueck': 'Back to the text',
     'chat.photosAfterSpark': 'Photos visible after spark',
     'chat.queuedHint':
-        'Offline - message is queued and will be delivered on the next '
-        'direct connection.',
+        'You are offline right now. The message will be sent once '
+        'you are connected again.',
     'chat.quizBanner':
         'The getting-to-know-you quiz unlocks the profile photo. Chatting '
         'works independently.',
@@ -541,7 +549,7 @@ const Map<String, Map<String, String>> stringsChat = {
     'milestone.sparkDay': 'Your first day',
     'chat.quizUnavailable':
         'The getting-to-know-you quiz is only available for spark chats.',
-    'chat.reconnectStillFailing': 'Connection still failing.',
+    'chat.reconnectStillFailing': 'The connection still cannot be made.',
     'chat.recordingHint': 'Recording: {s} s',
     'chat.relayBanner':
         'No P2P available. Messages stay end-to-end encrypted, travel '

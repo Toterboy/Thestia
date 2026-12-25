@@ -317,7 +317,7 @@ void main() {
       );
       // ... und sein Fehlschlag wurde gemeldet.
       expect(
-        find.textContaining('Aktion fehlgeschlagen'),
+        find.textContaining('Die Aktion hat nicht geklappt'),
         findsWidgets,
         reason:
             'Der Admin muss erfahren, dass die Sperre nicht zustande '
@@ -402,7 +402,7 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(
-        find.textContaining('Aktion fehlgeschlagen'),
+        find.textContaining('Die Aktion hat nicht geklappt'),
         findsWidgets,
         reason: 'Der Admin muss erfahren, dass die Sperrung noch besteht.',
       );

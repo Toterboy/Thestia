@@ -343,7 +343,7 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(
-        find.textContaining('Review fehlgeschlagen'),
+        find.textContaining(L10n.tWithoutContext('admin.reviewFailed')),
         findsWidgets,
         reason:
             'Der Admin muss erfahren, dass die Entscheidung nicht '

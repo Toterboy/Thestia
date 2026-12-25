@@ -64,7 +64,7 @@ const Map<String, Map<String, String>> stringsEinstellungen = {
     'settings.deleteData': 'Daten löschen',
     'settings.deleteDataSub':
         'Einzelne Daten löschen, ohne das Konto aufzugeben.',
-    'settings.deleteFailed': 'Löschen fehlgeschlagen.',
+    'settings.deleteFailed': 'Das Löschen hat nicht geklappt.',
     'settings.devices': 'Angemeldete Geräte',
     'settings.devicesSub': 'Wo bin ich eingeloggt? Überall abmelden',
     'settings.kiExtras': 'KI-Zusatzfunktionen',
@@ -104,7 +104,7 @@ const Map<String, Map<String, String>> stringsEinstellungen = {
         'versuche es erneut.\n\nTrotzdem einen weiteren Passkey '
         'erstellen?',
     'settings.passkeyExistsContinue': 'Weiter erstellen',
-    'settings.passkeyFailed': 'Passkey-Erstellung fehlgeschlagen.',
+    'settings.passkeyFailed': 'Der Passkey konnte nicht erstellt werden.',
     // Passkey-Bestätigungs-/Fehlertexte (Services ohne BuildContext)
     'passkey.err.cancelledRegister': 'Passkey-Einrichtung abgebrochen.',
     'settings.passkeyLastUsed': 'Zuletzt genutzt {date}',
@@ -214,15 +214,15 @@ const Map<String, Map<String, String>> stringsEinstellungen = {
         'Einmal im Jahr, an einem einzigen Tag. Wähle eine Richtung.',
     'setup.filterSub': 'Wen möchtest du kennenlernen?',
     'setup.flagsWarn':
-        'Hinweis: Der Einrichtungs-Stand konnte nicht auf dem Server '
-        'gesichert werden. Die Einrichtung erscheint beim nächsten Login '
-        'möglicherweise erneut.',
+        'Deine Einrichtung konnte nicht auf dem Server '
+        'gespeichert werden. Beim nächsten Anmelden musst du sie '
+        'vielleicht noch einmal machen.',
     'setup.hintBio':
         'Eine kurze Bio (Über mich) hilft anderen, dich kennenzulernen.',
     'setup.hintInterests': 'Ein paar Interessen helfen dem Matching - du kannst sie später ergänzen.',
     'setup.locationDetectFail':
-        'Standort konnte nicht ermittelt werden. Bitte gib ihn manuell ein '
-        'oder erlaube den Zugriff.',
+        'Dein Ort konnte nicht gefunden werden. Bitte gib ihn '
+        'selbst ein oder erlaube den Zugriff.',
     'setup.locationDone': 'Bundesland erkannt und übernommen.',
     // v0.10.0: GPS ohne Geocoder-Treffer. Nicht raten: das Bundesland
     // bleibt leer und der Nutzer wählt es von Hand aus der Liste.
@@ -321,8 +321,8 @@ const Map<String, Map<String, String>> stringsEinstellungen = {
         'Gesicht. Optional, du kannst diesen Schritt überspringen.',
     'setupp.photoDone': 'Profilbild hochgeladen.',
     'setupp.photoFail':
-        'Upload fehlgeschlagen. Du kannst das Bild jederzeit später im '
-        'Profil festlegen.',
+        'Das Bild konnte nicht hochgeladen werden. Du kannst es '
+        'später im Profil hinzufügen.',
     'setupp.profileSub':
         'Ein Bild, ein paar Worte über dich und deine Interessen helfen '
         'anderen, dich kennenzulernen. Bio und mindestens ein Interesse '
@@ -403,7 +403,7 @@ const Map<String, Map<String, String>> stringsEinstellungen = {
     'settings.deleteData': 'Delete data',
     'settings.deleteDataSub':
         'Delete individual pieces of data without giving up your account.',
-    'settings.deleteFailed': 'Deletion failed.',
+    'settings.deleteFailed': 'Deleting did not work.',
     'settings.devices': 'Signed-in devices',
     'settings.devicesSub': 'Where am I logged in? Sign out everywhere',
     'settings.kiExtras': 'AI extras',
@@ -441,7 +441,7 @@ const Map<String, Map<String, String>> stringsEinstellungen = {
         'delete the old entries under "Manage passkeys" and try '
         'again.\n\nCreate another passkey anyway?',
     'settings.passkeyExistsContinue': 'Create anyway',
-    'settings.passkeyFailed': 'Passkey creation failed.',
+    'settings.passkeyFailed': 'The passkey could not be created.',
     // Passkey confirmation / error texts (services without BuildContext)
     'passkey.err.cancelledRegister': 'Passkey setup cancelled.',
     'settings.passkeyLastUsed': 'Last used {date}',
@@ -545,14 +545,14 @@ const Map<String, Map<String, String>> stringsEinstellungen = {
     'setup.birthdaySub': 'Once a year, on a single day. Pick a direction.',
     'setup.filterSub': 'Who would you like to meet?',
     'setup.flagsWarn':
-        'Note: The setup state could not be saved to the server. The setup '
-        'may appear again on your next login.',
+        'Your setup could not be saved on the server. You may '
+        'have to do it again at the next sign-in.',
     'setup.hintBio': 'A short bio (about me) helps others get to know you.',
     'setup.hintInterests':
         'A few interests help the matching - you can add more later.',
     'setup.locationDetectFail':
-        'Location could not be detected. Please enter it manually or grant '
-        'access.',
+        'Your location could not be found. Please enter it '
+        'yourself or allow access.',
     'setup.locationDone': 'State detected and applied.',
     // v0.10.0: GPS without a geocoder hit. Not guessed: the state stays
     // empty and the user picks it from the list.
@@ -642,7 +642,8 @@ const Map<String, Map<String, String>> stringsEinstellungen = {
         'Optional, you can skip this step.',
     'setupp.photoDone': 'Profile photo uploaded.',
     'setupp.photoFail':
-        'Upload failed. You can set the photo later in your profile.',
+        'The picture could not be uploaded. You can add it later '
+        'in your profile.',
     'setupp.profileSub':
         'A photo, a few words about you and your interests help others '
         'get to know you. The app needs a bio and at least one interest '

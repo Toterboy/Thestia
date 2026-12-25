@@ -65,7 +65,9 @@ const Map<String, Map<String, String>> stringsDating = {
     'dh.event.autoJoinAsk':
         'Das Event ist für heute vorbei. Möchtest du beim nächsten '
         'Mal automatisch dabei sein?',
-    'dh.event.autoJoinFailed': 'Auto-Beitritt fehlgeschlagen.',
+    'dh.event.autoJoinFailed':
+        'Der automatische Beitritt hat nicht geklappt. Bitte '
+        'tippe noch einmal auf Beitreten.',
     'dh.event.autoJoinOff': 'Alles klar, du wirst beim nächsten Mal gefragt.',
     'dh.event.autoJoinOn':
         'Du bist beim nächsten Dating Hour automatisch dabei.',
@@ -102,8 +104,8 @@ const Map<String, Map<String, String>> stringsDating = {
     'dh.event.loadError': 'Fehler beim Laden',
     'dh.event.loadErrorFull': 'Fehler beim Laden.',
     'dh.event.localTimeWarn':
-        'Countdown und Status basieren auf der lokalen Gerätezeit. '
-        'Die Server-Zeit konnte nicht verifiziert werden.',
+        'Der Countdown nutzt die Zeit deines Geräts. Die Zeit vom '
+        'Server konnte gerade nicht geprüft werden.',
     'dh.event.nextAt': 'Nächste Dating Hour am {date}',
     'dh.event.noThanks': 'Nein, danke',
     'dh.event.nonePlanned': 'Aktuell ist kein Dating Hour Event geplant.',
@@ -325,7 +327,9 @@ const Map<String, Map<String, String>> stringsDating = {
     'dh.event.autoJoinAsk':
         "Today's event is over. Would you like to automatically join "
         'the next one?',
-    'dh.event.autoJoinFailed': 'Auto-join failed.',
+    'dh.event.autoJoinFailed':
+        'Joining automatically did not work. Please tap "Join" '
+        'again.',
     'dh.event.autoJoinOff': 'Alright, you will be asked next time.',
     'dh.event.autoJoinOn': 'You will automatically join the next Dating Hour.',
     'dh.event.bye': 'See you next time!',
@@ -358,8 +362,8 @@ const Map<String, Map<String, String>> stringsDating = {
     'dh.event.loadError': 'Loading error',
     'dh.event.loadErrorFull': 'Loading failed.',
     'dh.event.localTimeWarn':
-        'Countdown and status are based on the local device time. '
-        'The server time could not be verified.',
+        'The countdown uses the time of your device. The server '
+        'time could not be checked right now.',
     'dh.event.nextAt': 'Next Dating Hour on {date}',
     'dh.event.noThanks': 'No, thanks',
     'dh.event.nonePlanned': 'Currently no Dating Hour event is planned.',

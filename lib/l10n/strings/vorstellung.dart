@@ -76,7 +76,8 @@ const Map<String, Map<String, String>> stringsVorstellung = {
     'interests.resparkBtn': 'Re-Funke',
     'interests.resparkDone': 'Funke mit {name} ist wieder aktiv.',
     'interests.resparkFailed':
-        'Re-Funke fehlgeschlagen. Bitte erneut versuchen.',
+        'Der Re-Funke hat nicht geklappt. Bitte versuch es noch '
+        'einmal.',
     'interests.savedSub':
         'Lokal gespeichert (max. 5) - zum Nachschreiben, wenn du unterwegs '
         'kein Internet hattest',
@@ -84,7 +85,9 @@ const Map<String, Map<String, String>> stringsVorstellung = {
     'interests.savedTitle': 'Gespeicherte Profile',
     'interests.sparkAccepted':
         'Ein Funke mit {name} ist entstanden! Ihr könnt direkt chatten.',
-    'interests.sparksLoadFailed': 'Die Funken konnten nicht geladen werden. Bitte Netz prüfen und neu laden.',
+    'interests.sparksLoadFailed':
+        'Die Funken konnten nicht geladen werden. Bitte prüfe '
+        'deine Verbindung und lade neu.',
     'interests.sparksSub':
         'Deine Begegnungen - sie stehen immer hier, unter den Likes.',
     'interests.sparksTitle': 'Funken',
@@ -116,7 +119,9 @@ const Map<String, Map<String, String>> stringsVorstellung = {
     'intro.listen': 'Vorstellung anhören',
     // Audio-Review-Sheet (Anhören vor dem Senden)
     'intro.review.title': 'Aufnahme prüfen',
-    'intro.micDenied': 'Mikrofon-Zugriff verweigert.',
+    'intro.micDenied':
+        'Die App darf das Mikrofon nicht nutzen. Erlaube den '
+        'Zugriff in den Einstellungen.',
     'intro.pause': 'Pause',
     'intro.pausedState': 'Pausiert',
     'intro.prompt.dream': 'Wovon träumst du gerade?',
@@ -148,7 +153,7 @@ const Map<String, Map<String, String>> stringsVorstellung = {
     // haben und trotzdem nichts enthalten. Diese Texte sind die einzige
     // Stelle, an der der Nutzer davon erfährt wird.
     'intro.silenceHint': 'Noch kein Ton - bitte sprechen',
-    'intro.recordFailed': 'Aufnahme fehlgeschlagen.',
+    'intro.recordFailed': 'Die Aufnahme hat nicht geklappt.',
     'intro.recordingState': 'Aufnahme läuft …',
     'intro.removed': 'Audio-Vorstellung entfernt.',
     'intro.rerecord': 'Neu aufnehmen',
@@ -272,7 +277,7 @@ const Map<String, Map<String, String>> stringsVorstellung = {
     'interests.quizPending': 'Photo unlock: getting-to-know quiz',
     'interests.resparkBtn': 'Re-spark',
     'interests.resparkDone': 'Spark with {name} is active again.',
-    'interests.resparkFailed': 'Re-spark failed. Please try again.',
+    'interests.resparkFailed': 'The re-spark did not work. Please try again.',
     'interests.savedSub':
         'Stored locally (max. 5) - to write to them later when you had no '
         'internet on the go',
@@ -280,7 +285,9 @@ const Map<String, Map<String, String>> stringsVorstellung = {
     'interests.savedTitle': 'Saved profiles',
     'interests.sparkAccepted':
         'A spark with {name} was created! You can chat right away.',
-    'interests.sparksLoadFailed': 'The sparks could not be loaded. Please check your connection and try again.',
+    'interests.sparksLoadFailed':
+        'The sparks could not be loaded. Please check your '
+        'connection and reload.',
     'interests.sparksSub':
         'Your encounters - they are always here, below the likes.',
     'interests.sparksTitle': 'Sparks',
@@ -311,7 +318,9 @@ const Map<String, Map<String, String>> stringsVorstellung = {
     'intro.listen': 'Listen to introduction',
     // Audio review sheet (listen before sending)
     'intro.review.title': 'Check your recording',
-    'intro.micDenied': 'Microphone access denied.',
+    'intro.micDenied':
+        'The app may not use the microphone. Please allow access '
+        'in the settings.',
     'intro.pause': 'Pause',
     'intro.pausedState': 'Paused',
     'intro.prompt.dream': 'What are you dreaming of right now?',
@@ -343,7 +352,7 @@ const Map<String, Map<String, String>> stringsVorstellung = {
     // length and still contain nothing. These strings are the only
     // place the user is told about it.
     'intro.silenceHint': 'No sound yet - please speak',
-    'intro.recordFailed': 'Recording failed.',
+    'intro.recordFailed': 'The recording did not work.',
     'intro.recordingState': 'Recording …',
     'intro.removed': 'Audio intro removed.',
     'intro.rerecord': 'Re-record',

@@ -68,15 +68,15 @@ const Map<String, Map<String, String>> stringsGrundlagen = {
         'Diese Emailadresse ist bereits registriert. Bitte melde dich '
         'direkt an oder setze dein Passwort zurück.',
     'error.captchaRejected':
-        'Der Sicherheitscheck wurde vom Server '
-        'abgelehnt. Bitte versuche es erneut.',
+        'Der Sicherheitscheck hat nicht geklappt. Bitte versuch '
+        'es noch einmal.',
     // eigener Fall für den 20-Sekunden-Timeout aus login_screen.dart:
     // er sagt "der Server ist nicht erreichbar", nicht "irgendetwas ist
     // schiefgelaufen". Ohne diesen Zweig landet der Timeout in
     // error.generic und ist von einem CAPTCHA-Fehler nicht zu unterscheiden.
     'error.serverUnreachable':
-        'Der Server hat nicht geantwortet. Prüfe deine Internetverbindung '
-        'und versuche es erneut.',
+        'Keine Verbindung. Prüfe deine Internetverbindung und '
+        'versuch es noch einmal.',
     'error.generic': 'Etwas ist schiefgelaufen. Bitte versuche es erneut.',
     // Admin-Bereich (nur für Moderation sichtbar)
     'admin.deniedTitle': 'Zugriff verweigert',
@@ -96,8 +96,8 @@ const Map<String, Map<String, String>> stringsGrundlagen = {
         'Zu viele Anfragen in kurzer Zeit. Bitte warte '
         'einen Moment und versuche es erneut.',
     'error.signupFailed':
-        'Registrierung auf dem Server fehlgeschlagen. '
-        'Bitte versuche es später erneut.',
+        'Das Konto konnte nicht angelegt werden. Bitte versuch es '
+        'später noch einmal.',
     'error.weakPassword':
         'Das Passwort ist zu schwach. Bitte wähle ein '
         'längeres Passwort mit Groß-/Kleinbuchstaben, Zahlen und '
@@ -166,12 +166,12 @@ const Map<String, Map<String, String>> stringsGrundlagen = {
     'startupFail.copy': 'Text kopieren',
     'startupFail.errorLabel': 'Fehler',
     'startupFail.explainEarly':
-        'Die App wurde beendet, bevor ihre Logik starten konnte. Das '
-        'liegt im nativen Teil der App oder in einem Plugin, das beim '
-        'Laden fehlschlägt.',
+        'Die App ist sehr früh abgestürzt - noch bevor sie '
+        'richtig starten konnte. Das ist ein Fehler in der App. '
+        'Bitte sende uns den Text unten.',
     'startupFail.explainLate':
-        'Die App wurde mitten im Start beendet. Der Schritt oben zeigt, '
-        'wo es passiert ist.',
+        'Die App ist beim Start abgestürzt. Oben siehst du, wie '
+        'weit sie gekommen ist.',
     'startupFail.heading': 'Der letzte Start ist nicht durchgelaufen',
     'startupFail.hint': 'Der Text enthält keine persönlichen Daten.',
     'startupFail.noStep': 'keiner (Absturz vor dem App-Start)',
@@ -305,15 +305,14 @@ const Map<String, Map<String, String>> stringsGrundlagen = {
         'This email address is already registered. Please log in directly '
         'or reset your password.',
     'error.captchaRejected':
-        'The security check was rejected by the server. '
-        'Please try again.',
+        'The security check did not work. Please try again.',
     // Own case for the 20-second timeout in login_screen.dart: it says
     // "the server did not answer", not "something went wrong". Without
     // this branch the timeout lands in error.generic and cannot be told
     // apart from a CAPTCHA failure.
     'error.serverUnreachable':
-        'The server did not respond. Check your internet connection '
-        'and try again.',
+        'No connection. Please check your internet connection and '
+        'try again.',
     'error.generic': 'Something went wrong. Please try again.',
     // Admin area (visible for moderation only)
     'admin.deniedTitle': 'Access denied',
@@ -331,7 +330,7 @@ const Map<String, Map<String, String>> stringsGrundlagen = {
         'Too many requests in a short time. Please wait a '
         'moment and try again.',
     'error.signupFailed':
-        'Sign-up failed on the server. Please try again '
+        'The account could not be created. Please try again '
         'later.',
     'error.weakPassword':
         'The password is too weak. Please choose a longer '
@@ -395,10 +394,12 @@ const Map<String, Map<String, String>> stringsGrundlagen = {
     'startupFail.copy': 'Copy text',
     'startupFail.errorLabel': 'Error',
     'startupFail.explainEarly':
-        'The app was stopped before its logic could start. This is in the '
-        'native part of the app or in a plugin that fails to load.',
+        'The app crashed very early - before it could really '
+        'start. This is a bug in the app. Please send us the text '
+        'below.',
     'startupFail.explainLate':
-        'The app was stopped during startup. The step above shows where.',
+        'The app crashed during startup. Above you can see how '
+        'far it got.',
     'startupFail.heading': 'The last start did not complete',
     'startupFail.hint': 'The text contains no personal data.',
     'startupFail.noStep': 'none (crashed before the app logic started)',
