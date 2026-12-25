@@ -29,6 +29,24 @@ import 'package:thestia/utils/common/app_log.dart';
 /// [AuthNotifier.logout]).
 const String verificationSubmittedKey = 'verification_submitted';
 
+/// Grund-Art eines fehlgeschlagenen Einreichens (25.12.2026).
+///
+/// SICHERHEITSLINIE + NUTZERWUNSCH "verständlich für alle": Auf dem
+/// Bildschirm steht keine Roh-Fehlermeldung mehr (kein "Server lehnte
+/// ab: ..." mit Technik darin). Stattdessen zeigt der Screen eine
+/// verständliche Kategorie. Der Roh-Text bleibt intern: Protokoll und
+/// Tests lesen ihn über [VerificationService.lastSubmitError].
+enum VerifySubmitGrundArt {
+  /// Kein (lesbares) Video auf dem Gerät - der Nutzer muss neu aufnehmen.
+  keinVideo,
+
+  /// Der Server hat die Einreichung abgelehnt oder nicht verstanden.
+  serverAbgelehnt,
+
+  /// Unerwarteter Fehler (z. B. eine Ausnahme ohne bekannte Ursache).
+  unerwartet,
+}
+
 /// Model für das Verifizierungs-Video.
 class VerificationVideo {
   const VerificationVideo({
@@ -181,8 +199,16 @@ class VerificationService {
   /// Letzter EINREICHUNGS-Fehler (NUTZERWUNSCH Diagnose): Der Screen
   /// zeigt diese Meldung statt des Generik-Texts, wenn submit/auto
   /// mit false zurückkehrt (kein SnackBar-Textverlust mehr).
+  ///
+  /// INTERN (25.12.2026): Der Roh-Text darf NICHT auf den Bildschirm -
+  /// er enthält Technik. Die Anzeige nutzt [lastSubmitGrund].
   String? _lastSubmitError;
   String? get lastSubmitError => _lastSubmitError;
+
+  /// Verständliche Kategorie des letzten Einreich-Fehlers für den
+  /// Bildschirm (siehe [VerifySubmitGrundArt]).
+  VerifySubmitGrundArt? _lastSubmitGrund;
+  VerifySubmitGrundArt? get lastSubmitGrund => _lastSubmitGrund;
 
   /// Verfügbare Challenges für Liveness-Check.
   static const List<VerificationChallengeType> _challengeTypes = [
@@ -559,10 +585,16 @@ class VerificationService {
     double? estimatedAge,
     int? faceCount,
   }) async {
+    // Jeder Anlauf beginnt ohne Fehler (sonst bliebe die Kategorie
+    // eines vorherigen Fehlschlags stehen).
+    _lastSubmitError = null;
+    _lastSubmitGrund = null;
+
     // Video muss lokal existieren.
     final video = getVerificationVideo();
     if (video == null) {
       _lastSubmitError = 'Kein Video im lokalen Speicher gefunden';
+      _lastSubmitGrund = VerifySubmitGrundArt.keinVideo;
       return false;
     }
 
@@ -579,6 +611,7 @@ class VerificationService {
       if (!await file.exists()) {
         _lastSubmitError =
             'Video-Datei fehlt auf dem Gerät (${video.filePath})';
+        _lastSubmitGrund = VerifySubmitGrundArt.keinVideo;
         return false;
       }
       final bytes = await file.readAsBytes();
@@ -632,11 +665,13 @@ class VerificationService {
           _lastSubmitError =
               'Server lehnte die Einreichung ab: '
               '${data['error'] ?? status ?? data.keys.toList()}';
+          _lastSubmitGrund = VerifySubmitGrundArt.serverAbgelehnt;
         }
         return accepted;
       }
       _lastSubmitError =
           'Unerwartete Server-Antwort (${response.data.runtimeType})';
+      _lastSubmitGrund = VerifySubmitGrundArt.unerwartet;
       return false;
     } catch (e) {
       // BUG (01.11.2026): der Catch hat JEDEN Fehler verschluckt und
@@ -663,9 +698,11 @@ class VerificationService {
         // schlägt immer fehl trotz korrekter Ausführung"). Der Upload
         // wird über retryPendingUpload beim nächsten Start nachgeholt.
         _lastSubmitError = null;
+        _lastSubmitGrund = null;
         return true;
       }
       _lastSubmitError = 'Einreichung fehlgeschlagen: $e';
+      _lastSubmitGrund = VerifySubmitGrundArt.unerwartet;
       return false;
     }
   }

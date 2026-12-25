@@ -18,9 +18,9 @@
 //     sofort frei (und der Merker "eingereicht" wird gesetzt),
 //   * ohne KI, bei großer Abweichung oder fremdem Gesicht geht es in
 //     die manuelle Prüfung - mit dem Grund, den der Nutzer sieht,
-//   * schlägt das Einreichen fehl, steht der ECHTE Grund in der
-//     Meldung (nicht nur "fehlgeschlagen" - der Nutzer hält die App
-//     sonst für kaputt),
+//   * schlägt das Einreichen fehl, steht ein VERSTÄNDLICHER Grund in
+//     der Meldung (Kategorie statt Roh-Text - die Sicherheitslinie
+//     lässt keine Technik auf den Bildschirm),
 //   * der Modell-Speicher der Alters-KI wird nach der Schätzung
 //     wieder freigegeben (sonst blieben ca. 82 MB belegt).
 import 'dart:io';
@@ -327,29 +327,34 @@ void main() {
   });
 
   group('Das fehlgeschlagene Einreichen', () {
-    testWidgets('der echte Grund steht in der Meldung', (tester) async {
+    testWidgets('der verständliche Grund steht in der Meldung', (tester) async {
       // DER FEHLER: Die Einreichung lehnt ab (z. B. "Server lehnte ab").
-      // Der Nutzer muss den Grund sehen - "Einreichen fehlgeschlagen,
-      // bitte Internet prüfen" war die alte Meldung und log.
+      // SICHERHEITSLINIE 25.12.2026 + NUTZERWUNSCH "verständlich für
+      // alle": Der Roh-Text bleibt intern - auf dem Bildschirm steht
+      // die verständliche Kategorie.
       final profil = profilMitAlter();
       dienst.submitErgibt = false;
       dienst.einreichungsFehler =
           'Server lehnte die Einreichung ab: Video unlesbar';
+      dienst.einreichungsGrund = VerifySubmitGrundArt.serverAbgelehnt;
       altersdienst.modellGeladen = false;
 
       await nehmeAuf(tester, profil);
 
       expect(tester.takeException(), isNull);
       expect(
-        find.textContaining('Server lehnte die Einreichung ab: Video unlesbar'),
+        find.text(L10n.tWithoutContext('verify.submitFailed')),
         findsOneWidget,
         reason:
-            'Der ECHTE Grund der letzten Stufe muss sichtbar sein - sonst '
-            'kann weder der Nutzer noch der Support handeln.',
+            'Die verständliche Meldung muss sichtbar sein - sonst bleibt '
+            'der Nutzer ohne Feedback.',
       );
       expect(
-        find.textContaining(L10n.tWithoutContext('verify.submitFailed')),
-        findsOneWidget,
+        find.textContaining('Server lehnte die Einreichung ab'),
+        findsNothing,
+        reason:
+            'SICHERHEITSLINIE: Der Roh-Text (mit Technik) darf NICHT auf '
+            'den Bildschirm - er bleibt im internen Protokoll.',
       );
       expect(
         find.text('ABSCHLUSS'),
@@ -372,6 +377,7 @@ void main() {
       final profil = profilMitAlter();
       dienst.submitErgibt = false;
       dienst.einreichungsFehler = null;
+      dienst.einreichungsGrund = null;
       altersdienst.modellGeladen = false;
 
       await nehmeAuf(tester, profil);
@@ -383,6 +389,28 @@ void main() {
         reason:
             'Ohne Detail bleibt die allgemeine Meldung - sichtbar, '
             'nicht still.',
+      );
+      expect(find.text('ABSCHLUSS'), findsNothing);
+    });
+
+    testWidgets('fehlt das Video, sagt die Meldung was zu tun ist', (
+      tester,
+    ) async {
+      // KEIN VIDEO (25.12.2026, NUTZERWUNSCH "verständlich für alle"):
+      // Statt Technik ("Kein Video im lokalen Speicher gefunden") sagt
+      // die Meldung dem Nutzer, was er tun kann: neu aufnehmen.
+      final profil = profilMitAlter();
+      dienst.submitErgibt = false;
+      dienst.einreichungsGrund = VerifySubmitGrundArt.keinVideo;
+      altersdienst.modellGeladen = false;
+
+      await nehmeAuf(tester, profil);
+
+      expect(tester.takeException(), isNull);
+      expect(
+        find.text(L10n.tWithoutContext('verify.submitFailedNoVideo')),
+        findsOneWidget,
+        reason: 'Der Nutzer soll wissen: Video neu aufnehmen hilft.',
       );
       expect(find.text('ABSCHLUSS'), findsNothing);
     });

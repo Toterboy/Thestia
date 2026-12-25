@@ -190,6 +190,9 @@ class VideoDienst extends VerificationService {
   /// Der Fehler, den die Einreichung meldet (der Diagnose-Text).
   String? einreichungsFehler;
 
+  /// Die Kategorie für den Bildschirm (25.12.2026: kein Roh-Text mehr).
+  VerifySubmitGrundArt? einreichungsGrund;
+
   @override
   Future<VerificationVideo> saveVerificationVideo({
     required String filePath,
@@ -249,6 +252,9 @@ class VideoDienst extends VerificationService {
 
   @override
   String? get lastSubmitError => einreichungsFehler;
+
+  @override
+  VerifySubmitGrundArt? get lastSubmitGrund => einreichungsGrund;
 }
 
 /// Der Alters-Dienst als Ersatz.

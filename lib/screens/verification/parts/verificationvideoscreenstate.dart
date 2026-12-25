@@ -516,17 +516,23 @@ class _VerificationVideoScreenState
       if (!mounted) return;
       context.go(AppRoutes.verificationComplete);
     } else {
-      // NUTZERWUNSCH "nur 'Einreichen fehlgeschlagen, bitte Internet...'":
-      // Der ECHTE Grund der letzten Stufe wird angezeigt (kein Verlust
-      // der Diagnose mehr).
-      final detail = service.lastSubmitError;
+      // SICHERHEITSLINIE 25.12.2026 + NUTZERWUNSCH "verständlich für
+      // alle": KEIN Roh-Text auf dem Bildschirm (der enthält Technik
+      // und ist für viele Menschen nicht lesbar). Der Grund bleibt als
+      // Kategorie erkennbar - der Roh-Text steht nur im internen
+      // Protokoll ([VerificationService.lastSubmitError]).
+      final grund = service.lastSubmitGrund;
+      final meldung = switch (grund) {
+        VerifySubmitGrundArt.keinVideo =>
+          L10n.t(context, 'verify.submitFailedNoVideo'),
+        VerifySubmitGrundArt.serverAbgelehnt ||
+        VerifySubmitGrundArt.unerwartet ||
+        null =>
+          L10n.t(context, 'verify.submitFailed'),
+      };
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            detail == null || detail.isEmpty
-                ? L10n.t(context, 'verify.submitFailed')
-                : '${L10n.t(context, 'verify.submitFailed')}\n$detail',
-          ),
+          content: Text(meldung),
           behavior: SnackBarBehavior.floating,
           duration: const Duration(seconds: 10),
         ),

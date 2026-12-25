@@ -301,8 +301,10 @@ const Map<String, Map<String, String>> stringsVerwaltung = {
     'verify.stateUnverified': 'Nicht verifiziert',
     'verify.stopHint': 'Tippe erneut zum Stoppen (Auto-Stopp bei 15 s)',
     'verify.submitFailed':
-        'Einreichen fehlgeschlagen. Bitte prüfe deine Internetverbindung '
-        'und versuche es erneut.',
+        'Das hat nicht geklappt.\nBitte versuche es später noch einmal.',
+    'verify.submitFailedNoVideo':
+        'Wir konnten dein Video nicht finden.\nBitte nimm es noch einmal '
+        'auf.',
     'verify.taskTitle': 'Deine Aufgabe:',
     'verify.toApp': 'Zur App',
   },
@@ -588,8 +590,9 @@ const Map<String, Map<String, String>> stringsVerwaltung = {
     'verify.stateUnverified': 'Not verified',
     'verify.stopHint': 'Tap again to stop (auto-stop at 15 s)',
     'verify.submitFailed':
-        'Submission failed. Please check your internet connection and '
-        'try again.',
+        'That did not work.\nPlease try again later.',
+    'verify.submitFailedNoVideo':
+        'We could not find your video.\nPlease record it again.',
     'verify.taskTitle': 'Your task:',
     'verify.toApp': 'To the app',
   },
