@@ -130,9 +130,16 @@ Future<String?> sitzung(
   String kontoId,
   http.Client client,
 ) async {
-  final url = env['SUPABASE_URL']!;
-  final publicKey = publishableKey(env)!;
-  final secret = adminKey(env)!;
+  // OHNE SCHLÜSSEL HÖFLICH AUFGEBEN (25.12.2026): ohne die Werte der
+  // .env gibt es keine Sitzung. Ein Ausrufezeichen-Absturz wäre hier
+  // eine schlechte Nachricht - der Hauptlauf der CI traf genau das,
+  // als ein neuer Live-Test ohne Überspring-Schutz startete.
+  final url = env['SUPABASE_URL'];
+  final publicKey = publishableKey(env);
+  final secret = adminKey(env);
+  if (url == null || url.isEmpty || publicKey == null || secret == null) {
+    return null;
+  }
   final kopf = {'apikey': secret, 'Authorization': 'Bearer $secret'};
 
   final liste = await client.get(
@@ -191,7 +198,8 @@ Future<void> faktorAufraeumen(
   http.Client client,
   String kontoId,
 ) async {
-  final secret = adminKey(env)!;
+  final secret = adminKey(env);
+  if (secret == null) return;
   final kopf = {'apikey': secret, 'Authorization': 'Bearer $secret'};
   final antwort = await client.get(
     Uri.parse('${env['SUPABASE_URL']}/auth/v1/admin/users/$kontoId'),
@@ -248,6 +256,7 @@ Future<Aal2Sitzung?> sitzungAal2(
   // SELBSTHEILUNG: vor dem Anlegen werden Faktor-Reste abgeräumt
   // (sonst verschliesst ein abgebrochener Lauf das Konto dauerhaft -
   // Henne-Ei, erlebt am 23.12.2026).
+  if (publishableKey(env) == null || adminKey(env) == null) return null;
   await faktorAufraeumen(env, client, kontoId);
   for (var versuch = 0; versuch < 3; versuch++) {
     if (versuch > 0) {
@@ -321,6 +330,7 @@ Future<void> faktorEntfernen(
   http.Client client,
   Aal2Sitzung sitzung,
 ) async {
+  if (publishableKey(env) == null) return;
   await client.delete(
     Uri.parse('${env['SUPABASE_URL']}/auth/v1/factors/${sitzung.factorId}'),
     headers: {
@@ -379,6 +389,9 @@ Future<bool> bundleVeroeffentlichen(
   http.Client client,
   String token,
 ) async {
+  if (publishableKey(env) == null || (env['SUPABASE_URL'] ?? '').isEmpty) {
+    return false;
+  }
   // WICHTIG: die Identität muss wie in der App über
   // generateIdentityKeyPair() entstehen - ein selbstgebauter
   // Schlüsselpaar-Bau erzeugt den falschen Typ, und die Signatur
