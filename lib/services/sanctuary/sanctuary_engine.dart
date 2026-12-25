@@ -311,13 +311,20 @@ class SanctuaryEngineFehler implements Exception {
   /// Der Grund eines Fehlers in einem Satz (für die Meldung).
   ///
   /// DER WEG: Bei einer PlatformException ist die Meldung der Grund
-  /// (der Code ist nur ein Kürzel der Brücke) - alles andere wird
-  /// vollständig genannt. Nie wird der Grund verworfen (M4).
+  /// (der Code ist nur ein Kürzel der Brücke) - und die Meldungen der
+  /// Sprach-Laufzeit (llama.cpp) werden vollständig genannt, weil der
+  /// Nutzer sie ausdrücklich sehen wollte (NUTZERBEFUND 19.12.2026).
+  /// Nur bei UNBEKANNTEN Fehlern (25.12.2026, Sicherheitslinie) steht
+  /// eine Kategorie statt eines rohen Exception-Texts - der Roh-Text
+  /// bleibt im internen Protokoll. Nie wird der Grund verworfen (M4).
   static String ursache(Object fehler) {
+    if (fehler is SanctuaryEngineFehler) {
+      return fehler.text;
+    }
     if (fehler is PlatformException) {
       return fehler.message ?? fehler.code;
     }
-    return fehler.toString();
+    return 'unerwarteter Fehler (${fehler.runtimeType})';
   }
 
   @override

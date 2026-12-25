@@ -101,7 +101,11 @@ String sanctuaryImportFehlerGrund(Object fehler) {
   if (fehler is PlatformException) {
     return fehler.message ?? fehler.code;
   }
-  return fehler.toString();
+  // SICHERHEITSLINIE (25.12.2026): kein roher Exception-Text auf dem
+  // Bildschirm (der kann Pfade und Technik enthalten) - genannt wird
+  // die Art des Fehlers. Der Roh-Text steht im internen Protokoll
+  // (appLog im Aufrufer).
+  return 'unerwarteter Fehler (${fehler.runtimeType})';
 }
 
 /// Zeigt die Meldung zu einem Import (schwebend, mit "Verstanden").

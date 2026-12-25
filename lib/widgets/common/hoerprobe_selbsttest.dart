@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:record/record.dart';
 
 import 'package:thestia/l10n/app_strings.dart';
+import 'package:thestia/utils/common/app_log.dart';
 
 /// Der Hörprobe-Selbsttest (Betreiber-Werkzeug, 15.12.2026).
 ///
@@ -192,8 +193,16 @@ class HoerprobeSelbsttest {
         ),
       );
     } catch (fehler) {
+      // SICHERHEITSLINIE (25.12.2026): kein roher Fehler-Text auf dem
+      // Bildschirm - die Art wird benannt, der Roh-Text bleibt im
+      // internen Protokoll.
+      appLog('[HoerprobeSelbsttest] abgebrochen: $fehler');
       melden(
-        _Zeile(titel: 'Selbsttest abgebrochen', ok: false, detail: '$fehler'),
+        _Zeile(
+          titel: 'Selbsttest abgebrochen',
+          ok: false,
+          detail: 'Unerwarteter Fehler (${fehler.runtimeType})',
+        ),
       );
     } finally {
       await recorder.dispose();
