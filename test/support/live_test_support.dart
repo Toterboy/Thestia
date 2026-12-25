@@ -52,15 +52,23 @@ String _kontoAusEnv(String name) {
   return (envLesen()[name] ?? '').trim();
 }
 
-/// Liest die .env im Projektverzeichnis.
+/// Liest die .env im Projektverzeichnis - und darüber die
+/// .env.secrets (die Admin-Geheimnisse, 25.12.2026).
+///
+/// WARUM ZWEI DATEIEN: Die .env liest auch die APP (dotenv im
+/// Entwickler-Betrieb). Admin-Geheimnisse liegen deshalb in
+/// .env.secrets - die lesen NUR Tests und Werkzeuge, die App lädt
+/// diese Datei nie.
 Map<String, String> envLesen() {
-  final datei = File('.env');
-  if (!datei.existsSync()) return {};
   final werte = <String, String>{};
-  for (final zeile in datei.readAsLinesSync()) {
-    if (zeile.contains('=') && !zeile.trimLeft().startsWith('#')) {
-      final teile = zeile.split('=');
-      werte[teile.first.trim()] = teile.sublist(1).join('=').trim();
+  for (final name in ['.env', '.env.secrets']) {
+    final datei = File(name);
+    if (!datei.existsSync()) continue;
+    for (final zeile in datei.readAsLinesSync()) {
+      if (zeile.contains('=') && !zeile.trimLeft().startsWith('#')) {
+        final teile = zeile.split('=');
+        werte[teile.first.trim()] = teile.sublist(1).join('=').trim();
+      }
     }
   }
   return werte;

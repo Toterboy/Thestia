@@ -89,17 +89,21 @@ jobs:
       # Die .env wird aus den Secrets erzeugt - sie ist fuer die
       # Live-Tests der einzige Weg zum Server (die Tests lesen sie ueber
       # test/support/live_test_support.dart).
+      #
+      # ZWEI DATEIEN (25.12.2026): Die .env liest auch die APP (dotenv).
+      # Der Admin-Geheimschluessel liegt deshalb in .env.secrets - die
+      # lesen nur Tests und Werkzeuge, die App laedt sie nie.
       - name: .env aus den Repository-Secrets erzeugen
         if: env.HAS_SECRETS == 'true'
         run: |
           {
             printf 'SUPABASE_URL=%s\n' "$SUPABASE_URL"
             printf 'SUPABASE_PUBLISHABLE_KEY=%s\n' "$SUPABASE_PUBLISHABLE_KEY"
-            printf 'SUPABASE_SECRET_KEY_NEW=%s\n' "$SUPABASE_SECRET_KEY_NEW"
             printf 'LIVE_KONTO_A=%s\n' "$LIVE_KONTO_A"
             printf 'LIVE_KONTO_B=%s\n' "$LIVE_KONTO_B"
           } > .env
-          echo " .env erzeugt (Schluessel sind nicht im Log)."
+          printf 'SUPABASE_SECRET_KEY_NEW=%s\n' "$SUPABASE_SECRET_KEY_NEW" > .env.secrets
+          echo " .env und .env.secrets erzeugt (Schluessel sind nicht im Log)."
 
       # OHNE Secrets: das ist kein Fehler, sondern eine nicht
       # eingerichtete Umgebung. Der Lauf sagt es laut und ist gruen.

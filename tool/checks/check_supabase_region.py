@@ -72,17 +72,20 @@ EU_REGIONEN = {
 
 
 def lies_env() -> dict:
-    """Liest die .env (ohne sie zu verändern)."""
+    """Liest die .env und .env.secrets (ohne sie zu verändern)."""
     werte: dict = {}
-    datei = ROOT / ".env"
-    if not datei.exists():
-        return werte
-    for zeile in datei.read_text(encoding="utf-8", errors="replace").splitlines():
-        treffer = re.match(r"^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$", zeile)
-        if not treffer:
+    # .env zuerst, dann .env.secrets (die Admin-Geheimnisse - die App
+    # lädt diese Datei nie, nur Tests und Werkzeuge).
+    for name in (".env", ".env.secrets"):
+        datei = ROOT / name
+        if not datei.exists():
             continue
-        wert = treffer.group(2).strip().strip('"').strip("'")
-        werte[treffer.group(1)] = wert
+        for zeile in datei.read_text(encoding="utf-8", errors="replace").splitlines():
+            treffer = re.match(r"^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$", zeile)
+            if not treffer:
+                continue
+            wert = treffer.group(2).strip().strip('"').strip("'")
+            werte[treffer.group(1)] = wert
     return werte
 
 

@@ -44,13 +44,16 @@ def _projektwurzel() -> pathlib.Path:
 
 def _aus_env_datei() -> dict:
     werte = {}
-    datei = _projektwurzel() / '.env'
-    if not datei.exists():
-        return werte
-    for zeile in datei.read_text(encoding='utf-8', errors='replace').splitlines():
-        if '=' in zeile and not zeile.strip().startswith('#'):
-            schluessel, wert = zeile.split('=', 1)
-            werte[schluessel.strip()] = wert.strip()
+    # .env zuerst, dann .env.secrets (die Admin-Geheimnisse - die App
+    # lädt diese Datei nie, nur Tests und Werkzeuge).
+    for name in ('.env', '.env.secrets'):
+        datei = _projektwurzel() / name
+        if not datei.exists():
+            continue
+        for zeile in datei.read_text(encoding='utf-8', errors='replace').splitlines():
+            if '=' in zeile and not zeile.strip().startswith('#'):
+                schluessel, wert = zeile.split('=', 1)
+                werte[schluessel.strip()] = wert.strip()
     return werte
 
 

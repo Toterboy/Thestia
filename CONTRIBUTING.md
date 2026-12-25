@@ -35,8 +35,9 @@ Bitte stelle sicher:
 1. `flutter analyze` läuft **fehlerfrei**
 2. `flutter test` ist **grün**
 3. Neue Features haben sinnvolle Tests
-4. Keine Secrets im Code (Tokens/Keys gehören in `.env`, Edge Functions lesen
-   ausschließlich `Deno.env.get(...)`)
+4. Keine Secrets im Code (Tokens/Keys gehören in `.env`, Admin-Geheimnisse
+   in `.env.secrets` - die liest nur Tests/Werkzeuge, nie die App; Edge
+   Functions lesen ausschließlich `Deno.env.get(...)`)
 
 Die CI (`.github/workflows/ci.yml`) prüft 1 + 2 automatisch bei jedem PR.
 

@@ -194,13 +194,17 @@ void main() {
 }
 
 Map<String, String>? _ladeEnv() {
-  final datei = File('.env');
-  if (!datei.existsSync()) return null;
   final werte = <String, String>{};
-  for (final zeile in datei.readAsLinesSync()) {
-    if (zeile.contains('=') && !zeile.trimLeft().startsWith('#')) {
-      final teile = zeile.split('=');
-      werte[teile.first.trim()] = teile.sublist(1).join('=').trim();
+  // .env zuerst, dann .env.secrets (die Admin-Geheimnisse - die App
+  // lädt diese Datei nie, nur Tests und Werkzeuge).
+  for (final name in ['.env', '.env.secrets']) {
+    final datei = File(name);
+    if (!datei.existsSync()) continue;
+    for (final zeile in datei.readAsLinesSync()) {
+      if (zeile.contains('=') && !zeile.trimLeft().startsWith('#')) {
+        final teile = zeile.split('=');
+        werte[teile.first.trim()] = teile.sublist(1).join('=').trim();
+      }
     }
   }
   if (werte['SUPABASE_URL'] == null ||

@@ -183,13 +183,16 @@ def secret_aus_cli() -> str:
 
 def env_laden() -> dict:
     werte = {}
-    p = ROOT / ".env"
-    if not p.exists():
-        return werte
-    for zeile in p.read_text(encoding="utf-8", errors="replace").splitlines():
-        if "=" in zeile and not zeile.strip().startswith("#"):
-            k, v = zeile.split("=", 1)
-            werte[k.strip()] = v.strip()
+    # .env zuerst, dann .env.secrets (die Admin-Geheimnisse - die App
+    # lädt diese Datei nie, nur Tests und Werkzeuge).
+    for name in (".env", ".env.secrets"):
+        p = ROOT / name
+        if not p.exists():
+            continue
+        for zeile in p.read_text(encoding="utf-8", errors="replace").splitlines():
+            if "=" in zeile and not zeile.strip().startswith("#"):
+                k, v = zeile.split("=", 1)
+                werte[k.strip()] = v.strip()
     return werte
 
 
