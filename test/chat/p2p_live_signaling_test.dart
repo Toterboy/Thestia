@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:thestia/services/chat/webrtc_service.dart';
 
-import '../support/live_test_support.dart' show liveTestsLaufen;
+import '../support/live_test_support.dart' show liveSkipGrund, liveTestsLaufen;
 
 /// LIVE-TEST gegen das echte Supabase-Realtime.
 ///
@@ -52,8 +52,8 @@ void main() {
       (env == null ||
           !liveTestsLaufen(env) ||
           (env['SUPABASE_SECRET_KEY_NEW'] ?? '').trim().isEmpty)
-      ? 'keine Schluessel (oder THESTIA_SKIP_LIVE_TESTS) - der Live-Test '
-            'laeuft nur lokal mit Projektzugang'
+      ? '$liveSkipGrund Dieser Test braucht zudem '
+            'SUPABASE_SECRET_KEY_NEW.'
       : null;
 
   test('die Broadcast-Nachricht kommt beim Peer in der Huelle an', () async {

@@ -62,6 +62,10 @@ jobs:
       SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
       LIVE_KONTO_A: ${{ secrets.LIVE_KONTO_A }}
       LIVE_KONTO_B: ${{ secrets.LIVE_KONTO_B }}
+      # Bewusster Live-Lauf (25.12.2026): ohne diesen Schalter springen
+      # die Live-Tests ueber - sie teilen sich die Testkonten und
+      # duerfen nicht parallel laufen (siehe liveTestsLaufen).
+      THESTIA_LIVE_TESTS: '1'
 
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09

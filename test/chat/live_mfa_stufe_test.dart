@@ -85,9 +85,5 @@ void main() {
     await faktorEntfernen(env, client, aufstieg);
   },
       timeout: const Timeout(Duration(minutes: 2)),
-      skip: liveTestsLaufen(env)
-          ? null
-          : 'Ohne .env und ohne LIVE_KONTO_A/LIVE_KONTO_B gibt es '
-              'keinen Server und keine Schlüssel. (Der Test legt einen '
-              'Zwei-Faktor an - nur im Live-Betrieb sinnvoll.)');
+      skip: liveTestsLaufen(env) ? null : liveSkipGrund);
 }

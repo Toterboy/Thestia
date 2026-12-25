@@ -529,7 +529,14 @@ Sie brauchen die Repository-Secrets (`SUPABASE_URL`,
 `SUPABASE_DB_URL` für das Aufräumen). **Ohne diese Secrets läuft der
 Job nicht durch, aber er wird auch nicht rot** – er meldet nur, dass
 er nichts geprüft hat. Dieselben Tests laufen lokal mit der `.env`
-des Projekts.
+des Projekts – aber nur **bewusst** und **serial**, weil sie sich die
+beiden Testkonten teilen (parallel würden sie einander die Sitzungen
+entziehen):
+
+```powershell
+$env:THESTIA_LIVE_TESTS = '1'
+flutter test test/chat/live_* -j 1
+```
 
 ---
 

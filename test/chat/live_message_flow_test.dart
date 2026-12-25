@@ -177,7 +177,7 @@ void main() {
           'p_ids': [meine.first['id']],
         }, tokenB);
       },
-      skip: liveTestsLaufen(env) ? null : 'Ohne .env und ohne LIVE_KONTO_A/LIVE_KONTO_B gibt es keinen Server und keine Schluessel.',
+      skip: liveTestsLaufen(env) ? null : liveSkipGrund,
     );
   });
 }

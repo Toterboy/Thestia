@@ -85,10 +85,25 @@ bool hatSchluessel(Map<String, String> env) {
 
 /// Dürfen die Live-Tests überhaupt laufen?
 ///
-/// DREI Bedingungen:
+/// VIER Bedingungen:
 ///   1. Die .env muss die Schlüssel enthalten (die CI hat keine).
 ///   2. Die Testkonten müssen hinterlegt sein (LIVE_KONTO_A/LIVE_KONTO_B).
-///   3. `THESTIA_SKIP_LIVE_TESTS=1` schaltet sie ab.
+///   3. `THESTIA_LIVE_TESTS=1` schaltet sie BEWUSST ein.
+///   4. `THESTIA_SKIP_LIVE_TESTS=1` schaltet sie ab (Not-Aus).
+///
+/// **WARUM BEWUSST EIN (25.12.2026):** Die Live-Tests teilen sich die
+/// beiden Testkonten. Laufen mehrere Live-Dateien PARALLEL (so im
+/// vollen lokalen Lauf), dann legt der Zwei-Faktor-Test kurz einen
+/// Faktor auf Konto A an - und die gleichzeitig laufenden Live-Tests
+/// bekommen "401 Ungültiger Token", weil ihre Sitzungen nicht mehr
+/// gelten (Befund 25.12.2026 im PreKey-Lauf). Das Live-Test-Design
+/// verlangt deshalb Serialität (`-j 1`). Der bewusste Schalter macht
+/// das unbeabsichtigte Parallel-Rennen unmöglich: ohne
+/// THESTIA_LIVE_TESTS=1 wird gesprungen.
+///
+/// Für den Live-Lauf:
+/// `THESTIA_LIVE_TESTS=1 flutter test test/chat/live_* -j 1`
+/// (genau so macht es der CI-Lauf live-tests.yml).
 ///
 /// **WARUM (13.11.2026):** Der lokale CI-Spiegel
 /// (tool/checks/check_local_ci.ps1) hat früher die .env des Entwicklers
@@ -104,7 +119,16 @@ bool liveTestsLaufen(Map<String, String> env) =>
     hatSchluessel(env) &&
     kontoA.isNotEmpty &&
     kontoB.isNotEmpty &&
+    Platform.environment['THESTIA_LIVE_TESTS'] == '1' &&
     Platform.environment['THESTIA_SKIP_LIVE_TESTS'] != '1';
+
+/// Begründung im Sprung-Vermerk der Live-Tests (in allen Live-Dateien
+/// gleich - wer sie ändert, ändert sie hier zentral).
+const String liveSkipGrund =
+    'Live-Tests laufen nur bewusst: THESTIA_LIVE_TESTS=1 setzen und '
+    'mit -j 1 starten (die Testkonten teilen sich und duerfen sich '
+    'nicht ins Gehege kommen). Ohne .env und ohne LIVE_KONTO_A/'
+    'LIVE_KONTO_B gibt es zudem keinen Server und keine Schluessel.';
 
 /// Der Schlüssel, mit dem die App den Server anspricht.
 String? publishableKey(Map<String, String> env) =>

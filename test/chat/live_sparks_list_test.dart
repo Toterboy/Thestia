@@ -27,10 +27,7 @@ void main() {
   test('die Funken-Liste laesst sich laden (kein HTTP 405)', () async {
     final env = envLesen();
     if (!liveTestsLaufen(env)) {
-      markTestSkipped(
-        'Ohne Schluessel (oder THESTIA_SKIP_LIVE_TESTS=1) laeuft der '
-        'Live-Test nicht - es wurde nichts geprueft.',
-      );
+      markTestSkipped(liveSkipGrund);
       return;
     }
 
@@ -73,10 +70,7 @@ void main() {
   test('die Entfernung laesst sich abfragen (kein HTTP 405)', () async {
     final env = envLesen();
     if (!liveTestsLaufen(env)) {
-      markTestSkipped(
-        'Ohne Schluessel (oder THESTIA_SKIP_LIVE_TESTS=1) laeuft der '
-        'Live-Test nicht - es wurde nichts geprueft.',
-      );
+      markTestSkipped(liveSkipGrund);
       return;
     }
 
