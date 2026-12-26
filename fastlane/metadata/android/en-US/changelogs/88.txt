@@ -1,0 +1,1 @@
+Error messages are now easy to understand – short sentences instead of technical terms. Technical details go to support only with your consent (optional diagnostics log). You can encrypt the data export with a password. The keyboard adapts to every dialog. The privacy policy is up to date. More stability in the background.
